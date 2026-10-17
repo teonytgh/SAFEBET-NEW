@@ -15,14 +15,13 @@ interface CaseRow {
 }
 
 async function load(c: Queryable) {
-  const [cases, items, catalog] = await Promise.all([
-    c.query<CaseRow>('SELECT id, name, price FROM cases ORDER BY sort, price'),
-    c.query<{ case_id: string; brainrot_id: string; price: string }>(
-      `SELECT ci.case_id, ci.brainrot_id, b.price FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
-       WHERE b.status IN ('active', 'hidden') ORDER BY b.price`,
-    ),
-    c.query<{ id: string; price: string }>(`SELECT id, price FROM brainrots WHERE status = 'active'`),
-  ]);
+  // One query at a time: inside a transaction they share a single connection.
+  const cases = await c.query<CaseRow>('SELECT id, name, price FROM cases ORDER BY sort, price');
+  const items = await c.query<{ case_id: string; brainrot_id: string; price: string }>(
+    `SELECT ci.case_id, ci.brainrot_id, b.price FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
+     WHERE b.status IN ('active', 'hidden') ORDER BY b.price`,
+  );
+  const catalog = await c.query<{ id: string; price: string }>(`SELECT id, price FROM brainrots WHERE status = 'active'`);
   const pool: PricedItem[] = catalog.rows.map((b) => ({ id: b.id, price: num(b.price) }));
   return {
     pool,
@@ -52,6 +51,8 @@ export async function healCases(opts: { caseId?: string; force?: boolean; adminI
     // One healer at a time (tick and an admin save may overlap); the other simply skips.
     const { rows: lock } = await c.query<{ ok: boolean }>('SELECT pg_try_advisory_xact_lock(4207011) AS ok');
     if (!lock[0]?.ok) return [];
+    // Admin case saves lock their row too, so a save and a heal never rewrite case_items at the same time.
+    await c.query(`SELECT id FROM cases ${opts.caseId ? 'WHERE id = $1' : ''} ORDER BY id FOR UPDATE`, opts.caseId ? [opts.caseId] : []);
     const { pool, priceOf, cases } = await load(c);
     const healed: HealResult[] = [];
     for (const k of cases) {

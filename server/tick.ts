@@ -3,13 +3,28 @@ import { healCases } from './caseHealth';
 import { expireOverdue } from './itemDeposits';
 import { runNotifications } from './notifications';
 
+/** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
+const NOTIFY_UNTIL_MS = 20_000;
+
+/** One job failing must not cost the others their minute. */
+async function job<T>(name: string, fn: () => Promise<T>): Promise<T | { error: string }> {
+  try {
+    return await fn();
+  } catch (e) {
+    console.error('tick job failed', name, e);
+    return { error: String(e) };
+  }
+}
+
 /**
  * Work that must happen even when nobody has the app open: cases re-balanced after price edits (first, so
  * battles below roll healthy tables), overdue trades, abandoned battles and bot notifications.
  */
 export async function runTick() {
-  const healed = (await healCases()).map((h) => `${h.id} ${h.before}%→${h.after}%`);
-  const [expiredTrades, soloBattles] = [await expireOverdue(), await resolveStaleBattles()];
-  const notified = await runNotifications();
+  const started = Date.now();
+  const healed = await job('heal', async () => (await healCases()).map((h) => `${h.id} ${h.before}%→${h.after}%`));
+  const expiredTrades = await job('trades', () => expireOverdue());
+  const soloBattles = await job('battles', () => resolveStaleBattles());
+  const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
   return { healed, expiredTrades, soloBattles, notified };
 }

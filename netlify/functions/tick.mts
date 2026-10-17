@@ -5,5 +5,5 @@ export default async () => {
   console.log('tick', JSON.stringify(await runTick()));
 };
 
-// Every minute (UTC): expire 5-minute trade windows and auto-open battles nobody joined.
+// Every minute (UTC): heal cases, expire trade windows, auto-open battles nobody joined, bot notifications.
 export const config: Config = { schedule: '* * * * *' };

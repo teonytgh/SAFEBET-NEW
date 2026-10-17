@@ -10,6 +10,8 @@ import { displayName, getUser } from './users';
 import { int, str, type Body } from './validate';
 
 /** Nobody joined within this time → the creator's case opens by itself. */
+/** A waiting battle on a case that can't be opened (priced into a loss) is refunded after this. */
+const LOSING_REFUND_MS = 15 * 60 * 1000;
 export const BATTLE_WAIT_MS = 5 * 60 * 1000;
 /** Countdown the clients show between the join and the spin. */
 export const BATTLE_COUNTDOWN_MS = 5000;
@@ -237,7 +239,8 @@ async function refund(c: Queryable, b: BattleRow) {
 /** Battles nobody joined in time: open the creator's case for them (or refund if the case is gone). */
 export async function resolveStaleBattles(onlyId?: number) {
   const stale = await q<{ id: string }>(
-    `SELECT id FROM battles WHERE status = 'waiting' AND created_at < now() - interval '${BATTLE_WAIT_MS / 1000} seconds' ${onlyId ? 'AND id = $1' : ''} LIMIT 50`,
+    `SELECT id FROM battles WHERE status = 'waiting' AND created_at < now() - interval '${BATTLE_WAIT_MS / 1000} seconds' ${onlyId ? 'AND id = $1' : ''}
+     ORDER BY created_at LIMIT 50`,
     onlyId ? [onlyId] : [],
   );
   let resolved = 0;
@@ -247,7 +250,8 @@ export async function resolveStaleBattles(onlyId?: number) {
       const b = rows[0];
       if (!b) return null;
       const table = await caseDropTable(c, b.case_id);
-      if (table?.losing) return null; // re-priced into a loss: wait for the healer, retry next tick
+      // Re-priced into a loss: wait for the healer; if the catalog can't fix it in 15 minutes, refund.
+      if (table?.losing) return Date.now() - ms(b.created_at)! > LOSING_REFUND_MS ? { b: await refund(c, b), item: null } : null;
       if (!table || !table.items.length) return { b: await refund(c, b), item: null };
       const item = pickWeighted(table.items).brainrotId;
       const creatorId = num(b.creator_id);

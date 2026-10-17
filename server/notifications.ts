@@ -1,5 +1,6 @@
 import { num, q, type Queryable } from './db';
 import { env } from './env';
+import { getSettings } from './settings';
 import { BotRefusal, botCall, escapeHtml } from './telegram';
 
 /**
@@ -55,23 +56,23 @@ export async function deliver(userId: number, m: Outgoing): Promise<Delivery> {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Sends to a list of players a few at a time; stops early if Telegram asks us to slow down. */
-async function sendAll(targets: { id: number; message: Outgoing }[]): Promise<{ sent: number; failed: number; throttled: boolean }> {
-  let sent = 0;
-  let failed = 0;
-  for (let i = 0; i < targets.length; i += CHUNK) {
-    const results = await Promise.all(targets.slice(i, i + CHUNK).map((t) => deliver(t.id, t.message)));
-    sent += results.filter((r) => r === 'sent').length;
-    failed += results.filter((r) => r !== 'sent').length;
-    if (results.includes('throttled')) return { sent, failed, throttled: true };
-    if (i + CHUNK < targets.length) await pause(CHUNK_PAUSE_MS);
-  }
-  return { sent, failed, throttled: false };
+interface Chunk {
+  sent: number;
+  failed: number;
+  throttled: boolean;
+}
+
+/** Sends one small batch at once; Telegram's «slow down» stops the whole run. */
+async function sendChunk(targets: { id: number; message: Outgoing }[]): Promise<Chunk> {
+  const results = await Promise.all(targets.map((t) => deliver(t.id, t.message)));
+  return { sent: results.filter((r) => r === 'sent').length, failed: results.filter((r) => r !== 'sent').length, throttled: results.includes('throttled') };
 }
 
 // ---------- Broadcasts ----------
 
+/** Queues a message for every player. A newer broadcast of the same kind replaces an unfinished older one. */
 export async function queueBroadcast(c: Queryable, by: number, kind: string, m: Outgoing) {
+  await c.query('UPDATE broadcasts SET finished_at = now() WHERE kind = $1 AND finished_at IS NULL', [kind]);
   await c.query('INSERT INTO broadcasts (kind, text, photo, button, created_by) VALUES ($1, $2, $3, $4::jsonb, $5)', [kind, m.html, m.photo ?? null, JSON.stringify(m.button ?? null), by]);
 }
 
@@ -88,29 +89,38 @@ interface BroadcastRow {
   finished_at: string | null;
 }
 
-/** Continues the oldest unfinished broadcast; a lease keeps two overlapping ticks from sending twice. */
-async function runBroadcast(budget: number): Promise<number> {
+/**
+ * Continues the oldest unfinished broadcast in small batches, saving progress after each one (a killed run
+ * repeats at most one batch). A lease keeps two overlapping ticks from sending the same batch.
+ */
+async function runBroadcast(budget: number, deadline: number): Promise<number> {
   const [b] = await q<BroadcastRow>(
     `UPDATE broadcasts SET lease_until = now() + interval '50 seconds'
      WHERE id = (SELECT id FROM broadcasts WHERE finished_at IS NULL AND (lease_until IS NULL OR lease_until < now()) ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
      RETURNING *`,
   );
   if (!b) return 0;
+  // «x2 luck is on» must not reach anyone after the event ended or was switched off.
+  if (b.kind === 'luck' && !(await getSettings()).luckUntil) {
+    await q('UPDATE broadcasts SET finished_at = now(), lease_until = NULL WHERE id = $1', [b.id]);
+    return 0;
+  }
+  const message: Outgoing = { html: b.text, photo: b.photo, button: b.button };
   let cursor = num(b.last_user_id);
   let used = 0;
   try {
-    while (used < budget) {
-      const users = await q<{ id: string }>('SELECT id FROM users WHERE id > $1 AND bot_blocked_at IS NULL ORDER BY id LIMIT $2', [cursor, Math.min(40, budget - used)]);
+    while (used < budget && Date.now() < deadline) {
+      const users = await q<{ id: string }>('SELECT id FROM users WHERE id > $1 AND bot_blocked_at IS NULL ORDER BY id LIMIT $2', [cursor, Math.min(CHUNK, budget - used)]);
       if (!users.length) {
         await q('UPDATE broadcasts SET finished_at = now() WHERE id = $1', [b.id]);
         break;
       }
-      const message: Outgoing = { html: b.text, photo: b.photo, button: b.button };
-      const r = await sendAll(users.map((u) => ({ id: num(u.id), message })));
+      const r = await sendChunk(users.map((u) => ({ id: num(u.id), message })));
       used += users.length;
       cursor = num(users[users.length - 1]!.id);
       await q('UPDATE broadcasts SET last_user_id = $2, sent = sent + $3, failed = failed + $4 WHERE id = $1', [b.id, cursor, r.sent, r.failed]);
       if (r.throttled) break;
+      await pause(CHUNK_PAUSE_MS);
     }
   } finally {
     await q('UPDATE broadcasts SET lease_until = NULL WHERE id = $1', [b.id]);
@@ -151,10 +161,28 @@ const COMEBACK_TEXTS = [
 
 const firstName = (name: string) => escapeHtml((name || 'Игрок').split(/\s+/)[0]!.slice(0, 32));
 
+type Claim = (limit: number) => Promise<{ id: string; first_name: string }[]>;
+
+/**
+ * Claims a few players at a time (marking them first, so overlapping ticks never double-send), messages
+ * them, and repeats until the budget or the deadline runs out.
+ */
+async function remind(claim: Claim, message: (row: { id: string; first_name: string }) => Outgoing, budget: number, deadline: number): Promise<number> {
+  let reached = 0;
+  while (reached < budget && Date.now() < deadline) {
+    const rows = await claim(Math.min(CHUNK, budget - reached));
+    if (!rows.length) break;
+    const r = await sendChunk(rows.map((row) => ({ id: num(row.id), message: message(row) })));
+    reached += rows.length;
+    if (r.throttled) break;
+    await pause(CHUNK_PAUSE_MS);
+  }
+  return reached;
+}
+
 /** «Бесплатный кейс готов»: once when the cooldown resets, then at most once a day while it stays unopened. */
-async function freeCaseReminders(budget: number): Promise<number> {
-  if (budget <= 0) return 0;
-  const rows = await q<{ id: string; first_name: string }>(
+const claimFreeReady: Claim = (limit) =>
+  q(
     `UPDATE users SET free_notified_at = now() WHERE id IN (
        SELECT id FROM users
        WHERE bot_blocked_at IS NULL
@@ -165,26 +193,12 @@ async function freeCaseReminders(budget: number): Promise<number> {
               OR (free_case_at IS NOT NULL AND free_notified_at < free_case_at + interval '12 hours'))
        ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED)
      RETURNING id, first_name`,
-    [budget],
+    [limit],
   );
-  const day = dayNumber();
-  await sendAll(
-    rows.map((r) => ({
-      id: num(r.id),
-      message: {
-        html: pick(FREE_TEXTS, day + num(r.id)).replace('{name}', firstName(r.first_name)),
-        photo: pick(FREE_PHOTOS, day),
-        button: { text: '🎁 Открыть бесплатный кейс', open: 'case/free' },
-      },
-    })),
-  );
-  return rows.length;
-}
 
 /** Three days away → one teasing «where did you go?»; nothing more until they open the app again. */
-async function comebackNudges(budget: number): Promise<number> {
-  if (budget <= 0) return 0;
-  const rows = await q<{ id: string; first_name: string }>(
+const claimComeback: Claim = (limit) =>
+  q(
     `UPDATE users SET comeback_sent_at = now() WHERE id IN (
        SELECT id FROM users
        WHERE bot_blocked_at IS NULL
@@ -193,28 +207,35 @@ async function comebackNudges(budget: number): Promise<number> {
          AND (comeback_sent_at IS NULL OR comeback_sent_at < last_seen_at)
        ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED)
      RETURNING id, first_name`,
-    [budget],
+    [limit],
   );
-  await sendAll(
-    rows.map((r) => ({
-      id: num(r.id),
-      message: {
-        html: pick(COMEBACK_TEXTS, num(r.id) + dayNumber()).replace('{name}', firstName(r.first_name)),
-        photo: '/promo/comeback.jpg',
-        button: { text: '🙏 Ладно, вернусь', open: 'case/free' },
-      },
-    })),
-  );
-  return rows.length;
-}
 
 /** One tick of all bot notifications; returns how many players each job reached. */
-export async function runNotifications(now = new Date()) {
-  const broadcast = await runBroadcast(TICK_BUDGET);
+export async function runNotifications(now = new Date(), deadline = Date.now() + 20_000) {
+  const broadcast = await runBroadcast(TICK_BUDGET, deadline);
   if (isQuietHours(now)) return { broadcast, free: 0, comeback: 0, quiet: true };
+  const day = dayNumber();
   const left = TICK_BUDGET - broadcast;
-  const comeback = await comebackNudges(Math.min(60, left));
-  const free = await freeCaseReminders(left - comeback);
+  const comeback = await remind(
+    claimComeback,
+    (r) => ({
+      html: pick(COMEBACK_TEXTS, num(r.id) + day).replace('{name}', firstName(r.first_name)),
+      photo: '/promo/comeback.jpg',
+      button: { text: '🙏 Ладно, вернусь', open: 'case/free' },
+    }),
+    Math.min(60, left),
+    deadline,
+  );
+  const free = await remind(
+    claimFreeReady,
+    (r) => ({
+      html: pick(FREE_TEXTS, day + num(r.id)).replace('{name}', firstName(r.first_name)),
+      photo: pick(FREE_PHOTOS, day),
+      button: { text: '🎁 Открыть бесплатный кейс', open: 'case/free' },
+    }),
+    left - comeback,
+    deadline,
+  );
   return { broadcast, free, comeback, quiet: false };
 }
 

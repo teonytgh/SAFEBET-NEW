@@ -80,9 +80,10 @@ export interface ChanceSolution {
 
 /**
  * Drop chances from current prices, so catalog price edits re-balance every case at once.
- * Items worth more than the case share PROFIT_SHARE in total (×`luck` during the x2 luck event, without
- * raising the average); the rest follow weights ∝ price^-a with a solved so the average drop is CASE_RTP of
- * the price. When the catalog has nothing close to the price the average comes out lower, never higher.
+ * Items worth more than the case share PROFIT_SHARE in total (×`luck` during the x2 luck event); the rest
+ * follow weights ∝ price^-a with a solved so the average drop is CASE_RTP of the price — luck makes the cheap
+ * drops cheaper rather than the case richer. When the catalog has nothing close to the price the average
+ * comes out lower; it never goes above the target.
  */
 export function solveChances(prices: readonly number[], casePrice: number, luck = 1): ChanceSolution {
   const n = prices.length;
@@ -94,17 +95,21 @@ export function solveChances(prices: readonly number[], casePrice: number, luck 
   const isProfit = ps.map((p) => !free && p > casePrice);
   const L = ps.filter((_, i) => !isProfit[i]);
   const P = ps.filter((_, i) => isProfit[i]);
+  const wantedProfit = free ? 0 : Math.min(0.5, PROFIT_SHARE * luck);
   const finish = (probs: number[], enoughItems: boolean): ChanceSolution => {
     const ev = mean(ps, probs);
     const rtp = ev / base;
-    const ok = enoughItems && rtp >= MIN_RTP - 1e-6 && rtp <= (free ? 1.1 : MAX_RTP) + 1e-6;
-    return { probs, ok, ev, rtp, profit: probs.reduce((s, x, i) => s + (isProfit[i] ? x : 0), 0) };
+    const profit = probs.reduce((s, x, i) => s + (isProfit[i] ? x : 0), 0);
+    // A paid case must really offer its окуп chance (or x2 luck would promise nothing).
+    const profitOk = free || profit >= wantedProfit * 0.75;
+    const ok = enoughItems && profitOk && rtp >= MIN_RTP - 1e-6 && rtp <= (free ? 1.1 : MAX_RTP) + 1e-6;
+    return { probs, ok, ev, rtp, profit };
   };
   if (!L.length) return finish(powerLaw(ps, A_MAX), false);
 
   const pp = P.length ? powerLaw(P, PROFIT_EXP) : [];
   const mP = P.length ? mean(P, pp) : 0;
-  let q = P.length ? Math.min(0.5, PROFIT_SHARE * luck) : 0;
+  let q = P.length ? wantedProfit : 0;
   // What the cheaper items must average for the whole case to average `target`.
   const needL = (target - q * mP) / (1 - q);
   const [aLo, aHi] = readableRange(L);
@@ -196,7 +201,8 @@ export function composeCase(catalog: readonly PricedItem[], casePrice: number, k
 export function caseMiss(prices: readonly number[], casePrice: number): number {
   const s = solveChances(prices, casePrice);
   if (!s.probs.length) return 100;
-  return Math.abs(s.rtp - (casePrice > 0 ? CASE_RTP : 1)) + (s.ok ? 0 : 1) + (s.rtp > (casePrice > 0 ? MAX_RTP : 1.1) ? 10 : 0);
+  const profitGap = casePrice > 0 ? Math.abs(s.profit - PROFIT_SHARE) * 8 : 0;
+  return Math.abs(s.rtp - (casePrice > 0 ? CASE_RTP : 1)) + profitGap + (s.ok ? 0 : 1) + (s.rtp > (casePrice > 0 ? MAX_RTP : 1.1) ? 10 : 0);
 }
 
 const nicePrice = (x: number) => {

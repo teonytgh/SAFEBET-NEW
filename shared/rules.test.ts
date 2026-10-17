@@ -187,6 +187,12 @@ describe('auto case chances', () => {
     expect(s.rtp).toBeGreaterThan(1);
   });
 
+  it('a case whose cheap items sit right under the price cannot keep its окуп chance → flagged', () => {
+    const s = solveChances([80, 85, 90, 95, 400, 600], 100);
+    expect(s.profit).toBeLessThan(PROFIT_SHARE * 0.75);
+    expect(s.ok).toBe(false);
+  });
+
   it('with nothing near the price the average drops instead of the profit chance rising', () => {
     const s = solveChances([10, 12, 15, 20, 400], 100);
     expect(s.ok).toBe(false);

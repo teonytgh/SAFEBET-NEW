@@ -155,6 +155,14 @@ export function CasePage({ id }: { id: string }) {
         </button>
       )}
       {free && !cooling && gate.data && <FreeGate gate={gate.data} />}
+      {free && !cooling && gate.isError && !gate.data && (
+        <p className="hint" role="alert">
+          Не удалось проверить условия бесплатного кейса.{' '}
+          <button type="button" className="link-btn" onClick={() => void gate.refetch()}>
+            Повторить
+          </button>
+        </p>
+      )}
       {short ? (
         <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
           Пополнить — не хватает {formatCoins(kase.price - me.user.balance)} <Coin size={18} />

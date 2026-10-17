@@ -105,8 +105,13 @@ export async function prepareShare(v: Viewer) {
  * share is a growth step, not a payment.
  */
 export async function confirmShare(v: Viewer, body: Body) {
+  assertActive(v);
   const id = int(body.shareId, 'share', 1);
-  const row = await one('UPDATE free_shares SET confirmed_at = now() WHERE id = $1 AND user_id = $2 AND created_at > now() - interval \'1 hour\' RETURNING id', [id, v.id]);
+  // Each prepared message counts once: a confirmation can't be replayed for the next opening.
+  const row = await one(
+    `UPDATE free_shares SET confirmed_at = now() WHERE id = $1 AND user_id = $2 AND confirmed_at IS NULL AND created_at > now() - interval '1 hour' RETURNING id`,
+    [id, v.id],
+  );
   if (!row) throw bad('share_expired', 'Попробуй поделиться ещё раз');
   await q('UPDATE users SET free_share_at = now() WHERE id = $1', [v.id]);
   return freeGateState(v);

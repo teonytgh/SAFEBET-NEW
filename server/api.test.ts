@@ -199,6 +199,8 @@ describe('economy and games', () => {
     expect(JSON.stringify(prepared.params.result)).toContain('start=friend');
     expect((await call(BOB, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).data.error).toBe('share_expired');
     expect((await ok(ALICE, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).ready).toBe(true);
+    // A confirmation counts once.
+    expect((await call(ALICE, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).data.error).toBe('share_expired');
     await ok(ALICE, 'POST', '/api/case/open', { caseId: 'free' });
     const again = await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' });
     expect(again.data.error).toBe('cooldown');
@@ -378,7 +380,8 @@ describe('admin', () => {
     const c = cat.cases.find((x: { id: string }) => x.id === 'noobini');
     expect(c.price).toBe(25);
     // Two items far above a 25 B case would pay out at a loss: the server completes the case from the catalog.
-    expect(c.items.length).toBeGreaterThan(2);
+    const admin = (await ok(OWNER, 'GET', '/api/admin/cases')).find((x: { id: string }) => x.id === 'noobini');
+    expect(admin.items.length).toBeGreaterThan(2);
     const logs = await ok(OWNER, 'GET', '/api/admin/logs');
     expect(logs.find((l: { action: string }) => l.action === 'case_update')).toMatchObject({ admin: '@owner' });
     const stats = await ok(OWNER, 'GET', '/api/admin/stats');
@@ -705,6 +708,15 @@ describe('bot notifications', () => {
     // DAVE blocked the bot: marked and skipped from now on.
     expect((await pool.query('SELECT bot_blocked_at FROM users WHERE id = $1', [DAVE])).rows[0].bot_blocked_at).not.toBeNull();
     await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 0 } });
+  });
+
+  it('a luck broadcast stops once the event is switched off', async () => {
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 30 } });
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 0 } });
+    botCalls.length = 0;
+    await runNotifications(NIGHT);
+    expect(botCalls.filter((c) => String(c.params.photo).endsWith('/promo/luck.jpg'))).toHaveLength(0);
+    expect((await ok(OWNER, 'GET', '/api/admin/broadcasts')).list[0]).toMatchObject({ kind: 'luck', done: true, sent: 0 });
   });
 
   it('free case ready: one reminder per reset, none at night, none while blocked', async () => {

@@ -47,13 +47,15 @@ function withChances(items: { brainrotId: string; price: number }[], casePrice: 
 }
 
 /**
- * Players never get the real chances: only a flattened weight for the reel filler, so a case dominated by
- * one cheap item still shows variety while spinning (the drop itself always comes from the server).
+ * Players never get the real chances. The reel filler weight depends only on the price rank (cheapest = most
+ * often on the reel), which tells nothing the prices don't already show. Items a case can't actually drop
+ * right now (chance squeezed to zero) are left out of the prize list.
  */
-function reelWeights(items: CaseItem[]): CaseItem[] {
-  const flat = items.map((i) => Math.pow(i.weight, 0.35));
-  const total = flat.reduce((a, b) => a + b, 0) || 1;
-  return items.map((i, k) => ({ brainrotId: i.brainrotId, weight: Math.round((flat[k]! / total) * 10_000) / 10_000 }));
+function reelWeights(items: { brainrotId: string; price: number }[], table: CaseItem[]): CaseItem[] {
+  const real = new Map(table.map((t) => [t.brainrotId, t.weight]));
+  const live = items.filter((i) => (real.get(i.brainrotId) ?? 0) > 1e-7).sort((a, b) => a.price - b.price);
+  const total = (live.length * (live.length + 1)) / 2 || 1;
+  return live.map((i, rank) => ({ brainrotId: i.brainrotId, weight: Math.round(((live.length - rank) / total) * 10_000) / 10_000 }));
 }
 
 /** `forAdmin` adds hidden cases and the real chances; players get reel weights only. */
@@ -81,7 +83,7 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
       status: c.status,
       sort: c.sort,
       mystery: c.mystery,
-      items: forAdmin ? table : reelWeights(table),
+      items: forAdmin ? table : reelWeights(own, table),
     };
   });
 }
