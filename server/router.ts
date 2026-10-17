@@ -1,0 +1,129 @@
+import * as admin from './admin';
+import { authenticate, type Viewer } from './auth';
+import { allBrainrots, allCases, topDrop24h } from './catalog';
+import { cashOutCrash, startCrash, waitCrash } from './crash';
+import { HttpError, forbidden } from './errors';
+import * as games from './games';
+import { buildMe } from './me';
+import { serveUpload } from './storage';
+import type { Body } from './validate';
+
+type Access = 'user' | 'admin';
+
+interface Route {
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  path: string;
+  access: Access;
+  /** Return the fresh player state alongside the result so the client can update in one round trip. */
+  withMe?: boolean;
+  handler: (ctx: { v: Viewer; body: Body; params: Record<string, string>; url: URL }) => Promise<unknown>;
+}
+
+const routes: Route[] = [
+  { method: 'GET', path: '/api/me', access: 'user', handler: ({ v }) => buildMe(v) },
+  {
+    method: 'GET',
+    path: '/api/catalog',
+    access: 'user',
+    handler: async () => ({ brainrots: await allBrainrots(), cases: await allCases(false), topDrop: await topDrop24h() }),
+  },
+  { method: 'GET', path: '/api/history', access: 'user', handler: ({ v }) => games.history(v) },
+  { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => games.myWithdrawals(v) },
+  { method: 'POST', path: '/api/shop/buy', access: 'user', withMe: true, handler: ({ v, body }) => games.buy(v, body) },
+  { method: 'POST', path: '/api/inventory/sell', access: 'user', withMe: true, handler: ({ v, body }) => games.sell(v, body) },
+  { method: 'POST', path: '/api/inventory/withdraw', access: 'user', withMe: true, handler: ({ v, body }) => games.withdraw(v, body) },
+  { method: 'POST', path: '/api/upgrade', access: 'user', withMe: true, handler: ({ v, body }) => games.upgrade(v, body) },
+  { method: 'POST', path: '/api/dice', access: 'user', withMe: true, handler: ({ v, body }) => games.dice(v, body) },
+  { method: 'POST', path: '/api/case/open', access: 'user', withMe: true, handler: ({ v, body }) => games.openCase(v, body) },
+  { method: 'POST', path: '/api/crash/start', access: 'user', withMe: true, handler: ({ v, body }) => startCrash(v, body) },
+  { method: 'POST', path: '/api/crash/wait', access: 'user', withMe: true, handler: ({ v, body }) => waitCrash(v, body) },
+  { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
+  { method: 'POST', path: '/api/promo', access: 'user', withMe: true, handler: ({ v, body }) => games.activatePromo(v, body) },
+  { method: 'POST', path: '/api/deposit', access: 'user', withMe: true, handler: ({ v, body }) => games.deposit(v, body) },
+
+  { method: 'GET', path: '/api/admin/stats', access: 'admin', handler: () => admin.stats() },
+  { method: 'GET', path: '/api/admin/users', access: 'admin', handler: ({ url }) => admin.searchUsers(url.searchParams.get('q')) },
+  { method: 'GET', path: '/api/admin/users/:id', access: 'admin', handler: ({ params }) => admin.userDetail(params.id!) },
+  { method: 'POST', path: '/api/admin/give', access: 'admin', handler: ({ v, body }) => admin.give(v, body) },
+  { method: 'POST', path: '/api/admin/take', access: 'admin', handler: ({ v, body }) => admin.take(v, body) },
+  { method: 'POST', path: '/api/admin/punish', access: 'admin', handler: ({ v, body }) => admin.punish(v, body) },
+  { method: 'GET', path: '/api/admin/punishments', access: 'admin', handler: () => admin.punishments() },
+  { method: 'POST', path: '/api/admin/punishments/:id/revoke', access: 'admin', handler: ({ v, params }) => admin.revokePunishment(v, params.id!) },
+  { method: 'GET', path: '/api/admin/promos', access: 'admin', handler: () => admin.promos() },
+  { method: 'POST', path: '/api/admin/promos', access: 'admin', handler: ({ v, body }) => admin.createPromo(v, body) },
+  { method: 'DELETE', path: '/api/admin/promos/:id', access: 'admin', handler: ({ v, params }) => admin.deletePromo(v, params.id!) },
+  { method: 'GET', path: '/api/admin/media', access: 'admin', handler: () => admin.mediaList() },
+  { method: 'POST', path: '/api/admin/media', access: 'admin', handler: ({ v, body }) => admin.setMedia(v, body) },
+  { method: 'DELETE', path: '/api/admin/media/:id', access: 'admin', handler: ({ v, params }) => admin.removeMedia(v, params.id!) },
+  { method: 'GET', path: '/api/admin/settings', access: 'admin', handler: () => admin.readSettings() },
+  { method: 'POST', path: '/api/admin/settings', access: 'admin', handler: ({ v, body }) => admin.updateSettings(v, body) },
+  { method: 'GET', path: '/api/admin/brainrots', access: 'admin', handler: () => admin.adminBrainrots() },
+  { method: 'POST', path: '/api/admin/brainrots', access: 'admin', handler: ({ v, body }) => admin.createBrainrot(v, body) },
+  { method: 'PATCH', path: '/api/admin/brainrots/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateBrainrot(v, params.id!, body) },
+  { method: 'DELETE', path: '/api/admin/brainrots/:id', access: 'admin', handler: ({ v, params }) => admin.deleteBrainrot(v, params.id!) },
+  { method: 'POST', path: '/api/admin/upload', access: 'admin', handler: ({ v, body }) => admin.upload(v, body) },
+  { method: 'GET', path: '/api/admin/titles', access: 'admin', handler: () => admin.titles() },
+  { method: 'POST', path: '/api/admin/titles', access: 'admin', handler: ({ v, body }) => admin.createTitle(v, body) },
+  { method: 'PATCH', path: '/api/admin/titles/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateTitle(v, params.id!, body) },
+  { method: 'DELETE', path: '/api/admin/titles/:id', access: 'admin', handler: ({ v, params }) => admin.deleteTitle(v, params.id!) },
+  { method: 'GET', path: '/api/admin/titles/:id/holders', access: 'admin', handler: ({ params }) => admin.titleHolders(params.id!) },
+  { method: 'POST', path: '/api/admin/titles/:id/grant', access: 'admin', handler: ({ v, params, body }) => admin.grantTitle(v, params.id!, body) },
+  { method: 'POST', path: '/api/admin/titles/:id/revoke', access: 'admin', handler: ({ v, params, body }) => admin.revokeTitle(v, params.id!, body) },
+  { method: 'GET', path: '/api/admin/cases', access: 'admin', handler: () => admin.adminCases() },
+  { method: 'POST', path: '/api/admin/cases', access: 'admin', handler: ({ v, body }) => admin.createCase(v, body) },
+  { method: 'PATCH', path: '/api/admin/cases/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateCase(v, params.id!, body) },
+  { method: 'DELETE', path: '/api/admin/cases/:id', access: 'admin', handler: ({ v, params }) => admin.deleteCase(v, params.id!) },
+  { method: 'GET', path: '/api/admin/withdrawals', access: 'admin', handler: ({ url }) => admin.withdrawals(url.searchParams.get('status')) },
+  { method: 'POST', path: '/api/admin/withdrawals/:id', access: 'admin', handler: ({ v, params, body }) => admin.processWithdrawal(v, params.id!, body) },
+  { method: 'GET', path: '/api/admin/admins', access: 'admin', handler: () => admin.admins() },
+  { method: 'POST', path: '/api/admin/admins', access: 'admin', handler: ({ v, body }) => admin.addAdmin(v, body) },
+  { method: 'DELETE', path: '/api/admin/admins/:id', access: 'admin', handler: ({ v, params }) => admin.removeAdmin(v, params.id!) },
+  { method: 'GET', path: '/api/admin/logs', access: 'admin', handler: () => admin.logs() },
+];
+
+const compiled = routes.map((r) => ({
+  ...r,
+  regex: new RegExp(`^${r.path.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`),
+}));
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
+const MAX_BODY = 2_500_000;
+
+export async function handle(req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  const img = /^\/api\/img\/([^/]+)$/.exec(url.pathname);
+  if (img && req.method === 'GET') return serveUpload(img[1]!);
+
+  const pathMatches = compiled.filter((r) => r.regex.test(url.pathname));
+  if (!pathMatches.length) return json({ error: 'not_found', message: 'Нет такого адреса' }, 404);
+  const route = pathMatches.find((r) => r.method === req.method);
+  if (!route) return json({ error: 'method_not_allowed', message: 'Метод не поддерживается' }, 405);
+  const params = { ...(route.regex.exec(url.pathname)?.groups ?? {}) };
+
+  try {
+    let body: Body = {};
+    if (req.method !== 'GET') {
+      const text = await req.text();
+      if (text.length > MAX_BODY) throw new HttpError(413, 'too_large', 'Слишком большой запрос');
+      if (text) {
+        try {
+          body = JSON.parse(text) as Body;
+        } catch {
+          throw new HttpError(400, 'bad_json', 'Неверный формат запроса');
+        }
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'bad_json', 'Неверный формат запроса');
+      }
+    }
+    const v = await authenticate(req, { refreshProfile: url.pathname === '/api/me' });
+    if (route.access === 'admin' && !v.isAdmin) throw forbidden();
+    const result = await route.handler({ v, body, params, url });
+    if (route.withMe) return json({ result, me: await buildMe(v) });
+    return json(result);
+  } catch (e) {
+    if (e instanceof HttpError) return json({ error: e.code, message: e.message, ...e.data }, e.status);
+    console.error('api error', url.pathname, e);
+    return json({ error: 'server_error', message: 'Ошибка сервера, попробуй ещё раз' }, 500);
+  }
+}

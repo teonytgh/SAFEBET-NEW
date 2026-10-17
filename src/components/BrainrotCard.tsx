@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Coin } from './Coin';
-import { TIER_LABEL, brainrotImage, tierOf, type Brainrot } from '../data/brainrots';
+import type { Brainrot } from '../../shared/types';
 import { cx, formatCoins } from '../lib/format';
+import { TIER_LABEL, tierOf } from '../lib/tier';
 
 interface Props {
   brainrot: Brainrot;
@@ -23,7 +24,7 @@ export function BrainrotCard({ brainrot, selected, disabled, muted, meta, onClic
       onClick={onClick}
     >
       <span className="bcard__art">
-        <img src={brainrotImage(brainrot.id)} alt="" loading="lazy" decoding="async" />
+        <img src={brainrot.image} alt="" loading="lazy" decoding="async" />
       </span>
       <span className="bcard__name">{brainrot.name}</span>
       <span className="bcard__price">
@@ -39,7 +40,7 @@ export function BrainrotCard({ brainrot, selected, disabled, muted, meta, onClic
 export function BrainrotThumb({ brainrot, size = 40 }: { brainrot: Brainrot; size?: number }) {
   return (
     <span className={cx('bthumb', `tier-${tierOf(brainrot.price)}`)} style={{ width: size, height: size }}>
-      <img src={brainrotImage(brainrot.id)} alt="" decoding="async" />
+      <img src={brainrot.image} alt="" decoding="async" />
     </span>
   );
 }

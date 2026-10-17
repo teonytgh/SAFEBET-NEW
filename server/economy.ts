@@ -1,0 +1,56 @@
+import { num, type Queryable } from './db';
+import { bad } from './errors';
+import type { Payout } from '../shared/payout';
+
+export async function spendCoins(c: Queryable, userId: number, amount: number) {
+  const { rows } = await c.query<{ balance: string }>(
+    'UPDATE users SET balance = balance - $2 WHERE id = $1 AND balance >= $2 RETURNING balance',
+    [userId, amount],
+  );
+  if (!rows[0]) throw bad('no_money', 'Недостаточно монет');
+}
+
+export async function addCoins(c: Queryable, userId: number, amount: number) {
+  if (amount <= 0) return;
+  await c.query('UPDATE users SET balance = balance + $2 WHERE id = $1', [userId, amount]);
+}
+
+/** Removes an item the user owns; DELETE…RETURNING makes double-spending the same item impossible. */
+export async function takeItem(c: Queryable, userId: number, itemId: number) {
+  const { rows } = await c.query<{ brainrot_id: string; price: string }>(
+    `DELETE FROM inventory i USING brainrots b
+     WHERE i.id = $1 AND i.user_id = $2 AND b.id = i.brainrot_id
+     RETURNING i.brainrot_id, b.price`,
+    [itemId, userId],
+  );
+  const row = rows[0];
+  if (!row) throw bad('no_item', 'Этого предмета уже нет в инвентаре');
+  return { brainrotId: row.brainrot_id, price: num(row.price) };
+}
+
+export async function giveItems(c: Queryable, userId: number, brainrotId: string, source: string, count = 1): Promise<number[]> {
+  const { rows } = await c.query<{ id: string }>(
+    `INSERT INTO inventory (user_id, brainrot_id, source)
+     SELECT $1, $2, $3 FROM generate_series(1, $4) RETURNING id`,
+    [userId, brainrotId, source, count],
+  );
+  return rows.map((r) => num(r.id));
+}
+
+export async function recordDrop(
+  c: Queryable,
+  d: { userId: number; game: string; win: boolean; stakeValue: number; brainrotId?: string | null; coins?: number; meta?: unknown },
+) {
+  await c.query(
+    `INSERT INTO drops (user_id, game, result, stake_value, brainrot_id, coins, meta)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+    [d.userId, d.game, d.win ? 'win' : 'lose', d.stakeValue, d.brainrotId ?? null, d.coins ?? 0, d.meta ? JSON.stringify(d.meta) : null],
+  );
+}
+
+/** Pays a payout (brainrot + coin change) and returns the new inventory item id, if any. */
+export async function payOut(c: Queryable, userId: number, payout: Payout, source: string): Promise<number | null> {
+  const itemId = payout.brainrot ? (await giveItems(c, userId, payout.brainrot.id, source))[0] : undefined;
+  await addCoins(c, userId, payout.coins);
+  return itemId ?? null;
+}

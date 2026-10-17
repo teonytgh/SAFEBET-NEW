@@ -1,0 +1,77 @@
+import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
+import type { Me } from '../../server/me';
+import type { Brainrot, CaseDef } from '../../shared/types';
+import { ApiError, api } from './client';
+
+export type { Me };
+
+export interface CatalogResponse {
+  brainrots: Brainrot[];
+  cases: CaseDef[];
+  topDrop: { brainrotId: string; player: string; at: number } | null;
+}
+
+export interface CatalogView extends CatalogResponse {
+  byId: Map<string, Brainrot>;
+  active: Brainrot[];
+  caseById: Map<string, CaseDef>;
+}
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      retry: (count, e) => !(e instanceof ApiError && e.status > 0 && e.status < 500) && count < 2,
+    },
+    mutations: { retry: 0 },
+  },
+});
+
+export const meQuery = queryOptions({
+  queryKey: ['me'],
+  queryFn: () => api<Me>('/api/me'),
+  refetchInterval: 60_000,
+});
+
+function buildCatalog(c: CatalogResponse): CatalogView {
+  return {
+    ...c,
+    byId: new Map(c.brainrots.map((b) => [b.id, b])),
+    active: c.brainrots.filter((b) => b.status === 'active'),
+    caseById: new Map(c.cases.map((k) => [k.id, k])),
+  };
+}
+
+export const catalogQuery = queryOptions({
+  queryKey: ['catalog'],
+  queryFn: () => api<CatalogResponse>('/api/catalog'),
+  staleTime: 60_000,
+  refetchInterval: 120_000,
+});
+
+/** Only rendered below the app gate, so the data is always present. */
+export function useMe(): Me {
+  const { data } = useQuery(meQuery);
+  if (!data) throw new Error('useMe used before the profile loaded');
+  return data;
+}
+
+export function useCatalog(): CatalogView {
+  const { data } = useQuery({ ...catalogQuery, select: buildCatalog });
+  if (!data) throw new Error('useCatalog used before the catalog loaded');
+  return data;
+}
+
+export function setMe(me: Me) {
+  queryClient.setQueryData(meQuery.queryKey, me);
+}
+
+/** A game/economy action: the server answers with the result and the fresh player state. */
+export function act<T>(path: string, body: unknown = {}) {
+  return api<{ result: T; me: Me }>(path, { body });
+}
+
+export function refreshCatalog() {
+  return queryClient.invalidateQueries({ queryKey: catalogQuery.queryKey });
+}

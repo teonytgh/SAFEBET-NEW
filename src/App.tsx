@@ -1,20 +1,28 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { DepositSheet } from './components/DepositSheet';
+import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnlyScreen } from './components/GateScreen';
 import { Header } from './components/Header';
 import { PromoSheet } from './components/PromoSheet';
 import { SettingsSheet } from './components/SettingsSheet';
 import { SideMenu } from './components/SideMenu';
 import { Toaster } from './components/Toaster';
-import { navigate, useRoute, type Route } from './lib/router';
-import { bindBackButton } from './lib/telegram';
+import { ApiError, useGate } from './api/client';
+import { catalogQuery, meQuery, useMe } from './api/queries';
+import { navigate, useRoute, type RouteState } from './lib/router';
+import { bindBackButton, getInitData } from './lib/telegram';
+import { Admin } from './pages/admin/Admin';
+import { CasePage } from './pages/CasePage';
 import { ComingSoon } from './pages/ComingSoon';
 import { Crash } from './pages/Crash';
 import { Dice } from './pages/Dice';
 import { Home } from './pages/Home';
+import { Profile } from './pages/Profile';
 import { Upgrader } from './pages/Upgrader';
 
-function Page({ route }: { route: Route }) {
-  switch (route) {
+function Page({ route }: { route: RouteState }) {
+  const me = useMe();
+  switch (route.name) {
     case 'home':
       return <Home />;
     case 'upgrader':
@@ -23,6 +31,12 @@ function Page({ route }: { route: Route }) {
       return <Dice />;
     case 'crash':
       return <Crash />;
+    case 'profile':
+      return <Profile />;
+    case 'case':
+      return route.param ? <CasePage id={route.param} /> : <Home />;
+    case 'admin':
+      return me.user.isAdmin ? <Admin section={route.param} /> : <Home />;
     case 'battle':
       return <ComingSoon title="Батл" icon="shield" text="Сражения брейнротов один на один. Правила появятся в следующем обновлении." />;
     case 'quests':
@@ -36,19 +50,26 @@ function Page({ route }: { route: Route }) {
   }
 }
 
-export function App() {
+function backTarget(route: RouteState): (() => void) | null {
+  if (route.name === 'home') return null;
+  if (route.name === 'admin' && route.param) return () => navigate('admin');
+  return () => navigate('home');
+}
+
+function Shell() {
   const route = useRoute();
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    return bindBackButton(route !== 'home', () => navigate('home'));
+    const back = backTarget(route);
+    return bindBackButton(!!back, back ?? (() => {}));
   }, [route]);
 
   return (
     <>
       <Header />
       <main className="page">
-        <Page key={route} route={route} />
+        <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
       </main>
       <SideMenu />
       <DepositSheet />
@@ -57,4 +78,29 @@ export function App() {
       <Toaster />
     </>
   );
+}
+
+export function App() {
+  const inTelegram = !!getInitData();
+  const gate = useGate();
+  const me = useQuery({ ...meQuery, enabled: inTelegram });
+  const catalog = useQuery({ ...catalogQuery, enabled: inTelegram && me.isSuccess });
+
+  if (!inTelegram) return <TelegramOnlyScreen />;
+  if (gate.kind === 'banned') return <BannedScreen until={gate.until} reason={gate.reason} />;
+  if (gate.kind === 'maintenance') return <MaintenanceScreen message={gate.message} />;
+  const error = me.error ?? catalog.error;
+  if (error && !(me.data && catalog.data)) {
+    return (
+      <ErrorScreen
+        message={error instanceof ApiError ? error.message : 'Сервер не отвечает'}
+        onRetry={() => {
+          void me.refetch();
+          void catalog.refetch();
+        }}
+      />
+    );
+  }
+  if (!me.data || !catalog.data) return <SplashScreen />;
+  return <Shell />;
 }

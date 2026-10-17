@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { InventoryGrid } from './InventoryGrid';
+import { InventoryGrid, type InventoryItem } from './InventoryGrid';
 import { Sheet } from './Sheet';
 import { Shop } from './Shop';
 import { Tabs } from './Tabs';
-import { useGame, visibleInventory, type InventoryItem } from '../store/game';
+import { useMe } from '../api/queries';
 
 interface Props {
   open: boolean;
   onClose: () => void;
   onPick: (item: InventoryItem) => void;
-  selectedUid?: string | null;
+  selectedUid?: number | null;
 }
 
 export function InventoryPicker({ open, onClose, onPick, selectedUid }: Props) {
-  const state = useGame();
+  const me = useMe();
   const [tab, setTab] = useState<'mine' | 'shop'>('mine');
 
   return (
@@ -29,7 +29,7 @@ export function InventoryPicker({ open, onClose, onPick, selectedUid }: Props) {
       />
       {tab === 'mine' ? (
         <InventoryGrid
-          items={visibleInventory(state)}
+          items={me.inventory}
           selectedUid={selectedUid}
           onPick={(item) => {
             onPick(item);

@@ -1,0 +1,570 @@
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { BrainrotThumb } from '../../components/BrainrotCard';
+import { Coin } from '../../components/Coin';
+import { Icon } from '../../components/Icon';
+import { Sheet } from '../../components/Sheet';
+import { TitleIcon } from '../../components/TitleBadge';
+import { useCatalog } from '../../api/queries';
+import type { BrainrotStatus, CaseDef } from '../../../shared/types';
+import { expectedValue } from '../../../shared/cases';
+import { cx, formatCoins, formatCountdown } from '../../lib/format';
+import { useNow } from '../../lib/useNow';
+import {
+  BrainrotPicker,
+  Card,
+  ConfirmButton,
+  Empty,
+  Field,
+  ImageInput,
+  Segmented,
+  UserField,
+  UserLine,
+  adminApi,
+  formatWhen,
+  notifiedText,
+  useAdminAction,
+  useAdminQuery,
+  type AdminApi,
+  type Data,
+} from './ui';
+
+const STATUS_LABEL: Record<Exclude<BrainrotStatus, 'deleted'>, string> = { active: 'Активен', hidden: 'Скрыт', disabled: 'Отключён' };
+const STATUS_HINT: Record<Exclude<BrainrotStatus, 'deleted'>, string> = {
+  active: 'Есть в магазине, апгрейдере, кейсах и выплатах.',
+  hidden: 'Не виден в магазине и апгрейдере, но выпадает из кейсов.',
+  disabled: 'Нигде не выпадает и не продаётся. У кого уже есть — остаётся.',
+};
+
+// ---------- Catalog ----------
+
+type AdminBrainrot = Data<typeof AdminApi.adminBrainrots>[number];
+
+export function Catalog() {
+  const list = useAdminQuery<AdminBrainrot[]>(['brainrots'], '/brainrots');
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState<'asc' | 'desc' | 'name'>('asc');
+  const [editing, setEditing] = useState<AdminBrainrot | 'new' | null>(null);
+
+  const rows = useMemo(() => {
+    const items = (list.data ?? []).filter((b) => !q || b.name.toLowerCase().includes(q.toLowerCase()));
+    return items.sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : sort === 'asc' ? a.price - b.price : b.price - a.price));
+  }, [list.data, q, sort]);
+
+  return (
+    <Card
+      title={`Каталог · ${list.data?.length ?? 0}`}
+      actions={
+        <button type="button" className="btn btn--primary btn--sm" onClick={() => setEditing('new')}>
+          <Icon name="plus" size={16} /> Создать
+        </button>
+      }
+    >
+      <span className="ainput ainput--icon">
+        <Icon name="sparkle" size={16} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по названию" aria-label="Поиск" />
+      </span>
+      <Segmented
+        label="Сортировка"
+        value={sort}
+        onChange={setSort}
+        options={[
+          { value: 'asc', label: 'Цена ↑' },
+          { value: 'desc', label: 'Цена ↓' },
+          { value: 'name', label: 'А–Я' },
+        ]}
+      />
+      {list.isPending && <Empty>Загружаем…</Empty>}
+      <ul className="alist">
+        {rows.map((b) => (
+          <li key={b.id}>
+            <button type="button" className={cx('alist__btn acat-row', b.status !== 'active' && 'is-dim')} onClick={() => setEditing(b)}>
+              <BrainrotThumb brainrot={b} size={44} />
+              <span className="acat-row__text">
+                <span className="acat-row__name">{b.name}</span>
+                <span className="acat-row__meta">
+                  у игроков: {b.owned} · в кейсах: {b.inCases}
+                </span>
+              </span>
+              <span className="acat-row__right">
+                <span className="acat-row__price">
+                  {formatCoins(b.price)} <Coin size={12} />
+                </span>
+                {b.status !== 'active' && <span className={cx('pill', b.status === 'disabled' && 'pill--red')}>{STATUS_LABEL[b.status as 'hidden']}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <BrainrotEditor item={editing} onClose={() => setEditing(null)} />
+    </Card>
+  );
+}
+
+function BrainrotEditor({ item, onClose }: { item: AdminBrainrot | 'new' | null; onClose: () => void }) {
+  const isNew = item === 'new';
+  const current = item && item !== 'new' ? item : null;
+  return (
+    <Sheet open={!!item} onClose={onClose} title={isNew ? 'Новый брейнрот' : 'Редактировать'}>
+      {item && <BrainrotForm key={current?.id ?? 'new'} current={current} onDone={onClose} />}
+    </Sheet>
+  );
+}
+
+function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDone: () => void }) {
+  const [name, setName] = useState(current?.name ?? '');
+  const [price, setPrice] = useState(String(current?.price ?? ''));
+  const [image, setImage] = useState<string | null>(current?.image ?? null);
+  const [status, setStatus] = useState<Exclude<BrainrotStatus, 'deleted'>>((current?.status as 'active') ?? 'active');
+  const save = useAdminAction(
+    (body: object) => (current ? adminApi(`/brainrots/${current.id}`, 'PATCH', body) : adminApi('/brainrots', 'POST', body)),
+    { success: current ? 'Сохранено — изменения уже везде' : 'Брейнрот создан', catalog: true },
+  );
+  const remove = useAdminAction(() => adminApi(`/brainrots/${current!.id}`, 'DELETE'), { success: 'Удалён из каталога и кейсов', catalog: true });
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const body = current ? { name, price: Number(price), image, status } : { name, price: Number(price), image };
+    save.mutate(body, { onSuccess: onDone });
+  }
+
+  return (
+    <form className="aform" onSubmit={submit}>
+      <ImageInput value={image} onChange={setImage} />
+      <Field label="Название">
+        <span className="ainput">
+          <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Например, Capitano Moby" />
+        </span>
+      </Field>
+      <Field label="Цена" hint="Каталог сортируется по цене автоматически">
+        <span className="ainput">
+          <Coin size={18} />
+          <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 9))} />
+        </span>
+      </Field>
+      {current && (
+        <>
+          <Segmented label="Статус" value={status} onChange={setStatus} options={(['active', 'hidden', 'disabled'] as const).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
+          <p className="acard__text">{STATUS_HINT[status]}</p>
+        </>
+      )}
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || !name || !price || !image}>
+        {current ? 'Сохранить' : 'Создать'}
+      </button>
+      {current && (
+        <ConfirmButton className="btn btn--danger btn--block" onConfirm={() => remove.mutate(undefined, { onSuccess: onDone })} confirmText="Удалить навсегда?">
+          Удалить из каталога
+        </ConfirmButton>
+      )}
+    </form>
+  );
+}
+
+// ---------- Cases ----------
+
+export function Cases() {
+  const list = useAdminQuery<CaseDef[]>(['cases'], '/cases');
+  const catalog = useCatalog();
+  const [editing, setEditing] = useState<CaseDef | 'new' | null>(null);
+  const priceOf = (id: string) => catalog.byId.get(id)?.price ?? 0;
+  return (
+    <Card
+      title={`Кейсы · ${list.data?.length ?? 0}`}
+      actions={
+        <button type="button" className="btn btn--primary btn--sm" onClick={() => setEditing('new')}>
+          <Icon name="plus" size={16} /> Создать
+        </button>
+      }
+    >
+      <p className="acard__text">Отдача — сколько в среднем получает игрок от цены кейса. Меньше 100% — сайт в плюсе.</p>
+      <ul className="alist">
+        {(list.data ?? []).map((c) => {
+          const ev = expectedValue(c.items, priceOf);
+          return (
+            <li key={c.id}>
+              <button type="button" className={cx('alist__btn acat-row', c.status !== 'active' && 'is-dim')} onClick={() => setEditing(c)}>
+                <img className="acase-thumb" src={c.image} alt="" />
+                <span className="acat-row__text">
+                  <span className="acat-row__name">{c.name}</span>
+                  <span className="acat-row__meta">
+                    {c.items.length} предм. · {c.kind === 'free' ? `средний дроп ${formatCoins(Math.round(ev))} B` : `отдача ${Math.round((ev / c.price) * 100)}%`}
+                  </span>
+                </span>
+                <span className="acat-row__right">
+                  <span className="acat-row__price">{c.kind === 'free' ? 'Бесплатно' : `${formatCoins(c.price)} B`}</span>
+                  {c.status !== 'active' && <span className="pill">Скрыт</span>}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'Новый кейс' : 'Кейс'}>
+        {editing && <CaseForm key={editing === 'new' ? 'new' : editing.id} current={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
+      </Sheet>
+    </Card>
+  );
+}
+
+function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => void }) {
+  const catalog = useCatalog();
+  const [name, setName] = useState(current?.name ?? '');
+  const [price, setPrice] = useState(String(current?.price ?? ''));
+  const [image, setImage] = useState<string | null>(current?.image ?? null);
+  const [status, setStatus] = useState<'active' | 'hidden'>(current?.status ?? 'active');
+  const [items, setItems] = useState(current?.items ?? []);
+  const [adding, setAdding] = useState<string | null>(null);
+  const free = current?.kind === 'free';
+  const save = useAdminAction((body: object) => (current ? adminApi(`/cases/${current.id}`, 'PATCH', body) : adminApi('/cases', 'POST', body)), {
+    success: current ? 'Кейс сохранён' : 'Кейс создан',
+    catalog: true,
+  });
+  const remove = useAdminAction(() => adminApi(`/cases/${current!.id}`, 'DELETE'), { success: 'Кейс удалён', catalog: true });
+
+  const total = items.reduce((s, i) => s + i.weight, 0);
+  const ev = expectedValue(items, (id) => catalog.byId.get(id)?.price ?? 0);
+  const p = Number(price) || 0;
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const body: Record<string, unknown> = { name, image, items, status };
+    if (!free) body.price = p;
+    save.mutate(body, { onSuccess: onDone });
+  }
+
+  return (
+    <form className="aform" onSubmit={submit}>
+      <ImageInput value={image} onChange={setImage} label="Картинка кейса" />
+      <Field label="Название">
+        <span className="ainput">
+          <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+        </span>
+      </Field>
+      {!free && (
+        <Field label="Цена">
+          <span className="ainput">
+            <Coin size={18} />
+            <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 9))} />
+          </span>
+        </Field>
+      )}
+      {current && (
+        <Segmented
+          label="Статус"
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: 'active', label: 'Активен' },
+            { value: 'hidden', label: 'Скрыт' },
+          ]}
+        />
+      )}
+      <div className="ametric">
+        <span>Средний дроп: {formatCoins(Math.round(ev))} B</span>
+        {!free && p > 0 && <span className={cx('pill', ev / p > 1 ? 'pill--red' : 'pill--green')}>отдача {Math.round((ev / p) * 100)}%</span>}
+      </div>
+      <div className="afield">
+        <span className="afield__label">Предметы и веса (чем больше вес — тем чаще падает)</span>
+        <ul className="aitems">
+          {[...items]
+            .sort((a, b) => (catalog.byId.get(b.brainrotId)?.price ?? 0) - (catalog.byId.get(a.brainrotId)?.price ?? 0))
+            .map((it) => {
+              const b = catalog.byId.get(it.brainrotId);
+              return (
+                <li key={it.brainrotId} className="aitems__row">
+                  {b && <BrainrotThumb brainrot={b} size={36} />}
+                  <span className="aitems__name">
+                    {b?.name ?? it.brainrotId}
+                    <small>
+                      {formatCoins(b?.price ?? 0)} B · {total ? ((it.weight / total) * 100).toFixed(2) : 0}%
+                    </small>
+                  </span>
+                  <input
+                    className="aitems__weight"
+                    inputMode="numeric"
+                    aria-label={`Вес ${b?.name ?? ''}`}
+                    value={it.weight}
+                    onChange={(e) => {
+                      const w = Math.max(1, Number(e.target.value.replace(/\D/g, '').slice(0, 8)) || 1);
+                      setItems((list) => list.map((x) => (x.brainrotId === it.brainrotId ? { ...x, weight: w } : x)));
+                    }}
+                  />
+                  <button type="button" className="icon-btn icon-btn--ghost" aria-label="Убрать" onClick={() => setItems((list) => list.filter((x) => x.brainrotId !== it.brainrotId))}>
+                    <Icon name="close" size={16} />
+                  </button>
+                </li>
+              );
+            })}
+        </ul>
+        <BrainrotPicker
+          label="Добавить предмет"
+          value={adding}
+          onChange={(id) => {
+            setAdding(null);
+            if (!items.some((i) => i.brainrotId === id)) setItems((list) => [...list, { brainrotId: id, weight: 100 }]);
+          }}
+        />
+      </div>
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || !name || !image || items.length < 2 || (!free && !p)}>
+        {current ? 'Сохранить кейс' : 'Создать кейс'}
+      </button>
+      {current && !free && (
+        <ConfirmButton className="btn btn--danger btn--block" onConfirm={() => remove.mutate(undefined, { onSuccess: onDone })} confirmText="Удалить кейс?">
+          Удалить кейс
+        </ConfirmButton>
+      )}
+    </form>
+  );
+}
+
+// ---------- Titles ----------
+
+type TitleRow = Data<typeof AdminApi.titles>[number];
+const COLORS = ['#ffc94d', '#ff5a6e', '#4d8dff', '#3ee08f', '#b26bff', '#ffffff', '#ff8a3d', '#2ee6e6'];
+
+export function Titles() {
+  const list = useAdminQuery<TitleRow[]>(['titles'], '/titles');
+  const [editing, setEditing] = useState<TitleRow | 'new' | null>(null);
+  return (
+    <Card
+      title={`Титулы · ${list.data?.length ?? 0}`}
+      actions={
+        <button type="button" className="btn btn--primary btn--sm" onClick={() => setEditing('new')}>
+          <Icon name="plus" size={16} /> Создать
+        </button>
+      }
+    >
+      <p className="acard__text">Титул — светящаяся иконка рядом с ником. По нажатию игрок видит название, описание и когда получил.</p>
+      {list.data?.length === 0 && <Empty>Титулов пока нет — создай первый.</Empty>}
+      <ul className="alist">
+        {(list.data ?? []).map((t) => (
+          <li key={t.id}>
+            <button type="button" className="alist__btn acat-row" onClick={() => setEditing(t)}>
+              <TitleIcon title={t} size={44} />
+              <span className="acat-row__text">
+                <span className="acat-row__name">{t.name}</span>
+                <span className="acat-row__meta">{t.description || 'Без описания'}</span>
+              </span>
+              <span className="pill">{t.holders} у игроков</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'Новый титул' : 'Титул'}>
+        {editing && <TitleForm key={editing === 'new' ? 'new' : editing.id} current={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
+      </Sheet>
+    </Card>
+  );
+}
+
+function TitleForm({ current, onDone }: { current: TitleRow | null; onDone: () => void }) {
+  const catalog = useCatalog();
+  const [name, setName] = useState(current?.name ?? '');
+  const [description, setDescription] = useState(current?.description ?? '');
+  const [icon, setIcon] = useState<string | null>(current?.icon ?? null);
+  const [color, setColor] = useState(current?.color ?? COLORS[0]!);
+  const [user, setUser] = useState('');
+  const [iconSource, setIconSource] = useState<'brainrot' | 'upload'>(current?.icon.startsWith('/api/img/') ? 'upload' : 'brainrot');
+  const brainrotFromIcon = catalog.brainrots.find((b) => b.image === icon)?.id ?? null;
+  const holders = useAdminQuery<Data<typeof AdminApi.titleHolders>>(['title-holders', current?.id], `/titles/${current?.id}/holders`, !!current);
+  const save = useAdminAction((body: object) => (current ? adminApi(`/titles/${current.id}`, 'PATCH', body) : adminApi('/titles', 'POST', body)), {
+    success: current ? 'Титул сохранён' : 'Титул создан',
+  });
+  const remove = useAdminAction(() => adminApi(`/titles/${current!.id}`, 'DELETE'), { success: 'Титул удалён у всех' });
+  const grant = useAdminAction((body: object) => adminApi<Data<typeof AdminApi.grantTitle>>(`/titles/${current!.id}/grant`, 'POST', body), {
+    success: (r) => `${r.user.display} получил титул — ${notifiedText(r.notified)}`,
+  });
+  const revoke = useAdminAction((userId: number) => adminApi(`/titles/${current!.id}/revoke`, 'POST', { userId }), { success: 'Титул отобран' });
+
+  return (
+    <div className="aform">
+      <div className="title-preview" style={{ '--glow': color } as CSSProperties}>
+        {icon ? <TitleIcon title={{ icon, color, name }} size={88} /> : <span className="title-preview__empty">Иконка</span>}
+        <span className="title-preview__name">{name || 'Название'}</span>
+      </div>
+      <form
+        className="aform"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate({ name, description, icon, color }, { onSuccess: () => !current && onDone() });
+        }}
+      >
+        <Field label="Название">
+          <span className="ainput">
+            <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Например, Герой" />
+          </span>
+        </Field>
+        <Field label="За что выдан">
+          <span className="ainput">
+            <input value={description} maxLength={240} onChange={(e) => setDescription(e.target.value)} placeholder="Описание, которое увидит игрок" />
+          </span>
+        </Field>
+        <Segmented
+          label="Иконка"
+          value={iconSource}
+          onChange={setIconSource}
+          options={[
+            { value: 'brainrot', label: 'Брейнрот' },
+            { value: 'upload', label: 'Своя картинка' },
+          ]}
+        />
+        {iconSource === 'brainrot' ? (
+          <BrainrotPicker value={brainrotFromIcon} onChange={(id) => setIcon(catalog.byId.get(id)?.image ?? null)} label="Иконка из каталога" />
+        ) : (
+          <ImageInput value={icon} onChange={setIcon} label="Иконка" />
+        )}
+        <div className="afield">
+          <span className="afield__label">Цвет свечения</span>
+          <div className="acolors">
+            {COLORS.map((c) => (
+              <button key={c} type="button" className={cx('acolors__swatch', c === color && 'is-on')} style={{ background: c }} aria-label={c} aria-pressed={c === color} onClick={() => setColor(c)} />
+            ))}
+            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Свой цвет" />
+          </div>
+        </div>
+        <button type="submit" className="btn btn--primary btn--block" disabled={save.isPending || !name || !icon}>
+          {current ? 'Сохранить' : 'Создать титул'}
+        </button>
+      </form>
+
+      {current && (
+        <>
+          <form
+            className="aform aform--boxed"
+            onSubmit={(e) => {
+              e.preventDefault();
+              grant.mutate({ user });
+              setUser('');
+            }}
+          >
+            <UserField value={user} onChange={setUser} label="Выдать игроку" />
+            <button type="submit" className="btn btn--primary btn--block" disabled={!user || grant.isPending}>
+              Выдать титул
+            </button>
+          </form>
+          <div className="afield">
+            <span className="afield__label">У кого есть · {holders.data?.length ?? 0}</span>
+            <ul className="alist alist--compact">
+              {(holders.data ?? []).map((u) => (
+                <li key={u.id} className="alist__row">
+                  <UserLine user={u} />
+                  <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => revoke.mutate(u.id)}>
+                    Отобрать
+                  </ConfirmButton>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ConfirmButton className="btn btn--danger btn--block" onConfirm={() => remove.mutate(undefined, { onSuccess: onDone })} confirmText="Удалить у всех?">
+            Удалить титул
+          </ConfirmButton>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------- Promo codes ----------
+
+type PromoData = Data<typeof AdminApi.promos>;
+
+export function Promos() {
+  const now = useNow(1000);
+  const catalog = useCatalog();
+  const list = useAdminQuery<PromoData>(['promos'], '/promos');
+  const [code, setCode] = useState('');
+  const [maxUses, setMaxUses] = useState('100');
+  const [rewardType, setRewardType] = useState<'coins' | 'brainrot'>('coins');
+  const [amount, setAmount] = useState('100');
+  const [brainrotId, setBrainrotId] = useState<string | null>(null);
+  const create = useAdminAction((body: object) => adminApi('/promos', 'POST', body), { success: 'Промокод создан' });
+  const remove = useAdminAction((id: number) => adminApi(`/promos/${id}`, 'DELETE'), { success: 'Промокод удалён' });
+  const auto = list.data?.auto;
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    create.mutate({ code, maxUses: Number(maxUses), rewardType, amount: Number(amount), brainrotId }, { onSuccess: () => setCode('') });
+  }
+
+  return (
+    <>
+      {auto && (
+        <Card title="Авто-промокод сейчас">
+          <div className="aauto">
+            <span className="aauto__code">{auto.code}</span>
+            <span className="pill pill--green">+{auto.percent}% к депозиту</span>
+            <span className="aauto__time">сменится через {formatCountdown(auto.endsAt - now)}</span>
+          </div>
+          <p className="acard__text">Каждые 2 часа появляется новый, старый перестаёт работать сам.</p>
+        </Card>
+      )}
+      <Card title="Новый промокод">
+        <form className="aform" onSubmit={submit}>
+          <Field label="Название" hint="Можно по-русски и по-английски, с пробелами. Регистр не важен.">
+            <span className="ainput">
+              <input value={code} maxLength={40} onChange={(e) => setCode(e.target.value)} placeholder="Летний бонус" />
+            </span>
+          </Field>
+          <div className="atwo">
+            <Field label="Активаций">
+              <span className="ainput">
+                <input inputMode="numeric" value={maxUses} onChange={(e) => setMaxUses(e.target.value.replace(/\D/g, '').slice(0, 7))} />
+              </span>
+            </Field>
+            <Field label={rewardType === 'coins' ? 'Монет' : 'Штук'}>
+              <span className="ainput">
+                <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 9))} />
+              </span>
+            </Field>
+          </div>
+          <Segmented
+            label="Награда"
+            value={rewardType}
+            onChange={(t) => {
+              setRewardType(t);
+              setAmount(t === 'coins' ? '100' : '1');
+            }}
+            options={[
+              { value: 'coins', label: 'Монеты' },
+              { value: 'brainrot', label: 'Брейнрот' },
+            ]}
+          />
+          {rewardType === 'brainrot' && <BrainrotPicker value={brainrotId} onChange={setBrainrotId} />}
+          <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={create.isPending || code.trim().length < 2 || (rewardType === 'brainrot' && !brainrotId)}>
+            Создать промокод
+          </button>
+        </form>
+      </Card>
+      <Card title={`История промокодов · ${list.data?.codes.length ?? 0}`}>
+        {list.data?.codes.length === 0 && <Empty>Промокодов пока нет.</Empty>}
+        <ul className="alist">
+          {(list.data?.codes ?? []).map((p) => {
+            const b = p.brainrotId ? catalog.byId.get(p.brainrotId) : null;
+            const done = p.uses >= p.maxUses;
+            return (
+              <li key={p.id} className="alist__row apromo">
+                <div className="apromo__top">
+                  <span className="apromo__code">{p.code}</span>
+                  <span className={cx('pill', done ? '' : 'pill--green')}>{done ? 'закончился' : 'активен'}</span>
+                </div>
+                <p className="alist__meta">
+                  {p.rewardType === 'coins' ? `${formatCoins(p.amount)} B` : `${b?.name ?? p.brainrotId}${p.amount > 1 ? ` ×${p.amount}` : ''}`} · создал {p.by ?? '—'} · {formatWhen(p.at)}
+                </p>
+                <div className="abar" aria-label={`Использовано ${p.uses} из ${p.maxUses}`}>
+                  <span style={{ width: `${Math.min(100, (p.uses / p.maxUses) * 100)}%` }} />
+                </div>
+                <div className="apromo__foot">
+                  <span>
+                    {p.uses} / {p.maxUses} активаций
+                  </span>
+                  <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => remove.mutate(p.id)}>
+                    Удалить
+                  </ConfirmButton>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+    </>
+  );
+}

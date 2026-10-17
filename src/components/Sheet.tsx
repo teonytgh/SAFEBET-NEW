@@ -30,7 +30,9 @@ export function Sheet({ open, onClose, title, children, variant = 'bottom', clas
       ref={ref}
       className={cx('sheet', `sheet--${variant}`, className)}
       aria-labelledby={titleId}
-      onClose={() => {
+      onClose={(e) => {
+        // React bubbles `close` from a nested sheet (e.g. a picker inside a form) — only react to our own dialog.
+        if (e.target !== e.currentTarget) return;
         // The close event is async; ignore it when the parent already closed this sheet (e.g. switched to another).
         if (openRef.current) onClose();
       }}

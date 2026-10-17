@@ -1,0 +1,182 @@
+import { useMemo, useState } from 'react';
+import { BrainrotCard } from '../components/BrainrotCard';
+import { CaseOpening, type OpenMode } from '../components/CaseOpening';
+import { Coin } from '../components/Coin';
+import { Icon } from '../components/Icon';
+import { errorMessage } from '../api/client';
+import { act, useCatalog, useMe, type Me } from '../api/queries';
+import { FREE_CASE_COOLDOWN_MS, type Brainrot } from '../../shared/types';
+import { cx, formatCoins, formatCountdown } from '../lib/format';
+import { routeHref } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { tierOf } from '../lib/tier';
+import { useNow } from '../lib/useNow';
+import { toast } from '../store/toast';
+import { openSheet } from '../store/ui';
+
+const MODE_KEY = 'ggbrainx:caseMode';
+const MODES: { value: OpenMode; label: string }[] = [
+  { value: 'slow', label: 'Медленно' },
+  { value: 'fast', label: 'Быстро' },
+  { value: 'skip', label: 'Пропустить' },
+];
+
+function readMode(): OpenMode {
+  try {
+    const v = localStorage.getItem(MODE_KEY);
+    return v === 'fast' || v === 'skip' ? v : 'slow';
+  } catch {
+    return 'slow';
+  }
+}
+
+interface Opening {
+  won: Brainrot;
+  itemId: number;
+  me: Me;
+  key: number;
+}
+
+export function CasePage({ id }: { id: string }) {
+  const me = useMe();
+  const catalog = useCatalog();
+  const now = useNow(1000);
+  const [mode, setMode] = useState<OpenMode>(readMode);
+  const [opening, setOpening] = useState<Opening | null>(null);
+  const [busy, setBusy] = useState(false);
+  const kase = catalog.caseById.get(id);
+
+  const pool = useMemo(() => {
+    if (!kase) return [];
+    return kase.items.flatMap((i) => {
+      const brainrot = catalog.byId.get(i.brainrotId);
+      return brainrot ? [{ brainrot, weight: i.weight }] : [];
+    });
+  }, [kase, catalog.byId]);
+  const total = pool.reduce((s, p) => s + p.weight, 0);
+  const prizes = [...pool].sort((a, b) => b.brainrot.price - a.brainrot.price);
+
+  if (!kase) {
+    return (
+      <section className="soon">
+        <h1 className="page-title page-title--center">Кейс не найден</h1>
+        <a className="btn btn--ghost" href="#/">
+          На главную
+        </a>
+      </section>
+    );
+  }
+
+  const free = kase.kind === 'free';
+  const readyAt = free && me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0;
+  const cooling = free && readyAt > now;
+  const short = !free && me.user.balance < kase.price;
+  const frozen = !!me.user.frozen;
+
+  async function open() {
+    if (busy || !kase) return;
+    setBusy(true);
+    try {
+      const r = await act<{ brainrotId: string; itemId: number }>('/api/case/open', { caseId: kase.id });
+      const won = catalog.byId.get(r.result.brainrotId);
+      if (!won) throw new Error('unknown item');
+      sfx.open();
+      setOpening({ won, itemId: r.result.itemId, me: r.me, key: Date.now() });
+    } catch (e) {
+      sfx.error();
+      toast(errorMessage(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function chooseMode(m: OpenMode) {
+    setMode(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      // Preference just won't persist.
+    }
+  }
+
+  const label = free ? (cooling ? `Через ${formatCountdown(readyAt - now)}` : 'Открыть бесплатно') : `Открыть за ${formatCoins(kase.price)}`;
+
+  return (
+    <section className="case-page" aria-labelledby="case-title">
+      <a className="back-link" href={routeHref('home')}>
+        <Icon name="chevronRight" size={18} className="back-link__icon" /> Назад
+      </a>
+      <h1 id="case-title" className="page-title page-title--center">
+        {kase.name}
+      </h1>
+
+      <div className="case-hero">
+        <img src={kase.image} alt="" />
+      </div>
+
+      <div className="case-strip" aria-hidden="true">
+        <div className="case-strip__track">
+          {[...pool, ...pool].map((p, i) => (
+            <span key={i} className={cx('case-strip__item', `tier-${tierOf(p.brainrot.price)}`)}>
+              <img src={p.brainrot.image} alt="" />
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="segmented" role="radiogroup" aria-label="Скорость открытия">
+        {MODES.map((m) => (
+          <button key={m.value} type="button" role="radio" aria-checked={mode === m.value} className={cx('segmented__opt', mode === m.value && 'is-on')} onClick={() => chooseMode(m.value)}>
+            {m.value === 'slow' && <Icon name="clock" size={16} />}
+            {m.value === 'fast' && <Icon name="bolt" size={16} />}
+            {m.value === 'skip' && <Icon name="arrowRight" size={16} />}
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      {short ? (
+        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
+          Пополнить — не хватает {formatCoins(kase.price - me.user.balance)} <Coin size={18} />
+        </button>
+      ) : (
+        <button type="button" className="btn btn--primary btn--lg btn--block case-page__open" onClick={open} disabled={busy || cooling || frozen}>
+          {label} {!free && <Coin size={18} />}
+        </button>
+      )}
+      <p className="hint">{frozen ? 'Аккаунт заморожен — открывать кейсы нельзя' : free ? 'Бесплатный кейс можно открывать раз в 12 часов' : `${pool.length} предметов внутри`}</p>
+
+      <h2 className="section-title">Возможные призы</h2>
+      <div className="grid">
+        {prizes.map((p) => (
+          <BrainrotCard key={p.brainrot.id} brainrot={p.brainrot} meta={formatChance(p.weight / total)} />
+        ))}
+      </div>
+
+      {opening && (
+        <CaseOpening
+          key={opening.key}
+          kase={kase}
+          pool={pool}
+          won={opening.won}
+          itemId={opening.itemId}
+          me={opening.me}
+          mode={mode}
+          canAgain={!frozen && (free ? false : opening.me.user.balance >= kase.price)}
+          onClose={() => setOpening(null)}
+          onAgain={() => {
+            setOpening(null);
+            void open();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function formatChance(p: number): string {
+  const pct = p * 100;
+  if (pct >= 10) return `${pct.toFixed(1).replace('.0', '')}%`;
+  if (pct >= 1) return `${pct.toFixed(2).replace(/0$/, '')}%`;
+  return `${pct.toFixed(3).replace(/0+$/, '')}%`;
+}

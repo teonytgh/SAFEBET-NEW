@@ -1,10 +1,13 @@
+import { useEffect, useRef } from 'react';
 import { cx, formatChance } from '../lib/format';
+import { sfx } from '../lib/sound';
 
 const SIZE = 280;
 const C = SIZE / 2;
 const R = 100;
 const CIRC = 2 * Math.PI * R;
 const TICKS = Array.from({ length: 72 }, (_, i) => i);
+const TICK_DEG = 360 / 24;
 
 interface Props {
   chance: number | null;
@@ -15,6 +18,30 @@ interface Props {
 }
 
 export function UpgradeRing({ chance, rotation, spinMs, spinning, result }: Props) {
+  const pointer = useRef<SVGGElement>(null);
+
+  // Clicks every 15° the pointer passes while it spins.
+  useEffect(() => {
+    if (!spinning) return;
+    let frame = 0;
+    let last = -1;
+    const loop = () => {
+      const el = pointer.current;
+      if (el) {
+        const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+        const deg = (Math.atan2(m.b, m.a) * 180) / Math.PI + 360;
+        const bucket = Math.floor(deg / TICK_DEG) % 24;
+        if (bucket !== last) {
+          if (last !== -1) sfx.tick();
+          last = bucket;
+        }
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [spinning]);
+
   return (
     <div className={cx('ring', result && `ring--${result}`, spinning && 'ring--spinning')}>
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true" focusable="false">
@@ -63,6 +90,7 @@ export function UpgradeRing({ chance, rotation, spinMs, spinning, result }: Prop
         <circle cx={C} cy={C} r={84} fill="url(#ring-core)" stroke="rgba(255,255,255,0.06)" />
 
         <g
+          ref={pointer}
           className="ring__pointer"
           style={{
             transform: `rotate(${rotation}deg)`,

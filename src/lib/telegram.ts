@@ -14,6 +14,7 @@ interface TelegramWebApp {
   isVersionAtLeast(version: string): boolean;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
+  openTelegramLink(url: string): void;
   HapticFeedback: {
     notificationOccurred(type: 'success' | 'error' | 'warning'): void;
     impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
@@ -54,21 +55,15 @@ export function initTelegram() {
   themed?.setBackgroundColor(APP_COLOR);
 }
 
-export interface PlayerProfile {
-  id?: number;
-  name: string;
-  handle: string | null;
-  photoUrl: string | null;
-}
+export const BOT_USERNAME = 'ggbrainx_bot';
+export const BOT_LINK = `https://t.me/${BOT_USERNAME}`;
 
-export function getPlayer(): PlayerProfile {
-  const user = webApp()?.initDataUnsafe?.user;
-  if (!user) return { name: 'Гость', handle: null, photoUrl: null };
-  return {
-    name: [user.first_name, user.last_name].filter(Boolean).join(' '),
-    handle: user.username ? `@${user.username}` : null,
-    photoUrl: user.photo_url ?? null,
-  };
+/** Opens Telegram's share sheet (falls back to a new tab outside Telegram). */
+export function share(text: string, url = BOT_LINK) {
+  const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  const tg = supports('6.1');
+  if (tg) tg.openTelegramLink(link);
+  else window.open(link, '_blank', 'noopener');
 }
 
 /** Signed launch payload; empty outside Telegram. */

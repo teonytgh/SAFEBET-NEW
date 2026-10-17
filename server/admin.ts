@@ -1,0 +1,675 @@
+import { AUTO_PROMO_WORDS, currentPromo } from '../shared/promo';
+import { MEDIA_PLATFORMS, type MediaPlatform } from '../shared/types';
+import type { Viewer } from './auth';
+import { allBrainrots, allCases } from './catalog';
+import { ms, num, one, q, tx, type Queryable } from './db';
+import { addCoins, giveItems } from './economy';
+import { OWNER_IDS, isOwnerId } from './env';
+import { HttpError, bad, forbidden, notFound } from './errors';
+import { promoKey } from './games';
+import { getSettings, setSetting } from './settings';
+import { isImageUrl, saveUpload } from './storage';
+import { escapeHtml, notify } from './telegram';
+import { displayName, getUser, resolveUser, type UserRow } from './users';
+import { bool, ids, int, oneOf, optStr, str, type Body } from './validate';
+
+const ACTIVE = `p.revoked_at IS NULL AND (p.until IS NULL OR p.until > now())`;
+
+async function log(c: Queryable, admin: Viewer, action: string, target: number | null, details: Record<string, unknown> = {}) {
+  await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)', [
+    admin.id,
+    action,
+    target,
+    JSON.stringify(details),
+  ]);
+}
+
+const userBrief = (u: UserRow) => ({
+  id: num(u.id),
+  publicId: u.public_id,
+  username: u.username,
+  name: [u.first_name, u.last_name].filter(Boolean).join(' '),
+  photoUrl: u.photo_url,
+  balance: num(u.balance),
+  media: u.media_platform,
+  lastSeen: ms(u.last_seen_at),
+  display: displayName(u),
+});
+
+const mskDate = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', dateStyle: 'long', timeStyle: 'short' });
+const untilText = (until: number | null) => (until === null ? 'навсегда' : `до ${mskDate.format(until)} (МСК)`);
+
+function assertCanPunish(admin: Viewer, target: UserRow, isTargetAdmin: boolean) {
+  const id = num(target.id);
+  if (isOwnerId(id)) throw forbidden('Владельца нельзя наказать');
+  if (id === admin.id) throw forbidden('Нельзя наказать самого себя');
+  if (isTargetAdmin && !admin.isOwner) throw forbidden('Админа может наказать только владелец');
+}
+
+async function isAdminId(id: number) {
+  return isOwnerId(id) || !!(await one('SELECT 1 FROM admins WHERE user_id = $1', [id]));
+}
+
+// ---------- Overview ----------
+
+export async function stats() {
+  const r = await one<Record<string, string>>(
+    `SELECT
+       (SELECT count(*) FROM users) AS users,
+       (SELECT count(*) FROM users WHERE last_seen_at > now() - interval '24 hours') AS active24,
+       (SELECT coalesce(sum(balance), 0) FROM users) AS coins,
+       (SELECT count(*) FROM inventory) AS items,
+       (SELECT count(*) FROM drops WHERE created_at > now() - interval '24 hours') AS games24,
+       (SELECT count(*) FROM drops WHERE game = 'case') AS cases_total,
+       (SELECT count(*) FROM withdrawals WHERE status = 'pending') AS withdrawals,
+       (SELECT count(*) FROM punishments p WHERE p.kind = 'ban' AND ${ACTIVE}) AS bans,
+       (SELECT count(*) FROM punishments p WHERE p.kind = 'freeze' AND ${ACTIVE}) AS freezes`,
+  );
+  return Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, num(v)]));
+}
+
+// ---------- Users ----------
+
+export async function searchUsers(query: string | null) {
+  const s = (query ?? '').trim().replace(/^@/, '');
+  let rows: UserRow[];
+  if (!s) rows = await q<UserRow>('SELECT * FROM users ORDER BY last_seen_at DESC LIMIT 30');
+  else if (/^\d+$/.test(s)) rows = await q<UserRow>('SELECT * FROM users WHERE id::text LIKE $1 ORDER BY last_seen_at DESC LIMIT 30', [`${s}%`]);
+  else
+    rows = await q<UserRow>(
+      `SELECT * FROM users WHERE username_lc LIKE $1 OR lower(first_name) LIKE $1 OR public_id = upper($2)
+       ORDER BY last_seen_at DESC LIMIT 30`,
+      [`${s.toLowerCase().replace(/[%_]/g, '')}%`, s],
+    );
+  return rows.map(userBrief);
+}
+
+export async function userDetail(idParam: string) {
+  const id = int(idParam, 'ID');
+  const user = await getUser(id);
+  if (!user) throw notFound('Пользователь не найден');
+  const [inventory, punishments, titles, withdrawals, admin] = await Promise.all([
+    q<{ id: string; brainrot_id: string; source: string; created_at: string }>(
+      'SELECT id, brainrot_id, source, created_at FROM inventory WHERE user_id = $1 ORDER BY id DESC',
+      [id],
+    ),
+    q<{ id: string; kind: string; until: string | null; reason: string | null; created_at: string; revoked_at: string | null; active: boolean }>(
+      `SELECT p.*, (${ACTIVE}) AS active FROM punishments p WHERE p.user_id = $1 ORDER BY p.id DESC LIMIT 20`,
+      [id],
+    ),
+    q<{ id: string; name: string }>('SELECT t.id, t.name FROM user_titles ut JOIN titles t ON t.id = ut.title_id WHERE ut.user_id = $1', [id]),
+    q<{ id: string; brainrot_id: string; status: string; value: string; created_at: string }>(
+      'SELECT id, brainrot_id, status, value, created_at FROM withdrawals WHERE user_id = $1 ORDER BY id DESC LIMIT 20',
+      [id],
+    ),
+    isAdminId(id),
+  ]);
+  return {
+    user: { ...userBrief(user), isAdmin: admin, isOwner: isOwnerId(id), stats: { cases: user.cases_opened, upgrades: user.upgrades, dice: user.dice_rolls, crash: user.crash_rounds, withdrawn: num(user.withdrawn_value) } },
+    inventory: inventory.map((i) => ({ id: num(i.id), brainrotId: i.brainrot_id, source: i.source, at: ms(i.created_at) })),
+    punishments: punishments.map((p) => ({ id: num(p.id), kind: p.kind, until: ms(p.until), reason: p.reason, at: ms(p.created_at), revokedAt: ms(p.revoked_at), active: p.active })),
+    titles: titles.map((t) => ({ id: num(t.id), name: t.name })),
+    withdrawals: withdrawals.map((w) => ({ id: num(w.id), brainrotId: w.brainrot_id, status: w.status, value: num(w.value), at: ms(w.created_at) })),
+  };
+}
+
+export async function give(admin: Viewer, body: Body) {
+  const user = await resolveUser(body.user);
+  const uid = num(user.id);
+  const type = oneOf(body.type, 'тип', ['coins', 'brainrot'] as const);
+  let text: string;
+  if (type === 'coins') {
+    const amount = int(body.amount, 'количество монет', 1, 100_000_000);
+    await tx(async (c) => {
+      await addCoins(c, uid, amount);
+      await log(c, admin, 'give_coins', uid, { amount });
+    });
+    text = `${amount} B`;
+  } else {
+    const count = int(body.amount, 'количество', 1, 100);
+    const b = await one<{ id: string; name: string }>(`SELECT id, name FROM brainrots WHERE id = $1 AND status <> 'deleted'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);
+    if (!b) throw notFound('Брейнрот не найден');
+    await tx(async (c) => {
+      await giveItems(c, uid, b.id, 'admin', count);
+      await log(c, admin, 'give_brainrot', uid, { brainrotId: b.id, count });
+    });
+    text = count > 1 ? `${b.name} ×${count}` : b.name;
+  }
+  const notified = await notify(uid, `🎁 Тебе выдано: <b>${escapeHtml(text)}</b>\nЗагляни в профиль GG BRAINX.`);
+  return { user: userBrief(user), given: text, notified };
+}
+
+export async function take(admin: Viewer, body: Body) {
+  const uid = int(body.userId, 'пользователь');
+  const coins = body.coins === undefined || body.coins === null || body.coins === '' ? 0 : int(body.coins, 'монеты', 1, Number.MAX_SAFE_INTEGER);
+  const itemIds = Array.isArray(body.itemIds) && body.itemIds.length ? ids(body.itemIds, 'предметы') : [];
+  if (!coins && !itemIds.length) throw bad('invalid', 'Укажи монеты или предметы');
+  return tx(async (c) => {
+    if (coins) await c.query('UPDATE users SET balance = greatest(balance - $2, 0) WHERE id = $1', [uid, coins]);
+    const removed = itemIds.length
+      ? (await c.query('DELETE FROM inventory WHERE user_id = $1 AND id = ANY($2::bigint[]) RETURNING id', [uid, itemIds])).rows.length
+      : 0;
+    await log(c, admin, 'take', uid, { coins, items: removed });
+    return { coins, items: removed };
+  });
+}
+
+// ---------- Punishments ----------
+
+function untilFrom(unit: 'day' | 'month' | 'year' | 'forever', amount: number): Date | null {
+  if (unit === 'forever') return null;
+  const d = new Date();
+  if (unit === 'day') d.setUTCDate(d.getUTCDate() + amount);
+  if (unit === 'month') d.setUTCMonth(d.getUTCMonth() + amount);
+  if (unit === 'year') d.setUTCFullYear(d.getUTCFullYear() + amount);
+  return d;
+}
+
+export async function punish(admin: Viewer, body: Body) {
+  const kind = oneOf(body.kind, 'наказание', ['ban', 'freeze'] as const);
+  const unit = oneOf(body.unit, 'срок', ['day', 'month', 'year', 'forever'] as const);
+  const amount = unit === 'forever' ? 0 : int(body.amount, 'срок', 1, 1000);
+  const reason = optStr(body.reason, 'причина', 200);
+  const user = await resolveUser(body.user, { createById: true });
+  const uid = num(user.id);
+  assertCanPunish(admin, user, await isAdminId(uid));
+  const until = untilFrom(unit, amount);
+  const row = await tx(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      'INSERT INTO punishments (user_id, kind, until, reason, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+      [uid, kind, until, reason, admin.id],
+    );
+    await log(c, admin, kind, uid, { until: until?.getTime() ?? null, reason });
+    return rows[0]!;
+  });
+  const untilMs = until?.getTime() ?? null;
+  const why = reason ? `\nПричина: ${escapeHtml(reason)}` : '';
+  const text =
+    kind === 'ban'
+      ? `⛔️ Твой аккаунт в GG BRAINX заблокирован ${untilText(untilMs)}.${why}\nМини-приложение недоступно до окончания блокировки.`
+      : `❄️ Твой аккаунт в GG BRAINX заморожен ${untilText(untilMs)}.${why}\nМожно заходить и смотреть, но играть, продавать и выводить нельзя.`;
+  const notified = await notify(uid, text);
+  return { id: num(row.id), user: userBrief(user), until: untilMs, notified };
+}
+
+export async function revokePunishment(admin: Viewer, idParam: string) {
+  const id = int(idParam, 'ID');
+  const p = await tx(async (c) => {
+    const { rows } = await c.query<{ user_id: string; kind: 'ban' | 'freeze' }>(
+      'UPDATE punishments SET revoked_at = now(), revoked_by = $2 WHERE id = $1 AND revoked_at IS NULL RETURNING user_id, kind',
+      [id, admin.id],
+    );
+    if (!rows[0]) throw notFound('Наказание уже снято');
+    await log(c, admin, rows[0].kind === 'ban' ? 'unban' : 'unfreeze', num(rows[0].user_id), { punishmentId: id });
+    return rows[0];
+  });
+  const notified = await notify(
+    num(p.user_id),
+    p.kind === 'ban' ? '✅ Блокировка аккаунта GG BRAINX снята. Добро пожаловать обратно!' : '✅ Твой аккаунт GG BRAINX разморожен — снова можно играть.',
+  );
+  return { ok: true, notified };
+}
+
+export async function punishments() {
+  const rows = await q<UserRow & { pid: string; kind: string; until: string | null; reason: string | null; p_created: string; revoked_at: string | null; active: boolean; by_name: string | null }>(
+    `SELECT u.*, p.id AS pid, p.kind, p.until, p.reason, p.created_at AS p_created, p.revoked_at, (${ACTIVE}) AS active,
+       (SELECT coalesce('@' || a.username, a.first_name) FROM users a WHERE a.id = p.created_by) AS by_name
+     FROM punishments p JOIN users u ON u.id = p.user_id ORDER BY (${ACTIVE}) DESC, p.id DESC LIMIT 200`,
+  );
+  return rows.map((r) => ({
+    id: num(r.pid),
+    kind: r.kind,
+    until: ms(r.until),
+    reason: r.reason,
+    at: ms(r.p_created),
+    revokedAt: ms(r.revoked_at),
+    active: r.active,
+    by: r.by_name,
+    user: userBrief(r),
+  }));
+}
+
+// ---------- Promo codes ----------
+
+export async function promos() {
+  const rows = await q<{ id: string; code: string; max_uses: number; uses: number; reward_type: string; reward_brainrot_id: string | null; reward_amount: string; created_at: string; by_name: string | null }>(
+    `SELECT p.*, (SELECT coalesce('@' || a.username, a.first_name) FROM users a WHERE a.id = p.created_by) AS by_name
+     FROM promo_codes p ORDER BY p.id DESC LIMIT 200`,
+  );
+  const auto = currentPromo();
+  return {
+    auto: { code: auto.code, percent: auto.percent, endsAt: auto.endsAt },
+    codes: rows.map((r) => ({
+      id: num(r.id),
+      code: r.code,
+      maxUses: r.max_uses,
+      uses: r.uses,
+      rewardType: r.reward_type,
+      brainrotId: r.reward_brainrot_id,
+      amount: num(r.reward_amount),
+      at: ms(r.created_at),
+      by: r.by_name,
+    })),
+  };
+}
+
+export async function createPromo(admin: Viewer, body: Body) {
+  const code = str(body.code, 'название', 2, 40).replace(/\s+/g, ' ');
+  if (!/^[\p{L}\p{N} _\-!.]+$/u.test(code)) throw bad('invalid', 'Название: буквы (рус/англ), цифры, пробел, - _ ! .');
+  const key = promoKey(code);
+  if (AUTO_PROMO_WORDS.some((w) => w.toLowerCase() === key)) throw bad('invalid', 'Это слово занято авто-промокодами');
+  const maxUses = int(body.maxUses, 'активации', 1, 1_000_000);
+  const rewardType = oneOf(body.rewardType, 'награда', ['coins', 'brainrot'] as const);
+  const amount = int(body.amount, 'количество', 1, rewardType === 'coins' ? 100_000_000 : 100);
+  let brainrotId: string | null = null;
+  if (rewardType === 'brainrot') {
+    const b = await one<{ id: string }>(`SELECT id FROM brainrots WHERE id = $1 AND status <> 'deleted'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);
+    if (!b) throw notFound('Брейнрот не найден');
+    brainrotId = b.id;
+  }
+  try {
+    return await tx(async (c) => {
+      const { rows } = await c.query<{ id: string }>(
+        `INSERT INTO promo_codes (code, code_key, max_uses, reward_type, reward_brainrot_id, reward_amount, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [code, key, maxUses, rewardType, brainrotId, amount, admin.id],
+      );
+      await log(c, admin, 'promo_create', null, { code, maxUses, rewardType, brainrotId, amount });
+      return { id: num(rows[0]!.id) };
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') throw new HttpError(409, 'exists', 'Такой промокод уже есть');
+    throw e;
+  }
+}
+
+export async function deletePromo(admin: Viewer, idParam: string) {
+  const id = int(idParam, 'ID');
+  await tx(async (c) => {
+    const { rows } = await c.query<{ code: string }>('DELETE FROM promo_codes WHERE id = $1 RETURNING code', [id]);
+    if (!rows[0]) throw notFound('Промокод не найден');
+    await log(c, admin, 'promo_delete', null, { code: rows[0].code });
+  });
+  return { ok: true };
+}
+
+// ---------- Media partners ----------
+
+export async function mediaList() {
+  return (await q<UserRow>('SELECT * FROM users WHERE media_platform IS NOT NULL ORDER BY username_lc')).map(userBrief);
+}
+
+const PLATFORM_NAME: Record<MediaPlatform, string> = { tiktok: 'TikTok', youtube: 'YouTube', twitch: 'Twitch' };
+
+export async function setMedia(admin: Viewer, body: Body) {
+  const user = await resolveUser(body.user);
+  const platform = oneOf(body.platform, 'платформа', MEDIA_PLATFORMS);
+  await tx(async (c) => {
+    await c.query('UPDATE users SET media_platform = $2 WHERE id = $1', [user.id, platform]);
+    await log(c, admin, 'media_grant', num(user.id), { platform });
+  });
+  const notified = await notify(num(user.id), `🎬 Тебе выдан статус «Партнёр ${PLATFORM_NAME[platform]}» в GG BRAINX!`);
+  return { user: userBrief({ ...user, media_platform: platform }), notified };
+}
+
+export async function removeMedia(admin: Viewer, idParam: string) {
+  const id = int(idParam, 'ID');
+  await tx(async (c) => {
+    await c.query('UPDATE users SET media_platform = NULL WHERE id = $1', [id]);
+    await log(c, admin, 'media_revoke', id);
+  });
+  return { ok: true };
+}
+
+// ---------- Settings / maintenance ----------
+
+export const readSettings = getSettings;
+
+export async function updateSettings(admin: Viewer, body: Body) {
+  await tx(async (c) => {
+    if (body.maintenance && typeof body.maintenance === 'object') {
+      const m = body.maintenance as Body;
+      const value = { enabled: bool(m.enabled), message: optStr(m.message, 'текст', 500) ?? '' };
+      await setSetting(c, 'maintenance', value);
+      await log(c, admin, value.enabled ? 'maintenance_on' : 'maintenance_off', null, value);
+    }
+    if (typeof body.demoDeposits === 'boolean') {
+      await setSetting(c, 'demo_deposits', { enabled: body.demoDeposits });
+      await log(c, admin, 'demo_deposits', null, { enabled: body.demoDeposits });
+    }
+  });
+  return getSettings();
+}
+
+// ---------- Catalog ----------
+
+export async function adminBrainrots() {
+  const usage = await q<{ id: string; owned: string; in_cases: string }>(
+    `SELECT b.id,
+       (SELECT count(*) FROM inventory i WHERE i.brainrot_id = b.id) AS owned,
+       (SELECT count(*) FROM case_items ci WHERE ci.brainrot_id = b.id) AS in_cases
+     FROM brainrots b`,
+  );
+  const map = new Map(usage.map((u) => [u.id, u]));
+  return (await allBrainrots())
+    .filter((b) => b.status !== 'deleted')
+    .map((b) => ({ ...b, owned: num(map.get(b.id)?.owned), inCases: num(map.get(b.id)?.in_cases) }));
+}
+
+function slugify(name: string): string {
+  const base = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return base || 'brainrot';
+}
+
+export async function createBrainrot(admin: Viewer, body: Body) {
+  const name = str(body.name, 'название', 2, 60);
+  const price = int(body.price, 'цена', 1, 100_000_000);
+  if (!isImageUrl(body.image)) throw bad('invalid', 'Загрузи картинку');
+  let id = slugify(name);
+  if (await one('SELECT 1 FROM brainrots WHERE id = $1', [id])) id = `${id}-${Date.now().toString(36)}`;
+  await tx(async (c) => {
+    await c.query('INSERT INTO brainrots (id, name, price, image) VALUES ($1, $2, $3, $4)', [id, name, price, body.image]);
+    await log(c, admin, 'brainrot_create', null, { id, name, price });
+  });
+  return { id };
+}
+
+export async function updateBrainrot(admin: Viewer, idParam: string, body: Body) {
+  const sets: string[] = [];
+  const params: unknown[] = [idParam];
+  const changes: Record<string, unknown> = {};
+  const add = (col: string, value: unknown) => {
+    params.push(value);
+    sets.push(`${col} = $${params.length}`);
+    changes[col] = value;
+  };
+  if (body.name !== undefined) add('name', str(body.name, 'название', 2, 60));
+  if (body.price !== undefined) add('price', int(body.price, 'цена', 1, 100_000_000));
+  if (body.image !== undefined) {
+    if (!isImageUrl(body.image)) throw bad('invalid', 'Неверная картинка');
+    add('image', body.image);
+  }
+  if (body.status !== undefined) add('status', oneOf(body.status, 'статус', ['active', 'hidden', 'disabled'] as const));
+  if (!sets.length) throw bad('invalid', 'Нечего менять');
+  await tx(async (c) => {
+    const { rows } = await c.query(`UPDATE brainrots SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 AND status <> 'deleted' RETURNING id`, params);
+    if (!rows[0]) throw notFound('Брейнрот не найден');
+    await log(c, admin, 'brainrot_update', null, { id: idParam, ...changes });
+  });
+  return { ok: true };
+}
+
+/** Kept as a soft delete: players may still own copies, and drop history points at it. */
+export async function deleteBrainrot(admin: Viewer, idParam: string) {
+  await tx(async (c) => {
+    const { rows } = await c.query(`UPDATE brainrots SET status = 'deleted', updated_at = now() WHERE id = $1 AND status <> 'deleted' RETURNING id`, [idParam]);
+    if (!rows[0]) throw notFound('Брейнрот не найден');
+    await c.query('DELETE FROM case_items WHERE brainrot_id = $1', [idParam]);
+    await log(c, admin, 'brainrot_delete', null, { id: idParam });
+  });
+  return { ok: true };
+}
+
+export async function upload(_admin: Viewer, body: Body) {
+  const url = await saveUpload(body.dataUrl);
+  return { url };
+}
+
+// ---------- Titles ----------
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+export async function titles() {
+  const rows = await q<{ id: string; name: string; description: string; icon: string; color: string; created_at: string; holders: string }>(
+    `SELECT t.*, (SELECT count(*) FROM user_titles ut WHERE ut.title_id = t.id) AS holders FROM titles t ORDER BY t.id DESC`,
+  );
+  return rows.map((r) => ({ id: num(r.id), name: r.name, description: r.description, icon: r.icon, color: r.color, at: ms(r.created_at), holders: num(r.holders) }));
+}
+
+function titleFields(body: Body, partial: boolean) {
+  const out: Record<string, string> = {};
+  if (!partial || body.name !== undefined) out.name = str(body.name, 'название', 2, 40);
+  if (!partial || body.description !== undefined) out.description = optStr(body.description, 'описание', 240) ?? '';
+  if (!partial || body.icon !== undefined) {
+    if (!isImageUrl(body.icon)) throw bad('invalid', 'Выбери иконку');
+    out.icon = body.icon;
+  }
+  if (!partial || body.color !== undefined) {
+    if (typeof body.color !== 'string' || !HEX.test(body.color)) throw bad('invalid', 'Цвет в формате #rrggbb');
+    out.color = body.color;
+  }
+  return out;
+}
+
+export async function createTitle(admin: Viewer, body: Body) {
+  const f = titleFields(body, false);
+  return tx(async (c) => {
+    const { rows } = await c.query<{ id: string }>('INSERT INTO titles (name, description, icon, color, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id', [
+      f.name,
+      f.description,
+      f.icon,
+      f.color,
+      admin.id,
+    ]);
+    await log(c, admin, 'title_create', null, { id: num(rows[0]!.id), name: f.name });
+    return { id: num(rows[0]!.id) };
+  });
+}
+
+export async function updateTitle(admin: Viewer, idParam: string, body: Body) {
+  const id = int(idParam, 'ID');
+  const f = titleFields(body, true);
+  const keys = Object.keys(f);
+  if (!keys.length) throw bad('invalid', 'Нечего менять');
+  await tx(async (c) => {
+    const { rows } = await c.query(`UPDATE titles SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1 RETURNING id`, [id, ...keys.map((k) => f[k])]);
+    if (!rows[0]) throw notFound('Титул не найден');
+    await log(c, admin, 'title_update', null, { id, ...f });
+  });
+  return { ok: true };
+}
+
+export async function deleteTitle(admin: Viewer, idParam: string) {
+  const id = int(idParam, 'ID');
+  await tx(async (c) => {
+    const { rows } = await c.query<{ name: string }>('DELETE FROM titles WHERE id = $1 RETURNING name', [id]);
+    if (!rows[0]) throw notFound('Титул не найден');
+    await log(c, admin, 'title_delete', null, { id, name: rows[0].name });
+  });
+  return { ok: true };
+}
+
+export async function titleHolders(idParam: string) {
+  const id = int(idParam, 'ID');
+  return (await q<UserRow & { granted: string }>('SELECT u.*, ut.created_at AS granted FROM user_titles ut JOIN users u ON u.id = ut.user_id WHERE ut.title_id = $1 ORDER BY ut.created_at DESC', [id])).map(
+    (u) => ({ ...userBrief(u), grantedAt: ms(u.granted) }),
+  );
+}
+
+export async function grantTitle(admin: Viewer, idParam: string, body: Body) {
+  const id = int(idParam, 'ID');
+  const title = await one<{ name: string }>('SELECT name FROM titles WHERE id = $1', [id]);
+  if (!title) throw notFound('Титул не найден');
+  const user = await resolveUser(body.user);
+  const added = await tx(async (c) => {
+    const { rows } = await c.query('INSERT INTO user_titles (user_id, title_id, granted_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1', [user.id, id, admin.id]);
+    if (rows[0]) await log(c, admin, 'title_grant', num(user.id), { titleId: id, name: title.name });
+    return !!rows[0];
+  });
+  if (!added) throw bad('exists', 'У игрока уже есть этот титул');
+  const notified = await notify(num(user.id), `🏅 Тебе выдан титул «${escapeHtml(title.name)}» в GG BRAINX!`);
+  return { user: userBrief(user), notified };
+}
+
+export async function revokeTitle(admin: Viewer, idParam: string, body: Body) {
+  const id = int(idParam, 'ID');
+  const userId = int(body.userId, 'пользователь');
+  await tx(async (c) => {
+    const { rows } = await c.query('DELETE FROM user_titles WHERE title_id = $1 AND user_id = $2 RETURNING 1', [id, userId]);
+    if (!rows[0]) throw notFound('У игрока нет этого титула');
+    await log(c, admin, 'title_revoke', userId, { titleId: id });
+  });
+  return { ok: true };
+}
+
+// ---------- Cases ----------
+
+export const adminCases = () => allCases(true);
+
+function caseItems(v: unknown) {
+  if (!Array.isArray(v) || v.length < 2 || v.length > 60) throw bad('invalid', 'В кейсе должно быть от 2 до 60 предметов');
+  const seen = new Set<string>();
+  return v.map((raw) => {
+    const item = raw as Body;
+    const brainrotId = str(item.brainrotId, 'предмет', 1, 80);
+    if (seen.has(brainrotId)) throw bad('invalid', 'Предмет повторяется');
+    seen.add(brainrotId);
+    return { brainrotId, weight: int(item.weight, 'вес', 1, 10_000_000) };
+  });
+}
+
+async function writeCaseItems(c: Queryable, caseId: string, items: { brainrotId: string; weight: number }[]) {
+  const known = (await c.query<{ id: string }>(`SELECT id FROM brainrots WHERE id = ANY($1::text[]) AND status <> 'deleted'`, [items.map((i) => i.brainrotId)])).rows;
+  if (known.length !== items.length) throw bad('invalid', 'В списке есть удалённый или неизвестный брейнрот');
+  await c.query('DELETE FROM case_items WHERE case_id = $1', [caseId]);
+  for (const i of items) await c.query('INSERT INTO case_items (case_id, brainrot_id, weight) VALUES ($1, $2, $3)', [caseId, i.brainrotId, i.weight]);
+}
+
+export async function createCase(admin: Viewer, body: Body) {
+  const name = str(body.name, 'название', 2, 40);
+  const kind = oneOf(body.kind ?? 'paid', 'тип', ['paid', 'free'] as const);
+  const price = kind === 'free' ? 0 : int(body.price, 'цена', 1, 100_000_000);
+  if (!isImageUrl(body.image)) throw bad('invalid', 'Загрузи картинку кейса');
+  const items = caseItems(body.items);
+  let id = slugify(name);
+  if (id === 'brainrot' || (await one('SELECT 1 FROM cases WHERE id = $1', [id]))) id = `case-${Date.now().toString(36)}`;
+  await tx(async (c) => {
+    const { rows } = await c.query<{ sort: number }>('SELECT coalesce(max(sort), 0) + 1 AS sort FROM cases');
+    await c.query('INSERT INTO cases (id, name, price, image, kind, sort) VALUES ($1, $2, $3, $4, $5, $6)', [id, name, price, body.image, kind, rows[0]!.sort]);
+    await writeCaseItems(c, id, items);
+    await log(c, admin, 'case_create', null, { id, name, price });
+  });
+  return { id };
+}
+
+export async function updateCase(admin: Viewer, idParam: string, body: Body) {
+  await tx(async (c) => {
+    const { rows } = await c.query<{ kind: string }>('SELECT kind FROM cases WHERE id = $1 FOR UPDATE', [idParam]);
+    if (!rows[0]) throw notFound('Кейс не найден');
+    const changes: Record<string, unknown> = {};
+    if (body.name !== undefined) changes.name = str(body.name, 'название', 2, 40);
+    if (body.price !== undefined && rows[0].kind !== 'free') changes.price = int(body.price, 'цена', 1, 100_000_000);
+    if (body.status !== undefined) changes.status = oneOf(body.status, 'статус', ['active', 'hidden'] as const);
+    if (body.sort !== undefined) changes.sort = int(body.sort, 'порядок', 0, 10_000);
+    if (body.image !== undefined) {
+      if (!isImageUrl(body.image)) throw bad('invalid', 'Неверная картинка');
+      changes.image = body.image;
+    }
+    const keys = Object.keys(changes);
+    if (keys.length) await c.query(`UPDATE cases SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1`, [idParam, ...keys.map((k) => changes[k])]);
+    if (body.items !== undefined) await writeCaseItems(c, idParam, caseItems(body.items));
+    await log(c, admin, 'case_update', null, { id: idParam, ...changes, items: body.items ? 'updated' : undefined });
+  });
+  return { ok: true };
+}
+
+export async function deleteCase(admin: Viewer, idParam: string) {
+  await tx(async (c) => {
+    const { rows } = await c.query('DELETE FROM cases WHERE id = $1 RETURNING id', [idParam]);
+    if (!rows[0]) throw notFound('Кейс не найден');
+    await log(c, admin, 'case_delete', null, { id: idParam });
+  });
+  return { ok: true };
+}
+
+// ---------- Withdrawals ----------
+
+export async function withdrawals(status: string | null) {
+  const st = status && ['pending', 'done', 'rejected'].includes(status) ? status : 'pending';
+  const rows = await q<UserRow & { wid: string; brainrot_id: string; value: string; roblox_nick: string; status: string; w_created: string; note: string | null }>(
+    `SELECT u.*, w.id AS wid, w.brainrot_id, w.value, w.roblox_nick, w.status, w.created_at AS w_created, w.note
+     FROM withdrawals w JOIN users u ON u.id = w.user_id WHERE w.status = $1 ORDER BY w.id ${st === 'pending' ? 'ASC' : 'DESC'} LIMIT 200`,
+    [st],
+  );
+  return rows.map((r) => ({ id: num(r.wid), brainrotId: r.brainrot_id, value: num(r.value), robloxNick: r.roblox_nick, status: r.status, at: ms(r.w_created), note: r.note, user: userBrief(r) }));
+}
+
+export async function processWithdrawal(admin: Viewer, idParam: string, body: Body) {
+  const id = int(idParam, 'ID');
+  const action = oneOf(body.action, 'действие', ['done', 'reject'] as const);
+  const note = optStr(body.note, 'комментарий', 200);
+  const w = await tx(async (c) => {
+    const { rows } = await c.query<{ user_id: string; brainrot_id: string; value: string; status: string }>('SELECT * FROM withdrawals WHERE id = $1 FOR UPDATE', [id]);
+    const row = rows[0];
+    if (!row) throw notFound('Заявка не найдена');
+    if (row.status !== 'pending') throw bad('processed', 'Заявка уже обработана');
+    const uid = num(row.user_id);
+    await c.query(`UPDATE withdrawals SET status = $2, note = $3, processed_by = $4, processed_at = now() WHERE id = $1`, [id, action === 'done' ? 'done' : 'rejected', note, admin.id]);
+    if (action === 'done') await c.query('UPDATE users SET withdrawn_value = withdrawn_value + $2 WHERE id = $1', [uid, row.value]);
+    else await giveItems(c, uid, row.brainrot_id, 'refund');
+    await log(c, admin, `withdraw_${action}`, uid, { withdrawalId: id, note });
+    return row;
+  });
+  const notified = await notify(
+    num(w.user_id),
+    action === 'done'
+      ? `✅ Вывод #${id} выполнен. Проверь Roblox!${note ? `\n${escapeHtml(note)}` : ''}`
+      : `↩️ Вывод #${id} отклонён, предмет вернулся в инвентарь.${note ? `\nПричина: ${escapeHtml(note)}` : ''}`,
+  );
+  return { ok: true, notified };
+}
+
+// ---------- Admins ----------
+
+export async function admins() {
+  const extra = await q<UserRow & { added: string }>('SELECT u.*, a.created_at AS added FROM admins a JOIN users u ON u.id = a.user_id ORDER BY a.created_at');
+  const owners = await Promise.all(OWNER_IDS.map(async (id) => ({ id, user: await getUser(id) })));
+  return {
+    owners: owners.map((o) => (o.user ? { ...userBrief(o.user), owner: true } : { id: o.id, display: `ID ${o.id}`, owner: true })),
+    admins: extra.filter((u) => !isOwnerId(num(u.id))).map((u) => ({ ...userBrief(u), owner: false, addedAt: ms(u.added) })),
+  };
+}
+
+export async function addAdmin(admin: Viewer, body: Body) {
+  if (!admin.isOwner) throw forbidden('Добавлять админов может только владелец');
+  const user = await resolveUser(body.user);
+  await tx(async (c) => {
+    await c.query('INSERT INTO admins (user_id, added_by) VALUES ($1, $2) ON CONFLICT DO NOTHING', [user.id, admin.id]);
+    await log(c, admin, 'admin_add', num(user.id));
+  });
+  const notified = await notify(num(user.id), '🛡 Тебе выдан доступ к админ-панели GG BRAINX.');
+  return { user: userBrief(user), notified };
+}
+
+export async function removeAdmin(admin: Viewer, idParam: string) {
+  if (!admin.isOwner) throw forbidden('Снимать админов может только владелец');
+  const id = int(idParam, 'ID');
+  if (isOwnerId(id)) throw forbidden('Владельца снять нельзя');
+  await tx(async (c) => {
+    await c.query('DELETE FROM admins WHERE user_id = $1', [id]);
+    await log(c, admin, 'admin_remove', id);
+  });
+  return { ok: true };
+}
+
+// ---------- Log ----------
+
+export async function logs() {
+  const rows = await q<{ id: string; admin_id: string; action: string; target_user: string | null; details: unknown; created_at: string; admin_name: string | null; target_name: string | null }>(
+    `SELECT l.*, (SELECT coalesce('@' || u.username, u.first_name) FROM users u WHERE u.id = l.admin_id) AS admin_name,
+       (SELECT coalesce('@' || u.username, u.first_name) FROM users u WHERE u.id = l.target_user) AS target_name
+     FROM admin_log l ORDER BY l.id DESC LIMIT 150`,
+  );
+  return rows.map((r) => ({
+    id: num(r.id),
+    admin: r.admin_name || `ID ${r.admin_id}`,
+    action: r.action,
+    target: r.target_user ? r.target_name || `ID ${r.target_user}` : null,
+    details: r.details,
+    at: ms(r.created_at),
+  }));
+}

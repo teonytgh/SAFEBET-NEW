@@ -1,0 +1,404 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Avatar } from '../components/Avatar';
+import { BrainrotThumb } from '../components/BrainrotCard';
+import { Coin } from '../components/Coin';
+import { EmptyState } from '../components/EmptyState';
+import { Icon } from '../components/Icon';
+import { MediaBadge } from '../components/MediaBadge';
+import { PromoForm } from '../components/PromoForm';
+import { Sheet } from '../components/Sheet';
+import { TitleBadges } from '../components/TitleBadge';
+import { api, errorMessage } from '../api/client';
+import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
+import type { InventoryItem } from '../components/InventoryGrid';
+import { cx, formatCoins } from '../lib/format';
+import { routeHref } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { haptic } from '../lib/telegram';
+import { tierOf } from '../lib/tier';
+import { toast } from '../store/toast';
+import { openSheet } from '../store/ui';
+
+const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', dice: 'Дайс', crash: 'Краш' };
+const WD_LABEL: Record<string, string> = { pending: 'В обработке', done: 'Выполнен', rejected: 'Отклонён' };
+const time = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const until = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' });
+const NICK_KEY = 'ggbrainx:robloxNick';
+
+interface HistoryRow {
+  id: number;
+  game: string;
+  win: boolean;
+  stake: number;
+  brainrotId: string | null;
+  coins: number;
+  at: number;
+}
+
+interface WithdrawalRow {
+  id: number;
+  brainrotId: string;
+  value: number;
+  status: string;
+  robloxNick: string;
+  note: string | null;
+  at: number;
+}
+
+export function Profile() {
+  const me = useMe();
+  const catalog = useCatalog();
+  const { user } = me;
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [withdrawItem, setWithdrawItem] = useState<InventoryItem | null>(null);
+  const [confirmSellAll, setConfirmSellAll] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  // Titles, gifts and partner badges come from admins — refresh when the player opens the profile.
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: ['me'] });
+  }, []);
+
+  const history = useQuery({ queryKey: ['history'], queryFn: () => api<HistoryRow[]>('/api/history'), enabled: historyOpen, staleTime: 0 });
+  const withdrawals = useQuery({ queryKey: ['withdrawals'], queryFn: () => api<WithdrawalRow[]>('/api/withdrawals') });
+
+  const items = me.inventory
+    .filter((i) => catalog.byId.has(i.brainrotId))
+    .sort((a, b) => catalog.byId.get(b.brainrotId)!.price - catalog.byId.get(a.brainrotId)!.price);
+  const inventoryValue = items.reduce((s, i) => s + catalog.byId.get(i.brainrotId)!.price, 0);
+  const best = user.bestDrop ? catalog.byId.get(user.bestDrop) : null;
+  const frozen = !!user.frozen;
+  const display = user.username ? `@${user.username}` : user.name;
+
+  async function sell(body: { itemIds?: number[]; all?: boolean }) {
+    setBusy(true);
+    try {
+      const r = await act<{ sold: number; coins: number }>('/api/inventory/sell', body);
+      setMe(r.me);
+      sfx.coin();
+      haptic('success');
+      toast(`Продано ${r.result.sold} шт. за ${formatCoins(r.result.coins)} B`, 'success');
+    } catch (e) {
+      toast(errorMessage(e), 'error');
+    } finally {
+      setBusy(false);
+      setConfirmSellAll(false);
+    }
+  }
+
+  return (
+    <section className="profile-page" aria-labelledby="profile-title">
+      <h1 id="profile-title" className="page-title">
+        Профиль
+      </h1>
+
+      {user.frozen && (
+        <div className="notice notice--frozen" role="status">
+          <Icon name="clock" size={20} />
+          <span>
+            Аккаунт заморожен {user.frozen.until ? `до ${until.format(user.frozen.until)}` : 'бессрочно'}. Можно только смотреть.
+            {user.frozen.reason && <span className="notice__sub">Причина: {user.frozen.reason}</span>}
+          </span>
+        </div>
+      )}
+
+      <div className="pcard">
+        <div className="pcard__head">
+          <Avatar user={user} size={72} />
+          <div className="pcard__who">
+            <span className="pcard__source">Telegram</span>
+            <span className="pcard__name">
+              {display}
+              <TitleBadges titles={user.titles} owner={display} />
+            </span>
+            {user.media && <MediaBadge platform={user.media} />}
+            <button
+              type="button"
+              className="pcard__id"
+              onClick={() => {
+                void navigator.clipboard?.writeText(user.publicId).then(() => toast('ID скопирован', 'success'));
+              }}
+            >
+              ID: {user.publicId}
+            </button>
+          </div>
+        </div>
+        <div className="pcard__balance">
+          <div>
+            <span className="pcard__label">Текущий баланс</span>
+            <span className="pcard__coins">
+              {formatCoins(user.balance)} <Coin size={20} />
+            </span>
+          </div>
+          <button type="button" className="wallet-btn" aria-label="Пополнить баланс" onClick={() => openSheet('deposit')}>
+            <Icon name="plus" size={26} />
+          </button>
+        </div>
+        {user.isAdmin && (
+          <a className="btn btn--ghost btn--block pcard__admin" href={routeHref('admin')}>
+            <Icon name="shield" size={18} /> Админ-панель
+          </a>
+        )}
+      </div>
+
+      <div className="panel">
+        <h2 className="panel__title">Лучший дроп</h2>
+        {best ? (
+          <div className={cx('best-drop', `tier-${tierOf(best.price)}`)}>
+            <img src={best.image} alt="" />
+            <div>
+              <p className="best-drop__name">{best.name}</p>
+              <p className="best-drop__price">
+                {formatCoins(best.price)} <Coin size={18} />
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="hint hint--left">Пока нет — открой кейс или сыграй в апгрейдер.</p>
+        )}
+      </div>
+
+      <div className="panel">
+        <h2 className="panel__title">Статистика аккаунта</h2>
+        <dl className="stats">
+          <div>
+            <dt>Кейсов открыто</dt>
+            <dd>{formatCoins(user.stats.casesOpened)}</dd>
+          </div>
+          <div>
+            <dt>Апгрейдов</dt>
+            <dd>{formatCoins(user.stats.upgrades)}</dd>
+          </div>
+          <div>
+            <dt>Бросков дайса</dt>
+            <dd>{formatCoins(user.stats.diceRolls)}</dd>
+          </div>
+          <div>
+            <dt>Раундов краша</dt>
+            <dd>{formatCoins(user.stats.crashRounds)}</dd>
+          </div>
+          <div className="stats__wide">
+            <dt>Выведено</dt>
+            <dd>
+              {formatCoins(user.stats.withdrawn)} <Coin size={18} />
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="panel">
+        <button type="button" className="panel__toggle" aria-expanded={historyOpen} onClick={() => setHistoryOpen((o) => !o)}>
+          <span>
+            <span className="panel__title">Активность</span>
+            <span className="panel__big">Общая история</span>
+          </span>
+          <Icon name="chevronDown" className={cx('panel__chev', historyOpen && 'is-open')} />
+        </button>
+        {historyOpen && (
+          <div className="history-list">
+            {history.isPending && <p className="hint hint--left">Загружаем…</p>}
+            {history.data?.length === 0 && <p className="hint hint--left">Пока пусто — самое время сыграть.</p>}
+            {history.data?.map((h) => {
+              const b = h.brainrotId ? catalog.byId.get(h.brainrotId) : null;
+              return (
+                <div key={h.id} className={cx('history-row', h.win ? 'is-win' : 'is-lose')}>
+                  {b ? <BrainrotThumb brainrot={b} size={38} /> : <span className="history-row__dot" aria-hidden="true" />}
+                  <span className="history-row__body">
+                    <span className="history-row__game">{GAME_LABEL[h.game] ?? h.game}</span>
+                    <span className="history-row__what">
+                      {h.win ? [b?.name, h.coins ? `${formatCoins(h.coins)} B` : null].filter(Boolean).join(' + ') || 'Выигрыш' : 'Проигрыш'}
+                    </span>
+                  </span>
+                  <time className="history-row__time">{time.format(h.at)}</time>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="panel">
+        <div className="panel__row">
+          <div>
+            <h2 className="panel__title">Инвентарь</h2>
+            <p className="panel__sub">
+              {items.length} шт. · {formatCoins(inventoryValue)} <Coin size={13} />
+            </p>
+          </div>
+          <div className="panel__actions">
+            <button type="button" className="btn btn--ghost btn--sm" disabled={!items.length || frozen} onClick={() => setWithdrawItem(items[0] ?? null)}>
+              Вывод
+            </button>
+            <button type="button" className="btn btn--ghost btn--sm" disabled={!items.length || frozen || busy} onClick={() => setConfirmSellAll(true)}>
+              Продать всё
+            </button>
+          </div>
+        </div>
+        {confirmSellAll && (
+          <div className="confirm">
+            <p>
+              Продать все {items.length} предметов за {formatCoins(inventoryValue)} B?
+            </p>
+            <div className="confirm__actions">
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setConfirmSellAll(false)}>
+                Отмена
+              </button>
+              <button type="button" className="btn btn--danger btn--sm" disabled={busy} onClick={() => sell({ all: true })}>
+                Продать всё
+              </button>
+            </div>
+          </div>
+        )}
+        {items.length === 0 ? (
+          <EmptyState
+            icon="box"
+            title="Инвентарь пуст"
+            text="Открой кейс — брейнроты появятся здесь."
+            action={
+              <a className="btn btn--primary" href={routeHref('home')}>
+                К кейсам
+              </a>
+            }
+          />
+        ) : (
+          <div className="inv-grid">
+            {items.map((item) => {
+              const b = catalog.byId.get(item.brainrotId)!;
+              return (
+                <div key={item.id} className={cx('inv-card', `tier-${tierOf(b.price)}`)}>
+                  <img src={b.image} alt="" loading="lazy" />
+                  <span className="inv-card__name">{b.name}</span>
+                  <span className="inv-card__price">
+                    {formatCoins(b.price)} <Coin size={13} />
+                  </span>
+                  <button type="button" className="btn btn--primary btn--sm btn--block" disabled={frozen || busy} onClick={() => sell({ itemIds: [item.id] })}>
+                    Продать
+                  </button>
+                  <button type="button" className="btn btn--ghost btn--sm btn--block" disabled={frozen} onClick={() => setWithdrawItem(item)}>
+                    Вывод
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {!!withdrawals.data?.length && (
+        <div className="panel">
+          <h2 className="panel__title">Мои выводы</h2>
+          <div className="history-list">
+            {withdrawals.data.map((w) => {
+              const b = catalog.byId.get(w.brainrotId);
+              return (
+                <div key={w.id} className={cx('history-row', `wd-${w.status}`)}>
+                  {b && <BrainrotThumb brainrot={b} size={38} />}
+                  <span className="history-row__body">
+                    <span className="history-row__game">
+                      #{w.id} · {w.robloxNick}
+                    </span>
+                    <span className="history-row__what">{b?.name ?? w.brainrotId}</span>
+                  </span>
+                  <span className={cx('pill', w.status === 'done' && 'pill--green', w.status === 'rejected' && 'pill--red')}>{WD_LABEL[w.status] ?? w.status}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="panel">
+        <h2 className="panel__title">Промокод</h2>
+        <p className="panel__sub">Введи код — бонус на баланс, предмет в инвентарь или бонус к депозиту.</p>
+        <PromoForm inline />
+      </div>
+
+      <WithdrawSheet item={withdrawItem} items={items} onClose={() => setWithdrawItem(null)} onPick={setWithdrawItem} />
+    </section>
+  );
+}
+
+function WithdrawSheet({ item, items, onClose, onPick }: { item: InventoryItem | null; items: InventoryItem[]; onClose: () => void; onPick: (i: InventoryItem) => void }) {
+  const catalog = useCatalog();
+  const [nick, setNick] = useState(() => {
+    try {
+      return localStorage.getItem(NICK_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const b = item ? catalog.byId.get(item.brainrotId) : null;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!item) return;
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) {
+      setError('Ник в Roblox: латиница, цифры и _ (3–20 символов)');
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await act('/api/inventory/withdraw', { itemId: item.id, robloxNick: nick });
+      setMe(r.me);
+      try {
+        localStorage.setItem(NICK_KEY, nick);
+      } catch {
+        // Nick just won't be remembered.
+      }
+      void queryClient.invalidateQueries({ queryKey: ['withdrawals'] });
+      sfx.coin();
+      toast('Заявка на вывод создана — админ скоро её обработает', 'success');
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet open={!!item} onClose={onClose} title="Вывод в Roblox">
+      {item && b && (
+        <form className="form" onSubmit={submit} noValidate>
+          <div className="withdraw-pick">
+            {items.slice(0, 30).map((i) => {
+              const ib = catalog.byId.get(i.brainrotId)!;
+              return (
+                <button key={i.id} type="button" className={cx('withdraw-pick__item', i.id === item.id && 'is-on')} onClick={() => onPick(i)} aria-label={ib.name} aria-pressed={i.id === item.id}>
+                  <BrainrotThumb brainrot={ib} size={52} />
+                </button>
+              );
+            })}
+          </div>
+          <p className="withdraw-what">
+            {b.name} · {formatCoins(b.price)} <Coin size={14} />
+          </p>
+          <label className="field">
+            <span className="field__label">Твой ник в Roblox</span>
+            <span className={cx('field__control', error && 'has-error')}>
+              <input
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                value={nick}
+                placeholder="Nickname"
+                onChange={(e) => {
+                  setNick(e.target.value.trim().slice(0, 20));
+                  setError(null);
+                }}
+              />
+            </span>
+            {error && <span className="field__error">{error}</span>}
+          </label>
+          <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy}>
+            Отправить заявку
+          </button>
+          <p className="form__note">Предмет уходит из инвентаря в заявку. Если её отклонят — он вернётся.</p>
+        </form>
+      )}
+    </Sheet>
+  );
+}

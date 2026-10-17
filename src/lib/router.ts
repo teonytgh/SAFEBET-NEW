@@ -1,12 +1,26 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
-export const ROUTES = ['home', 'upgrader', 'battle', 'dice', 'crash', 'quests', 'giveaways', 'faq', 'bonuses'] as const;
+export const ROUTES = [
+  'home',
+  'upgrader',
+  'battle',
+  'dice',
+  'crash',
+  'quests',
+  'giveaways',
+  'faq',
+  'bonuses',
+  'profile',
+  'case',
+  'admin',
+] as const;
 
-export type Route = (typeof ROUTES)[number];
+export type RouteName = (typeof ROUTES)[number];
+export type Route = RouteName;
 
-function parse(): Route {
-  const path = window.location.hash.replace(/^#\/?/, '');
-  return (ROUTES as readonly string[]).includes(path) ? (path as Route) : 'home';
+export interface RouteState {
+  name: RouteName;
+  param: string | null;
 }
 
 function subscribe(cb: () => void) {
@@ -14,14 +28,22 @@ function subscribe(cb: () => void) {
   return () => window.removeEventListener('hashchange', cb);
 }
 
-export function useRoute(): Route {
-  return useSyncExternalStore(subscribe, parse, () => 'home');
+export function parseHash(hash: string): RouteState {
+  const [head = '', ...rest] = hash.replace(/^#\/?/, '').split('/');
+  const name = (ROUTES as readonly string[]).includes(head) ? (head as RouteName) : 'home';
+  return { name, param: rest.length ? decodeURIComponent(rest.join('/')) : null };
 }
 
-export function routeHref(route: Route): string {
-  return route === 'home' ? '#/' : `#/${route}`;
+export function useRoute(): RouteState {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => '');
+  return useMemo(() => parseHash(hash), [hash]);
 }
 
-export function navigate(route: Route) {
-  window.location.hash = routeHref(route);
+export function routeHref(name: RouteName, param?: string | null): string {
+  if (name === 'home') return '#/';
+  return param ? `#/${name}/${encodeURIComponent(param)}` : `#/${name}`;
+}
+
+export function navigate(name: RouteName, param?: string | null) {
+  window.location.hash = routeHref(name, param);
 }

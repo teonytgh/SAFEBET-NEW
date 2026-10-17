@@ -1,0 +1,497 @@
+import { useState, type FormEvent } from 'react';
+import { BrainrotThumb } from '../../components/BrainrotCard';
+import { Coin } from '../../components/Coin';
+import { MediaBadge, PLATFORM_LABEL, PlatformLogo } from '../../components/MediaBadge';
+import { Sheet } from '../../components/Sheet';
+import { useCatalog, useMe } from '../../api/queries';
+import type { MediaPlatform } from '../../../shared/types';
+import { cx, formatCoins } from '../../lib/format';
+import { navigate } from '../../lib/router';
+import { prefillUser, takePrefilledUser } from './prefill';
+import {
+  BrainrotPicker,
+  Card,
+  ConfirmButton,
+  Empty,
+  Field,
+  Segmented,
+  UserField,
+  UserLine,
+  adminApi,
+  formatWhen,
+  notifiedText,
+  useAdminAction,
+  useAdminQuery,
+  type AdminApi,
+  type Data,
+  type UserBrief,
+} from './ui';
+
+const untilFmt = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
+const untilText = (until: number | null) => (until ? `до ${untilFmt.format(until)}` : 'навсегда');
+
+// ---------- Give ----------
+
+export function Give() {
+  const [user, setUser] = useState(takePrefilledUser);
+  const [type, setType] = useState<'coins' | 'brainrot'>('coins');
+  const [amount, setAmount] = useState('100');
+  const [brainrotId, setBrainrotId] = useState<string | null>(null);
+  const give = useAdminAction(
+    (body: object) => adminApi<Data<typeof AdminApi.give>>('/give', 'POST', body),
+    { success: (r) => `${r.user.display}: выдано ${r.given} — ${notifiedText(r.notified)}` },
+  );
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    give.mutate({ user, type, amount: Number(amount), brainrotId });
+  }
+
+  return (
+    <Card title="Выдача">
+      <form className="aform" onSubmit={submit}>
+        <UserField value={user} onChange={setUser} />
+        <Segmented
+          label="Что выдать"
+          value={type}
+          onChange={(t) => {
+            setType(t);
+            setAmount(t === 'coins' ? '100' : '1');
+          }}
+          options={[
+            { value: 'coins', label: 'Монеты' },
+            { value: 'brainrot', label: 'Брейнрот' },
+          ]}
+        />
+        {type === 'brainrot' && <BrainrotPicker value={brainrotId} onChange={setBrainrotId} />}
+        <Field label={type === 'coins' ? 'Количество монет' : 'Сколько штук'}>
+          <span className="ainput">
+            {type === 'coins' && <Coin size={18} />}
+            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 9))} />
+          </span>
+        </Field>
+        {type === 'coins' && (
+          <div className="achips">
+            {[100, 1000, 10000, 100000].map((n) => (
+              <button key={n} type="button" className={cx('chip', String(n) === amount && 'is-active')} onClick={() => setAmount(String(n))}>
+                +{formatCoins(n)}
+              </button>
+            ))}
+          </div>
+        )}
+        <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={give.isPending || !user || (type === 'brainrot' && !brainrotId)}>
+          Выдать
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+// ---------- Punish ----------
+
+export function Punish() {
+  const [user, setUser] = useState(takePrefilledUser);
+  const [kind, setKind] = useState<'ban' | 'freeze'>('ban');
+  const [unit, setUnit] = useState<'day' | 'month' | 'year' | 'forever'>('day');
+  const [amount, setAmount] = useState('1');
+  const [reason, setReason] = useState('');
+  const punish = useAdminAction(
+    (body: object) => adminApi<Data<typeof AdminApi.punish>>('/punish', 'POST', body),
+    { success: (r) => `${r.user.display}: ${kind === 'ban' ? 'бан' : 'заморозка'} ${untilText(r.until)} — ${notifiedText(r.notified)}` },
+  );
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    punish.mutate({ user, kind, unit, amount: Number(amount), reason });
+  }
+
+  return (
+    <Card title="Наказания">
+      <form className="aform" onSubmit={submit}>
+        <UserField value={user} onChange={setUser} />
+        <Segmented
+          label="Наказание"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: 'ban', label: '⛔ Бан' },
+            { value: 'freeze', label: '❄️ Заморозка' },
+          ]}
+        />
+        <p className="acard__text">
+          {kind === 'ban'
+            ? 'Игрок не сможет открыть мини-приложение, а в бот придёт сообщение о блокировке.'
+            : 'Игрок станет наблюдателем: смотреть можно, а играть, продавать, выводить и активировать промокоды — нет.'}
+        </p>
+        <div className="aduration">
+          {unit !== 'forever' && (
+            <span className="ainput ainput--short">
+              <input inputMode="numeric" aria-label="Срок" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+            </span>
+          )}
+          <Segmented
+            label="Единица срока"
+            value={unit}
+            onChange={setUnit}
+            options={[
+              { value: 'day', label: 'Дней' },
+              { value: 'month', label: 'Мес.' },
+              { value: 'year', label: 'Лет' },
+              { value: 'forever', label: '∞' },
+            ]}
+          />
+        </div>
+        <Field label="Причина (увидит игрок)">
+          <span className="ainput">
+            <input value={reason} maxLength={200} placeholder="Необязательно" onChange={(e) => setReason(e.target.value)} />
+          </span>
+        </Field>
+        <button type="submit" className="btn btn--danger btn--lg btn--block" disabled={punish.isPending || !user}>
+          {kind === 'ban' ? 'Выдать бан' : 'Заморозить аккаунт'}
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+// ---------- Blacklist ----------
+
+type PunishmentRow = Data<typeof AdminApi.punishments>[number];
+
+export function Blacklist() {
+  const list = useAdminQuery<PunishmentRow[]>(['punishments'], '/punishments');
+  const revoke = useAdminAction((id: number) => adminApi<{ notified: boolean }>(`/punishments/${id}/revoke`, 'POST'), {
+    success: (r) => `Снято — ${notifiedText(r.notified)}`,
+  });
+  const active = (list.data ?? []).filter((p) => p.active);
+  const past = (list.data ?? []).filter((p) => !p.active);
+
+  return (
+    <>
+      <Card title={`Чёрный список · ${active.length}`}>
+        {list.isPending && <Empty>Загружаем…</Empty>}
+        {!list.isPending && !active.length && <Empty>Сейчас никто не наказан.</Empty>}
+        <ul className="alist">
+          {active.map((p) => (
+            <li key={p.id} className="alist__row">
+              <UserLine user={p.user} extra={<span className={cx('pill', p.kind === 'ban' ? 'pill--red' : 'pill--blue')}>{p.kind === 'ban' ? 'Бан' : 'Заморозка'}</span>} />
+              <p className="alist__meta">
+                {untilText(p.until)} · выдал {p.by ?? '—'} · {formatWhen(p.at)}
+                {p.reason && <span className="alist__reason">«{p.reason}»</span>}
+              </p>
+              <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => revoke.mutate(p.id)} disabled={revoke.isPending}>
+                {p.kind === 'ban' ? 'Разблокировать' : 'Разморозить'}
+              </ConfirmButton>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {past.length > 0 && (
+        <Card title="История">
+          <ul className="alist alist--compact">
+            {past.slice(0, 40).map((p) => (
+              <li key={p.id} className="alist__row">
+                <UserLine user={p.user} extra={<span className="pill">{p.revokedAt ? 'снято' : 'истекло'}</span>} />
+                <p className="alist__meta">
+                  {p.kind === 'ban' ? 'Бан' : 'Заморозка'} {untilText(p.until)} · {formatWhen(p.at)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </>
+  );
+}
+
+// ---------- Users ----------
+
+export function Users() {
+  const [q, setQ] = useState('');
+  const [openId, setOpenId] = useState<number | null>(null);
+  const list = useAdminQuery<UserBrief[]>(['users', q], `/users?q=${encodeURIComponent(q.trim())}`);
+  return (
+    <Card title="Игроки">
+      <span className="ainput ainput--icon">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="@username, имя, ID или публичный ID" aria-label="Поиск игрока" />
+      </span>
+      <ul className="alist">
+        {(list.data ?? []).map((u) => (
+          <li key={u.id}>
+            <button type="button" className="alist__btn" onClick={() => setOpenId(u.id)}>
+              <UserLine
+                user={u}
+                extra={
+                  <span className="auser__balance">
+                    {formatCoins(u.balance)} <Coin size={12} />
+                  </span>
+                }
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {list.data?.length === 0 && <Empty>Никого не нашли.</Empty>}
+      <UserSheet id={openId} onClose={() => setOpenId(null)} />
+    </Card>
+  );
+}
+
+function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) {
+  const catalog = useCatalog();
+  const detail = useAdminQuery<Data<typeof AdminApi.userDetail>>(['user', id], `/users/${id}`, id !== null);
+  const [coins, setCoins] = useState('');
+  const [selected, setSelected] = useState<number[]>([]);
+  const take = useAdminAction((body: object) => adminApi<{ coins: number; items: number }>('/take', 'POST', body), {
+    success: (r) => `Забрано: ${formatCoins(r.coins)} B и ${r.items} предм.`,
+  });
+  const d = id ? detail.data : undefined;
+  const ref = d ? (d.user.username ? `@${d.user.username}` : String(d.user.id)) : '';
+
+  return (
+    <Sheet open={id !== null} onClose={onClose} title="Игрок">
+      {!d ? (
+        <Empty>Загружаем…</Empty>
+      ) : (
+        <div className="aform">
+          <UserLine user={d.user} extra={d.user.isOwner ? <span className="pill pill--green">Владелец</span> : d.user.isAdmin ? <span className="pill pill--blue">Админ</span> : null} />
+          <dl className="adl">
+            <div>
+              <dt>Баланс</dt>
+              <dd>{formatCoins(d.user.balance)} B</dd>
+            </div>
+            <div>
+              <dt>Публичный ID</dt>
+              <dd>{d.user.publicId}</dd>
+            </div>
+            <div>
+              <dt>Кейсов / апгрейдов</dt>
+              <dd>
+                {d.user.stats.cases} / {d.user.stats.upgrades}
+              </dd>
+            </div>
+            <div>
+              <dt>Дайс / краш</dt>
+              <dd>
+                {d.user.stats.dice} / {d.user.stats.crash}
+              </dd>
+            </div>
+            <div>
+              <dt>Выведено</dt>
+              <dd>{formatCoins(d.user.stats.withdrawn)} B</dd>
+            </div>
+            <div>
+              <dt>Был в сети</dt>
+              <dd>{formatWhen(d.user.lastSeen)}</dd>
+            </div>
+          </dl>
+          {d.user.media && <MediaBadge platform={d.user.media} />}
+          <div className="abuttons">
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => {
+                prefillUser(ref);
+                navigate('admin', 'give');
+              }}
+            >
+              Выдать
+            </button>
+            <button
+              type="button"
+              className="btn btn--danger btn--sm"
+              onClick={() => {
+                prefillUser(ref);
+                navigate('admin', 'punish');
+              }}
+            >
+              Наказать
+            </button>
+          </div>
+
+          <Field label="Забрать монеты">
+            <span className="ainput">
+              <Coin size={18} />
+              <input inputMode="numeric" value={coins} onChange={(e) => setCoins(e.target.value.replace(/\D/g, '').slice(0, 12))} placeholder="Сколько" />
+              <ConfirmButton className="btn btn--ghost btn--sm" disabled={!coins || take.isPending} onConfirm={() => take.mutate({ userId: d.user.id, coins: Number(coins) })}>
+                Забрать
+              </ConfirmButton>
+            </span>
+          </Field>
+
+          <div className="afield">
+            <span className="afield__label">
+              Инвентарь · {d.inventory.length} шт. {selected.length > 0 && `· выбрано ${selected.length}`}
+            </span>
+            <div className="apick-grid apick-grid--small">
+              {d.inventory.map((i) => {
+                const b = catalog.byId.get(i.brainrotId);
+                if (!b) return null;
+                const on = selected.includes(i.id);
+                return (
+                  <button key={i.id} type="button" className={cx('apick-grid__item', on && 'is-on')} aria-pressed={on} onClick={() => setSelected((s) => (on ? s.filter((x) => x !== i.id) : [...s, i.id]))}>
+                    <BrainrotThumb brainrot={b} size={44} />
+                    <span className="apick-grid__name">{b.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {selected.length > 0 && (
+              <ConfirmButton
+                className="btn btn--danger btn--sm btn--block"
+                disabled={take.isPending}
+                onConfirm={() => {
+                  take.mutate({ userId: d.user.id, itemIds: selected });
+                  setSelected([]);
+                }}
+              >
+                Забрать выбранные ({selected.length})
+              </ConfirmButton>
+            )}
+          </div>
+
+          {d.punishments.length > 0 && (
+            <div className="afield">
+              <span className="afield__label">Наказания</span>
+              <ul className="alist alist--compact">
+                {d.punishments.map((p) => (
+                  <li key={p.id} className="alist__row">
+                    <span className={cx('pill', p.active ? (p.kind === 'ban' ? 'pill--red' : 'pill--blue') : '')}>
+                      {p.kind === 'ban' ? 'Бан' : 'Заморозка'} {p.active ? 'активен' : 'снят'}
+                    </span>
+                    <span className="alist__meta">
+                      {untilText(p.until)} · {formatWhen(p.at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+// ---------- Media ----------
+
+const PLATFORMS: MediaPlatform[] = ['tiktok', 'youtube', 'twitch'];
+
+export function Media() {
+  const [user, setUser] = useState('');
+  const [platform, setPlatform] = useState<MediaPlatform>('tiktok');
+  const list = useAdminQuery<UserBrief[]>(['media'], '/media');
+  const grant = useAdminAction((body: object) => adminApi<Data<typeof AdminApi.setMedia>>('/media', 'POST', body), {
+    success: (r) => `${r.user.display} теперь Партнёр — ${notifiedText(r.notified)}`,
+  });
+  const remove = useAdminAction((id: number) => adminApi(`/media/${id}`, 'DELETE'), { success: 'Статус партнёра снят' });
+
+  return (
+    <>
+      <Card title="Медиа-партнёры">
+        <p className="acard__text">Партнёр получает в профиле значок «Партнёр» с логотипом своей площадки.</p>
+        <form
+          className="aform"
+          onSubmit={(e) => {
+            e.preventDefault();
+            grant.mutate({ user, platform });
+          }}
+        >
+          <UserField value={user} onChange={setUser} />
+          <Segmented
+            label="Площадка"
+            value={platform}
+            onChange={setPlatform}
+            options={PLATFORMS.map((p) => ({
+              value: p,
+              label: (
+                <>
+                  <PlatformLogo platform={p} /> {PLATFORM_LABEL[p]}
+                </>
+              ),
+            }))}
+          />
+          <div className="apreview">
+            <span className="afield__label">Так будет в профиле</span>
+            <MediaBadge platform={platform} />
+          </div>
+          <button type="submit" className="btn btn--primary btn--block" disabled={!user || grant.isPending}>
+            Выдать статус «Партнёр»
+          </button>
+        </form>
+      </Card>
+      <Card title={`Партнёры · ${list.data?.length ?? 0}`}>
+        {list.data?.length === 0 && <Empty>Партнёров пока нет.</Empty>}
+        <ul className="alist">
+          {(list.data ?? []).map((u) => (
+            <li key={u.id} className="alist__row">
+              <UserLine user={u} extra={u.media && <MediaBadge platform={u.media} />} />
+              <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => remove.mutate(u.id)}>
+                Снять
+              </ConfirmButton>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </>
+  );
+}
+
+// ---------- Admins ----------
+
+export function Admins() {
+  const me = useMe();
+  const [user, setUser] = useState('');
+  const list = useAdminQuery<Data<typeof AdminApi.admins>>(['admins'], '/admins');
+  const add = useAdminAction((body: object) => adminApi<Data<typeof AdminApi.addAdmin>>('/admins', 'POST', body), {
+    success: (r) => `${r.user.display} теперь админ — ${notifiedText(r.notified)}`,
+  });
+  const remove = useAdminAction((id: number) => adminApi(`/admins/${id}`, 'DELETE'), { success: 'Админ снят' });
+
+  return (
+    <>
+      <Card title="Владельцы">
+        <p className="acard__text">Владельцев нельзя снять, забанить или заморозить.</p>
+        <ul className="alist">
+          {(list.data?.owners ?? []).map((o) => (
+            <li key={o.id} className="alist__row">
+              {'publicId' in o ? <UserLine user={o} extra={<span className="pill pill--green">Владелец</span>} /> : <span className="auser__name">{o.display} — ещё не заходил</span>}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card title={`Админы · ${list.data?.admins.length ?? 0}`}>
+        {list.data?.admins.length === 0 && <Empty>Других админов нет.</Empty>}
+        <ul className="alist">
+          {(list.data?.admins ?? []).map((a) => (
+            <li key={a.id} className="alist__row">
+              <UserLine user={a} />
+              {me.user.isOwner && (
+                <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => remove.mutate(a.id)}>
+                  Снять
+                </ConfirmButton>
+              )}
+            </li>
+          ))}
+        </ul>
+        {me.user.isOwner ? (
+          <form
+            className="aform"
+            onSubmit={(e) => {
+              e.preventDefault();
+              add.mutate({ user });
+              setUser('');
+            }}
+          >
+            <UserField value={user} onChange={setUser} label="Новый админ" />
+            <button type="submit" className="btn btn--primary btn--block" disabled={!user || add.isPending}>
+              Выдать админку
+            </button>
+          </form>
+        ) : (
+          <p className="acard__text">Добавлять и снимать админов могут только владельцы.</p>
+        )}
+      </Card>
+    </>
+  );
+}
