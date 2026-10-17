@@ -1,0 +1,87 @@
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: deep navy, elevation by lightness */
+  --bg: oklch(0.145 0.032 264);
+  --bg-deep: oklch(0.115 0.03 264);
+  --bg-glass: oklch(0.13 0.03 264 / 0.84);
+  --surface-1: oklch(0.185 0.036 264);
+  --surface-2: oklch(0.22 0.04 264);
+  --surface-3: oklch(0.265 0.045 264);
+  --line: oklch(0.3 0.045 264);
+  --line-strong: oklch(0.4 0.055 262);
+  --scrim: oklch(0.08 0.02 264 / 0.72);
+
+  /* Text */
+  --text: oklch(0.97 0.008 264);
+  --text-2: oklch(0.83 0.03 262);
+  --text-3: oklch(0.68 0.04 262);
+  --ink-on-bright: oklch(0.18 0.03 264);
+
+  /* Brand: blue + red + white */
+  --blue: oklch(0.7 0.15 255);
+  --blue-strong: oklch(0.55 0.19 260);
+  --blue-soft: oklch(0.6 0.19 260 / 0.16);
+  --blue-line: oklch(0.65 0.17 258 / 0.45);
+  --blue-glow: oklch(0.6 0.19 260 / 0.55);
+  --red: oklch(0.66 0.2 22);
+  --red-strong: oklch(0.56 0.21 24);
+  --red-soft: oklch(0.6 0.21 24 / 0.14);
+  --red-line: oklch(0.62 0.2 24 / 0.45);
+  --red-glow: oklch(0.6 0.21 24 / 0.5);
+
+  /* Signals */
+  --green: oklch(0.78 0.17 152);
+  --green-strong: oklch(0.72 0.17 152);
+  --green-soft: oklch(0.72 0.17 152 / 0.14);
+  --green-line: oklch(0.72 0.17 152 / 0.45);
+  --green-glow: oklch(0.72 0.17 152 / 0.5);
+  --gold: oklch(0.85 0.15 84);
+  --gold-deep: oklch(0.75 0.15 70);
+  --gold-soft: oklch(0.8 0.15 80 / 0.14);
+  --gold-line: oklch(0.8 0.15 80 / 0.5);
+
+  /* Rarity tiers */
+  --tier-common: oklch(0.76 0.03 255);
+  --tier-common-soft: oklch(0.76 0.03 255 / 0.1);
+  --tier-common-line: oklch(0.76 0.03 255 / 0.28);
+  --tier-rare: oklch(0.72 0.14 240);
+  --tier-rare-soft: oklch(0.72 0.14 240 / 0.14);
+  --tier-rare-line: oklch(0.72 0.14 240 / 0.42);
+  --tier-epic: oklch(0.7 0.18 300);
+  --tier-epic-soft: oklch(0.7 0.18 300 / 0.15);
+  --tier-epic-line: oklch(0.7 0.18 300 / 0.45);
+  --tier-legendary: oklch(0.84 0.15 80);
+  --tier-legendary-soft: oklch(0.84 0.15 80 / 0.14);
+  --tier-legendary-line: oklch(0.84 0.15 80 / 0.48);
+  --tier-secret: oklch(0.68 0.21 22);
+  --tier-secret-soft: oklch(0.68 0.21 22 / 0.16);
+  --tier-secret-line: oklch(0.68 0.21 22 / 0.5);
+
+  /* Dice faces */
+  --dice-red: oklch(0.66 0.21 22);
+  --dice-orange: oklch(0.76 0.16 55);
+  --dice-yellow: oklch(0.89 0.16 96);
+  --dice-green: oklch(0.76 0.18 150);
+  --dice-blue: oklch(0.64 0.18 258);
+  --dice-purple: oklch(0.64 0.2 305);
+
+  /* Type */
+  --font-display: 'Unbounded Variable', 'Arial Black', system-ui, sans-serif;
+  --font-body: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Shape & space */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-pill: 999px;
+  --gutter: 16px;
+  --page-max: 480px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spin: cubic-bezier(0.1, 0.72, 0.1, 1);
+
+  --shadow-lift: 0 14px 34px -16px oklch(0.05 0.03 264 / 0.9);
+}

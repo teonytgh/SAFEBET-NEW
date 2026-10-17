@@ -1,0 +1,57 @@
+import { BRAINROTS, type Brainrot } from '../data/brainrots';
+import { secureRandom, type Rng } from './random';
+
+export function upgradeChance(inputPrice: number, targetPrice: number): number {
+  if (targetPrice <= 0) return 0;
+  return Math.min(1, inputPrice / targetPrice);
+}
+
+export function upgradeTargets(inputPrice: number, catalog: readonly Brainrot[] = BRAINROTS): Brainrot[] {
+  return catalog.filter((b) => b.price > inputPrice);
+}
+
+/** Target whose price is closest (by ratio) to the desired price. */
+export function closestTarget(
+  inputPrice: number,
+  desiredPrice: number,
+  catalog: readonly Brainrot[] = BRAINROTS,
+): Brainrot | null {
+  let best: Brainrot | null = null;
+  let bestDiff = Infinity;
+  for (const b of upgradeTargets(inputPrice, catalog)) {
+    const diff = Math.abs(Math.log(b.price / desiredPrice));
+    if (diff < bestDiff) {
+      best = b;
+      bestDiff = diff;
+    }
+  }
+  return best;
+}
+
+export function targetForMultiplier(inputPrice: number, multiplier: number, catalog?: readonly Brainrot[]) {
+  return closestTarget(inputPrice, inputPrice * multiplier, catalog);
+}
+
+export function targetForChance(inputPrice: number, chance: number, catalog?: readonly Brainrot[]) {
+  return closestTarget(inputPrice, inputPrice / chance, catalog);
+}
+
+export function rollUpgrade(chance: number, rng: Rng = secureRandom): { roll: number; win: boolean } {
+  const roll = rng();
+  return { roll, win: roll < chance };
+}
+
+/** Pointer angle (0° = top, clockwise) for a roll, kept off the exact win/lose boundary so the result reads clearly. */
+export function pointerAngle(roll: number, chance: number): number {
+  const pad = 2;
+  const edge = chance * 360;
+  const angle = roll * 360;
+  if (roll < chance) {
+    return clamp(angle, Math.min(pad, edge / 2), Math.max(edge - pad, edge / 2));
+  }
+  return clamp(angle, Math.min(edge + pad, (edge + 360) / 2), Math.max(360 - pad, (edge + 360) / 2));
+}
+
+function clamp(v: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, v));
+}

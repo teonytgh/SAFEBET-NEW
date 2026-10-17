@@ -1,0 +1,17 @@
+import { BRAINROTS, type Brainrot } from '../data/brainrots';
+
+export interface Payout {
+  brainrot: Brainrot | null;
+  coins: number;
+  value: number;
+}
+
+/** Most expensive brainrot that fits into the value; the remainder is paid in coins. */
+export function payoutFor(value: number, catalog: readonly Brainrot[] = BRAINROTS): Payout {
+  const total = Math.max(0, Math.floor(value + 1e-9));
+  let best: Brainrot | null = null;
+  for (const b of catalog) {
+    if (b.price <= total && (!best || b.price > best.price)) best = b;
+  }
+  return { brainrot: best, coins: total - (best?.price ?? 0), value: total };
+}

@@ -1,0 +1,119 @@
+import type { ReactNode } from 'react';
+
+const PATHS = {
+  menu: <path d="M4 7h16M4 12h16M4 17h10" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="5.6" />
+      <circle cx="12" cy="12" r="2.2" />
+      <path
+        strokeWidth="3"
+        strokeLinecap="butt"
+        d="M17.6 12H21M15.96 15.96l2.4 2.4M12 17.6V21M8.04 15.96l-2.4 2.4M6.4 12H3M8.04 8.04l-2.4-2.4M12 6.4V3M15.96 8.04l2.4-2.4"
+      />
+    </>
+  ),
+  home: <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5" />,
+  gauge: (
+    <>
+      <path d="M4.5 16.5a7.5 7.5 0 1 1 15 0" />
+      <path d="M12 16.5l3.6-4.6" />
+      <circle cx="12" cy="16.5" r="1.3" fill="currentColor" stroke="none" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.7-7 9.3-4.1-1.6-7-5-7-9.3V6.3z" />
+      <path d="M9.6 9.6l4.8 4.8M14.4 9.6l-4.8 4.8" />
+    </>
+  ),
+  dice: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3.5" />
+      <circle cx="9" cy="9" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="9" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="15" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="15" r="1.4" fill="currentColor" stroke="none" />
+    </>
+  ),
+  rocket: (
+    <>
+      <path d="M12 3c3 2.2 4.4 5.2 4.4 8.6L14.6 16H9.4l-1.8-4.4C7.6 8.2 9 5.2 12 3z" />
+      <circle cx="12" cy="9.6" r="1.6" />
+      <path d="M7.7 11.8L5.2 14.3l2.6 1.9M16.3 11.8l2.5 2.5-2.6 1.9M10.6 18.6L12 21l1.4-2.4" />
+    </>
+  ),
+  quests: <path d="M4 6.5l1.6 1.6L8.6 5M11 6.5h9M4 12.5l1.6 1.6 3-3.1M11 12.5h9M4.6 18.5h3M11 18.5h9" />,
+  trophy: (
+    <>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0z" />
+      <path d="M8 6H5.2v1.2A3.3 3.3 0 0 0 8 10.5M16 6h2.8v1.2a3.3 3.3 0 0 1-2.8 3.3M12 13v3.5M8.5 20h7M10 16.5h4V20h-4z" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M9.6 9.5a2.5 2.5 0 0 1 4.9.8c0 1.8-2.5 2.2-2.5 3.8" />
+      <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  gift: (
+    <>
+      <rect x="4" y="8.5" width="16" height="4" rx="1" />
+      <path d="M5.5 12.5V20h13v-7.5M12 8.5V20" />
+      <path d="M12 8.5C10.6 5.4 7.3 5 7.3 7c0 1.3 1.9 1.5 4.7 1.5zM12 8.5c1.4-3.1 4.7-3.5 4.7-1.5 0 1.3-1.9 1.5-4.7 1.5z" />
+    </>
+  ),
+  bolt: <path d="M13.2 3L5.5 13.4h5.7L10.6 21l7.9-10.5h-5.8z" fill="currentColor" stroke="none" />,
+  plus: <path d="M12 5.5v13M5.5 12h13" />,
+  arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
+  arrowDown: <path d="M12 5v14M6 13l6 6 6-6" />,
+  chevronRight: <path d="M9.5 6l6 6-6 6" />,
+  chevronDown: <path d="M6 9.5l6 6 6-6" />,
+  copy: (
+    <>
+      <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2" />
+      <path d="M15.5 8.5V6.2A2.2 2.2 0 0 0 13.3 4H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3" />
+    </>
+  ),
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  tag: (
+    <>
+      <path d="M3.8 12.2V4.8a1 1 0 0 1 1-1h7.4l8 8a1.5 1.5 0 0 1 0 2.1l-6.1 6.1a1.5 1.5 0 0 1-2.1 0z" />
+      <circle cx="8.3" cy="8.3" r="1.4" />
+    </>
+  ),
+  bag: <path d="M5.5 8.5h13L17.4 20H6.6zM9 8.5V7a3 3 0 0 1 6 0v1.5" />,
+  box: <path d="M4 8l8-4 8 4v8.5l-8 4-8-4zM4 8l8 4 8-4M12 12v8.5" />,
+  sparkle: <path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z" />,
+  reset: <path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4.5v4h4" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 22, className }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}
