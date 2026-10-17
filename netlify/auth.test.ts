@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { verifyInitData } from './auth.mts';
+import { verifyInitData } from './functions/auth.mts';
 
 const TOKEN = '123456:TEST-TOKEN';
 
