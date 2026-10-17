@@ -7,6 +7,7 @@ interface TelegramUser {
 }
 
 interface TelegramWebApp {
+  initData?: string;
   initDataUnsafe?: { user?: TelegramUser };
   ready(): void;
   expand(): void;
@@ -54,6 +55,7 @@ export function initTelegram() {
 }
 
 export interface PlayerProfile {
+  id?: number;
   name: string;
   handle: string | null;
   photoUrl: string | null;
@@ -67,6 +69,11 @@ export function getPlayer(): PlayerProfile {
     handle: user.username ? `@${user.username}` : null,
     photoUrl: user.photo_url ?? null,
   };
+}
+
+/** Signed launch payload; empty outside Telegram. */
+export function getInitData(): string {
+  return webApp()?.initData ?? '';
 }
 
 export function haptic(kind: 'success' | 'error' | 'tap') {

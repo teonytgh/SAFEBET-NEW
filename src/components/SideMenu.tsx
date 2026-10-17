@@ -1,11 +1,17 @@
-import { useMemo } from 'react';
 import { Coin } from './Coin';
 import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
 import { formatCoins } from '../lib/format';
 import { routeHref, useRoute, type Route } from '../lib/router';
-import { getPlayer } from '../lib/telegram';
+import { useAuth, type AuthStatus } from '../store/auth';
 import { useGame } from '../store/game';
+
+const STATUS_LABEL: Record<AuthStatus, string> = {
+  guest: 'Гость — открой в Telegram',
+  checking: 'Telegram · проверка…',
+  verified: 'Telegram ✓',
+  failed: 'Telegram · вход не подтверждён',
+};
 import { closeMenu, openSheet, useUi } from '../store/ui';
 
 export const NAV: { route: Route; label: string; icon: IconName; soon?: boolean }[] = [
@@ -24,7 +30,7 @@ export function SideMenu() {
   const { menuOpen } = useUi();
   const { balance } = useGame();
   const route = useRoute();
-  const player = useMemo(getPlayer, []);
+  const { status, profile: player } = useAuth();
 
   return (
     <Sheet open={menuOpen} onClose={closeMenu} title="Меню" variant="drawer">
@@ -38,7 +44,7 @@ export function SideMenu() {
             </span>
           )}
           <div className="profile__who">
-            <span className="profile__source">Telegram</span>
+            <span className="profile__source">{STATUS_LABEL[status]}</span>
             <span className="profile__name">{player.handle ?? player.name}</span>
           </div>
         </div>

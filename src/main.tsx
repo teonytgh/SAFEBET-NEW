@@ -8,8 +8,10 @@ import './styles/components.css';
 import './styles/pages.css';
 import { App } from './App';
 import { initTelegram } from './lib/telegram';
+import { signIn } from './store/auth';
 
 initTelegram();
+void signIn();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
