@@ -4,7 +4,7 @@ import { cx, formatCoins } from '../../lib/format';
 import { routeHref } from '../../lib/router';
 import { Catalog, Cases, Promos, Titles } from './Content';
 import { Admins, Blacklist, Give, Media, Punish, Users } from './People';
-import { Logs, Maintenance, Withdrawals } from './System';
+import { Logs, Maintenance, Payments, Withdrawals } from './System';
 import { Card, type AdminApi, type Data, useAdminQuery } from './ui';
 
 export const SECTIONS: { id: string; label: string; icon: IconName }[] = [
@@ -20,6 +20,7 @@ export const SECTIONS: { id: string; label: string; icon: IconName }[] = [
   { id: 'titles', label: 'Титулы', icon: 'trophy' },
   { id: 'users', label: 'Игроки', icon: 'home' },
   { id: 'withdrawals', label: 'Выводы', icon: 'arrowDown' },
+  { id: 'payments', label: 'Платежи', icon: 'star' },
   { id: 'admins', label: 'Админы', icon: 'shield' },
   { id: 'logs', label: 'Журнал', icon: 'quests' },
 ];
@@ -52,6 +53,7 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'titles' && <Titles />}
         {current === 'users' && <Users />}
         {current === 'withdrawals' && <Withdrawals />}
+        {current === 'payments' && <Payments />}
         {current === 'admins' && <Admins />}
         {current === 'logs' && <Logs />}
       </div>
@@ -64,6 +66,8 @@ const TILES: { key: string; label: string; coins?: boolean }[] = [
   { key: 'active24', label: 'Активны за 24 ч' },
   { key: 'games24', label: 'Игр за 24 ч' },
   { key: 'cases_total', label: 'Кейсов открыто' },
+  { key: 'stars24', label: 'Звёзд за 24 ч' },
+  { key: 'stars', label: 'Звёзд всего' },
   { key: 'coins', label: 'Монет на балансах', coins: true },
   { key: 'items', label: 'Предметов у игроков' },
   { key: 'withdrawals', label: 'Выводов в очереди' },

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BrainrotCard } from '../components/BrainrotCard';
+import { CaseArt } from '../components/CaseArt';
 import { CaseOpening, type OpenMode } from '../components/CaseOpening';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
@@ -73,6 +74,7 @@ export function CasePage({ id }: { id: string }) {
   const short = !free && me.user.balance < kase.price;
   const frozen = !!me.user.frozen;
 
+  // "Крутить ещё" calls this with the result card still on screen; the next opening replaces it in place.
   async function open() {
     if (busy || !kase) return;
     setBusy(true);
@@ -111,7 +113,7 @@ export function CasePage({ id }: { id: string }) {
       </h1>
 
       <div className="case-hero">
-        <img src={kase.image} alt="" />
+        <CaseArt kase={kase} />
       </div>
 
       <div className="case-strip" aria-hidden="true">
@@ -162,11 +164,13 @@ export function CasePage({ id }: { id: string }) {
           itemId={opening.itemId}
           me={opening.me}
           mode={mode}
-          canAgain={!frozen && (free ? false : opening.me.user.balance >= kase.price)}
+          again={free || frozen ? 'none' : opening.me.user.balance >= kase.price ? 'spin' : 'deposit'}
+          againBusy={busy}
           onClose={() => setOpening(null)}
-          onAgain={() => {
+          onAgain={() => void open()}
+          onDeposit={() => {
             setOpening(null);
-            void open();
+            openSheet('deposit');
           }}
         />
       )}
@@ -176,7 +180,10 @@ export function CasePage({ id }: { id: string }) {
 
 function formatChance(p: number): string {
   const pct = p * 100;
-  if (pct >= 10) return `${pct.toFixed(1).replace('.0', '')}%`;
-  if (pct >= 1) return `${pct.toFixed(2).replace(/0$/, '')}%`;
-  return `${pct.toFixed(3).replace(/0+$/, '')}%`;
+  const trim = (s: string) => s.replace(/\.?0+$/, '');
+  if (pct >= 10) return `${trim(pct.toFixed(1))}%`;
+  if (pct >= 1) return `${trim(pct.toFixed(2))}%`;
+  if (pct >= 0.001) return `${trim(pct.toFixed(3))}%`;
+  // Jackpots in cheap cases can be rarer than 1 in 100 000.
+  return pct > 0 ? '<0.001%' : '0%';
 }

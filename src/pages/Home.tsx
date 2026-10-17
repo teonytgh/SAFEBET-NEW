@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
 import { Icon, type IconName } from '../components/Icon';
 import { useCatalog, useMe } from '../api/queries';
@@ -7,7 +8,7 @@ import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref, type RouteName } from '../lib/router';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
-import { openSheet } from '../store/ui';
+import { openPlayer, openSheet } from '../store/ui';
 
 const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean }[] = [
   { route: 'upgrader', title: 'Апгрейдер', text: 'Прокачай брейнрота до дорогого', icon: 'gauge', art: '/brainrots/capitano-moby.webp', tone: 'blue' },
@@ -41,7 +42,7 @@ export function Home() {
   return (
     <div className="home">
       {drop?.brainrot ? (
-        <a className="topdrop" href={routeHref('upgrader')}>
+        <button type="button" className="topdrop" onClick={() => openPlayer(drop.playerId)} aria-label={`Топ дроп за 24 часа: ${drop.brainrot.name} у ${drop.player}. Открыть профиль`}>
           <span className="topdrop__art">
             <img src={drop.brainrot.image} alt="" />
           </span>
@@ -50,12 +51,12 @@ export function Home() {
               <Icon name="trophy" size={16} /> Топ дроп за 24 часа
             </span>
             <span className="topdrop__name">{drop.brainrot.name}</span>
-            <span className="topdrop__player">{drop.player}</span>
+            <span className="topdrop__player">{drop.player} · профиль ›</span>
           </span>
           <span className="topdrop__price">
             {formatCoins(drop.brainrot.price)} <Coin size={18} />
           </span>
-        </a>
+        </button>
       ) : (
         <a className="topdrop topdrop--empty" href={routeHref('upgrader')}>
           <span className="topdrop__art topdrop__art--empty">
@@ -115,7 +116,7 @@ export function Home() {
 
       {freeCase && (
         <a className={cx('free-banner', freeReady && 'is-ready')} href={routeHref('case', freeCase.id)}>
-          <img className="free-banner__art" src={freeCase.image} alt="" />
+          <CaseArt kase={freeCase} className="free-banner__art" />
           <span className="free-banner__body">
             <span className="free-banner__label">Бесплатно</span>
             <span className="free-banner__name">{freeCase.name} кейс</span>
@@ -125,7 +126,7 @@ export function Home() {
         </a>
       )}
 
-      <section aria-labelledby="cases-title">
+      <section className="home__cases" aria-labelledby="cases-title">
         <h2 id="cases-title" className="section-title section-title--center">
           Кейсы
         </h2>
@@ -139,7 +140,7 @@ export function Home() {
           <div className="cases">
             {paid.map((c, i) => (
               <a key={c.id} className="case-card" href={routeHref('case', c.id)} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
-                <img className="case-card__art" src={c.image} alt="" loading="lazy" />
+                <CaseArt kase={c} className="case-card__art" lazy />
                 <span className="case-card__name">{c.name}</span>
                 <span className="case-card__foot">
                   <span>{c.items.length} предм.</span>
@@ -153,7 +154,7 @@ export function Home() {
         )}
       </section>
 
-      <section aria-labelledby="games-title">
+      <section className="home__games" aria-labelledby="games-title">
         <h2 id="games-title" className="section-title">
           Игры
         </h2>

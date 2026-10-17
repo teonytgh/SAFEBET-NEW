@@ -5,6 +5,8 @@ import { cashOutCrash, startCrash, waitCrash } from './crash';
 import { HttpError, forbidden } from './errors';
 import * as games from './games';
 import { buildMe } from './me';
+import { publicProfile } from './players';
+import * as stars from './stars';
 import { serveUpload } from './storage';
 import type { Body } from './validate';
 
@@ -40,6 +42,9 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
   { method: 'POST', path: '/api/promo', access: 'user', withMe: true, handler: ({ v, body }) => games.activatePromo(v, body) },
   { method: 'POST', path: '/api/deposit', access: 'user', withMe: true, handler: ({ v, body }) => games.deposit(v, body) },
+  { method: 'POST', path: '/api/stars/invoice', access: 'user', handler: ({ v, body }) => stars.createInvoice(v, body) },
+  { method: 'GET', path: '/api/stars/orders/:id', access: 'user', handler: ({ v, params }) => stars.orderStatus(v, params.id!) },
+  { method: 'GET', path: '/api/players/:publicId', access: 'user', handler: ({ params }) => publicProfile(params.publicId!) },
 
   { method: 'GET', path: '/api/admin/stats', access: 'admin', handler: () => admin.stats() },
   { method: 'GET', path: '/api/admin/users', access: 'admin', handler: ({ url }) => admin.searchUsers(url.searchParams.get('q')) },
@@ -79,6 +84,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/admin/admins', access: 'admin', handler: ({ v, body }) => admin.addAdmin(v, body) },
   { method: 'DELETE', path: '/api/admin/admins/:id', access: 'admin', handler: ({ v, params }) => admin.removeAdmin(v, params.id!) },
   { method: 'GET', path: '/api/admin/logs', access: 'admin', handler: () => admin.logs() },
+  { method: 'GET', path: '/api/admin/payments', access: 'admin', handler: () => stars.adminPayments() },
 ];
 
 const compiled = routes.map((r) => ({
@@ -95,6 +101,15 @@ export async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const img = /^\/api\/img\/([^/]+)$/.exec(url.pathname);
   if (img && req.method === 'GET') return serveUpload(img[1]!);
+  // Telegram's own calls: authenticated by the webhook secret header, not by initData.
+  if (url.pathname === '/api/telegram/webhook' && req.method === 'POST') {
+    try {
+      return await stars.handleWebhook(req);
+    } catch (e) {
+      console.error('webhook error', e);
+      return json({ error: 'server_error' }, 500);
+    }
+  }
 
   const pathMatches = compiled.filter((r) => r.regex.test(url.pathname));
   if (!pathMatches.length) return json({ error: 'not_found', message: 'Нет такого адреса' }, 404);

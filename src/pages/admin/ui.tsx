@@ -233,7 +233,42 @@ export function useBrainrot(id: string | null): Brainrot | null {
   return id ? catalog.byId.get(id) ?? null : null;
 }
 
-async function fileToDataUrl(file: File, max = 512): Promise<string> {
+/** Same rule as scripts/normalize_brainrots.py: tall figures get a little less of the stage. */
+function fitShare(aspect: number): number {
+  return aspect >= 1 ? 0.94 : Math.max(0.8, 0.94 - 0.1 * Math.max(0, 1 / aspect - 1.15));
+}
+
+/** Trims transparent edges and centres the picture on a square stage, like the built-in brainrots. */
+function stageCanvas(bitmap: ImageBitmap, size = 480): HTMLCanvasElement {
+  const k = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+  const src = document.createElement('canvas');
+  src.width = Math.max(1, Math.round(bitmap.width * k));
+  src.height = Math.max(1, Math.round(bitmap.height * k));
+  const sctx = src.getContext('2d', { willReadFrequently: true })!;
+  sctx.drawImage(bitmap, 0, 0, src.width, src.height);
+  const { data } = sctx.getImageData(0, 0, src.width, src.height);
+  let [x0, y0, x1, y1] = [src.width, src.height, -1, -1];
+  for (let y = 0; y < src.height; y++) {
+    for (let x = 0; x < src.width; x++) {
+      if (data[(y * src.width + x) * 4 + 3]! > 16) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) [x0, y0, x1, y1] = [0, 0, src.width - 1, src.height - 1];
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const scale = (fitShare(w / h) * size) / Math.max(w, h);
+  const out = document.createElement('canvas');
+  out.width = out.height = size;
+  out.getContext('2d')!.drawImage(src, x0, y0, w, h, (size - w * scale) / 2, (size - h * scale) / 2, w * scale, h * scale);
+  return out;
+}
+
+async function fileToDataUrl(file: File, max = 512, stage = false): Promise<string> {
   if (file.type === 'image/gif') {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -243,23 +278,28 @@ async function fileToDataUrl(file: File, max = 512): Promise<string> {
     });
   }
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  let canvas: HTMLCanvasElement;
+  if (stage) {
+    canvas = stageCanvas(bitmap);
+  } else {
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  }
   const webp = canvas.toDataURL('image/webp', 0.86);
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png');
 }
 
-export function ImageInput({ value, onChange, label = 'Картинка' }: { value: string | null; onChange: (url: string) => void; label?: string }) {
+export function ImageInput({ value, onChange, label = 'Картинка', stage }: { value: string | null; onChange: (url: string) => void; label?: string; stage?: boolean }) {
   const id = useId();
   const [busy, setBusy] = useState(false);
   async function pick(file: File | undefined) {
     if (!file) return;
     setBusy(true);
     try {
-      const dataUrl = await fileToDataUrl(file);
+      const dataUrl = await fileToDataUrl(file, 512, stage);
       const { url } = await adminApi<{ url: string }>('/upload', 'POST', { dataUrl });
       onChange(url);
       toast('Картинка загружена', 'success');

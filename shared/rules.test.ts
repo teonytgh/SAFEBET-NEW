@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_BRAINROTS as BRAINROTS, seedBrainrot as getBrainrot } from './seed';
+import { round2 } from './money';
 import { payoutFor } from './payout';
 import { pointerAngle, rollUpgrade, targetForChance, targetForMultiplier, upgradeChance, upgradeTargets } from './upgrader';
 import { countMatches, diceMultiplier, rollDice } from './dice';
@@ -9,16 +10,22 @@ import { seededRandom } from './random';
 
 const garama = getBrainrot('garama-and-madundung');
 const moby = getBrainrot('capitano-moby');
+const burguro = getBrainrot('burguro-and-fryuro');
 
 describe('payout', () => {
-  it('pays Capitano Moby for Garama x2', () => {
-    expect(payoutFor(garama.price * 2, BRAINROTS)).toEqual({ brainrot: moby, coins: 0, value: 100 });
+  it('pays Burguro and Fryuro (90) for Garama (45) x2', () => {
+    expect(payoutFor(garama.price * 2, BRAINROTS)).toEqual({ brainrot: burguro, coins: 0, value: 90 });
   });
 
   it('pays the closest cheaper brainrot plus coin change', () => {
     const p = payoutFor(110, BRAINROTS);
-    expect(p.brainrot?.id).toBe('capitano-moby');
-    expect(p.coins).toBe(10);
+    expect(p.brainrot).toEqual(moby);
+    expect(p.coins).toBe(5);
+  });
+
+  it('keeps kopecks: 188.17 pays Guest 666 (188.10) plus 0.07', () => {
+    const p = payoutFor(188.179, BRAINROTS);
+    expect(p).toMatchObject({ brainrot: { id: 'guest-666' }, coins: 0.07, value: 188.17 });
   });
 
   it('pays only coins below the cheapest brainrot', () => {
@@ -28,7 +35,7 @@ describe('payout', () => {
   it('never pays more than the value', () => {
     for (let v = 0; v < 60000; v += 137) {
       const p = payoutFor(v, BRAINROTS);
-      expect((p.brainrot?.price ?? 0) + p.coins).toBe(Math.floor(v));
+      expect(round2((p.brainrot?.price ?? 0) + p.coins)).toBe(v);
     }
   });
 });

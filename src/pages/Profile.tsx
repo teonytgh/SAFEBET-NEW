@@ -142,7 +142,7 @@ export function Profile() {
         )}
       </div>
 
-      <div className="panel">
+      <div className="panel panel--half">
         <h2 className="panel__title">Лучший дроп</h2>
         {best ? (
           <div className={cx('best-drop', `tier-${tierOf(best.price)}`)}>
@@ -159,7 +159,7 @@ export function Profile() {
         )}
       </div>
 
-      <div className="panel">
+      <div className="panel panel--half">
         <h2 className="panel__title">Статистика аккаунта</h2>
         <dl className="stats">
           <div>

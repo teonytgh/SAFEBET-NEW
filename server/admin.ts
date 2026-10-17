@@ -1,4 +1,5 @@
 import { AUTO_PROMO_WORDS, currentPromo } from '../shared/promo';
+import { STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
 import { MEDIA_PLATFORMS, type MediaPlatform } from '../shared/types';
 import type { Viewer } from './auth';
 import { allBrainrots, allCases } from './catalog';
@@ -11,7 +12,7 @@ import { getSettings, setSetting } from './settings';
 import { isImageUrl, saveUpload } from './storage';
 import { escapeHtml, notify } from './telegram';
 import { displayName, getUser, resolveUser, type UserRow } from './users';
-import { bool, ids, int, oneOf, optStr, str, type Body } from './validate';
+import { bool, ids, int, money, oneOf, optStr, str, type Body } from './validate';
 
 const ACTIVE = `p.revoked_at IS NULL AND (p.until IS NULL OR p.until > now())`;
 
@@ -63,7 +64,9 @@ export async function stats() {
        (SELECT count(*) FROM drops WHERE game = 'case') AS cases_total,
        (SELECT count(*) FROM withdrawals WHERE status = 'pending') AS withdrawals,
        (SELECT count(*) FROM punishments p WHERE p.kind = 'ban' AND ${ACTIVE}) AS bans,
-       (SELECT count(*) FROM punishments p WHERE p.kind = 'freeze' AND ${ACTIVE}) AS freezes`,
+       (SELECT count(*) FROM punishments p WHERE p.kind = 'freeze' AND ${ACTIVE}) AS freezes,
+       (SELECT coalesce(sum(stars), 0) FROM star_payments) AS stars,
+       (SELECT coalesce(sum(stars), 0) FROM star_payments WHERE created_at > now() - interval '24 hours') AS stars24`,
   );
   return Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, num(v)]));
 }
@@ -119,7 +122,7 @@ export async function give(admin: Viewer, body: Body) {
   const type = oneOf(body.type, 'тип', ['coins', 'brainrot'] as const);
   let text: string;
   if (type === 'coins') {
-    const amount = int(body.amount, 'количество монет', 1, 100_000_000);
+    const amount = money(body.amount, 'количество монет');
     await tx(async (c) => {
       await addCoins(c, uid, amount);
       await log(c, admin, 'give_coins', uid, { amount });
@@ -141,7 +144,7 @@ export async function give(admin: Viewer, body: Body) {
 
 export async function take(admin: Viewer, body: Body) {
   const uid = int(body.userId, 'пользователь');
-  const coins = body.coins === undefined || body.coins === null || body.coins === '' ? 0 : int(body.coins, 'монеты', 1, Number.MAX_SAFE_INTEGER);
+  const coins = body.coins === undefined || body.coins === null || body.coins === '' ? 0 : money(body.coins, 'монеты');
   const itemIds = Array.isArray(body.itemIds) && body.itemIds.length ? ids(body.itemIds, 'предметы') : [];
   if (!coins && !itemIds.length) throw bad('invalid', 'Укажи монеты или предметы');
   return tx(async (c) => {
@@ -337,6 +340,14 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await setSetting(c, 'demo_deposits', { enabled: body.demoDeposits });
       await log(c, admin, 'demo_deposits', null, { enabled: body.demoDeposits });
     }
+    if (body.starRate !== undefined) {
+      const rate = Number(body.starRate);
+      if (!Number.isFinite(rate) || rate < STAR_RATE_MIN || rate > STAR_RATE_MAX || Math.abs(Math.round(rate * 100) - rate * 100) > 1e-6) {
+        throw bad('invalid', `Курс: число от ${STAR_RATE_MIN} до ${STAR_RATE_MAX}, не больше двух знаков после запятой`);
+      }
+      await setSetting(c, 'stars', { rate });
+      await log(c, admin, 'star_rate', null, { rate });
+    }
   });
   return getSettings();
 }
@@ -367,7 +378,7 @@ function slugify(name: string): string {
 
 export async function createBrainrot(admin: Viewer, body: Body) {
   const name = str(body.name, 'название', 2, 60);
-  const price = int(body.price, 'цена', 1, 100_000_000);
+  const price = money(body.price, 'цена');
   if (!isImageUrl(body.image)) throw bad('invalid', 'Загрузи картинку');
   let id = slugify(name);
   if (await one('SELECT 1 FROM brainrots WHERE id = $1', [id])) id = `${id}-${Date.now().toString(36)}`;
@@ -388,7 +399,7 @@ export async function updateBrainrot(admin: Viewer, idParam: string, body: Body)
     changes[col] = value;
   };
   if (body.name !== undefined) add('name', str(body.name, 'название', 2, 60));
-  if (body.price !== undefined) add('price', int(body.price, 'цена', 1, 100_000_000));
+  if (body.price !== undefined) add('price', money(body.price, 'цена'));
   if (body.image !== undefined) {
     if (!isImageUrl(body.image)) throw bad('invalid', 'Неверная картинка');
     add('image', body.image);
@@ -542,7 +553,7 @@ async function writeCaseItems(c: Queryable, caseId: string, items: { brainrotId:
 export async function createCase(admin: Viewer, body: Body) {
   const name = str(body.name, 'название', 2, 40);
   const kind = oneOf(body.kind ?? 'paid', 'тип', ['paid', 'free'] as const);
-  const price = kind === 'free' ? 0 : int(body.price, 'цена', 1, 100_000_000);
+  const price = kind === 'free' ? 0 : money(body.price, 'цена');
   if (!isImageUrl(body.image)) throw bad('invalid', 'Загрузи картинку кейса');
   const items = caseItems(body.items);
   let id = slugify(name);
@@ -562,7 +573,7 @@ export async function updateCase(admin: Viewer, idParam: string, body: Body) {
     if (!rows[0]) throw notFound('Кейс не найден');
     const changes: Record<string, unknown> = {};
     if (body.name !== undefined) changes.name = str(body.name, 'название', 2, 40);
-    if (body.price !== undefined && rows[0].kind !== 'free') changes.price = int(body.price, 'цена', 1, 100_000_000);
+    if (body.price !== undefined && rows[0].kind !== 'free') changes.price = money(body.price, 'цена');
     if (body.status !== undefined) changes.status = oneOf(body.status, 'статус', ['active', 'hidden'] as const);
     if (body.sort !== undefined) changes.sort = int(body.sort, 'порядок', 0, 10_000);
     if (body.image !== undefined) {

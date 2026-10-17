@@ -22,11 +22,28 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
 
 export function SideMenu() {
   const { menuOpen } = useUi();
+  return (
+    <Sheet open={menuOpen} onClose={closeMenu} title="Меню" variant="drawer">
+      <MenuContent />
+    </Sheet>
+  );
+}
+
+/** PC layout: the same menu, always visible on the left. */
+export function Sidebar() {
+  return (
+    <aside className="sidebar" aria-label="Меню">
+      <MenuContent />
+    </aside>
+  );
+}
+
+function MenuContent() {
   const { user } = useMe();
   const route = useRoute();
 
   return (
-    <Sheet open={menuOpen} onClose={closeMenu} title="Меню" variant="drawer">
+    <>
       <div className="profile">
         <a className="profile__row" href={routeHref('profile')} onClick={closeMenu}>
           <Avatar user={user} size={56} />
@@ -74,6 +91,6 @@ export function SideMenu() {
           )}
         </ul>
       </nav>
-    </Sheet>
+    </>
   );
 }

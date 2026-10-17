@@ -97,6 +97,7 @@ export async function buildMe(v: Viewer) {
         }
       : null,
     demoDeposits: settings.demoDeposits,
+    starRate: settings.starRate,
     maintenance: v.isAdmin ? settings.maintenance : { enabled: false, message: '' },
     serverNow: Date.now(),
   };

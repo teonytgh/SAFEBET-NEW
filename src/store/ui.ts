@@ -5,9 +5,11 @@ export type SheetId = 'deposit' | 'promo' | 'settings';
 interface UiState {
   menuOpen: boolean;
   sheet: SheetId | null;
+  /** Public id of the player whose profile sheet is open. */
+  player: string | null;
 }
 
-const ui = createStore<UiState>({ menuOpen: false, sheet: null });
+const ui = createStore<UiState>({ menuOpen: false, sheet: null, player: null });
 
 export const useUi = () => useStore(ui);
 
@@ -20,7 +22,15 @@ export function closeMenu() {
 }
 
 export function openSheet(sheet: SheetId) {
-  ui.set(() => ({ menuOpen: false, sheet }));
+  ui.set(() => ({ menuOpen: false, sheet, player: null }));
+}
+
+export function openPlayer(publicId: string) {
+  ui.set(() => ({ menuOpen: false, sheet: null, player: publicId }));
+}
+
+export function closePlayer() {
+  ui.set((s) => (s.player ? { ...s, player: null } : s));
 }
 
 export function closeSheet() {

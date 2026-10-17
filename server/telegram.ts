@@ -38,7 +38,52 @@ export function verifyInitData(initData: string, botToken: string, nowSeconds = 
 }
 
 export function escapeHtml(s: string): string {
-  return s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+}
+
+/** Telegram sends this in X-Telegram-Bot-Api-Secret-Token; derived from the bot token so no extra secret has to be configured. */
+export function webhookSecret(): string | null {
+  const token = env('BOT_TOKEN');
+  if (!token) return null;
+  return env('WEBHOOK_SECRET') || createHmac('sha256', token).update('ggbrainx-webhook').digest('hex');
+}
+
+export function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+export type BotApi = (method: string, params: Record<string, unknown>) => Promise<unknown>;
+
+const realBotApi: BotApi = async (method, params) => {
+  const token = env('BOT_TOKEN');
+  if (!token) return null;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(params),
+      signal: AbortSignal.timeout(6000),
+    });
+    const data = (await res.json()) as { ok: boolean; result?: unknown; description?: string };
+    if (!data.ok) console.error('bot api', method, data.description);
+    return data.ok ? data.result : null;
+  } catch (e) {
+    console.error('bot api', method, e);
+    return null;
+  }
+};
+
+let botApiImpl: BotApi = realBotApi;
+
+export function useBotApi(fn: BotApi | null) {
+  botApiImpl = fn ?? realBotApi;
+}
+
+/** Calls a Bot API method; null when Telegram refused or did not answer. */
+export function botApi<T>(method: string, params: Record<string, unknown>): Promise<T | null> {
+  return botApiImpl(method, params) as Promise<T | null>;
 }
 
 export type Notifier = (chatId: number, html: string) => Promise<boolean>;

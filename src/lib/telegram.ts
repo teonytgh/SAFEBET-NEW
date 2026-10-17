@@ -8,6 +8,12 @@ interface TelegramUser {
 
 interface TelegramWebApp {
   initData?: string;
+  platform?: string;
+  isFullscreen?: boolean;
+  requestFullscreen?(): void;
+  exitFullscreen?(): void;
+  onEvent?(event: string, cb: () => void): void;
+  offEvent?(event: string, cb: () => void): void;
   initDataUnsafe?: { user?: TelegramUser };
   ready(): void;
   expand(): void;
@@ -15,6 +21,7 @@ interface TelegramWebApp {
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
   openTelegramLink(url: string): void;
+  openInvoice?(url: string, callback?: (status: InvoiceStatus) => void): void;
   HapticFeedback: {
     notificationOccurred(type: 'success' | 'error' | 'warning'): void;
     impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
@@ -28,13 +35,19 @@ interface TelegramWebApp {
   };
 }
 
+export type InvoiceStatus = 'paid' | 'cancelled' | 'failed' | 'pending';
+
 declare global {
   interface Window {
     Telegram?: { WebApp?: TelegramWebApp };
   }
 }
 
-const APP_COLOR = '#0b1020';
+/** Telegram's header/background take hex only; the palette publishes its own as --tg-color. */
+function appColor(): string {
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--tg-color').trim();
+  return /^#[0-9a-f]{6}$/i.test(c) ? c : '#0b1020';
+}
 
 function webApp(): TelegramWebApp | null {
   return window.Telegram?.WebApp ?? null;
@@ -51,8 +64,9 @@ export function initTelegram() {
   tg.ready();
   tg.expand();
   const themed = supports('6.1');
-  themed?.setHeaderColor(APP_COLOR);
-  themed?.setBackgroundColor(APP_COLOR);
+  const color = appColor();
+  themed?.setHeaderColor(color);
+  themed?.setBackgroundColor(color);
 }
 
 export const BOT_USERNAME = 'ggbrainx_bot';
@@ -64,6 +78,44 @@ export function share(text: string, url = BOT_LINK) {
   const tg = supports('6.1');
   if (tg) tg.openTelegramLink(link);
   else window.open(link, '_blank', 'noopener');
+}
+
+/**
+ * Opens a Stars invoice over the Mini App and resolves with Telegram's verdict.
+ * Old clients without openInvoice get the invoice as a Telegram link and resolve 'pending'.
+ */
+export function openInvoice(link: string): Promise<InvoiceStatus> {
+  const tg = supports('6.1');
+  if (tg?.openInvoice) {
+    const open = tg.openInvoice.bind(tg);
+    return new Promise((resolve) => open(link, resolve));
+  }
+  if (tg) tg.openTelegramLink(link);
+  else window.open(link, '_blank', 'noopener');
+  return Promise.resolve('pending');
+}
+
+const DESKTOP_PLATFORMS = new Set(['tdesktop', 'macos', 'web', 'weba', 'webk', 'unigram']);
+
+export function isDesktopTelegram(): boolean {
+  return DESKTOP_PLATFORMS.has(webApp()?.platform ?? '');
+}
+
+/** Bot API 8.0 fullscreen; null when this Telegram client cannot do it. */
+export function fullscreenApi() {
+  const tg = supports('8.0');
+  if (!tg?.requestFullscreen || !tg.exitFullscreen) return null;
+  return {
+    get on() {
+      return !!tg.isFullscreen;
+    },
+    enter: () => tg.requestFullscreen!(),
+    exit: () => tg.exitFullscreen!(),
+    subscribe(cb: () => void) {
+      tg.onEvent?.('fullscreenChanged', cb);
+      return () => tg.offEvent?.('fullscreenChanged', cb);
+    },
+  };
 }
 
 /** Signed launch payload; empty outside Telegram. */

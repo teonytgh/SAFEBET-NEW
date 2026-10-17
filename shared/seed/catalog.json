@@ -1,40 +1,10 @@
 {
  "brainrots": [
   {
-   "id": "love-love-bear",
-   "name": "Love Love Bear",
-   "price": 12,
-   "image": "/brainrots/love-love-bear.webp"
-  },
-  {
-   "id": "spooky-and-pumpky",
-   "name": "Spooky and Pumpky",
-   "price": 15,
-   "image": "/brainrots/spooky-and-pumpky.webp"
-  },
-  {
-   "id": "los-sekolahs",
-   "name": "Los Sekolahs",
-   "price": 18,
-   "image": "/brainrots/los-sekolahs.webp"
-  },
-  {
-   "id": "burguro-and-fryuro",
-   "name": "Burguro and Fryuro",
-   "price": 22,
-   "image": "/brainrots/burguro-and-fryuro.webp"
-  },
-  {
    "id": "fishino-clownino",
    "name": "Fishino Clownino",
    "price": 26,
    "image": "/brainrots/fishino-clownino.webp"
-  },
-  {
-   "id": "tirilikalika-tirilikalako",
-   "name": "Tirilikalika Tirilikalako",
-   "price": 28,
-   "image": "/brainrots/tirilikalika-tirilikalako.webp"
   },
   {
    "id": "dug-dug-dug",
@@ -43,39 +13,21 @@
    "image": "/brainrots/dug-dug-dug.webp"
   },
   {
-   "id": "globa-stepa",
-   "name": "Globa Stepa",
-   "price": 33,
-   "image": "/brainrots/globa-stepa.webp"
-  },
-  {
-   "id": "john-pork",
-   "name": "John Pork",
-   "price": 35,
-   "image": "/brainrots/john-pork.webp"
-  },
-  {
    "id": "junk-pork",
    "name": "Junk Pork",
    "price": 38,
    "image": "/brainrots/junk-pork.webp"
   },
   {
-   "id": "jelly-moby",
-   "name": "Jelly Moby",
-   "price": 40,
-   "image": "/brainrots/jelly-moby.webp"
-  },
-  {
-   "id": "pizza-and-ranch",
-   "name": "Pizza and Ranch",
+   "id": "cash-or-card",
+   "name": "Cash or Card",
    "price": 45,
-   "image": "/brainrots/pizza-and-ranch.webp"
+   "image": "/brainrots/cash-or-card.webp"
   },
   {
    "id": "garama-and-madundung",
    "name": "Garama and Madundung",
-   "price": 50,
+   "price": 45,
    "image": "/brainrots/garama-and-madundung.webp"
   },
   {
@@ -85,46 +37,58 @@
    "image": "/brainrots/bupin-bani.webp"
   },
   {
-   "id": "la-casa-boo",
-   "name": "La Casa Boo",
-   "price": 60,
-   "image": "/brainrots/la-casa-boo.webp"
+   "id": "pizza-and-ranch",
+   "name": "Pizza and Ranch",
+   "price": 71,
+   "image": "/brainrots/pizza-and-ranch.webp"
   },
   {
-   "id": "cooki-and-milki",
-   "name": "Cooki and Milki",
-   "price": 70,
-   "image": "/brainrots/cooki-and-milki.webp"
+   "id": "la-food-combinasion",
+   "name": "La Food Combinasion",
+   "price": 82.65,
+   "image": "/brainrots/la-food-combinasion.webp"
   },
   {
-   "id": "duggy-bros",
-   "name": "Duggy Bros",
-   "price": 75,
-   "image": "/brainrots/duggy-bros.webp"
+   "id": "fragola-la-la-la",
+   "name": "Fragola La La La",
+   "price": 83.6,
+   "image": "/brainrots/fragola-la-la-la.webp"
   },
   {
-   "id": "fragrama",
-   "name": "Fragrama and Chocrama",
+   "id": "popuru-and-fizzuru",
+   "name": "Popuru and Fizzuru",
    "price": 85,
-   "image": "/brainrots/fragrama.webp"
+   "image": "/brainrots/popuru-and-fizzuru.webp"
   },
   {
-   "id": "ginger-gerat",
-   "name": "Ginger Gerat",
-   "price": 95,
-   "image": "/brainrots/ginger-gerat.webp"
+   "id": "jolly-jolly-sahur",
+   "name": "Jolly Jolly Sahur",
+   "price": 87.4,
+   "image": "/brainrots/jolly-jolly-sahur.webp"
+  },
+  {
+   "id": "burguro-and-fryuro",
+   "name": "Burguro and Fryuro",
+   "price": 90,
+   "image": "/brainrots/burguro-and-fryuro.webp"
   },
   {
    "id": "capitano-moby",
    "name": "Capitano Moby",
-   "price": 100,
+   "price": 105,
    "image": "/brainrots/capitano-moby.webp"
   },
   {
-   "id": "bunny-and-eggy",
-   "name": "Bunny and Eggy",
-   "price": 120,
-   "image": "/brainrots/bunny-and-eggy.webp"
+   "id": "fragrama",
+   "name": "Fragrama and Chocrama",
+   "price": 118,
+   "image": "/brainrots/fragrama.webp"
+  },
+  {
+   "id": "cooki-and-milki",
+   "name": "Cooki and Milki",
+   "price": 125,
+   "image": "/brainrots/cooki-and-milki.webp"
   },
   {
    "id": "chillin-chili",
@@ -133,10 +97,28 @@
    "image": "/brainrots/chillin-chili.webp"
   },
   {
-   "id": "foxini-lanternini",
-   "name": "Foxini Lanternini",
-   "price": 140,
-   "image": "/brainrots/foxini-lanternini.webp"
+   "id": "celestial-pegasus",
+   "name": "Celestial Pegasus",
+   "price": 135,
+   "image": "/brainrots/celestial-pegasus.webp"
+  },
+  {
+   "id": "cerberus",
+   "name": "Cerberus",
+   "price": 135,
+   "image": "/brainrots/cerberus.webp"
+  },
+  {
+   "id": "sammyni-fatini",
+   "name": "Sammyni Fatini",
+   "price": 141.55,
+   "image": "/brainrots/sammyni-fatini.webp"
+  },
+  {
+   "id": "globa-stepa",
+   "name": "Globa Stepa",
+   "price": 143.45,
+   "image": "/brainrots/globa-stepa.webp"
   },
   {
    "id": "witch-broom",
@@ -145,16 +127,28 @@
    "image": "/brainrots/witch-broom.webp"
   },
   {
+   "id": "spooky-and-pumpky",
+   "name": "Spooky and Pumpky",
+   "price": 151,
+   "image": "/brainrots/spooky-and-pumpky.webp"
+  },
+  {
    "id": "gym-bros",
    "name": "Gym Bros",
    "price": 160,
    "image": "/brainrots/gym-bros.webp"
   },
   {
-   "id": "popuru-and-fizzuru",
-   "name": "Popuru and Fizzuru",
-   "price": 165,
-   "image": "/brainrots/popuru-and-fizzuru.webp"
+   "id": "reinito-sleighito",
+   "name": "Reinito Sleighito",
+   "price": 168.15,
+   "image": "/brainrots/reinito-sleighito.webp"
+  },
+  {
+   "id": "los-admins",
+   "name": "Los Admins",
+   "price": 173.85,
+   "image": "/brainrots/los-admins.webp"
   },
   {
    "id": "w-or-l",
@@ -163,10 +157,22 @@
    "image": "/brainrots/w-or-l.webp"
   },
   {
-   "id": "cash-or-card",
-   "name": "Cash or Card",
-   "price": 190,
-   "image": "/brainrots/cash-or-card.webp"
+   "id": "guest-666",
+   "name": "Guest 666",
+   "price": 188.1,
+   "image": "/brainrots/guest-666.webp"
+  },
+  {
+   "id": "los-amigos",
+   "name": "Los Amigos",
+   "price": 191.9,
+   "image": "/brainrots/los-amigos.webp"
+  },
+  {
+   "id": "fortunu-and-cashuru",
+   "name": "Fortunu and Cashuru",
+   "price": 204,
+   "image": "/brainrots/fortunu-and-cashuru.webp"
   },
   {
    "id": "wave-rider",
@@ -187,34 +193,16 @@
    "image": "/brainrots/festive-67.webp"
   },
   {
+   "id": "los-sekolahs",
+   "name": "Los Sekolahs",
+   "price": 233.7,
+   "image": "/brainrots/los-sekolahs.webp"
+  },
+  {
    "id": "stekini-fatini",
    "name": "Stekini Fatini",
    "price": 240,
    "image": "/brainrots/stekini-fatini.webp"
-  },
-  {
-   "id": "reinito-sleighito",
-   "name": "Reinito Sleighito",
-   "price": 260,
-   "image": "/brainrots/reinito-sleighito.webp"
-  },
-  {
-   "id": "jolly-jolly-sahur",
-   "name": "Jolly Jolly Sahur",
-   "price": 270,
-   "image": "/brainrots/jolly-jolly-sahur.webp"
-  },
-  {
-   "id": "rosey-and-teddy",
-   "name": "Rosey and Teddy",
-   "price": 280,
-   "image": "/brainrots/rosey-and-teddy.webp"
-  },
-  {
-   "id": "fortunu-and-cashuru",
-   "name": "Fortunu and Cashuru",
-   "price": 300,
-   "image": "/brainrots/fortunu-and-cashuru.webp"
   },
   {
    "id": "cloverat-clapat",
@@ -223,16 +211,22 @@
    "image": "/brainrots/cloverat-clapat.webp"
   },
   {
-   "id": "sammyni-fatini",
-   "name": "Sammyni Fatini",
-   "price": 330,
-   "image": "/brainrots/sammyni-fatini.webp"
+   "id": "rico-dinero",
+   "name": "Rico Dinero",
+   "price": 316.35,
+   "image": "/brainrots/rico-dinero.webp"
   },
   {
-   "id": "moby-bros",
-   "name": "Moby Bros",
-   "price": 350,
-   "image": "/brainrots/moby-bros.webp"
+   "id": "foxini-lanternini",
+   "name": "Foxini Lanternini",
+   "price": 330,
+   "image": "/brainrots/foxini-lanternini.webp"
+  },
+  {
+   "id": "los-hackers",
+   "name": "Los Hackers",
+   "price": 363.85,
+   "image": "/brainrots/los-hackers.webp"
   },
   {
    "id": "bacuru-and-egguru",
@@ -241,16 +235,16 @@
    "image": "/brainrots/bacuru-and-egguru.webp"
   },
   {
-   "id": "rico-dinero",
-   "name": "Rico Dinero",
-   "price": 400,
-   "image": "/brainrots/rico-dinero.webp"
+   "id": "rosey-and-teddy",
+   "name": "Rosey and Teddy",
+   "price": 380,
+   "image": "/brainrots/rosey-and-teddy.webp"
   },
   {
-   "id": "antonio",
-   "name": "Antonio",
-   "price": 420,
-   "image": "/brainrots/antonio.webp"
+   "id": "venuspino",
+   "name": "Venuspino",
+   "price": 421,
+   "image": "/brainrots/venuspino.webp"
   },
   {
    "id": "los-tacoritas",
@@ -259,22 +253,28 @@
    "image": "/brainrots/los-tacoritas.webp"
   },
   {
-   "id": "los-dragons",
-   "name": "Los Dragons",
+   "id": "duggy-bros",
+   "name": "Duggy Bros",
+   "price": 479.75,
+   "image": "/brainrots/duggy-bros.webp"
+  },
+  {
+   "id": "la-casa-boo",
+   "name": "La Casa Boo",
    "price": 500,
-   "image": "/brainrots/los-dragons.webp"
+   "image": "/brainrots/la-casa-boo.webp"
+  },
+  {
+   "id": "ketupat-bros",
+   "name": "Ketupat Bros",
+   "price": 500.65,
+   "image": "/brainrots/ketupat-bros.webp"
   },
   {
    "id": "los-tangcitos",
    "name": "Los Tangcitos",
    "price": 540,
    "image": "/brainrots/los-tangcitos.webp"
-  },
-  {
-   "id": "venuspino",
-   "name": "Venuspino",
-   "price": 600,
-   "image": "/brainrots/venuspino.webp"
   },
   {
    "id": "swaggy-bros",
@@ -289,16 +289,22 @@
    "image": "/brainrots/cupid-wings.webp"
   },
   {
-   "id": "los-amigos",
-   "name": "Los Amigos",
-   "price": 680,
-   "image": "/brainrots/los-amigos.webp"
-  },
-  {
    "id": "orchidox",
    "name": "Orchidox",
    "price": 720,
    "image": "/brainrots/orchidox.webp"
+  },
+  {
+   "id": "los-secret-combinasionas",
+   "name": "Los Secret Combinasionas",
+   "price": 721.05,
+   "image": "/brainrots/los-secret-combinasionas.webp"
+  },
+  {
+   "id": "bunny-and-eggy",
+   "name": "Bunny and Eggy",
+   "price": 760.95,
+   "image": "/brainrots/bunny-and-eggy.webp"
   },
   {
    "id": "los-spaghettis",
@@ -307,10 +313,10 @@
    "image": "/brainrots/los-spaghettis.webp"
   },
   {
-   "id": "fragola-la-la-la",
-   "name": "Fragola La La La",
-   "price": 850,
-   "image": "/brainrots/fragola-la-la-la.webp"
+   "id": "grabatron",
+   "name": "Grabatron",
+   "price": 784,
+   "image": "/brainrots/grabatron.webp"
   },
   {
    "id": "money-money-bros",
@@ -325,10 +331,10 @@
    "image": "/brainrots/los-tictacs.webp"
   },
   {
-   "id": "digi-narwhal",
-   "name": "Digi Narwhal",
-   "price": 1000,
-   "image": "/brainrots/digi-narwhal.webp"
+   "id": "tirilikalika-tirilikalako",
+   "name": "Tirilikalika Tirilikalako",
+   "price": 961.4,
+   "image": "/brainrots/tirilikalika-tirilikalako.webp"
   },
   {
    "id": "lavadorito-spinito",
@@ -337,10 +343,22 @@
    "image": "/brainrots/lavadorito-spinito.webp"
   },
   {
+   "id": "jelly-moby",
+   "name": "Jelly Moby",
+   "price": 1121,
+   "image": "/brainrots/jelly-moby.webp"
+  },
+  {
    "id": "kalika-bros",
    "name": "Kalika Bros",
    "price": 1200,
    "image": "/brainrots/kalika-bros.webp"
+  },
+  {
+   "id": "ginger-gerat",
+   "name": "Ginger Gerat",
+   "price": 1298,
+   "image": "/brainrots/ginger-gerat.webp"
   },
   {
    "id": "ketchuru-and-musturu",
@@ -355,16 +373,16 @@
    "image": "/brainrots/santas-sleigh.webp"
   },
   {
-   "id": "los-hackers",
-   "name": "Los Hackers",
-   "price": 1450,
-   "image": "/brainrots/los-hackers.webp"
-  },
-  {
    "id": "money-money-reindeer",
    "name": "Money Money Reindeer",
    "price": 1500,
    "image": "/brainrots/money-money-reindeer.webp"
+  },
+  {
+   "id": "hydra-bunny",
+   "name": "Hydra Bunny",
+   "price": 1509.55,
+   "image": "/brainrots/hydra-bunny.webp"
   },
   {
    "id": "eviledon",
@@ -373,58 +391,40 @@
    "image": "/brainrots/eviledon.webp"
   },
   {
-   "id": "hydra-bunny",
-   "name": "Hydra Bunny",
-   "price": 1750,
-   "image": "/brainrots/hydra-bunny.webp"
-  },
-  {
    "id": "money-money-puggy",
    "name": "Money Money Puggy",
    "price": 1900,
    "image": "/brainrots/money-money-puggy.webp"
   },
   {
-   "id": "ketupat-bros",
-   "name": "Ketupat Bros",
-   "price": 2000,
-   "image": "/brainrots/ketupat-bros.webp"
+   "id": "moby-bros",
+   "name": "Moby Bros",
+   "price": 1922.8,
+   "image": "/brainrots/moby-bros.webp"
+  },
+  {
+   "id": "digi-narwhal",
+   "name": "Digi Narwhal",
+   "price": 2002.6,
+   "image": "/brainrots/digi-narwhal.webp"
+  },
+  {
+   "id": "la-supreme-combinasion",
+   "name": "La Supreme Combinasion",
+   "price": 2100,
+   "image": "/brainrots/la-supreme-combinasion.webp"
   },
   {
    "id": "kraken",
    "name": "Kraken",
-   "price": 2100,
+   "price": 2190,
    "image": "/brainrots/kraken.webp"
-  },
-  {
-   "id": "griffin",
-   "name": "Griffin",
-   "price": 2300,
-   "image": "/brainrots/griffin.webp"
-  },
-  {
-   "id": "grabatron",
-   "name": "Grabatron",
-   "price": 2500,
-   "image": "/brainrots/grabatron.webp"
-  },
-  {
-   "id": "elefanto-frigo",
-   "name": "Elefanto Frigo",
-   "price": 2700,
-   "image": "/brainrots/elefanto-frigo.webp"
   },
   {
    "id": "tang-tang-keletang",
    "name": "Tang Tang Keletang",
    "price": 2900,
    "image": "/brainrots/tang-tang-keletang.webp"
-  },
-  {
-   "id": "celestial-pegasus",
-   "name": "Celestial Pegasus",
-   "price": 3000,
-   "image": "/brainrots/celestial-pegasus.webp"
   },
   {
    "id": "gold-gold-gold",
@@ -439,22 +439,28 @@
    "image": "/brainrots/tralaledon.webp"
   },
   {
-   "id": "cerberus",
-   "name": "Cerberus",
-   "price": 3600,
-   "image": "/brainrots/cerberus.webp"
-  },
-  {
    "id": "los-primos",
    "name": "Los Primos",
    "price": 3900,
    "image": "/brainrots/los-primos.webp"
   },
   {
+   "id": "griffin",
+   "name": "Griffin",
+   "price": 4217,
+   "image": "/brainrots/griffin.webp"
+  },
+  {
    "id": "dragon-aquanini",
    "name": "Dragon Aquanini",
    "price": 4300,
    "image": "/brainrots/dragon-aquanini.webp"
+  },
+  {
+   "id": "los-dragons",
+   "name": "Los Dragons",
+   "price": 4638,
+   "image": "/brainrots/los-dragons.webp"
   },
   {
    "id": "arco-dragon",
@@ -469,28 +475,22 @@
    "image": "/brainrots/ventoliero-pavlino.webp"
   },
   {
+   "id": "antonio",
+   "name": "Antonio",
+   "price": 5040,
+   "image": "/brainrots/antonio.webp"
+  },
+  {
    "id": "dragon-gingerini",
    "name": "Dragon Gingerini",
    "price": 5200,
    "image": "/brainrots/dragon-gingerini.webp"
   },
   {
-   "id": "la-food-combinasion",
-   "name": "La Food Combinasion",
-   "price": 5600,
-   "image": "/brainrots/la-food-combinasion.webp"
-  },
-  {
-   "id": "los-admins",
-   "name": "Los Admins",
-   "price": 6200,
-   "image": "/brainrots/los-admins.webp"
-  },
-  {
-   "id": "guest-666",
-   "name": "Guest 666",
-   "price": 6666,
-   "image": "/brainrots/guest-666.webp"
+   "id": "love-love-bear",
+   "name": "Love Love Bear",
+   "price": 6720,
+   "image": "/brainrots/love-love-bear.webp"
   },
   {
    "id": "orcaledon",
@@ -511,10 +511,10 @@
    "image": "/brainrots/ketupat-kepat.webp"
   },
   {
-   "id": "los-secret-combinasionas",
-   "name": "Los Secret Combinasionas",
-   "price": 9000,
-   "image": "/brainrots/los-secret-combinasionas.webp"
+   "id": "elefanto-frigo",
+   "name": "Elefanto Frigo",
+   "price": 8850,
+   "image": "/brainrots/elefanto-frigo.webp"
   },
   {
    "id": "tictac-sahur",
@@ -529,18 +529,6 @@
    "image": "/brainrots/la-jolly-grande.webp"
   },
   {
-   "id": "la-supreme-combinasion",
-   "name": "La Supreme Combinasion",
-   "price": 11000,
-   "image": "/brainrots/la-supreme-combinasion.webp"
-  },
-  {
-   "id": "signore-carapace",
-   "name": "Signore Carapace",
-   "price": 12000,
-   "image": "/brainrots/signore-carapace.webp"
-  },
-  {
    "id": "nuclearo-dinossauro",
    "name": "Nuclearo Dinossauro",
    "price": 13000,
@@ -553,10 +541,22 @@
    "image": "/brainrots/skibidi-toilet.webp"
   },
   {
+   "id": "john-pork",
+   "name": "John Pork",
+   "price": 15960,
+   "image": "/brainrots/john-pork.webp"
+  },
+  {
    "id": "la-grande-combinasion",
    "name": "La Grande Combinasion",
    "price": 16000,
    "image": "/brainrots/la-grande-combinasion.webp"
+  },
+  {
+   "id": "meowl",
+   "name": "Meowl",
+   "price": 17640,
+   "image": "/brainrots/meowl.webp"
   },
   {
    "id": "hydra-dragon-cannelloni",
@@ -577,22 +577,22 @@
    "image": "/brainrots/dragon-cannelloni.webp"
   },
   {
-   "id": "meowl",
-   "name": "Meowl",
-   "price": 35000,
-   "image": "/brainrots/meowl.webp"
-  },
-  {
-   "id": "headless-horseman",
-   "name": "Headless Horseman",
-   "price": 40000,
-   "image": "/brainrots/headless-horseman.webp"
+   "id": "signore-carapace",
+   "name": "Signore Carapace",
+   "price": 25302,
+   "image": "/brainrots/signore-carapace.webp"
   },
   {
    "id": "strawberry-elephant",
    "name": "Strawberry Elephant",
-   "price": 50000,
+   "price": 41600,
    "image": "/brainrots/strawberry-elephant.webp"
+  },
+  {
+   "id": "headless-horseman",
+   "name": "Headless Horseman",
+   "price": 208000,
+   "image": "/brainrots/headless-horseman.webp"
   }
  ],
  "cases": [
@@ -600,189 +600,193 @@
    "id": "free",
    "name": "Бесплатный",
    "price": 0,
-   "image": "/cases/free.webp",
+   "image": "/cases/free.svg",
    "sort": 0,
    "free": true,
    "items": [
     {
-     "brainrotId": "love-love-bear",
-     "weight": 100000
-    },
-    {
-     "brainrotId": "los-sekolahs",
-     "weight": 26601
-    },
-    {
      "brainrotId": "fishino-clownino",
-     "weight": 8004
+     "weight": 1000000
     },
     {
-     "brainrotId": "dug-dug-dug",
-     "weight": 5016
-    },
-    {
-     "brainrotId": "john-pork",
-     "weight": 3032
-    },
-    {
-     "brainrotId": "jelly-moby",
-     "weight": 1960
+     "brainrotId": "junk-pork",
+     "weight": 270547
     },
     {
      "brainrotId": "garama-and-madundung",
-     "weight": 946
+     "weight": 151107
     },
     {
-     "brainrotId": "la-casa-boo",
-     "weight": 521
+     "brainrotId": "pizza-and-ranch",
+     "weight": 31408
     },
     {
-     "brainrotId": "duggy-bros",
-     "weight": 252
+     "brainrotId": "fragola-la-la-la",
+     "weight": 17891
     },
     {
-     "brainrotId": "ginger-gerat",
-     "weight": 116
+     "brainrotId": "jolly-jolly-sahur",
+     "weight": 15350
     },
     {
-     "brainrotId": "bunny-and-eggy",
-     "weight": 54
+     "brainrotId": "capitano-moby",
+     "weight": 8159
     },
     {
-     "brainrotId": "foxini-lanternini",
-     "weight": 33
+     "brainrotId": "cooki-and-milki",
+     "weight": 4475
+    },
+    {
+     "brainrotId": "celestial-pegasus",
+     "weight": 3433
+    },
+    {
+     "brainrotId": "sammyni-fatini",
+     "weight": 2916
+    },
+    {
+     "brainrotId": "witch-broom",
+     "weight": 2684
     },
     {
      "brainrotId": "gym-bros",
-     "weight": 21
+     "weight": 1912
+    },
+    {
+     "brainrotId": "los-admins",
+     "weight": 1436
     }
    ]
   },
   {
    "id": "noobini",
    "name": "Нубини",
-   "price": 19,
-   "image": "/cases/noobini.webp",
+   "price": 32,
+   "image": "/cases/noobini.svg",
    "sort": 1,
    "free": false,
    "items": [
     {
-     "brainrotId": "love-love-bear",
-     "weight": 100000
-    },
-    {
-     "brainrotId": "spooky-and-pumpky",
-     "weight": 47367
-    },
-    {
-     "brainrotId": "los-sekolahs",
-     "weight": 25723
-    },
-    {
-     "brainrotId": "burguro-and-fryuro",
-     "weight": 13137
-    },
-    {
      "brainrotId": "fishino-clownino",
-     "weight": 7508
-    },
-    {
-     "brainrotId": "tirilikalika-tirilikalako",
-     "weight": 5858
-    },
-    {
-     "brainrotId": "dug-dug-dug",
-     "weight": 4650
-    },
-    {
-     "brainrotId": "globa-stepa",
-     "weight": 3379
-    },
-    {
-     "brainrotId": "john-pork",
-     "weight": 2775
+     "weight": 1000000
     },
     {
      "brainrotId": "junk-pork",
-     "weight": 2107
-    },
-    {
-     "brainrotId": "jelly-moby",
-     "weight": 1774
-    },
-    {
-     "brainrotId": "pizza-and-ranch",
-     "weight": 1196
+     "weight": 113231
     },
     {
      "brainrotId": "garama-and-madundung",
-     "weight": 840
+     "weight": 42901
+    },
+    {
+     "brainrotId": "pizza-and-ranch",
+     "weight": 3131
+    },
+    {
+     "brainrotId": "fragola-la-la-la",
+     "weight": 1226
+    },
+    {
+     "brainrotId": "jolly-jolly-sahur",
+     "weight": 950
+    },
+    {
+     "brainrotId": "capitano-moby",
+     "weight": 331
+    },
+    {
+     "brainrotId": "cooki-and-milki",
+     "weight": 122
+    },
+    {
+     "brainrotId": "celestial-pegasus",
+     "weight": 78
+    },
+    {
+     "brainrotId": "sammyni-fatini",
+     "weight": 60
+    },
+    {
+     "brainrotId": "witch-broom",
+     "weight": 52
+    },
+    {
+     "brainrotId": "gym-bros",
+     "weight": 30
+    },
+    {
+     "brainrotId": "los-admins",
+     "weight": 18
+    },
+    {
+     "brainrotId": "tirilikalika-tirilikalako",
+     "weight": 1
     }
    ]
   },
   {
    "id": "petrosyan",
    "name": "Петросян",
-   "price": 29,
-   "image": "/cases/petrosyan.webp",
+   "price": 36,
+   "image": "/cases/petrosyan.svg",
    "sort": 2,
    "free": false,
    "items": [
     {
-     "brainrotId": "love-love-bear",
-     "weight": 100000
-    },
-    {
-     "brainrotId": "los-sekolahs",
-     "weight": 48551
-    },
-    {
      "brainrotId": "fishino-clownino",
-     "weight": 25212
+     "weight": 1000000
     },
     {
-     "brainrotId": "dug-dug-dug",
-     "weight": 19537
-    },
-    {
-     "brainrotId": "globa-stepa",
-     "weight": 16485
-    },
-    {
-     "brainrotId": "john-pork",
-     "weight": 14844
-    },
-    {
-     "brainrotId": "jelly-moby",
-     "weight": 11701
+     "brainrotId": "junk-pork",
+     "weight": 220251
     },
     {
      "brainrotId": "garama-and-madundung",
-     "weight": 7862
+     "weight": 112244
     },
     {
-     "brainrotId": "la-casa-boo",
-     "weight": 5681
+     "brainrotId": "pizza-and-ranch",
+     "weight": 18221
     },
     {
-     "brainrotId": "duggy-bros",
-     "weight": 3817
+     "brainrotId": "fragola-la-la-la",
+     "weight": 9500
     },
     {
-     "brainrotId": "ginger-gerat",
-     "weight": 2505
+     "brainrotId": "jolly-jolly-sahur",
+     "weight": 7957
     },
     {
-     "brainrotId": "bunny-and-eggy",
-     "weight": 1652
+     "brainrotId": "capitano-moby",
+     "weight": 3829
     },
     {
-     "brainrotId": "foxini-lanternini",
-     "weight": 1255
+     "brainrotId": "cooki-and-milki",
+     "weight": 1911
+    },
+    {
+     "brainrotId": "celestial-pegasus",
+     "weight": 1406
+    },
+    {
+     "brainrotId": "sammyni-fatini",
+     "weight": 1164
+    },
+    {
+     "brainrotId": "globa-stepa",
+     "weight": 1104
+    },
+    {
+     "brainrotId": "witch-broom",
+     "weight": 1057
     },
     {
      "brainrotId": "gym-bros",
-     "weight": 989
+     "weight": 714
+    },
+    {
+     "brainrotId": "los-admins",
+     "weight": 513
     }
    ]
   },
@@ -790,65 +794,65 @@
    "id": "random",
    "name": "Рандом",
    "price": 39,
-   "image": "/cases/random.webp",
+   "image": "/cases/random.svg",
    "sort": 3,
    "free": false,
    "items": [
     {
-     "brainrotId": "love-love-bear",
-     "weight": 100000
-    },
-    {
-     "brainrotId": "los-sekolahs",
-     "weight": 60595
-    },
-    {
      "brainrotId": "fishino-clownino",
-     "weight": 38471
+     "weight": 1000000
     },
     {
-     "brainrotId": "dug-dug-dug",
-     "weight": 32236
-    },
-    {
-     "brainrotId": "john-pork",
-     "weight": 26646
-    },
-    {
-     "brainrotId": "jelly-moby",
-     "weight": 22594
+     "brainrotId": "junk-pork",
+     "weight": 275920
     },
     {
      "brainrotId": "garama-and-madundung",
-     "weight": 17150
+     "weight": 155465
     },
     {
-     "brainrotId": "la-casa-boo",
-     "weight": 13691
+     "brainrotId": "pizza-and-ranch",
+     "weight": 33086
     },
     {
-     "brainrotId": "duggy-bros",
-     "weight": 10392
+     "brainrotId": "fragola-la-la-la",
+     "weight": 19007
     },
     {
-     "brainrotId": "ginger-gerat",
-     "weight": 7760
+     "brainrotId": "jolly-jolly-sahur",
+     "weight": 16346
     },
     {
-     "brainrotId": "bunny-and-eggy",
-     "weight": 5814
+     "brainrotId": "capitano-moby",
+     "weight": 8771
     },
     {
-     "brainrotId": "foxini-lanternini",
-     "weight": 4806
+     "brainrotId": "cooki-and-milki",
+     "weight": 4854
+    },
+    {
+     "brainrotId": "celestial-pegasus",
+     "weight": 3739
+    },
+    {
+     "brainrotId": "sammyni-fatini",
+     "weight": 3183
+    },
+    {
+     "brainrotId": "witch-broom",
+     "weight": 2934
     },
     {
      "brainrotId": "gym-bros",
-     "weight": 4075
+     "weight": 2101
+    },
+    {
+     "brainrotId": "los-admins",
+     "weight": 1585
     },
     {
      "brainrotId": "rosey-and-teddy",
-     "weight": 2041
+     "weight": 112
     }
    ]
   },
@@ -856,65 +860,65 @@
    "id": "lucky",
    "name": "Лаки",
    "price": 49,
-   "image": "/cases/lucky.webp",
+   "image": "/cases/lucky.svg",
    "sort": 4,
    "free": false,
    "items": [
     {
-     "brainrotId": "spooky-and-pumpky",
-     "weight": 100000
-    },
-    {
-     "brainrotId": "burguro-and-fryuro",
-     "weight": 65462
-    },
-    {
-     "brainrotId": "tirilikalika-tirilikalako",
-     "weight": 50133
-    },
-    {
-     "brainrotId": "globa-stepa",
-     "weight": 41801
+     "brainrotId": "fishino-clownino",
+     "weight": 1000000
     },
     {
      "brainrotId": "junk-pork",
-     "weight": 35760
+     "weight": 394694
+    },
+    {
+     "brainrotId": "garama-and-madundung",
+     "weight": 260843
     },
     {
      "brainrotId": "pizza-and-ranch",
-     "weight": 29660
+     "weight": 85354
     },
     {
-     "brainrotId": "bupin-bani",
-     "weight": 23755
+     "brainrotId": "fragola-la-la-la",
+     "weight": 57203
     },
     {
-     "brainrotId": "cooki-and-milki",
-     "weight": 18192
-    },
-    {
-     "brainrotId": "fragrama",
-     "weight": 14676
+     "brainrotId": "jolly-jolly-sahur",
+     "weight": 51301
     },
     {
      "brainrotId": "capitano-moby",
-     "weight": 12261
+     "weight": 32729
     },
     {
-     "brainrotId": "chillin-chili",
-     "weight": 9172
+     "brainrotId": "cooki-and-milki",
+     "weight": 21352
+    },
+    {
+     "brainrotId": "celestial-pegasus",
+     "weight": 17683
+    },
+    {
+     "brainrotId": "sammyni-fatini",
+     "weight": 15746
     },
     {
      "brainrotId": "witch-broom",
-     "weight": 8128
+     "weight": 14844
     },
     {
-     "brainrotId": "popuru-and-fizzuru",
-     "weight": 7046
+     "brainrotId": "gym-bros",
+     "weight": 11663
+    },
+    {
+     "brainrotId": "los-admins",
+     "weight": 9517
     },
     {
      "brainrotId": "cloverat-clapat",
-     "weight": 3507
+     "weight": 2308
     }
    ]
   },
@@ -922,65 +926,61 @@
    "id": "toxic",
    "name": "Токсик",
    "price": 69,
-   "image": "/cases/toxic.webp",
+   "image": "/cases/toxic.svg",
    "sort": 5,
    "free": false,
    "items": [
     {
-     "brainrotId": "los-sekolahs",
-     "weight": 100000
-    },
-    {
-     "brainrotId": "tirilikalika-tirilikalako",
-     "weight": 61376
-    },
-    {
-     "brainrotId": "john-pork",
-     "weight": 47965
-    },
-    {
-     "brainrotId": "pizza-and-ranch",
-     "weight": 36336
-    },
-    {
-     "brainrotId": "la-casa-boo",
-     "weight": 26443
-    },
-    {
-     "brainrotId": "fragrama",
-     "weight": 17996
-    },
-    {
-     "brainrotId": "bunny-and-eggy",
-     "weight": 12295
-    },
-    {
-     "brainrotId": "witch-broom",
-     "weight": 9975
-    },
-    {
-     "brainrotId": "w-or-l",
-     "weight": 7855
+     "brainrotId": "fishino-clownino",
+     "weight": 1000000
     },
     {
      "brainrotId": "cash-or-card",
-     "weight": 7400
+     "weight": 385766
+    },
+    {
+     "brainrotId": "pizza-and-ranch",
+     "weight": 174759
+    },
+    {
+     "brainrotId": "popuru-and-fizzuru",
+     "weight": 127856
+    },
+    {
+     "brainrotId": "capitano-moby",
+     "weight": 88588
+    },
+    {
+     "brainrotId": "chillin-chili",
+     "weight": 61139
+    },
+    {
+     "brainrotId": "sammyni-fatini",
+     "weight": 52738
+    },
+    {
+     "brainrotId": "spooky-and-pumpky",
+     "weight": 47140
+    },
+    {
+     "brainrotId": "los-admins",
+     "weight": 36909
+    },
+    {
+     "brainrotId": "los-amigos",
+     "weight": 31091
     },
     {
      "brainrotId": "rubiko-and-kubiko",
-     "weight": 6293
+     "weight": 24524
     },
     {
-     "brainrotId": "reinito-sleighito",
-     "weight": 5233
+     "brainrotId": "stekini-fatini",
+     "weight": 21085
     },
     {
-     "brainrotId": "fortunu-and-cashuru",
-     "weight": 4467
-    },
-    {
-     "brainrotId": "moby-bros",
-     "weight": 3768
+     "brainrotId": "foxini-lanternini",
+     "weight": 12129
     }
    ]
   },
@@ -988,65 +988,65 @@
    "id": "moon",
    "name": "Мун",
    "price": 99,
-   "image": "/cases/moon.webp",
+   "image": "/cases/moon.svg",
    "sort": 6,
    "free": false,
    "items": [
     {
      "brainrotId": "fishino-clownino",
-     "weight": 100000
+     "weight": 1000000
     },
     {
-     "brainrotId": "globa-stepa",
-     "weight": 79421
+     "brainrotId": "cash-or-card",
+     "weight": 525654
     },
     {
-     "brainrotId": "jelly-moby",
-     "weight": 65947
-    },
-    {
-     "brainrotId": "bupin-bani",
-     "weight": 48478
-    },
-    {
-     "brainrotId": "duggy-bros",
-     "weight": 35922
-    },
-    {
-     "brainrotId": "capitano-moby",
-     "weight": 27203
-    },
-    {
-     "brainrotId": "foxini-lanternini",
-     "weight": 19652
+     "brainrotId": "pizza-and-ranch",
+     "weight": 307978
     },
     {
      "brainrotId": "popuru-and-fizzuru",
-     "weight": 16767
+     "weight": 249395
     },
     {
-     "brainrotId": "wave-rider",
-     "weight": 13281
+     "brainrotId": "capitano-moby",
+     "weight": 194671
     },
     {
-     "brainrotId": "stekini-fatini",
-     "weight": 11673
-    },
-    {
-     "brainrotId": "rosey-and-teddy",
-     "weight": 10057
+     "brainrotId": "chillin-chili",
+     "weight": 151552
     },
     {
      "brainrotId": "sammyni-fatini",
-     "weight": 8581
+     "weight": 137158
     },
     {
-     "brainrotId": "rico-dinero",
-     "weight": 7125
+     "brainrotId": "spooky-and-pumpky",
+     "weight": 127150
+    },
+    {
+     "brainrotId": "los-admins",
+     "weight": 107789
+    },
+    {
+     "brainrotId": "los-amigos",
+     "weight": 96002
+    },
+    {
+     "brainrotId": "rubiko-and-kubiko",
+     "weight": 81790
+    },
+    {
+     "brainrotId": "stekini-fatini",
+     "weight": 73858
+    },
+    {
+     "brainrotId": "foxini-lanternini",
+     "weight": 50846
     },
     {
      "brainrotId": "tictac-sahur",
-     "weight": 324
+     "weight": 954
     }
    ]
   },
@@ -1054,65 +1054,65 @@
    "id": "lavaka",
    "name": "Лавака",
    "price": 149,
-   "image": "/cases/lavaka.webp",
+   "image": "/cases/lavaka.svg",
    "sort": 7,
    "free": false,
    "items": [
     {
      "brainrotId": "junk-pork",
-     "weight": 100000
+     "weight": 1000000
     },
     {
-     "brainrotId": "garama-and-madundung",
-     "weight": 76836
-    },
-    {
-     "brainrotId": "cooki-and-milki",
-     "weight": 55625
-    },
-    {
-     "brainrotId": "ginger-gerat",
-     "weight": 41489
-    },
-    {
-     "brainrotId": "chillin-chili",
-     "weight": 30700
-    },
-    {
-     "brainrotId": "gym-bros",
-     "weight": 25151
-    },
-    {
-     "brainrotId": "cash-or-card",
-     "weight": 21326
-    },
-    {
-     "brainrotId": "festive-67",
-     "weight": 17752
+     "brainrotId": "pizza-and-ranch",
+     "weight": 487783
     },
     {
      "brainrotId": "jolly-jolly-sahur",
-     "weight": 15219
+     "weight": 384217
+    },
+    {
+     "brainrotId": "cooki-and-milki",
+     "weight": 254748
+    },
+    {
+     "brainrotId": "sammyni-fatini",
+     "weight": 220849
+    },
+    {
+     "brainrotId": "gym-bros",
+     "weight": 191861
+    },
+    {
+     "brainrotId": "guest-666",
+     "weight": 159326
+    },
+    {
+     "brainrotId": "rubiko-and-kubiko",
+     "weight": 133092
     },
     {
      "brainrotId": "cloverat-clapat",
-     "weight": 13328
+     "weight": 89765
     },
     {
      "brainrotId": "bacuru-and-egguru",
-     "weight": 10962
+     "weight": 71049
     },
     {
-     "brainrotId": "los-tacoritas",
-     "weight": 9125
+     "brainrotId": "duggy-bros",
+     "weight": 54363
     },
     {
      "brainrotId": "los-tangcitos",
-     "weight": 7823
+     "weight": 47456
     },
     {
-     "brainrotId": "venuspino",
-     "weight": 7070
+     "brainrotId": "swaggy-bros",
+     "weight": 40494
+    },
+    {
+     "brainrotId": "bunny-and-eggy",
+     "weight": 32005
     }
    ]
   },
@@ -1120,61 +1120,65 @@
    "id": "crazy",
    "name": "Крейзи",
    "price": 199,
-   "image": "/cases/crazy.webp",
+   "image": "/cases/crazy.svg",
    "sort": 8,
    "free": false,
    "items": [
     {
-     "brainrotId": "garama-and-madundung",
-     "weight": 100000
+     "brainrotId": "bupin-bani",
+     "weight": 1000000
     },
     {
-     "brainrotId": "cooki-and-milki",
-     "weight": 76094
+     "brainrotId": "popuru-and-fizzuru",
+     "weight": 650873
     },
     {
-     "brainrotId": "ginger-gerat",
-     "weight": 59384
+     "brainrotId": "fragrama",
+     "weight": 470931
     },
     {
-     "brainrotId": "chillin-chili",
-     "weight": 46032
+     "brainrotId": "cerberus",
+     "weight": 412377
     },
     {
-     "brainrotId": "gym-bros",
-     "weight": 38891
+     "brainrotId": "spooky-and-pumpky",
+     "weight": 369240
     },
     {
-     "brainrotId": "cash-or-card",
-     "weight": 33826
+     "brainrotId": "w-or-l",
+     "weight": 310487
+    },
+    {
+     "brainrotId": "wave-rider",
+     "weight": 266686
     },
     {
      "brainrotId": "festive-67",
-     "weight": 28965
+     "weight": 243795
     },
     {
-     "brainrotId": "jolly-jolly-sahur",
-     "weight": 25429
+     "brainrotId": "stekini-fatini",
+     "weight": 233771
     },
     {
-     "brainrotId": "cloverat-clapat",
-     "weight": 22731
-    },
-    {
-     "brainrotId": "bacuru-and-egguru",
-     "weight": 19268
+     "brainrotId": "los-hackers",
+     "weight": 155067
     },
     {
      "brainrotId": "los-tacoritas",
-     "weight": 16499
+     "weight": 123044
     },
     {
-     "brainrotId": "venuspino",
-     "weight": 13297
+     "brainrotId": "los-tangcitos",
+     "weight": 105042
     },
     {
-     "brainrotId": "los-amigos",
-     "weight": 12012
+     "brainrotId": "los-secret-combinasionas",
+     "weight": 78975
+    },
+    {
+     "brainrotId": "money-money-bros",
+     "weight": 63462
     }
    ]
   },
@@ -1182,65 +1186,65 @@
    "id": "pro",
    "name": "Про",
    "price": 259,
-   "image": "/cases/pro.webp",
+   "image": "/cases/pro.svg",
    "sort": 9,
    "free": false,
    "items": [
     {
-     "brainrotId": "spooky-and-pumpky",
-     "weight": 100000
-    },
-    {
-     "brainrotId": "cooki-and-milki",
-     "weight": 53779
-    },
-    {
-     "brainrotId": "ginger-gerat",
-     "weight": 47556
-    },
-    {
-     "brainrotId": "chillin-chili",
-     "weight": 41914
-    },
-    {
-     "brainrotId": "gym-bros",
-     "weight": 38552
-    },
-    {
-     "brainrotId": "cash-or-card",
-     "weight": 35974
-    },
-    {
-     "brainrotId": "festive-67",
-     "weight": 33310
+     "brainrotId": "pizza-and-ranch",
+     "weight": 1000000
     },
     {
      "brainrotId": "jolly-jolly-sahur",
-     "weight": 31228
+     "weight": 877413
+    },
+    {
+     "brainrotId": "cooki-and-milki",
+     "weight": 700506
+    },
+    {
+     "brainrotId": "sammyni-fatini",
+     "weight": 647784
+    },
+    {
+     "brainrotId": "spooky-and-pumpky",
+     "weight": 621967
+    },
+    {
+     "brainrotId": "gym-bros",
+     "weight": 599715
+    },
+    {
+     "brainrotId": "guest-666",
+     "weight": 541658
+    },
+    {
+     "brainrotId": "rubiko-and-kubiko",
+     "weight": 490808
     },
     {
      "brainrotId": "cloverat-clapat",
-     "weight": 29538
+     "weight": 395535
     },
     {
      "brainrotId": "bacuru-and-egguru",
-     "weight": 27213
+     "weight": 347969
     },
     {
-     "brainrotId": "los-tacoritas",
-     "weight": 25198
+     "brainrotId": "duggy-bros",
+     "weight": 300494
     },
     {
-     "brainrotId": "venuspino",
-     "weight": 22641
+     "brainrotId": "swaggy-bros",
+     "weight": 255710
     },
     {
-     "brainrotId": "los-amigos",
-     "weight": 21528
+     "brainrotId": "bunny-and-eggy",
+     "weight": 224782
     },
     {
-     "brainrotId": "fragola-la-la-la",
-     "weight": 19678
+     "brainrotId": "los-tictacs",
+     "weight": 195487
     }
    ]
   },
@@ -1248,65 +1252,65 @@
    "id": "mystery",
    "name": "Мистери",
    "price": 349,
-   "image": "/cases/mystery.webp",
+   "image": "/cases/mystery.svg",
    "sort": 10,
    "free": false,
    "items": [
     {
-     "brainrotId": "ginger-gerat",
-     "weight": 100000
+     "brainrotId": "jolly-jolly-sahur",
+     "weight": 1000000
     },
     {
-     "brainrotId": "chillin-chili",
-     "weight": 84722
+     "brainrotId": "cooki-and-milki",
+     "weight": 839785
+    },
+    {
+     "brainrotId": "sammyni-fatini",
+     "weight": 790346
     },
     {
      "brainrotId": "gym-bros",
-     "weight": 75916
+     "weight": 744478
     },
     {
      "brainrotId": "w-or-l",
-     "weight": 71334
+     "weight": 702894
     },
     {
-     "brainrotId": "cash-or-card",
-     "weight": 69324
+     "brainrotId": "guest-666",
+     "weight": 687958
     },
     {
-     "brainrotId": "festive-67",
-     "weight": 62665
-    },
-    {
-     "brainrotId": "jolly-jolly-sahur",
-     "weight": 57573
+     "brainrotId": "rubiko-and-kubiko",
+     "weight": 637327
     },
     {
      "brainrotId": "cloverat-clapat",
-     "weight": 53519
+     "weight": 539116
     },
     {
      "brainrotId": "bacuru-and-egguru",
-     "weight": 48058
+     "weight": 488129
     },
     {
-     "brainrotId": "los-tacoritas",
-     "weight": 43442
+     "brainrotId": "duggy-bros",
+     "weight": 435647
     },
     {
-     "brainrotId": "venuspino",
-     "weight": 37750
+     "brainrotId": "swaggy-bros",
+     "weight": 384402
     },
     {
-     "brainrotId": "los-amigos",
-     "weight": 35333
+     "brainrotId": "bunny-and-eggy",
+     "weight": 347834
     },
     {
-     "brainrotId": "fragola-la-la-la",
-     "weight": 31402
+     "brainrotId": "los-tictacs",
+     "weight": 312138
     },
     {
-     "brainrotId": "digi-narwhal",
-     "weight": 28817
+     "brainrotId": "kalika-bros",
+     "weight": 278507
     }
    ]
   },
@@ -1314,65 +1318,65 @@
    "id": "neon",
    "name": "Неон",
    "price": 499,
-   "image": "/cases/neon.webp",
+   "image": "/cases/neon.svg",
    "sort": 11,
    "free": false,
    "items": [
     {
-     "brainrotId": "chillin-chili",
-     "weight": 100000
-    },
-    {
-     "brainrotId": "popuru-and-fizzuru",
-     "weight": 80075
-    },
-    {
-     "brainrotId": "rubiko-and-kubiko",
-     "weight": 61241
-    },
-    {
-     "brainrotId": "jolly-jolly-sahur",
-     "weight": 50600
+     "brainrotId": "cooki-and-milki",
+     "weight": 1000000
     },
     {
      "brainrotId": "sammyni-fatini",
-     "weight": 41968
+     "weight": 928397
     },
     {
-     "brainrotId": "antonio",
-     "weight": 33520
+     "brainrotId": "gym-bros",
+     "weight": 862857
     },
     {
-     "brainrotId": "venuspino",
-     "weight": 24039
+     "brainrotId": "guest-666",
+     "weight": 783342
     },
     {
-     "brainrotId": "orchidox",
-     "weight": 20282
+     "brainrotId": "rubiko-and-kubiko",
+     "weight": 713345
+    },
+    {
+     "brainrotId": "cloverat-clapat",
+     "weight": 581171
+    },
+    {
+     "brainrotId": "bacuru-and-egguru",
+     "weight": 514600
+    },
+    {
+     "brainrotId": "duggy-bros",
+     "weight": 447694
+    },
+    {
+     "brainrotId": "swaggy-bros",
+     "weight": 384088
+    },
+    {
+     "brainrotId": "bunny-and-eggy",
+     "weight": 339838
     },
     {
      "brainrotId": "los-tictacs",
-     "weight": 15664
+     "weight": 297639
     },
     {
-     "brainrotId": "ketchuru-and-musturu",
-     "weight": 11694
+     "brainrotId": "kalika-bros",
+     "weight": 258860
     },
     {
-     "brainrotId": "eviledon",
-     "weight": 9636
-    },
-    {
-     "brainrotId": "kraken",
-     "weight": 7479
-    },
-    {
-     "brainrotId": "tang-tang-keletang",
-     "weight": 5536
+     "brainrotId": "money-money-reindeer",
+     "weight": 226547
     },
     {
      "brainrotId": "ventoliero-pavlino",
-     "weight": 3332
+     "weight": 110338
     }
    ]
   },
@@ -1380,65 +1384,65 @@
    "id": "meteor",
    "name": "Метеор",
    "price": 699,
-   "image": "/cases/meteor.webp",
+   "image": "/cases/meteor.svg",
    "sort": 12,
    "free": false,
    "items": [
     {
      "brainrotId": "w-or-l",
-     "weight": 100000
+     "weight": 1000000
     },
     {
-     "brainrotId": "rubiko-and-kubiko",
-     "weight": 89552
+     "brainrotId": "wave-rider",
+     "weight": 882935
     },
     {
-     "brainrotId": "reinito-sleighito",
-     "weight": 81691
-    },
-    {
-     "brainrotId": "fortunu-and-cashuru",
-     "weight": 75509
-    },
-    {
-     "brainrotId": "moby-bros",
-     "weight": 69372
-    },
-    {
-     "brainrotId": "antonio",
-     "weight": 62753
-    },
-    {
-     "brainrotId": "los-tangcitos",
-     "weight": 54653
-    },
-    {
-     "brainrotId": "cupid-wings",
-     "weight": 49355
-    },
-    {
-     "brainrotId": "los-spaghettis",
-     "weight": 44647
-    },
-    {
-     "brainrotId": "los-tictacs",
-     "weight": 40059
-    },
-    {
-     "brainrotId": "kalika-bros",
-     "weight": 35229
+     "brainrotId": "stekini-fatini",
+     "weight": 792666
     },
     {
      "brainrotId": "los-hackers",
-     "weight": 31747
+     "weight": 566415
     },
     {
-     "brainrotId": "hydra-bunny",
-     "weight": 28628
+     "brainrotId": "los-tacoritas",
+     "weight": 468689
+    },
+    {
+     "brainrotId": "los-tangcitos",
+     "weight": 411758
+    },
+    {
+     "brainrotId": "los-secret-combinasionas",
+     "weight": 326003
+    },
+    {
+     "brainrotId": "money-money-bros",
+     "weight": 272559
+    },
+    {
+     "brainrotId": "jelly-moby",
+     "weight": 228265
+    },
+    {
+     "brainrotId": "santas-sleigh",
+     "weight": 190757
+    },
+    {
+     "brainrotId": "money-money-puggy",
+     "weight": 149060
+    },
+    {
+     "brainrotId": "kraken",
+     "weight": 132903
+    },
+    {
+     "brainrotId": "los-primos",
+     "weight": 83390
     },
     {
      "brainrotId": "dragon-aquanini",
-     "weight": 17462
+     "weight": 77067
     }
    ]
   },
@@ -1446,65 +1450,65 @@
    "id": "phantom",
    "name": "Фантом",
    "price": 999,
-   "image": "/cases/phantom.webp",
+   "image": "/cases/phantom.svg",
    "sort": 13,
    "free": false,
    "items": [
     {
-     "brainrotId": "reinito-sleighito",
-     "weight": 100000
-    },
-    {
-     "brainrotId": "fortunu-and-cashuru",
-     "weight": 96057
-    },
-    {
-     "brainrotId": "moby-bros",
-     "weight": 91983
-    },
-    {
-     "brainrotId": "antonio",
-     "weight": 87387
-    },
-    {
-     "brainrotId": "los-tangcitos",
-     "weight": 81426
-    },
-    {
-     "brainrotId": "cupid-wings",
-     "weight": 77290
-    },
-    {
      "brainrotId": "los-amigos",
-     "weight": 76316
+     "weight": 1000000
     },
     {
-     "brainrotId": "los-spaghettis",
-     "weight": 73428
-    },
-    {
-     "brainrotId": "los-tictacs",
-     "weight": 69469
-    },
-    {
-     "brainrotId": "kalika-bros",
-     "weight": 65053
+     "brainrotId": "cloverat-clapat",
+     "weight": 889775
     },
     {
      "brainrotId": "los-hackers",
-     "weight": 61682
+     "weight": 855739
     },
     {
-     "brainrotId": "hydra-bunny",
-     "weight": 58506
+     "brainrotId": "venuspino",
+     "weight": 825872
     },
     {
-     "brainrotId": "kraken",
-     "weight": 55582
+     "brainrotId": "la-casa-boo",
+     "weight": 792001
     },
     {
-     "brainrotId": "elefanto-frigo",
-     "weight": 51791
+     "brainrotId": "swaggy-bros",
+     "weight": 751582
+    },
+    {
+     "brainrotId": "los-secret-combinasionas",
+     "weight": 724450
+    },
+    {
+     "brainrotId": "grabatron",
+     "weight": 709834
+    },
+    {
+     "brainrotId": "tirilikalika-tirilikalako",
+     "weight": 675437
+    },
+    {
+     "brainrotId": "kalika-bros",
+     "weight": 639942
+    },
+    {
+     "brainrotId": "santas-sleigh",
+     "weight": 616365
+    },
+    {
+     "brainrotId": "eviledon",
+     "weight": 596646
+    },
+    {
+     "brainrotId": "digi-narwhal",
+     "weight": 564912
+    },
+    {
+     "brainrotId": "tang-tang-keletang",
+     "weight": 516206
     }
    ]
   },
@@ -1512,65 +1516,65 @@
    "id": "overdrive",
    "name": "Овердрайв",
    "price": 1490,
-   "image": "/cases/overdrive.webp",
+   "image": "/cases/overdrive.svg",
    "sort": 14,
    "free": false,
    "items": [
     {
      "brainrotId": "foxini-lanternini",
-     "weight": 100000
+     "weight": 1000000
     },
     {
      "brainrotId": "bacuru-and-egguru",
-     "weight": 78667
+     "weight": 986729
     },
     {
      "brainrotId": "los-tacoritas",
-     "weight": 75137
+     "weight": 969038
     },
     {
-     "brainrotId": "venuspino",
-     "weight": 70489
+     "brainrotId": "ketupat-bros",
+     "weight": 961299
     },
     {
-     "brainrotId": "los-amigos",
-     "weight": 68401
+     "brainrotId": "cupid-wings",
+     "weight": 937825
     },
     {
-     "brainrotId": "fragola-la-la-la",
-     "weight": 64829
+     "brainrotId": "bunny-and-eggy",
+     "weight": 923934
     },
     {
-     "brainrotId": "digi-narwhal",
-     "weight": 62346
+     "brainrotId": "money-money-bros",
+     "weight": 909366
     },
     {
-     "brainrotId": "ketchuru-and-musturu",
-     "weight": 58537
+     "brainrotId": "lavadorito-spinito",
+     "weight": 892249
+    },
+    {
+     "brainrotId": "ginger-gerat",
+     "weight": 878374
     },
     {
      "brainrotId": "money-money-reindeer",
-     "weight": 56558
+     "weight": 866425
     },
     {
      "brainrotId": "money-money-puggy",
-     "weight": 53435
+     "weight": 847246
+    },
+    {
+     "brainrotId": "la-supreme-combinasion",
+     "weight": 839254
+    },
+    {
+     "brainrotId": "gold-gold-gold",
+     "weight": 804092
     },
     {
      "brainrotId": "griffin",
-     "weight": 51037
-    },
-    {
-     "brainrotId": "tang-tang-keletang",
-     "weight": 48272
-    },
-    {
-     "brainrotId": "tralaledon",
-     "weight": 46462
-    },
-    {
-     "brainrotId": "dragon-aquanini",
-     "weight": 43912
+     "weight": 785636
     }
    ]
   },
@@ -1578,65 +1582,65 @@
    "id": "chaos",
    "name": "Хаос",
    "price": 2490,
-   "image": "/cases/chaos.webp",
+   "image": "/cases/chaos.svg",
    "sort": 15,
    "free": false,
    "items": [
     {
      "brainrotId": "cupid-wings",
-     "weight": 100000
+     "weight": 1000000
     },
     {
-     "brainrotId": "los-spaghettis",
-     "weight": 92093
+     "brainrotId": "bunny-and-eggy",
+     "weight": 948614
     },
     {
-     "brainrotId": "los-tictacs",
-     "weight": 84244
+     "brainrotId": "money-money-bros",
+     "weight": 896792
     },
     {
-     "brainrotId": "kalika-bros",
-     "weight": 75805
+     "brainrotId": "lavadorito-spinito",
+     "weight": 838531
     },
     {
-     "brainrotId": "los-hackers",
-     "weight": 69593
+     "brainrotId": "ginger-gerat",
+     "weight": 793336
+    },
+    {
+     "brainrotId": "money-money-reindeer",
+     "weight": 755840
     },
     {
      "brainrotId": "eviledon",
-     "weight": 66566
+     "weight": 739687
     },
     {
-     "brainrotId": "hydra-bunny",
-     "weight": 63925
+     "brainrotId": "money-money-puggy",
+     "weight": 698337
     },
     {
-     "brainrotId": "kraken",
-     "weight": 58870
-    },
-    {
-     "brainrotId": "elefanto-frigo",
-     "weight": 52551
+     "brainrotId": "la-supreme-combinasion",
+     "weight": 675329
     },
     {
      "brainrotId": "gold-gold-gold",
-     "weight": 47996
+     "weight": 580507
     },
     {
-     "brainrotId": "los-primos",
-     "weight": 44507
+     "brainrotId": "griffin",
+     "weight": 534763
     },
     {
-     "brainrotId": "ventoliero-pavlino",
-     "weight": 39781
+     "brainrotId": "arco-dragon",
+     "weight": 512079
     },
     {
-     "brainrotId": "los-admins",
-     "weight": 36097
+     "brainrotId": "dragon-gingerini",
+     "weight": 498540
     },
     {
      "brainrotId": "la-secret-combinasion",
-     "weight": 33122
+     "weight": 441019
     }
    ]
   },
@@ -1644,65 +1648,61 @@
    "id": "elite",
    "name": "Элит",
    "price": 3990,
-   "image": "/cases/elite.webp",
+   "image": "/cases/elite.svg",
    "sort": 16,
    "free": false,
    "items": [
     {
-     "brainrotId": "digi-narwhal",
-     "weight": 100000
+     "brainrotId": "lavadorito-spinito",
+     "weight": 1000000
     },
     {
-     "brainrotId": "ketchuru-and-musturu",
-     "weight": 87606
+     "brainrotId": "ginger-gerat",
+     "weight": 896229
     },
     {
      "brainrotId": "money-money-reindeer",
-     "weight": 81506
+     "weight": 814402
     },
     {
      "brainrotId": "money-money-puggy",
-     "weight": 72346
+     "weight": 696439
     },
     {
-     "brainrotId": "griffin",
-     "weight": 65700
-    },
-    {
-     "brainrotId": "tang-tang-keletang",
-     "weight": 58452
+     "brainrotId": "la-supreme-combinasion",
+     "weight": 651796
     },
     {
      "brainrotId": "gold-gold-gold",
-     "weight": 54764
+     "weight": 483257
     },
     {
-     "brainrotId": "tralaledon",
-     "weight": 53946
+     "brainrotId": "griffin",
+     "weight": 410856
     },
     {
-     "brainrotId": "dragon-aquanini",
-     "weight": 47920
+     "brainrotId": "arco-dragon",
+     "weight": 377106
     },
     {
      "brainrotId": "dragon-gingerini",
-     "weight": 43541
+     "weight": 357646
     },
     {
-     "brainrotId": "guest-666",
-     "weight": 38414
+     "brainrotId": "la-secret-combinasion",
+     "weight": 280652
     },
     {
-     "brainrotId": "ketupat-kepat",
-     "weight": 34604
+     "brainrotId": "tictac-sahur",
+     "weight": 235112
     },
     {
-     "brainrotId": "la-jolly-grande",
-     "weight": 31309
+     "brainrotId": "skibidi-toilet",
+     "weight": 185669
     },
     {
-     "brainrotId": "nuclearo-dinossauro",
-     "weight": 27428
+     "brainrotId": "meowl",
+     "weight": 159332
     }
    ]
   },
@@ -1710,69 +1710,73 @@
    "id": "dragon",
    "name": "Драгон",
    "price": 5990,
-   "image": "/cases/dragon.webp",
+   "image": "/cases/dragon.svg",
    "sort": 17,
    "free": false,
    "items": [
     {
      "brainrotId": "money-money-reindeer",
-     "weight": 100000
+     "weight": 1000000
     },
     {
-     "brainrotId": "hydra-bunny",
-     "weight": 96243
+     "brainrotId": "eviledon",
+     "weight": 979101
     },
     {
-     "brainrotId": "ketupat-bros",
-     "weight": 93104
+     "brainrotId": "moby-bros",
+     "weight": 921950
     },
     {
-     "brainrotId": "griffin",
-     "weight": 89927
+     "brainrotId": "la-supreme-combinasion",
+     "weight": 895732
     },
     {
-     "brainrotId": "elefanto-frigo",
-     "weight": 86416
-    },
-    {
-     "brainrotId": "celestial-pegasus",
-     "weight": 84183
+     "brainrotId": "tang-tang-keletang",
+     "weight": 805941
     },
     {
      "brainrotId": "tralaledon",
-     "weight": 81606
+     "weight": 765061
     },
     {
-     "brainrotId": "los-primos",
-     "weight": 78872
+     "brainrotId": "griffin",
+     "weight": 712999
+    },
+    {
+     "brainrotId": "los-dragons",
+     "weight": 691137
     },
     {
      "brainrotId": "arco-dragon",
-     "weight": 74907
+     "weight": 683415
+    },
+    {
+     "brainrotId": "ventoliero-pavlino",
+     "weight": 674346
     },
     {
      "brainrotId": "dragon-gingerini",
-     "weight": 73433
-    },
-    {
-     "brainrotId": "los-admins",
-     "weight": 70294
+     "weight": 665746
     },
     {
      "brainrotId": "orcaledon",
-     "weight": 68206
+     "weight": 604033
     },
     {
      "brainrotId": "ketupat-kepat",
-     "weight": 65578
+     "weight": 573552
+    },
+    {
+     "brainrotId": "tictac-sahur",
+     "weight": 541052
     },
     {
      "brainrotId": "hydra-dragon-cannelloni",
-     "weight": 53944
+     "weight": 443432
     },
     {
      "brainrotId": "dragon-cannelloni",
-     "weight": 50223
+     "weight": 403589
     }
    ]
   },
@@ -1780,65 +1784,65 @@
    "id": "hell",
    "name": "666",
    "price": 6666,
-   "image": "/cases/hell.webp",
+   "image": "/cases/hell.svg",
    "sort": 18,
    "free": false,
    "items": [
     {
-     "brainrotId": "hydra-bunny",
-     "weight": 21454
+     "brainrotId": "guest-666",
+     "weight": 452068
     },
     {
-     "brainrotId": "ketupat-bros",
-     "weight": 24172
+     "brainrotId": "money-money-puggy",
+     "weight": 692180
     },
     {
-     "brainrotId": "griffin",
-     "weight": 27387
+     "brainrotId": "digi-narwhal",
+     "weight": 698919
     },
     {
-     "brainrotId": "elefanto-frigo",
-     "weight": 31606
+     "brainrotId": "kraken",
+     "weight": 710532
     },
     {
-     "brainrotId": "celestial-pegasus",
-     "weight": 34726
-    },
-    {
-     "brainrotId": "tralaledon",
-     "weight": 38835
+     "brainrotId": "gold-gold-gold",
+     "weight": 766277
     },
     {
      "brainrotId": "los-primos",
-     "weight": 43899
+     "weight": 790225
+    },
+    {
+     "brainrotId": "dragon-aquanini",
+     "weight": 804567
     },
     {
      "brainrotId": "arco-dragon",
-     "weight": 52848
+     "weight": 821036
     },
     {
-     "brainrotId": "dragon-gingerini",
-     "weight": 56766
+     "brainrotId": "antonio",
+     "weight": 828449
     },
     {
-     "brainrotId": "los-admins",
-     "weight": 66427
+     "brainrotId": "love-love-bear",
+     "weight": 873536
     },
     {
-     "brainrotId": "guest-666",
-     "weight": 70870
+     "brainrotId": "la-secret-combinasion",
+     "weight": 891387
     },
     {
-     "brainrotId": "orcaledon",
-     "weight": 74035
+     "brainrotId": "elefanto-frigo",
+     "weight": 918984
     },
     {
-     "brainrotId": "ketupat-kepat",
-     "weight": 85277
+     "brainrotId": "la-jolly-grande",
+     "weight": 939900
     },
     {
-     "brainrotId": "tictac-sahur",
-     "weight": 100000
+     "brainrotId": "skibidi-toilet",
+     "weight": 1000000
     }
    ]
   },
@@ -1846,69 +1850,69 @@
    "id": "secret",
    "name": "Секрет",
    "price": 8990,
-   "image": "/cases/secret.webp",
+   "image": "/cases/secret.svg",
    "sort": 19,
    "free": false,
    "items": [
     {
-     "brainrotId": "griffin",
-     "weight": 19820
+     "brainrotId": "los-secret-combinasionas",
+     "weight": 1000000
     },
     {
-     "brainrotId": "elefanto-frigo",
-     "weight": 23023
-    },
-    {
-     "brainrotId": "celestial-pegasus",
-     "weight": 25405
+     "brainrotId": "tang-tang-keletang",
+     "weight": 864509
     },
     {
      "brainrotId": "tralaledon",
-     "weight": 28557
+     "weight": 850243
     },
     {
-     "brainrotId": "los-primos",
-     "weight": 32464
+     "brainrotId": "griffin",
+     "weight": 831302
     },
     {
-     "brainrotId": "arco-dragon",
-     "weight": 39415
+     "brainrotId": "los-dragons",
+     "weight": 823068
+    },
+    {
+     "brainrotId": "ventoliero-pavlino",
+     "weight": 816623
     },
     {
      "brainrotId": "dragon-gingerini",
-     "weight": 42476
-    },
-    {
-     "brainrotId": "los-admins",
-     "weight": 50064
+     "weight": 813279
     },
     {
      "brainrotId": "orcaledon",
-     "weight": 56076
+     "weight": 788378
     },
     {
      "brainrotId": "la-secret-combinasion",
-     "weight": 59811
+     "weight": 782709
     },
     {
      "brainrotId": "ketupat-kepat",
-     "weight": 65011
-    },
-    {
-     "brainrotId": "los-secret-combinasionas",
-     "weight": 70920
+     "weight": 775436
     },
     {
      "brainrotId": "tictac-sahur",
-     "weight": 76794
-    },
-    {
-     "brainrotId": "la-supreme-combinasion",
-     "weight": 85547
+     "weight": 761111
     },
     {
      "brainrotId": "nuclearo-dinossauro",
-     "weight": 100000
+     "weight": 738942
+    },
+    {
+     "brainrotId": "john-pork",
+     "weight": 723254
+    },
+    {
+     "brainrotId": "meowl",
+     "weight": 715721
+    },
+    {
+     "brainrotId": "los-combinasionas",
+     "weight": 706381
     }
    ]
   },
@@ -1916,73 +1920,73 @@
    "id": "og",
    "name": "OG",
    "price": 14990,
-   "image": "/cases/og.webp",
+   "image": "/cases/og.svg",
    "sort": 20,
    "free": false,
    "items": [
     {
      "brainrotId": "los-primos",
-     "weight": 95847
+     "weight": 1000000
+    },
+    {
+     "brainrotId": "griffin",
+     "weight": 980233
     },
     {
      "brainrotId": "dragon-aquanini",
-     "weight": 96003
+     "weight": 975364
+    },
+    {
+     "brainrotId": "los-dragons",
+     "weight": 956689
     },
     {
      "brainrotId": "arco-dragon",
-     "weight": 96179
+     "weight": 948334
     },
     {
      "brainrotId": "ventoliero-pavlino",
-     "weight": 96244
+     "weight": 938495
+    },
+    {
+     "brainrotId": "antonio",
+     "weight": 936587
     },
     {
      "brainrotId": "dragon-gingerini",
-     "weight": 96307
+     "weight": 929138
     },
     {
-     "brainrotId": "la-food-combinasion",
-     "weight": 96426
-    },
-    {
-     "brainrotId": "los-admins",
-     "weight": 96589
-    },
-    {
-     "brainrotId": "guest-666",
-     "weight": 96705
+     "brainrotId": "love-love-bear",
+     "weight": 870218
     },
     {
      "brainrotId": "orcaledon",
-     "weight": 96784
+     "weight": 861190
     },
     {
      "brainrotId": "la-secret-combinasion",
-     "weight": 96895
+     "weight": 846143
     },
     {
      "brainrotId": "ketupat-kepat",
-     "weight": 97039
+     "weight": 827072
     },
     {
-     "brainrotId": "los-secret-combinasionas",
-     "weight": 97189
-    },
-    {
-     "brainrotId": "tictac-sahur",
-     "weight": 97327
+     "brainrotId": "elefanto-frigo",
+     "weight": 811109
     },
     {
      "brainrotId": "meowl",
-     "weight": 99409
-    },
-    {
-     "brainrotId": "headless-horseman",
-     "weight": 99630
+     "weight": 680061
     },
     {
      "brainrotId": "strawberry-elephant",
-     "weight": 100000
+     "weight": 546206
+    },
+    {
+     "brainrotId": "headless-horseman",
+     "weight": 362061
     }
    ]
   }

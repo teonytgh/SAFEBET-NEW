@@ -123,13 +123,14 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const body = current ? { name, price: Number(price), image, status } : { name, price: Number(price), image };
+    const value = price.replace(',', '.');
+    const body = current ? { name, price: value, image, status } : { name, price: value, image };
     save.mutate(body, { onSuccess: onDone });
   }
 
   return (
     <form className="aform" onSubmit={submit}>
-      <ImageInput value={image} onChange={setImage} />
+      <ImageInput value={image} onChange={setImage} stage />
       <Field label="Название">
         <span className="ainput">
           <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Например, Capitano Moby" />
@@ -138,7 +139,7 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
       <Field label="Цена" hint="Каталог сортируется по цене автоматически">
         <span className="ainput">
           <Coin size={18} />
-          <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 9))} />
+          <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))} />
         </span>
       </Field>
       {current && (
@@ -222,7 +223,7 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
 
   const total = items.reduce((s, i) => s + i.weight, 0);
   const ev = expectedValue(items, (id) => catalog.byId.get(id)?.price ?? 0);
-  const p = Number(price) || 0;
+  const p = Number(price.replace(',', '.')) || 0;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -243,7 +244,7 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
         <Field label="Цена">
           <span className="ainput">
             <Coin size={18} />
-            <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 9))} />
+            <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))} />
           </span>
         </Field>
       )}

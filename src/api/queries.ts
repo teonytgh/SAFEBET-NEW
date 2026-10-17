@@ -8,7 +8,7 @@ export type { Me };
 export interface CatalogResponse {
   brainrots: Brainrot[];
   cases: CaseDef[];
-  topDrop: { brainrotId: string; player: string; at: number } | null;
+  topDrop: { brainrotId: string; player: string; playerId: string; at: number } | null;
 }
 
 export interface CatalogView extends CatalogResponse {

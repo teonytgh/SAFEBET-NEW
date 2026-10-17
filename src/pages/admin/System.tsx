@@ -6,6 +6,7 @@ import { Switch } from '../../components/Toggle';
 import { useCatalog } from '../../api/queries';
 import { formatCoins } from '../../lib/format';
 import { toast } from '../../store/toast';
+import type * as StarsApi from '../../../server/stars';
 import { Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, notifiedText, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
 
 // ---------- Maintenance ----------
@@ -50,10 +51,81 @@ export function Maintenance() {
         <div className="arow">
           <div>
             <p className="arow__title">{settings.data?.demoDeposits ? 'Включены' : 'Выключены'}</p>
-            <p className="acard__text">Пока нет оплаты, кнопка «Пополнить» бесплатно начисляет монеты. Выключи перед настоящим запуском.</p>
+            <p className="acard__text">Вкладка «Тест» в пополнении бесплатно начисляет монеты — для проверки. Настоящая оплата идёт звёздами Telegram; выключи тест перед запуском.</p>
           </div>
           <Switch on={!!settings.data?.demoDeposits} onChange={(on) => save.mutate({ demoDeposits: on })} label="Тестовые пополнения" disabled={save.isPending} />
         </div>
+      </Card>
+    </>
+  );
+}
+
+// ---------- Telegram Stars ----------
+
+type PaymentsData = Data<typeof StarsApi.adminPayments>;
+
+export function Payments() {
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const list = useAdminQuery<PaymentsData>(['payments'], '/payments');
+  const [rate, setRate] = useState('');
+  const save = useAdminAction((body: object) => adminApi<SettingsData>('/settings', 'POST', body), { success: 'Курс сохранён' });
+
+  useEffect(() => {
+    if (settings.data) setRate(String(settings.data.starRate).replace('.', ','));
+  }, [settings.data]);
+
+  const parsed = Number(rate.replace(',', '.'));
+  const valid = rate !== '' && Number.isFinite(parsed) && parsed >= 0.01 && parsed <= 1000 && /^\d+([.,]\d{1,2})?$/.test(rate);
+  const t = list.data?.totals;
+
+  return (
+    <>
+      <Card title="Курс Telegram Stars">
+        <p className="acard__text">Сколько монет B игрок получает за 1 ⭐. Бонус авто-промокода начисляется сверху.</p>
+        <Field label="1 ⭐ =" hint={valid ? `100 ⭐ → ${formatCoins(Math.floor((100 * Math.round(parsed * 100)) / 100))} B` : 'Число от 0,01 до 1000, до двух знаков после запятой'}>
+          <span className="ainput">
+            <input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.,]/g, '').slice(0, 7))} aria-label="Курс: монет за одну звезду" />
+            <Coin size={18} />
+          </span>
+        </Field>
+        <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!valid || save.isPending} onClick={() => save.mutate({ starRate: parsed })}>
+          Сохранить курс
+        </button>
+      </Card>
+      <div className="atiles">
+        <div className="atile">
+          <span className="atile__value">{t ? formatCoins(t.stars) : '…'} ⭐</span>
+          <span className="atile__label">Получено всего</span>
+        </div>
+        <div className="atile">
+          <span className="atile__value">{t ? formatCoins(t.stars24) : '…'} ⭐</span>
+          <span className="atile__label">За 24 часа</span>
+        </div>
+        <div className="atile">
+          <span className="atile__value">{t ? formatCoins(t.count) : '…'}</span>
+          <span className="atile__label">Оплат</span>
+        </div>
+        <div className="atile">
+          <span className="atile__value">{t ? formatCoins(t.coins) : '…'}</span>
+          <span className="atile__label">Монет начислено</span>
+        </div>
+      </div>
+      <Card title="Последние оплаты">
+        {list.isPending && <Empty>Загружаем…</Empty>}
+        {list.data?.payments.length === 0 && <Empty>Оплат пока не было.</Empty>}
+        <ul className="alog">
+          {(list.data?.payments ?? []).map((p) => (
+            <li key={p.chargeId}>
+              <time>{formatWhen(p.at)}</time>
+              <p>
+                <strong>{p.user}</strong> · {formatCoins(p.stars)} ⭐ → {formatCoins(p.credited)} B{p.percent ? ` (бонус +${p.percent}%)` : ''}
+              </p>
+              <small>
+                Счёт #{p.orderId} · ID {p.userId} · {p.chargeId.slice(0, 18)}…
+              </small>
+            </li>
+          ))}
+        </ul>
       </Card>
     </>
   );
@@ -152,6 +224,7 @@ const ACTION: Record<string, string> = {
   maintenance_on: 'включил тех. работы',
   maintenance_off: 'выключил тех. работы',
   demo_deposits: 'переключил тест. пополнения',
+  star_rate: 'изменил курс звёзд',
   brainrot_create: 'создал брейнрота',
   brainrot_update: 'изменил брейнрота',
   brainrot_delete: 'удалил брейнрота',
@@ -172,7 +245,7 @@ const ACTION: Record<string, string> = {
 function summary(details: unknown): string {
   if (!details || typeof details !== 'object') return '';
   const d = details as Record<string, unknown>;
-  const parts = ['amount', 'count', 'code', 'name', 'id', 'price', 'platform', 'reason']
+  const parts = ['amount', 'count', 'code', 'name', 'id', 'price', 'platform', 'reason', 'rate']
     .filter((k) => d[k] !== undefined && d[k] !== null && d[k] !== '')
     .map((k) => String(d[k]));
   return parts.join(' · ');

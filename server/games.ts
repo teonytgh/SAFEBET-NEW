@@ -1,5 +1,6 @@
 import { pickWeighted } from '../shared/cases';
 import { DICE_COLORS, countMatches, diceMultiplier, rollDice, type DiceColorId } from '../shared/dice';
+import { round2 } from '../shared/money';
 import { payoutFor } from '../shared/payout';
 import { currentPromo } from '../shared/promo';
 import { rollUpgrade, upgradeChance } from '../shared/upgrader';
@@ -137,7 +138,7 @@ export async function sell(v: Viewer, body: Body) {
       all ? [v.id] : [v.id, itemIds],
     );
     if (!rows.length) throw bad('no_item', 'Нечего продавать');
-    const total = rows.reduce((s, r) => s + num(r.price), 0);
+    const total = round2(rows.reduce((s, r) => s + num(r.price), 0));
     await addCoins(c, v.id, total);
     return { sold: rows.length, coins: total };
   });

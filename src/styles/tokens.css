@@ -1,34 +1,54 @@
 :root {
   color-scheme: dark;
 
-  /* Surfaces: deep navy, elevation by lightness */
-  --bg: oklch(0.145 0.032 264);
-  --bg-deep: oklch(0.115 0.03 264);
-  --bg-glass: oklch(0.13 0.03 264 / 0.84);
-  --surface-1: oklch(0.185 0.036 264);
-  --surface-2: oklch(0.22 0.04 264);
-  --surface-3: oklch(0.265 0.045 264);
-  --line: oklch(0.3 0.045 264);
-  --line-strong: oklch(0.4 0.055 262);
-  --scrim: oklch(0.08 0.02 264 / 0.72);
+  /*
+   * Palette «tricolor»: soft navy, pleasant blue, rose-red and pearl white.
+   * The previous palette lives in palette-classic.css (html[data-palette='classic']).
+   */
 
-  /* Text */
-  --text: oklch(0.97 0.008 264);
-  --text-2: oklch(0.83 0.03 262);
-  --text-3: oklch(0.68 0.04 262);
-  --ink-on-bright: oklch(0.18 0.03 264);
+  /* Surfaces: calm navy, elevation by lightness */
+  --bg: oklch(0.155 0.028 258);
+  --bg-deep: oklch(0.125 0.025 258);
+  --bg-glass: oklch(0.14 0.026 258 / 0.84);
+  --surface-1: oklch(0.195 0.03 258);
+  --surface-2: oklch(0.232 0.032 257);
+  --surface-3: oklch(0.278 0.036 256);
+  --line: oklch(0.92 0.02 250 / 0.12);
+  --line-strong: oklch(0.92 0.03 250 / 0.24);
+  --scrim: oklch(0.09 0.02 258 / 0.72);
+
+  /* Text: pearl white rather than pure white */
+  --text: oklch(0.96 0.01 250);
+  --text-2: oklch(0.83 0.022 252);
+  --text-3: oklch(0.68 0.03 254);
+  --ink-on-bright: oklch(0.2 0.03 258);
+  --on-accent: oklch(0.985 0.006 250);
 
   /* Brand: blue + red + white */
-  --blue: oklch(0.7 0.15 255);
-  --blue-strong: oklch(0.55 0.19 260);
-  --blue-soft: oklch(0.6 0.19 260 / 0.16);
-  --blue-line: oklch(0.65 0.17 258 / 0.45);
-  --blue-glow: oklch(0.6 0.19 260 / 0.55);
-  --red: oklch(0.66 0.2 22);
-  --red-strong: oklch(0.56 0.21 24);
-  --red-soft: oklch(0.6 0.21 24 / 0.14);
-  --red-line: oklch(0.62 0.2 24 / 0.45);
-  --red-glow: oklch(0.6 0.21 24 / 0.5);
+  --blue: oklch(0.75 0.12 248);
+  --blue-strong: oklch(0.6 0.155 256);
+  --blue-soft: oklch(0.62 0.15 255 / 0.16);
+  --blue-line: oklch(0.7 0.13 252 / 0.45);
+  --blue-glow: oklch(0.6 0.155 256 / 0.5);
+  --red: oklch(0.71 0.165 20);
+  --red-strong: oklch(0.61 0.18 22);
+  --red-soft: oklch(0.64 0.18 22 / 0.15);
+  --red-line: oklch(0.68 0.17 22 / 0.45);
+  --red-glow: oklch(0.62 0.18 22 / 0.48);
+
+  /* Scenes */
+  --btn-primary-top: oklch(0.67 0.15 254);
+  --panel-deep: oklch(0.125 0.025 258 / 0.94);
+  --stage-glow: oklch(0.34 0.08 256 / 0.5);
+  --stage-top: oklch(0.18 0.045 258);
+  --stage-bottom: oklch(0.11 0.025 258);
+  --overlay-glow: oklch(0.27 0.07 256 / 0.75);
+  --overlay-bg: oklch(0.08 0.02 258 / 0.96);
+  --reel-bg: oklch(0.13 0.026 258 / 0.9);
+  --stripe-white: oklch(0.96 0.01 250 / 0.85);
+  --brand-line: linear-gradient(90deg, transparent, var(--red) 20%, var(--on-accent) 50%, var(--blue) 80%, transparent);
+  /* Telegram header/background accept hex only */
+  --tg-color: #070e1b;
 
   /* Signals */
   --green: oklch(0.78 0.17 152);

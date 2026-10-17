@@ -10,7 +10,7 @@ export function Header() {
   return (
     <header className="topbar">
       <div className="topbar__inner">
-        <button type="button" className="icon-btn" aria-label="Открыть меню" onClick={openMenu}>
+        <button type="button" className="icon-btn topbar__menu" aria-label="Открыть меню" onClick={openMenu}>
           <Icon name="menu" />
         </button>
         <a href="#/" className="topbar__logo" aria-label="GG BRAINX — на главную">
@@ -23,7 +23,9 @@ export function Header() {
           onClick={() => openSheet('deposit')}
         >
           <Coin size={18} />
-          <span className="balance-chip__value">{formatCompactCoins(user.balance)}</span>
+          <span key={user.balance} className="balance-chip__value">
+            {formatCompactCoins(user.balance)}
+          </span>
           <span className="balance-chip__plus">
             <Icon name="plus" size={14} />
           </span>

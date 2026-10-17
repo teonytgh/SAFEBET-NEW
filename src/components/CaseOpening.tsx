@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { CaseArt } from './CaseArt';
 import { Coin } from './Coin';
+import { Icon } from './Icon';
 import { pickWeighted } from '../../shared/cases';
 import type { Brainrot, CaseDef } from '../../shared/types';
 import { errorMessage } from '../api/client';
@@ -27,14 +29,17 @@ interface Props {
   itemId: number;
   me: Me;
   mode: OpenMode;
-  canAgain: boolean;
+  /** What the second button does: spin the same case again, top up first, or just finish (free case). */
+  again: 'spin' | 'deposit' | 'none';
+  againBusy: boolean;
   onAgain: () => void;
+  onDeposit: () => void;
   onClose: () => void;
 }
 
 type Phase = 'intro' | 'spin' | 'reveal' | 'result';
 
-export function CaseOpening({ kase, pool, won, itemId, me, mode, canAgain, onAgain, onClose }: Props) {
+export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againBusy, onAgain, onDeposit, onClose }: Props) {
   const [phase, setPhase] = useState<Phase>(mode === 'skip' ? 'result' : 'intro');
   const [selling, setSelling] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -130,7 +135,7 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, canAgain, onAga
     <div className={cx('opening', `opening--${phase}`)} role="dialog" aria-modal="true" aria-label={`Открытие кейса ${kase.name}`}>
       {phase === 'intro' && (
         <div className="opening__intro">
-          <img src={kase.image} alt="" />
+          <CaseArt kase={kase} />
         </div>
       )}
 
@@ -157,6 +162,9 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, canAgain, onAga
 
       {phase === 'result' && (
         <div className={cx('win-card', `tier-${tierOf(won.price)}`)}>
+          <button type="button" className="icon-btn icon-btn--ghost win-card__close" aria-label="Закрыть — предмет останется в инвентаре" onClick={onClose} disabled={againBusy}>
+            <Icon name="close" />
+          </button>
           <p className="win-card__title">Вы выиграли!</p>
           <img className="win-card__art" src={won.image} alt="" />
           <p className="win-card__name">{won.name}</p>
@@ -164,16 +172,31 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, canAgain, onAga
             <Coin size={18} /> {formatCoins(won.price)}
           </p>
           <div className="win-card__actions">
-            <button type="button" className="btn btn--primary" onClick={sellNow} disabled={selling} autoFocus>
+            <button type="button" className="btn btn--primary" onClick={sellNow} disabled={selling || againBusy} autoFocus>
               Продать <Coin size={16} /> {formatCoins(won.price)}
             </button>
-            <button type="button" className="btn btn--ghost" onClick={onAgain} disabled={!canAgain || selling}>
-              Крутить ещё
-            </button>
+            {again === 'spin' && (
+              <button type="button" className="btn btn--ghost win-card__again" onClick={onAgain} disabled={selling || againBusy} aria-busy={againBusy}>
+                {againBusy ? 'Открываем…' : 'Крутить ещё'}
+                {!againBusy && kase.price > 0 && (
+                  <span className="win-card__again-price">
+                    {formatCoins(kase.price)} <Coin size={13} />
+                  </span>
+                )}
+              </button>
+            )}
+            {again === 'deposit' && (
+              <button type="button" className="btn btn--ghost" onClick={onDeposit} disabled={selling}>
+                Пополнить
+              </button>
+            )}
+            {again === 'none' && (
+              <button type="button" className="btn btn--ghost" onClick={onClose} disabled={selling}>
+                Готово
+              </button>
+            )}
           </div>
-          <button type="button" className="win-card__keep" onClick={onClose}>
-            Забрать в инвентарь
-          </button>
+          <p className="win-card__hint">Предмет уже в инвентаре</p>
         </div>
       )}
     </div>

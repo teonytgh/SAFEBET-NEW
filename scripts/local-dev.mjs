@@ -20,9 +20,16 @@ async function loadApi(server) {
     put: async (key, image) => void images.set(key, image),
     get: async (key) => images.get(key) ?? null,
   });
-  (await server.ssrLoadModule('/server/telegram.ts')).useNotifier(async (chatId, html) => {
+  const telegram = await server.ssrLoadModule('/server/telegram.ts');
+  telegram.useNotifier(async (chatId, html) => {
     console.log(`[bot → ${chatId}] ${html.replace(/<[^>]+>/g, '')}`);
     return true;
+  });
+  // No real bot locally: invoices are fake links carrying their payload; pay them by POSTing updates to
+  // /api/telegram/webhook with the X-Telegram-Bot-Api-Secret-Token derived from BOT_TOKEN.
+  telegram.useBotApi(async (method, params) => {
+    console.log(`[bot api] ${method}`);
+    return method === 'createInvoiceLink' ? `https://t.me/$local-invoice?payload=${encodeURIComponent(params.payload)}` : true;
   });
   api = await server.ssrLoadModule('/server/router.ts');
   return api;

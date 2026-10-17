@@ -10,6 +10,16 @@ export function int(v: unknown, name: string, min = 1, max = Number.MAX_SAFE_INT
   return n;
 }
 
+/** A coin amount: up to two decimals, "12,5" and "12.5" both accepted. */
+export function money(v: unknown, name: string, min = 0.01, max = 100_000_000): number {
+  const s = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim().replace(',', '.') : '';
+  const n = Number(s);
+  if (!/^\d+(\.\d{1,2})?$/.test(s) || !Number.isFinite(n) || n < min || n > max) {
+    throw bad('invalid', `Поле «${name}»: число от ${min} до ${max}, не больше двух знаков после запятой`);
+  }
+  return n;
+}
+
 export function str(v: unknown, name: string, min = 1, max = 200): string {
   if (typeof v !== 'string') throw bad('invalid', `Заполни поле «${name}»`);
   const s = v.trim();

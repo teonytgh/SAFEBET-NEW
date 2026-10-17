@@ -1,4 +1,4 @@
-const coinFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+const coinFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 
 export function formatCoins(value: number): string {
   return coinFormat.format(value);

@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { usePool, type PoolLike } from './db';
 import { handle } from './router';
 import { useImageStore, type StoredImage } from './storage';
-import { useNotifier } from './telegram';
+import { useBotApi, useNotifier } from './telegram';
 import { currentPromo } from '../shared/promo';
 
 const TOKEN = '777000:TEST-TOKEN';
@@ -14,6 +14,8 @@ const OWNER2 = 5283820522;
 const ALICE = 1001;
 const BOB = 1002;
 const CAROL = 1003;
+const DAVE = 1004;
+const WEBHOOK_SECRET = createHmac('sha256', TOKEN).update('ggbrainx-webhook').digest('hex');
 
 let db: NetlifyDB;
 let pool: pg.Pool;
@@ -32,7 +34,7 @@ function initData(id: number, username: string) {
   return new URLSearchParams(fields).toString();
 }
 
-const NAMES: Record<number, string> = { [OWNER]: 'owner', [OWNER2]: 'owner2', [ALICE]: 'alice', [BOB]: 'bob', [CAROL]: 'carol' };
+const NAMES: Record<number, string> = { [OWNER]: 'owner', [OWNER2]: 'owner2', [ALICE]: 'alice', [BOB]: 'bob', [CAROL]: 'carol', [DAVE]: 'dave' };
 
 async function call(as: number | null, method: string, path: string, body?: unknown) {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
@@ -40,6 +42,14 @@ async function call(as: number | null, method: string, path: string, body?: unkn
   const res = await handle(new Request(`http://local${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }));
   const text = await res.text();
   return { status: res.status, data: text ? JSON.parse(text) : null };
+}
+
+async function hook(update: unknown, secret: string | null = WEBHOOK_SECRET) {
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (secret !== null) headers['x-telegram-bot-api-secret-token'] = secret;
+  const res = await handle(new Request('http://local/api/telegram/webhook', { method: 'POST', headers, body: JSON.stringify(update) }));
+  const text = await res.text();
+  return { status: res.status, data: res.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text };
 }
 
 const ok = async (as: number, method: string, path: string, body?: unknown) => {
@@ -78,6 +88,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  useBotApi(null);
   usePool(null);
   await pool?.end();
   await db?.stop();
@@ -120,18 +131,18 @@ describe('economy and games', () => {
     expect(again.me.user.balance).toBe(2000 + r.result.bonus);
   });
 
-  it('upgrade at 50% wins Capitano Moby for Garama on a low roll', async () => {
+  it('upgrade at 50% wins Burguro and Fryuro (90) for Garama (45) on a low roll', async () => {
     const item = await buy(ALICE, 'garama-and-madundung');
     fixRandom(0.1);
-    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'capitano-moby' });
-    expect(r.result).toMatchObject({ win: true, chance: 0.5, targetId: 'capitano-moby' });
-    expect(r.me.inventory.map((i: { brainrotId: string }) => i.brainrotId)).toEqual(['capitano-moby']);
+    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'burguro-and-fryuro' });
+    expect(r.result).toMatchObject({ win: true, chance: 0.5, targetId: 'burguro-and-fryuro' });
+    expect(r.me.inventory.map((i: { brainrotId: string }) => i.brainrotId)).toEqual(['burguro-and-fryuro']);
     expect(r.me.user.stats.upgrades).toBe(1);
   });
 
   it('upgrade loses the stake on a high roll and refuses cheaper targets', async () => {
     const item = await buy(ALICE, 'garama-and-madundung');
-    expect((await call(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'love-love-bear' })).data.error).toBe('bad_target');
+    expect((await call(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'fishino-clownino' })).data.error).toBe('bad_target');
     fixRandom(0.9);
     const r = await ok(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'capitano-moby' });
     expect(r.result.win).toBe(false);
@@ -145,13 +156,13 @@ describe('economy and games', () => {
     fixRandom(0.0, 0.5, 0.5, 0.5);
     const r = await ok(ALICE, 'POST', '/api/dice', { itemId: item, color: 'red' });
     expect(r.result).toMatchObject({ faces: ['red', 'green', 'green', 'green'], matches: 1, multiplier: 2 });
-    expect(r.result.payout.brainrotId).toBe('capitano-moby');
+    expect(r.result.payout.brainrotId).toBe('burguro-and-fryuro');
   });
 
   it('opens a paid case and enforces the free-case cooldown', async () => {
     const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
     const r = await ok(ALICE, 'POST', '/api/case/open', { caseId: 'noobini' });
-    expect(r.me.user.balance).toBe(before - 19);
+    expect(r.me.user.balance).toBe(before - 32);
     const catalog = await ok(ALICE, 'GET', '/api/catalog');
     const noobini = catalog.cases.find((c: { id: string }) => c.id === 'noobini');
     expect(noobini.items.map((i: { brainrotId: string }) => i.brainrotId)).toContain(r.result.brainrotId);
@@ -171,7 +182,7 @@ describe('economy and games', () => {
     expect((await call(ALICE, 'POST', '/api/inventory/sell', { all: true })).data.error).toBe('no_item');
   });
 
-  it('crash auto cash-out at x2 pays Capitano Moby', async () => {
+  it('crash auto cash-out at x2 pays Burguro and Fryuro', async () => {
     const item = await buy(ALICE, 'garama-and-madundung');
     fixRandom(0.9); // crash point 0.96 / 0.1 → 9.59 after 32-bit rounding
     const start = await ok(ALICE, 'POST', '/api/crash/start', { itemId: item, auto: 2 });
@@ -179,7 +190,7 @@ describe('economy and games', () => {
     await pool.query(`UPDATE crash_rounds SET started_at = now() - interval '7 seconds' WHERE id = $1`, [start.result.roundId]);
     const r = await ok(ALICE, 'POST', '/api/crash/wait', { roundId: start.result.roundId });
     expect(r.result).toMatchObject({ status: 'cashed', cashedAt: 2, crashPoint: 9.59 });
-    expect(r.result.payout.brainrotId).toBe('capitano-moby');
+    expect(r.result.payout.brainrotId).toBe('burguro-and-fryuro');
   });
 
   it('crash ends a round that blows up before the auto cash-out', async () => {
@@ -335,5 +346,124 @@ describe('admin', () => {
     expect(logs[0]).toMatchObject({ action: 'case_update', admin: '@owner' });
     const stats = await ok(OWNER, 'GET', '/api/admin/stats');
     expect(stats.users).toBe(5);
+  });
+});
+
+describe('telegram stars', () => {
+  const invoices: Record<string, unknown>[] = [];
+  const checkout = (from: number, payload: string, amount: number, id = 'pcq') =>
+    hook({ update_id: 1, pre_checkout_query: { id, from: { id: from, first_name: 'x' }, currency: 'XTR', total_amount: amount, invoice_payload: payload } });
+  const paid = (from: number, payload: string, amount: number, charge: string) =>
+    hook({
+      update_id: 2,
+      message: {
+        message_id: 1,
+        from: { id: from, first_name: 'x' },
+        chat: { id: from, type: 'private' },
+        successful_payment: { currency: 'XTR', total_amount: amount, invoice_payload: payload, telegram_payment_charge_id: charge, provider_payment_charge_id: '' },
+      },
+    });
+  const say = (from: number, text: string) => hook({ update_id: 3, message: { message_id: 2, from: { id: from, first_name: 'dave' }, chat: { id: from, type: 'private' }, text } });
+
+  beforeAll(() => {
+    useBotApi(async (method, params) => {
+      if (method !== 'createInvoiceLink') return null;
+      invoices.push(params);
+      return `https://t.me/$invoice${invoices.length}`;
+    });
+  });
+
+  it('rejects webhook calls without the secret', async () => {
+    expect((await hook({ update_id: 9 }, null)).status).toBe(403);
+    expect((await hook({ update_id: 9 }, 'nope')).status).toBe(403);
+    expect((await hook({ update_id: 9 })).data).toEqual({});
+  });
+
+  it('invoice → checkout → payment credits coins and the promo bonus exactly once', async () => {
+    const promo = currentPromo();
+    const before = (await ok(DAVE, 'GET', '/api/me')).user.balance;
+    expect((await call(DAVE, 'POST', '/api/stars/invoice', { stars: 5 })).status).toBe(400);
+    expect((await call(DAVE, 'POST', '/api/stars/invoice', { stars: 100, promo: 'NOT-A-CODE' })).data.error).toBe('promo_invalid');
+
+    const inv = await ok(DAVE, 'POST', '/api/stars/invoice', { stars: 100, promo: ` ${promo.code.toLowerCase()} ` });
+    const bonus = Math.floor((135 * promo.percent) / 100);
+    expect(inv).toMatchObject({ stars: 100, coins: 135, bonus, percent: promo.percent, link: expect.stringContaining('t.me') });
+    const sentInvoice = invoices.at(-1)!;
+    expect(sentInvoice).toMatchObject({ currency: 'XTR', provider_token: '', payload: `stars:${inv.orderId}`, prices: [{ amount: 100 }] });
+    expect(String(sentInvoice.title).length).toBeLessThanOrEqual(32);
+    const payload = `stars:${inv.orderId}`;
+
+    expect((await call(BOB, 'GET', `/api/stars/orders/${inv.orderId}`)).status).toBe(404);
+    expect((await checkout(BOB, payload, 100)).data).toMatchObject({ method: 'answerPreCheckoutQuery', ok: false });
+    expect((await checkout(DAVE, payload, 99)).data).toMatchObject({ ok: false });
+    expect((await checkout(DAVE, 'stars:999999', 100)).data).toMatchObject({ ok: false });
+    expect((await checkout(DAVE, payload, 100)).data).toEqual({ method: 'answerPreCheckoutQuery', pre_checkout_query_id: 'pcq', ok: true });
+    expect((await ok(DAVE, 'GET', `/api/stars/orders/${inv.orderId}`)).status).toBe('pending');
+
+    const r = await paid(DAVE, payload, 100, 'charge-1');
+    expect(r.data).toMatchObject({ method: 'sendMessage', chat_id: DAVE, reply_markup: { inline_keyboard: [[{ web_app: { url: 'http://local/' } }]] } });
+    expect(r.data.text).toContain(`${135 + bonus} B`);
+    const me = await ok(DAVE, 'GET', '/api/me');
+    expect(me.user.balance).toBe(before + 135 + bonus);
+    expect(me.promo.bonus).toMatchObject({ status: 'used' });
+
+    expect((await paid(DAVE, payload, 100, 'charge-1')).data).toEqual({});
+    expect((await ok(DAVE, 'GET', '/api/me')).user.balance).toBe(before + 135 + bonus);
+    expect((await checkout(DAVE, payload, 100, 'pcq2')).data).toMatchObject({ ok: false, error_message: expect.stringContaining('оплачен') });
+    expect(await ok(DAVE, 'GET', `/api/stars/orders/${inv.orderId}`)).toMatchObject({ status: 'paid', coins: 135, bonus });
+    expect((await call(DAVE, 'POST', '/api/stars/invoice', { stars: 100, promo: promo.code })).data.error).toBe('promo_used');
+  });
+
+  it('admins set the rate and see payments', async () => {
+    expect((await call(OWNER, 'POST', '/api/admin/settings', { starRate: 1.234 })).status).toBe(400);
+    expect((await call(ALICE, 'GET', '/api/admin/payments')).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/settings', { starRate: 2 });
+    expect((await ok(DAVE, 'GET', '/api/me')).starRate).toBe(2);
+    expect(await ok(DAVE, 'POST', '/api/stars/invoice', { stars: 50 })).toMatchObject({ coins: 100, bonus: 0 });
+    await ok(OWNER, 'POST', '/api/admin/settings', { starRate: 1.35 });
+    const list = await ok(OWNER, 'GET', '/api/admin/payments');
+    expect(list.totals).toMatchObject({ stars: 100, count: 1 });
+    expect(list.payments[0]).toMatchObject({ userId: DAVE, stars: 100, user: '@dave' });
+    expect((await ok(OWNER, 'GET', '/api/admin/stats')).stars).toBe(100);
+  });
+
+  it('bot answers /start, /terms and forwards /paysupport to owners once per 10 minutes', async () => {
+    expect((await say(DAVE, '/start')).data).toMatchObject({ method: 'sendMessage', chat_id: DAVE, reply_markup: { inline_keyboard: [[{ text: '🎮 Играть' }]] } });
+    expect((await say(DAVE, '/terms@ggbrainx_bot')).data.text).toContain('Условия');
+    expect((await say(DAVE, '/paysupport')).data.text).toContain('Опиши проблему');
+    sent.length = 0;
+    expect((await say(DAVE, '/paysupport монеты не пришли')).data.text).toContain('Передали');
+    expect(sent.filter((m) => m.html.includes('монеты не пришли')).map((m) => m.chatId).sort()).toEqual([OWNER2, OWNER].sort());
+    expect((await say(DAVE, '/paysupport ещё раз')).data.text).toContain('уже получили');
+    expect((await say(DAVE, 'привет')).data).toEqual({});
+  });
+});
+
+describe('public profiles', () => {
+  it('top drop links to the player, whose profile hides the balance', async () => {
+    const cat = await ok(BOB, 'GET', '/api/catalog');
+    expect(cat.topDrop.playerId).toMatch(/^[A-Z2-9]{10}$/);
+    const p = await ok(BOB, 'GET', `/api/players/${cat.topDrop.playerId}`);
+    expect(p).toMatchObject({ publicId: cat.topDrop.playerId, stats: expect.any(Object), inventory: expect.any(Array) });
+    expect(p).not.toHaveProperty('balance');
+    expect(p).not.toHaveProperty('id');
+    expect((await call(BOB, 'GET', '/api/players/NOPE')).status).toBe(404);
+    expect((await call(BOB, 'GET', '/api/players/ZZZZZZZZZZ')).status).toBe(404);
+  });
+});
+
+describe('kopecks', () => {
+  it('keeps two decimals through buy, sell and admin prices', async () => {
+    await ok(OWNER, 'POST', '/api/admin/give', { user: '@dave', type: 'coins', amount: '500,5' });
+    const before = (await ok(DAVE, 'GET', '/api/me')).user.balance;
+    const item = await buy(DAVE, 'guest-666');
+    expect((await ok(DAVE, 'GET', '/api/me')).user.balance).toBeCloseTo(before - 188.1, 2);
+    const sold = await ok(DAVE, 'POST', '/api/inventory/sell', { itemIds: [item] });
+    expect(sold.result.coins).toBe(188.1);
+    expect(sold.me.user.balance).toBe(before);
+    expect((await call(OWNER, 'PATCH', '/api/admin/brainrots/guest-666', { price: '1,234' })).status).toBe(400);
+    await ok(OWNER, 'PATCH', '/api/admin/brainrots/guest-666', { price: '199,99' });
+    const cat = await ok(DAVE, 'GET', '/api/catalog');
+    expect(cat.brainrots.find((b: { id: string }) => b.id === 'guest-666').price).toBe(199.99);
   });
 });

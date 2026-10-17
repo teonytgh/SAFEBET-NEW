@@ -27,7 +27,7 @@
 }
 
 .admin-nav__link.is-on {
-  color: #fff;
+  color: var(--on-accent);
   border-color: var(--blue);
   background: var(--blue-strong);
 }
@@ -726,7 +726,7 @@
 }
 
 .acolors__swatch.is-on {
-  border-color: #fff;
+  border-color: var(--on-accent);
   box-shadow: 0 0 0 2px var(--surface-1), 0 0 14px currentColor;
 }
 

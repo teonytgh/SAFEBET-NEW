@@ -3,14 +3,16 @@ import { useEffect } from 'react';
 import { DepositSheet } from './components/DepositSheet';
 import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnlyScreen } from './components/GateScreen';
 import { Header } from './components/Header';
+import { PlayerSheet } from './components/PlayerSheet';
 import { PromoSheet } from './components/PromoSheet';
 import { SettingsSheet } from './components/SettingsSheet';
-import { SideMenu } from './components/SideMenu';
+import { SideMenu, Sidebar } from './components/SideMenu';
 import { Toaster } from './components/Toaster';
 import { ApiError, useGate } from './api/client';
 import { catalogQuery, meQuery, useMe } from './api/queries';
 import { navigate, useRoute, type RouteState } from './lib/router';
 import { bindBackButton, getInitData } from './lib/telegram';
+import { useLayout } from './store/layout';
 import { Admin } from './pages/admin/Admin';
 import { CasePage } from './pages/CasePage';
 import { ComingSoon } from './pages/ComingSoon';
@@ -58,6 +60,7 @@ function backTarget(route: RouteState): (() => void) | null {
 
 function Shell() {
   const route = useRoute();
+  const { mode } = useLayout();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -68,13 +71,17 @@ function Shell() {
   return (
     <>
       <Header />
-      <main className="page">
-        <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
-      </main>
+      <div className="shell">
+        {mode === 'pc' && <Sidebar />}
+        <main className="page">
+          <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
+        </main>
+      </div>
       <SideMenu />
       <DepositSheet />
       <PromoSheet />
       <SettingsSheet />
+      <PlayerSheet />
       <Toaster />
     </>
   );
