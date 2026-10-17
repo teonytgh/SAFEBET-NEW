@@ -14,7 +14,9 @@ import { navigate, useRoute, type RouteState } from './lib/router';
 import { bindBackButton, getInitData } from './lib/telegram';
 import { useLayout } from './store/layout';
 import { Admin } from './pages/admin/Admin';
+import { Battles } from './pages/Battles';
 import { CasePage } from './pages/CasePage';
+import { Faq } from './pages/Faq';
 import { ComingSoon } from './pages/ComingSoon';
 import { Crash } from './pages/Crash';
 import { Dice } from './pages/Dice';
@@ -40,7 +42,7 @@ function Page({ route }: { route: RouteState }) {
     case 'admin':
       return me.user.isAdmin ? <Admin section={route.param} /> : <Home />;
     case 'battle':
-      return <ComingSoon title="Батл" icon="shield" text="Сражения брейнротов один на один. Правила появятся в следующем обновлении." />;
+      return <Battles key={route.param ?? 'lobby'} id={route.param} />;
     case 'quests':
       return <ComingSoon title="Квесты" icon="quests" text="Задания с наградами скоро будут здесь." />;
     case 'giveaways':
@@ -48,13 +50,14 @@ function Page({ route }: { route: RouteState }) {
     case 'bonuses':
       return <ComingSoon title="Бонусы" icon="gift" text="Ежедневные бонусы скоро будут здесь." />;
     case 'faq':
-      return <ComingSoon title="FAQ" icon="help" text="Ответы на частые вопросы скоро будут здесь." />;
+      return <Faq />;
   }
 }
 
 function backTarget(route: RouteState): (() => void) | null {
   if (route.name === 'home') return null;
   if (route.name === 'admin' && route.param) return () => navigate('admin');
+  if (route.name === 'battle' && route.param) return () => navigate('battle');
   return () => navigate('home');
 }
 

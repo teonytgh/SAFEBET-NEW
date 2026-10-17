@@ -4,7 +4,7 @@ import { cx, formatCoins } from '../../lib/format';
 import { routeHref } from '../../lib/router';
 import { Catalog, Cases, Promos, Titles } from './Content';
 import { Admins, Blacklist, Give, Media, Punish, Users } from './People';
-import { Logs, Maintenance, Payments, Withdrawals } from './System';
+import { ItemDeposits, Logs, Luck, Maintenance, Payments, Withdrawals } from './System';
 import { Card, type AdminApi, type Data, useAdminQuery } from './ui';
 
 export const SECTIONS: { id: string; label: string; icon: IconName }[] = [
@@ -21,6 +21,8 @@ export const SECTIONS: { id: string; label: string; icon: IconName }[] = [
   { id: 'users', label: 'Игроки', icon: 'home' },
   { id: 'withdrawals', label: 'Выводы', icon: 'arrowDown' },
   { id: 'payments', label: 'Платежи', icon: 'star' },
+  { id: 'deposits', label: 'Пополнения', icon: 'box' },
+  { id: 'luck', label: 'x2 Удача', icon: 'sparkle' },
   { id: 'admins', label: 'Админы', icon: 'shield' },
   { id: 'logs', label: 'Журнал', icon: 'quests' },
 ];
@@ -54,6 +56,8 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'users' && <Users />}
         {current === 'withdrawals' && <Withdrawals />}
         {current === 'payments' && <Payments />}
+        {current === 'deposits' && <ItemDeposits />}
+        {current === 'luck' && <Luck />}
         {current === 'admins' && <Admins />}
         {current === 'logs' && <Logs />}
       </div>

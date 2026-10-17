@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_BRAINROTS as BRAINROTS, seedBrainrot as getBrainrot } from './seed';
+import { CASE_RTP, FREE_CASE_EV, PROFIT_SHARE, autoChances } from './cases';
 import { round2 } from './money';
 import { payoutFor } from './payout';
 import { pointerAngle, rollUpgrade, targetForChance, targetForMultiplier, upgradeChance, upgradeTargets } from './upgrader';
@@ -143,5 +144,35 @@ describe('promo', () => {
     expect(currentPromo(start)).toEqual(currentPromo(start + PROMO_WINDOW_MS - 1));
     expect(currentPromo(start + PROMO_WINDOW_MS).windowIndex).toBe(1001);
     expect(currentPromo(start).endsAt).toBe(start + PROMO_WINDOW_MS);
+  });
+});
+
+describe('auto case chances', () => {
+  const prices = [26, 38, 45, 71, 90, 105, 151, 233.7, 500, 961.4, 6720];
+  const casePrice = 99;
+  const ev = (probs: number[]) => prices.reduce((s, p, i) => s + p * probs[i]!, 0);
+  const profit = (probs: number[]) => probs.reduce((s, p, i) => s + (prices[i]! > casePrice ? p : 0), 0);
+
+  it('averages 88% of the price with ~5% chance to profit', () => {
+    const probs = autoChances(prices, casePrice);
+    expect(probs.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+    expect(ev(probs)).toBeCloseTo(casePrice * CASE_RTP, 2);
+    expect(profit(probs)).toBeCloseTo(PROFIT_SHARE, 3);
+  });
+
+  it('the pricier the profit, the rarer', () => {
+    const probs = autoChances(prices, casePrice);
+    const p = probs.slice(prices.findIndex((x) => x > casePrice));
+    expect(p.every((x, i) => i === 0 || x <= p[i - 1]!)).toBe(true);
+  });
+
+  it('x2 luck doubles the profit share', () => {
+    const base = profit(autoChances(prices, casePrice));
+    const lucky = profit(autoChances(prices, casePrice, 2));
+    expect(lucky / (1 - lucky) / (base / (1 - base))).toBeCloseTo(2, 6);
+  });
+
+  it('free case pays a fixed average', () => {
+    expect(ev(autoChances(prices, 0))).toBeCloseTo(FREE_CASE_EV, 2);
   });
 });

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { BrainrotDeposit } from './BrainrotDeposit';
 import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
@@ -13,7 +14,7 @@ import { haptic, openInvoice } from '../lib/telegram';
 import { toast } from '../store/toast';
 import { closeSheet, openSheet, useUi } from '../store/ui';
 
-type Tab = 'stars' | 'demo';
+type Tab = 'stars' | 'brainrots' | 'demo';
 
 interface Invoice {
   orderId: number;
@@ -43,7 +44,17 @@ export function DepositSheet() {
   const [phase, setPhase] = useState<Phase>({ kind: 'form' });
 
   useEffect(() => {
-    if (!open) setPhase({ kind: 'form' });
+    if (!open) {
+      setPhase({ kind: 'form' });
+      return;
+    }
+    // An open brainrot request (or a result the player hasn't seen) takes over the sheet.
+    void queryClient
+      .fetchQuery({ queryKey: ['itemDeposit'], queryFn: () => api<{ status: string } | null>('/api/item-deposits/current'), staleTime: 0 })
+      .then((d) => {
+        if (d && ['searching', 'trading'].includes(d.status)) setTab('brainrots');
+      })
+      .catch(() => {});
   }, [open]);
 
   return (
@@ -64,18 +75,23 @@ export function DepositSheet() {
       )}
       {phase.kind === 'form' && (
         <>
-          {me.demoDeposits && (
-            <Tabs
-              label="Способ пополнения"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: 'stars', label: 'Звёзды' },
-                { value: 'demo', label: 'Тест' },
-              ]}
-            />
+          <Tabs
+            label="Способ пополнения"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'stars', label: 'Звёзды' },
+              { value: 'brainrots', label: 'Брейнроты' },
+              ...(me.demoDeposits ? [{ value: 'demo' as const, label: 'Тест' }] : []),
+            ]}
+          />
+          {tab === 'brainrots' ? (
+            <BrainrotDeposit onClose={closeSheet} />
+          ) : tab === 'demo' && me.demoDeposits ? (
+            <DemoForm />
+          ) : (
+            <StarsForm onInvoice={(orderId, external) => setPhase({ kind: 'confirming', orderId, external })} />
           )}
-          {tab === 'stars' || !me.demoDeposits ? <StarsForm onInvoice={(orderId, external) => setPhase({ kind: 'confirming', orderId, external })} /> : <DemoForm />}
         </>
       )}
     </Sheet>

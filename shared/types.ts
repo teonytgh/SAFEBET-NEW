@@ -21,6 +21,9 @@ export interface CaseDef {
   kind: 'paid' | 'free';
   status: 'active' | 'hidden';
   sort: number;
+  /** Mystery cases hide the reel until the drop lands. */
+  mystery: boolean;
+  /** weight = drop probability, derived from current prices. */
   items: CaseItem[];
 }
 

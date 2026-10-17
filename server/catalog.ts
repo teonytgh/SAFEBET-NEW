@@ -1,5 +1,7 @@
 import { num, q, type Queryable } from './db';
-import type { Brainrot, BrainrotStatus, CaseDef } from '../shared/types';
+import { autoChances } from '../shared/cases';
+import type { Brainrot, BrainrotStatus, CaseDef, CaseItem } from '../shared/types';
+import { getSettings, luckMultiplier } from './settings';
 
 interface BrainrotRow {
   id: string;
@@ -22,25 +24,71 @@ export async function activeBrainrots(db: Queryable): Promise<Brainrot[]> {
   return rows.map(toBrainrot);
 }
 
+interface CaseRow {
+  id: string;
+  name: string;
+  price: string;
+  image: string;
+  kind: 'paid' | 'free';
+  status: 'active' | 'hidden';
+  sort: number;
+  mystery: boolean;
+}
+
+/** Chances come from current prices (autoChances), so a price edit in the catalog re-balances every case. */
+function withChances(items: { brainrotId: string; price: number }[], casePrice: number, luck: number): CaseItem[] {
+  const probs = autoChances(
+    items.map((i) => i.price),
+    casePrice,
+    luck,
+  );
+  return items.map((i, k) => ({ brainrotId: i.brainrotId, weight: probs[k]! }));
+}
+
 export async function allCases(includeHidden: boolean): Promise<CaseDef[]> {
-  const cases = await q<{ id: string; name: string; price: string; image: string; kind: 'paid' | 'free'; status: 'active' | 'hidden'; sort: number }>(
-    `SELECT * FROM cases ${includeHidden ? '' : `WHERE status = 'active'`} ORDER BY sort, price`,
-  );
-  const items = await q<{ case_id: string; brainrot_id: string; weight: number }>(
-    `SELECT ci.case_id, ci.brainrot_id, ci.weight FROM case_items ci
-     JOIN brainrots b ON b.id = ci.brainrot_id
-     ${includeHidden ? '' : `WHERE b.status IN ('active', 'hidden')`}`,
-  );
-  return cases.map((c) => ({
-    id: c.id,
-    name: c.name,
-    price: num(c.price),
-    image: c.image,
-    kind: c.kind,
-    status: c.status,
-    sort: c.sort,
-    items: items.filter((i) => i.case_id === c.id).map((i) => ({ brainrotId: i.brainrot_id, weight: i.weight })),
-  }));
+  const [cases, items, settings] = await Promise.all([
+    q<CaseRow>(`SELECT * FROM cases ${includeHidden ? '' : `WHERE status = 'active'`} ORDER BY sort, price`),
+    q<{ case_id: string; brainrot_id: string; price: string }>(
+      `SELECT ci.case_id, ci.brainrot_id, b.price FROM case_items ci
+       JOIN brainrots b ON b.id = ci.brainrot_id
+       WHERE b.status IN ('active', 'hidden') ORDER BY b.price`,
+    ),
+    getSettings(),
+  ]);
+  const luck = luckMultiplier(settings);
+  return cases.map((c) => {
+    const price = num(c.price);
+    const own = items.filter((i) => i.case_id === c.id).map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price) }));
+    return {
+      id: c.id,
+      name: c.name,
+      price,
+      image: c.image,
+      kind: c.kind,
+      status: c.status,
+      sort: c.sort,
+      mystery: c.mystery,
+      items: withChances(own, price, luck),
+    };
+  });
+}
+
+/** Everything needed to roll one case inside a transaction. */
+export async function caseDropTable(c: Queryable, caseId: string) {
+  const { rows } = await c.query<CaseRow>(`SELECT * FROM cases WHERE id = $1 AND status = 'active'`, [caseId]);
+  const kase = rows[0];
+  if (!kase) return null;
+  const items = (
+    await c.query<{ brainrot_id: string; price: string }>(
+      `SELECT ci.brainrot_id, b.price FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
+       WHERE ci.case_id = $1 AND b.status IN ('active', 'hidden') ORDER BY b.price`,
+      [caseId],
+    )
+  ).rows.map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price) }));
+  const price = num(kase.price);
+  const luck = luckMultiplier(await getSettings(c));
+  const priceOf = new Map(items.map((i) => [i.brainrotId, i.price]));
+  return { id: kase.id, name: kase.name, kind: kase.kind, price, mystery: kase.mystery, items: withChances(items, price, luck), priceOf };
 }
 
 export async function topDrop24h() {

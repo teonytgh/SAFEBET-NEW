@@ -6,7 +6,7 @@ import { currentPromo } from '../shared/promo';
 import { rollUpgrade, upgradeChance } from '../shared/upgrader';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
-import { activeBrainrots, toBrainrot } from './catalog';
+import { activeBrainrots, caseDropTable, toBrainrot } from './catalog';
 import { ms, num, q, tx } from './db';
 import { addCoins, giveItems, payOut, recordDrop, spendCoins, takeItem } from './economy';
 import { OWNER_IDS } from './env';
@@ -77,26 +77,21 @@ export async function dice(v: Viewer, body: Body) {
   });
 }
 
+/** A gift opening (admin-granted key) is free; otherwise the free case has a cooldown and paid ones cost coins. */
 export async function openCase(v: Viewer, body: Body) {
   assertActive(v);
   const caseId = str(body.caseId, 'кейс', 1, 80);
+  const useKey = body.useKey === true;
   return tx(async (c) => {
-    const { rows } = await c.query<{ id: string; price: string; kind: 'paid' | 'free' }>(
-      `SELECT id, price, kind FROM cases WHERE id = $1 AND status = 'active'`,
-      [caseId],
-    );
-    const kase = rows[0];
-    if (!kase) throw notFound('Кейс недоступен');
-    const items = (
-      await c.query<{ brainrot_id: string; weight: number }>(
-        `SELECT ci.brainrot_id, ci.weight FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
-         WHERE ci.case_id = $1 AND b.status IN ('active', 'hidden')`,
-        [caseId],
-      )
-    ).rows;
-    if (!items.length) throw bad('empty_case', 'В кейсе пока нет предметов');
-    const price = num(kase.price);
-    if (kase.kind === 'free') {
+    const table = await caseDropTable(c, caseId);
+    if (!table) throw notFound('Кейс недоступен');
+    if (!table.items.length) throw bad('empty_case', 'В кейсе пока нет предметов');
+    let paid = table.price;
+    if (useKey) {
+      const key = await c.query('UPDATE case_keys SET count = count - 1 WHERE user_id = $1 AND case_id = $2 AND count > 0 RETURNING count', [v.id, caseId]);
+      if (!key.rows[0]) throw bad('no_key', 'Подарочных открытий этого кейса больше нет');
+      paid = 0;
+    } else if (table.kind === 'free') {
       const { rows: u } = await c.query<{ free_case_at: string | null }>('SELECT free_case_at FROM users WHERE id = $1 FOR UPDATE', [v.id]);
       const last = ms(u[0]?.free_case_at);
       if (last && Date.now() - last < FREE_CASE_COOLDOWN_MS) {
@@ -104,13 +99,13 @@ export async function openCase(v: Viewer, body: Body) {
       }
       await c.query('UPDATE users SET free_case_at = now() WHERE id = $1', [v.id]);
     } else {
-      await spendCoins(c, v.id, price);
+      await spendCoins(c, v.id, table.price);
     }
-    const won = pickWeighted(items);
-    const [itemId] = await giveItems(c, v.id, won.brainrot_id, `case:${caseId}`);
+    const won = pickWeighted(table.items);
+    const [itemId] = await giveItems(c, v.id, won.brainrotId, `case:${caseId}`);
     await c.query('UPDATE users SET cases_opened = cases_opened + 1 WHERE id = $1', [v.id]);
-    await recordDrop(c, { userId: v.id, game: 'case', win: true, stakeValue: price, brainrotId: won.brainrot_id, meta: { caseId } });
-    return { brainrotId: won.brainrot_id, itemId: itemId! };
+    await recordDrop(c, { userId: v.id, game: 'case', win: true, stakeValue: paid, brainrotId: won.brainrotId, meta: { caseId, gift: useKey || undefined } });
+    return { brainrotId: won.brainrotId, itemId: itemId! };
   });
 }
 

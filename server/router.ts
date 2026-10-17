@@ -6,6 +6,8 @@ import { HttpError, forbidden } from './errors';
 import * as games from './games';
 import { buildMe } from './me';
 import { publicProfile } from './players';
+import * as battles from './battles';
+import * as deposits from './itemDeposits';
 import * as stars from './stars';
 import { serveUpload } from './storage';
 import type { Body } from './validate';
@@ -45,6 +47,14 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/stars/invoice', access: 'user', handler: ({ v, body }) => stars.createInvoice(v, body) },
   { method: 'GET', path: '/api/stars/orders/:id', access: 'user', handler: ({ v, params }) => stars.orderStatus(v, params.id!) },
   { method: 'GET', path: '/api/players/:publicId', access: 'user', handler: ({ params }) => publicProfile(params.publicId!) },
+  { method: 'POST', path: '/api/item-deposits', access: 'user', handler: ({ v, body }) => deposits.createItemDeposit(v, body) },
+  { method: 'GET', path: '/api/item-deposits/current', access: 'user', handler: ({ v }) => deposits.currentItemDeposit(v) },
+  { method: 'POST', path: '/api/item-deposits/:id/cancel', access: 'user', handler: ({ v, params }) => deposits.cancelItemDeposit(v, params.id!) },
+  { method: 'GET', path: '/api/battles', access: 'user', handler: ({ v }) => battles.listBattles(v) },
+  { method: 'POST', path: '/api/battles', access: 'user', withMe: true, handler: ({ v, body }) => battles.createBattle(v, body) },
+  { method: 'GET', path: '/api/battles/:id', access: 'user', handler: ({ v, params }) => battles.getBattle(v, params.id!) },
+  { method: 'POST', path: '/api/battles/:id/join', access: 'user', withMe: true, handler: ({ v, params }) => battles.joinBattle(v, params.id!) },
+  { method: 'POST', path: '/api/battles/:id/cancel', access: 'user', withMe: true, handler: ({ v, params }) => battles.cancelBattle(v, params.id!) },
 
   { method: 'GET', path: '/api/admin/stats', access: 'admin', handler: () => admin.stats() },
   { method: 'GET', path: '/api/admin/users', access: 'admin', handler: ({ url }) => admin.searchUsers(url.searchParams.get('q')) },
@@ -85,6 +95,8 @@ const routes: Route[] = [
   { method: 'DELETE', path: '/api/admin/admins/:id', access: 'admin', handler: ({ v, params }) => admin.removeAdmin(v, params.id!) },
   { method: 'GET', path: '/api/admin/logs', access: 'admin', handler: () => admin.logs() },
   { method: 'GET', path: '/api/admin/payments', access: 'admin', handler: () => stars.adminPayments() },
+  { method: 'GET', path: '/api/admin/item-deposits', access: 'admin', handler: ({ url }) => deposits.adminItemDeposits(url.searchParams.get('status')) },
+  { method: 'POST', path: '/api/admin/item-deposits/:id', access: 'admin', handler: ({ v, params, body }) => deposits.adminItemDepositAction(v, params.id!, body) },
 ];
 
 const compiled = routes.map((r) => ({

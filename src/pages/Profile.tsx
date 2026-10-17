@@ -20,7 +20,7 @@ import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 import { openSheet } from '../store/ui';
 
-const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', dice: 'Дайс', crash: 'Краш' };
+const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', dice: 'Дайс', crash: 'Краш', battle: 'Батл' };
 const WD_LABEL: Record<string, string> = { pending: 'В обработке', done: 'Выполнен', rejected: 'Отклонён' };
 const time = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const until = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' });

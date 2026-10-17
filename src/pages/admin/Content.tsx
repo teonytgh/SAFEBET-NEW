@@ -6,7 +6,8 @@ import { Sheet } from '../../components/Sheet';
 import { TitleIcon } from '../../components/TitleBadge';
 import { useCatalog } from '../../api/queries';
 import type { BrainrotStatus, CaseDef } from '../../../shared/types';
-import { expectedValue } from '../../../shared/cases';
+import { autoChances, expectedValue } from '../../../shared/cases';
+import { Switch } from '../../components/Toggle';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import {
@@ -176,7 +177,7 @@ export function Cases() {
         </button>
       }
     >
-      <p className="acard__text">Отдача — сколько в среднем получает игрок от цены кейса. Меньше 100% — сайт в плюсе.</p>
+      <p className="acard__text">Шансы считаются сами из цен каталога: средний дроп — 88% цены кейса, окуп (дроп дороже кейса) — около 5%. Поменял цену брейнрота — шансы всех кейсов пересчитались.</p>
       <ul className="alist">
         {(list.data ?? []).map((c) => {
           const ev = expectedValue(c.items, priceOf);
@@ -187,7 +188,7 @@ export function Cases() {
                 <span className="acat-row__text">
                   <span className="acat-row__name">{c.name}</span>
                   <span className="acat-row__meta">
-                    {c.items.length} предм. · {c.kind === 'free' ? `средний дроп ${formatCoins(Math.round(ev))} B` : `отдача ${Math.round((ev / c.price) * 100)}%`}
+                    {c.items.length} предм. · средний дроп {formatCoins(Math.round(ev))} B{c.mystery ? ' · мистери' : ''}
                   </span>
                 </span>
                 <span className="acat-row__right">
@@ -213,6 +214,7 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
   const [image, setImage] = useState<string | null>(current?.image ?? null);
   const [status, setStatus] = useState<'active' | 'hidden'>(current?.status ?? 'active');
   const [items, setItems] = useState(current?.items ?? []);
+  const [mystery, setMystery] = useState(current?.mystery ?? false);
   const [adding, setAdding] = useState<string | null>(null);
   const free = current?.kind === 'free';
   const save = useAdminAction((body: object) => (current ? adminApi(`/cases/${current.id}`, 'PATCH', body) : adminApi('/cases', 'POST', body)), {
@@ -221,13 +223,19 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
   });
   const remove = useAdminAction(() => adminApi(`/cases/${current!.id}`, 'DELETE'), { success: 'Кейс удалён', catalog: true });
 
-  const total = items.reduce((s, i) => s + i.weight, 0);
-  const ev = expectedValue(items, (id) => catalog.byId.get(id)?.price ?? 0);
   const p = Number(price.replace(',', '.')) || 0;
+  // Same rule the server uses: chances follow the current prices.
+  const priced = items.map((i) => ({ ...i, price: catalog.byId.get(i.brainrotId)?.price ?? 0 })).sort((a, b) => b.price - a.price);
+  const chances = autoChances(
+    priced.map((i) => i.price),
+    free ? 0 : p,
+  );
+  const ev = priced.reduce((s, i, k) => s + i.price * chances[k]!, 0);
+  const profit = free ? 0 : priced.reduce((s, i, k) => s + (i.price > p ? chances[k]! : 0), 0);
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const body: Record<string, unknown> = { name, image, items, status };
+    const body: Record<string, unknown> = { name, image, items: items.map((i) => ({ brainrotId: i.brainrotId })), status, mystery };
     if (!free) body.price = p;
     save.mutate(body, { onSuccess: onDone });
   }
@@ -259,16 +267,21 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
           ]}
         />
       )}
+      <div className="arow">
+        <div>
+          <p className="arow__title">Мистери</p>
+          <p className="acard__text">В прокрутке вместо брейнротов — светящиеся «?», выигрыш открывается при остановке.</p>
+        </div>
+        <Switch on={mystery} onChange={setMystery} label="Мистери-кейс" />
+      </div>
       <div className="ametric">
         <span>Средний дроп: {formatCoins(Math.round(ev))} B</span>
-        {!free && p > 0 && <span className={cx('pill', ev / p > 1 ? 'pill--red' : 'pill--green')}>отдача {Math.round((ev / p) * 100)}%</span>}
+        {!free && p > 0 && <span className="pill pill--green">окуп {(profit * 100).toFixed(1)}%</span>}
       </div>
       <div className="afield">
-        <span className="afield__label">Предметы и веса (чем больше вес — тем чаще падает)</span>
+        <span className="afield__label">Предметы · шансы считаются из цен (игроки их не видят)</span>
         <ul className="aitems">
-          {[...items]
-            .sort((a, b) => (catalog.byId.get(b.brainrotId)?.price ?? 0) - (catalog.byId.get(a.brainrotId)?.price ?? 0))
-            .map((it) => {
+          {priced.map((it, k) => {
               const b = catalog.byId.get(it.brainrotId);
               return (
                 <li key={it.brainrotId} className="aitems__row">
@@ -276,19 +289,9 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
                   <span className="aitems__name">
                     {b?.name ?? it.brainrotId}
                     <small>
-                      {formatCoins(b?.price ?? 0)} B · {total ? ((it.weight / total) * 100).toFixed(2) : 0}%
+                      {formatCoins(it.price)} B · {formatAdminChance(chances[k]!)}
                     </small>
                   </span>
-                  <input
-                    className="aitems__weight"
-                    inputMode="numeric"
-                    aria-label={`Вес ${b?.name ?? ''}`}
-                    value={it.weight}
-                    onChange={(e) => {
-                      const w = Math.max(1, Number(e.target.value.replace(/\D/g, '').slice(0, 8)) || 1);
-                      setItems((list) => list.map((x) => (x.brainrotId === it.brainrotId ? { ...x, weight: w } : x)));
-                    }}
-                  />
                   <button type="button" className="icon-btn icon-btn--ghost" aria-label="Убрать" onClick={() => setItems((list) => list.filter((x) => x.brainrotId !== it.brainrotId))}>
                     <Icon name="close" size={16} />
                   </button>
@@ -301,7 +304,7 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
           value={adding}
           onChange={(id) => {
             setAdding(null);
-            if (!items.some((i) => i.brainrotId === id)) setItems((list) => [...list, { brainrotId: id, weight: 100 }]);
+            if (!items.some((i) => i.brainrotId === id)) setItems((list) => [...list, { brainrotId: id, weight: 1 }]);
           }}
         />
       </div>
@@ -568,4 +571,11 @@ export function Promos() {
       </Card>
     </>
   );
+}
+
+function formatAdminChance(p: number): string {
+  const pct = p * 100;
+  if (pct >= 1) return `${pct.toFixed(2)}%`;
+  if (pct >= 0.001) return `${pct.toFixed(3)}%`;
+  return '<0.001%';
 }

@@ -36,7 +36,7 @@ export async function userTitles(userId: number): Promise<TitleView[]> {
 
 export async function buildMe(v: Viewer) {
   await resolveStaleCrash(v.id);
-  const [user, inventory, titles, bonus, crash, settings, best] = await Promise.all([
+  const [user, inventory, titles, bonus, crash, settings, best, keys] = await Promise.all([
     one<UserRow>('SELECT * FROM users WHERE id = $1', [v.id]),
     q<{ id: string; brainrot_id: string }>('SELECT id, brainrot_id FROM inventory WHERE user_id = $1 ORDER BY id DESC', [v.id]),
     userTitles(v.id),
@@ -54,6 +54,7 @@ export async function buildMe(v: Viewer) {
        WHERE d.user_id = $1 AND d.result = 'win' ORDER BY b.price DESC, d.created_at DESC LIMIT 1`,
       [v.id],
     ),
+    q<{ case_id: string; count: number }>('SELECT case_id, count FROM case_keys WHERE user_id = $1 AND count > 0', [v.id]),
   ]);
   if (!user) throw new Error('user vanished');
   const promo = currentPromo();
@@ -98,6 +99,8 @@ export async function buildMe(v: Viewer) {
       : null,
     demoDeposits: settings.demoDeposits,
     starRate: settings.starRate,
+    luckUntil: settings.luckUntil,
+    caseKeys: Object.fromEntries(keys.map((k) => [k.case_id, k.count])) as Record<string, number>,
     maintenance: v.isAdmin ? settings.maintenance : { enabled: false, message: '' },
     serverNow: Date.now(),
   };

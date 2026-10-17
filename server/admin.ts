@@ -12,7 +12,7 @@ import { getSettings, setSetting } from './settings';
 import { isImageUrl, saveUpload } from './storage';
 import { escapeHtml, notify } from './telegram';
 import { displayName, getUser, resolveUser, type UserRow } from './users';
-import { bool, ids, int, money, oneOf, optStr, str, type Body } from './validate';
+import { bool, ids, int, money, oneOf, optStr, robloxNick, str, type Body } from './validate';
 
 const ACTIVE = `p.revoked_at IS NULL AND (p.until IS NULL OR p.until > now())`;
 
@@ -119,7 +119,7 @@ export async function userDetail(idParam: string) {
 export async function give(admin: Viewer, body: Body) {
   const user = await resolveUser(body.user);
   const uid = num(user.id);
-  const type = oneOf(body.type, 'тип', ['coins', 'brainrot'] as const);
+  const type = oneOf(body.type, 'тип', ['coins', 'brainrot', 'case'] as const);
   let text: string;
   if (type === 'coins') {
     const amount = money(body.amount, 'количество монет');
@@ -128,6 +128,19 @@ export async function give(admin: Viewer, body: Body) {
       await log(c, admin, 'give_coins', uid, { amount });
     });
     text = `${amount} B`;
+  } else if (type === 'case') {
+    const count = int(body.amount, 'количество', 1, 100);
+    const k = await one<{ id: string; name: string }>('SELECT id, name FROM cases WHERE id = $1', [str(body.caseId, 'кейс', 1, 80)]);
+    if (!k) throw notFound('Кейс не найден');
+    await tx(async (c) => {
+      await c.query(
+        `INSERT INTO case_keys (user_id, case_id, count) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, case_id) DO UPDATE SET count = case_keys.count + EXCLUDED.count`,
+        [uid, k.id, count],
+      );
+      await log(c, admin, 'give_case', uid, { id: k.id, count });
+    });
+    text = `кейс «${k.name}»${count > 1 ? ` ×${count}` : ''} — открытие бесплатно`;
   } else {
     const count = int(body.amount, 'количество', 1, 100);
     const b = await one<{ id: string; name: string }>(`SELECT id, name FROM brainrots WHERE id = $1 AND status <> 'deleted'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);
@@ -348,6 +361,17 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await setSetting(c, 'stars', { rate });
       await log(c, admin, 'star_rate', null, { rate });
     }
+    if (body.luck && typeof body.luck === 'object') {
+      const minutes = (body.luck as Body).minutes;
+      const until = minutes === 0 || minutes === null ? null : Date.now() + int(minutes, 'длительность', 1, 7 * 24 * 60) * 60_000;
+      await setSetting(c, 'luck', { until });
+      await log(c, admin, until ? 'luck_on' : 'luck_off', null, until ? { minutes } : {});
+    }
+    if (Array.isArray(body.tradeBots)) {
+      const bots = [...new Set(body.tradeBots.map((b) => robloxNick(b)))].slice(0, 10);
+      await setSetting(c, 'trade_bots', bots);
+      await log(c, admin, 'trade_bots', null, { count: bots.length });
+    }
   });
   return getSettings();
 }
@@ -539,7 +563,8 @@ function caseItems(v: unknown) {
     const brainrotId = str(item.brainrotId, 'предмет', 1, 80);
     if (seen.has(brainrotId)) throw bad('invalid', 'Предмет повторяется');
     seen.add(brainrotId);
-    return { brainrotId, weight: int(item.weight, 'вес', 1, 10_000_000) };
+    // Chances are derived from prices now; the stored weight is kept only for compatibility.
+    return { brainrotId, weight: item.weight === undefined ? 1 : Math.max(1, Math.round(Number(item.weight)) || 1) };
   });
 }
 
@@ -560,7 +585,7 @@ export async function createCase(admin: Viewer, body: Body) {
   if (id === 'brainrot' || (await one('SELECT 1 FROM cases WHERE id = $1', [id]))) id = `case-${Date.now().toString(36)}`;
   await tx(async (c) => {
     const { rows } = await c.query<{ sort: number }>('SELECT coalesce(max(sort), 0) + 1 AS sort FROM cases');
-    await c.query('INSERT INTO cases (id, name, price, image, kind, sort) VALUES ($1, $2, $3, $4, $5, $6)', [id, name, price, body.image, kind, rows[0]!.sort]);
+    await c.query('INSERT INTO cases (id, name, price, image, kind, sort, mystery) VALUES ($1, $2, $3, $4, $5, $6, $7)', [id, name, price, body.image, kind, rows[0]!.sort, bool(body.mystery)]);
     await writeCaseItems(c, id, items);
     await log(c, admin, 'case_create', null, { id, name, price });
   });
@@ -576,6 +601,7 @@ export async function updateCase(admin: Viewer, idParam: string, body: Body) {
     if (body.price !== undefined && rows[0].kind !== 'free') changes.price = money(body.price, 'цена');
     if (body.status !== undefined) changes.status = oneOf(body.status, 'статус', ['active', 'hidden'] as const);
     if (body.sort !== undefined) changes.sort = int(body.sort, 'порядок', 0, 10_000);
+    if (typeof body.mystery === 'boolean') changes.mystery = body.mystery;
     if (body.image !== undefined) {
       if (!isImageUrl(body.image)) throw bad('invalid', 'Неверная картинка');
       changes.image = body.image;

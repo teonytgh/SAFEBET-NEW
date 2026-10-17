@@ -20,6 +20,12 @@ export function money(v: unknown, name: string, min = 0.01, max = 100_000_000): 
   return n;
 }
 
+export function robloxNick(v: unknown, name = 'ник в Roblox'): string {
+  const nick = str(v, name, 3, 20).replace(/^@/, '');
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) throw bad('invalid', 'Ник в Roblox: латиница, цифры и _ (3–20 символов)');
+  return nick;
+}
+
 export function str(v: unknown, name: string, min = 1, max = 200): string {
   if (typeof v !== 'string') throw bad('invalid', `Заполни поле «${name}»`);
   const s = v.trim();

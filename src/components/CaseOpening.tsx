@@ -7,6 +7,7 @@ import type { Brainrot, CaseDef } from '../../shared/types';
 import { errorMessage } from '../api/client';
 import { act, setMe, type Me } from '../api/queries';
 import { cx, formatCoins } from '../lib/format';
+import { reelPool } from '../lib/reel';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
@@ -31,6 +32,8 @@ interface Props {
   mode: OpenMode;
   /** What the second button does: spin the same case again, top up first, or just finish (free case). */
   again: 'spin' | 'deposit' | 'none';
+  /** 0 when the next spin is a gift opening. */
+  againPrice: number;
   againBusy: boolean;
   onAgain: () => void;
   onDeposit: () => void;
@@ -39,7 +42,7 @@ interface Props {
 
 type Phase = 'intro' | 'spin' | 'reveal' | 'result';
 
-export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againBusy, onAgain, onDeposit, onClose }: Props) {
+export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againPrice, againBusy, onAgain, onDeposit, onClose }: Props) {
   const [phase, setPhase] = useState<Phase>(mode === 'skip' ? 'result' : 'intro');
   const [selling, setSelling] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -47,10 +50,10 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againBus
   const [target, setTarget] = useState(0);
   const timing = mode === 'skip' ? TIMING.fast : TIMING[mode];
 
-  const reelItems = useMemo(
-    () => Array.from({ length: REEL_LENGTH }, (_, i) => (i === WIN_INDEX ? won : pickWeighted(pool, Math.random).brainrot)),
-    [won, pool],
-  );
+  const reelItems = useMemo(() => {
+    const filler = reelPool(pool);
+    return Array.from({ length: REEL_LENGTH }, (_, i) => (i === WIN_INDEX ? won : pickWeighted(filler, Math.random).brainrot));
+  }, [won, pool]);
   const landingJitter = useMemo(() => (Math.random() - 0.5) * (CARD - 34), []);
 
   useEffect(() => {
@@ -144,12 +147,23 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againBus
           <div className="reel" ref={viewport}>
             <span className="reel__marker" aria-hidden="true" />
             <div className="reel__track" ref={reel} style={reelStyle}>
-              {reelItems.map((b, i) => (
-                <div key={i} className={cx('reel__card', `tier-${tierOf(b.price)}`, landed && i === WIN_INDEX && 'is-won')}>
-                  <img src={b.image} alt="" />
-                  <span>{b.name}</span>
-                </div>
-              ))}
+              {reelItems.map((b, i) => {
+                const reveal = landed && i === WIN_INDEX;
+                // Mystery cases show only glowing «?» until the winning card flips over on landing.
+                if (kase.mystery && !reveal) {
+                  return (
+                    <div key={i} className="reel__card reel__card--mystery" aria-hidden="true">
+                      <span className="reel__q">?</span>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={i} className={cx('reel__card', `tier-${tierOf(b.price)}`, reveal && 'is-won', reveal && kase.mystery && 'is-flipped')}>
+                    <img src={b.image} alt="" />
+                    <span>{b.name}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
           {phase === 'spin' && (
@@ -178,9 +192,15 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againBus
             {again === 'spin' && (
               <button type="button" className="btn btn--ghost win-card__again" onClick={onAgain} disabled={selling || againBusy} aria-busy={againBusy}>
                 {againBusy ? 'Открываем…' : 'Крутить ещё'}
-                {!againBusy && kase.price > 0 && (
+                {!againBusy && (
                   <span className="win-card__again-price">
-                    {formatCoins(kase.price)} <Coin size={13} />
+                    {againPrice > 0 ? (
+                      <>
+                        {formatCoins(againPrice)} <Coin size={13} />
+                      </>
+                    ) : (
+                      'подарок'
+                    )}
                   </span>
                 )}
               </button>

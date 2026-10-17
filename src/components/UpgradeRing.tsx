@@ -1,112 +1,81 @@
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties } from 'react';
 import { cx, formatChance } from '../lib/format';
 import { sfx } from '../lib/sound';
 
-const SIZE = 280;
-const C = SIZE / 2;
-const R = 100;
-const CIRC = 2 * Math.PI * R;
-const TICKS = Array.from({ length: 72 }, (_, i) => i);
-const TICK_DEG = 360 / 24;
+export interface UpgradeRingHandle {
+  /** Spins the needle forward to `angle` (0° = top, clockwise) over `ms`, several full turns first. */
+  spin(angle: number, ms: number, turns: number): Promise<void>;
+}
 
 interface Props {
   chance: number | null;
-  rotation: number;
-  spinMs: number;
-  spinning: boolean;
+  multiplier: number | null;
   result: 'win' | 'lose' | null;
 }
 
-export function UpgradeRing({ chance, rotation, spinMs, spinning, result }: Props) {
-  const pointer = useRef<SVGGElement>(null);
+const TICK_DEG = 15;
+const easeOut = (t: number) => 1 - (1 - t) ** 4;
 
-  // Clicks every 15° the pointer passes while it spins.
-  useEffect(() => {
-    if (!spinning) return;
-    let frame = 0;
-    let last = -1;
-    const loop = () => {
-      const el = pointer.current;
-      if (el) {
-        const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-        const deg = (Math.atan2(m.b, m.a) * 180) / Math.PI + 360;
-        const bucket = Math.floor(deg / TICK_DEG) % 24;
-        if (bucket !== last) {
-          if (last !== -1) sfx.tick();
-          last = bucket;
-        }
-      }
-      frame = requestAnimationFrame(loop);
-    };
-    frame = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frame);
-  }, [spinning]);
+/**
+ * Plain HTML ring: a conic-gradient arc for the win chance and a needle turned frame by frame.
+ * (The previous SVG version animated a CSS transform on an SVG group, which stutters in Android WebView.)
+ */
+export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function UpgradeRing({ chance, multiplier, result }, ref) {
+  const needle = useRef<HTMLDivElement>(null);
+  const angle = useRef(0);
+  const frame = useRef(0);
+  const spinning = useRef(false);
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  useImperativeHandle(ref, () => ({
+    spin(target, ms, turns) {
+      cancelAnimationFrame(frame.current);
+      const from = angle.current;
+      const base = from - (from % 360);
+      const to = base + turns * 360 + target;
+      const started = performance.now();
+      let lastTick = Math.floor(from / TICK_DEG);
+      spinning.current = true;
+      return new Promise((resolve) => {
+        const step = (now: number) => {
+          const t = Math.min(1, (now - started) / ms);
+          const a = from + (to - from) * easeOut(t);
+          angle.current = a;
+          if (needle.current) needle.current.style.transform = `rotate(${a}deg)`;
+          const tick = Math.floor(a / TICK_DEG);
+          if (tick !== lastTick) {
+            lastTick = tick;
+            sfx.tick();
+          }
+          if (t < 1) frame.current = requestAnimationFrame(step);
+          else {
+            spinning.current = false;
+            resolve();
+          }
+        };
+        frame.current = requestAnimationFrame(step);
+      });
+    },
+  }));
+
+  const style = { '--chance': `${(chance ?? 0) * 360}deg` } as CSSProperties;
 
   return (
-    <div className={cx('ring', result && `ring--${result}`, spinning && 'ring--spinning')}>
-      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="ring-bezel" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" style={{ stopColor: 'var(--blue)' }} />
-            <stop offset="0.5" stopColor="#e6e9f5" />
-            <stop offset="1" style={{ stopColor: 'var(--red)' }} />
-          </linearGradient>
-          <radialGradient id="ring-core" cx="0.5" cy="0.4" r="0.6">
-            <stop offset="0" stopColor="#1f2742" />
-            <stop offset="1" stopColor="#090d1a" />
-          </radialGradient>
-        </defs>
-
-        <circle cx={C} cy={C} r={133} fill="none" stroke="url(#ring-bezel)" strokeWidth="3" opacity="0.9" />
-        {TICKS.map((i) => {
-          const a = (i / TICKS.length) * 2 * Math.PI;
-          const inner = i % 6 === 0 ? 117 : 122;
-          return (
-            <line
-              key={i}
-              x1={C + Math.sin(a) * inner}
-              y1={C - Math.cos(a) * inner}
-              x2={C + Math.sin(a) * 126}
-              y2={C - Math.cos(a) * 126}
-              style={{ stroke: 'var(--line-strong)' }}
-              strokeWidth={i % 6 === 0 ? 2 : 1}
-            />
-          );
-        })}
-
-        <circle cx={C} cy={C} r={R} fill="none" strokeWidth="30" className={chance === null ? 'ring__track' : 'ring__lose'} />
-        {chance !== null && (
-          <circle
-            cx={C}
-            cy={C}
-            r={R}
-            fill="none"
-            strokeWidth="30"
-            className="ring__win"
-            strokeDasharray={`${chance * CIRC} ${CIRC}`}
-            transform={`rotate(-90 ${C} ${C})`}
-          />
-        )}
-        <circle cx={C} cy={C} r={84} fill="url(#ring-core)" stroke="rgba(255,255,255,0.06)" />
-
-        <g
-          ref={pointer}
-          className="ring__pointer"
-          style={{
-            transform: `rotate(${rotation}deg)`,
-            transformOrigin: `${C}px ${C}px`,
-            transformBox: 'view-box',
-            transition: spinning ? `transform ${spinMs}ms var(--ease-spin)` : 'none',
-          }}
-        >
-          <rect x={C - 2.5} y={C - 120} width="5" height="46" rx="2.5" fill="#fff" />
-          <path d={`M${C} ${C - 121} L${C - 8} ${C - 134} L${C + 8} ${C - 134} Z`} style={{ fill: 'var(--gold)' }} />
-        </g>
-      </svg>
-      <div className="ring__center">
-        <span className="ring__chance">{chance === null ? '—' : formatChance(chance)}</span>
-        <span className="ring__label">шанс</span>
+    <div className={cx('uring', chance === null && 'is-empty', result && `is-${result}`)} style={style}>
+      <span className="uring__halo" aria-hidden="true" />
+      <span className="uring__arc" aria-hidden="true" />
+      <span className="uring__ticks" aria-hidden="true" />
+      <div className="uring__needle" ref={needle} aria-hidden="true">
+        <span />
+      </div>
+      <div className="uring__core">
+        <span className="uring__chance" aria-live="polite">
+          {chance === null ? '—' : formatChance(chance)}
+        </span>
+        <span className="uring__label">{result === 'win' ? 'выигрыш!' : result === 'lose' ? 'не повезло' : 'шанс'}</span>
+        {multiplier !== null && <span className="uring__mult">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</span>}
       </div>
     </div>
   );
-}
+});

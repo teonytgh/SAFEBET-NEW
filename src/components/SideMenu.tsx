@@ -11,12 +11,12 @@ import { closeMenu, openSheet, useUi } from '../store/ui';
 export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean }[] = [
   { route: 'home', label: 'Главная', icon: 'home' },
   { route: 'upgrader', label: 'Апгрейдер', icon: 'gauge' },
-  { route: 'battle', label: 'Батл', icon: 'shield', soon: true },
+  { route: 'battle', label: 'Батлы', icon: 'shield' },
   { route: 'dice', label: 'Дайсы', icon: 'dice' },
   { route: 'crash', label: 'Краш', icon: 'rocket' },
   { route: 'quests', label: 'Квесты', icon: 'quests', soon: true },
   { route: 'giveaways', label: 'Розыгрыши', icon: 'trophy', soon: true },
-  { route: 'faq', label: 'FAQ', icon: 'help', soon: true },
+  { route: 'faq', label: 'FAQ', icon: 'help' },
   { route: 'bonuses', label: 'Бонусы', icon: 'gift', soon: true },
 ];
 

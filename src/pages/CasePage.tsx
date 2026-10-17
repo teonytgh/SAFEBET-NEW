@@ -54,7 +54,6 @@ export function CasePage({ id }: { id: string }) {
       return brainrot ? [{ brainrot, weight: i.weight }] : [];
     });
   }, [kase, catalog.byId]);
-  const total = pool.reduce((s, p) => s + p.weight, 0);
   const prizes = [...pool].sort((a, b) => b.brainrot.price - a.brainrot.price);
 
   if (!kase) {
@@ -73,13 +72,14 @@ export function CasePage({ id }: { id: string }) {
   const cooling = free && readyAt > now;
   const short = !free && me.user.balance < kase.price;
   const frozen = !!me.user.frozen;
+  const keys = me.caseKeys[kase.id] ?? 0;
 
-  // "Крутить ещё" calls this with the result card still on screen; the next opening replaces it in place.
-  async function open() {
+  // "Крутить ещё" calls this with the result card still on screen; gift openings are used first.
+  async function open(useKey = keys > 0) {
     if (busy || !kase) return;
     setBusy(true);
     try {
-      const r = await act<{ brainrotId: string; itemId: number }>('/api/case/open', { caseId: kase.id });
+      const r = await act<{ brainrotId: string; itemId: number }>('/api/case/open', { caseId: kase.id, useKey });
       const won = catalog.byId.get(r.result.brainrotId);
       if (!won) throw new Error('unknown item');
       sfx.open();
@@ -112,6 +112,11 @@ export function CasePage({ id }: { id: string }) {
         {kase.name}
       </h1>
 
+      {me.luckUntil && me.luckUntil > now && !free && (
+        <p className="luck-pill">
+          <img src="/luck-clover.webp" alt="" /> x2 удача · ещё {formatCountdown(me.luckUntil - now)}
+        </p>
+      )}
       <div className="case-hero">
         <CaseArt kase={kase} />
       </div>
@@ -137,21 +142,29 @@ export function CasePage({ id }: { id: string }) {
         ))}
       </div>
 
+      {keys > 0 && (
+        <button type="button" className="btn btn--gift btn--lg btn--block case-page__gift" onClick={() => void open(true)} disabled={busy || frozen}>
+          <Icon name="gift" size={20} /> Открыть бесплатно · подарок ×{keys}
+        </button>
+      )}
       {short ? (
         <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
           Пополнить — не хватает {formatCoins(kase.price - me.user.balance)} <Coin size={18} />
         </button>
       ) : (
-        <button type="button" className="btn btn--primary btn--lg btn--block case-page__open" onClick={open} disabled={busy || cooling || frozen}>
+        <button type="button" className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')} onClick={() => void open(false)} disabled={busy || cooling || frozen}>
           {label} {!free && <Coin size={18} />}
         </button>
       )}
-      <p className="hint">{frozen ? 'Аккаунт заморожен — открывать кейсы нельзя' : free ? 'Бесплатный кейс можно открывать раз в 12 часов' : `${pool.length} предметов внутри`}</p>
+      <p className="hint">
+        {frozen ? 'Аккаунт заморожен — открывать кейсы нельзя' : free ? 'Бесплатный кейс можно открывать раз в 12 часов' : `${pool.length} предметов внутри`}
+        {kase.mystery && ' · мистери: дроп скрыт до остановки'}
+      </p>
 
       <h2 className="section-title">Возможные призы</h2>
       <div className="grid">
         {prizes.map((p) => (
-          <BrainrotCard key={p.brainrot.id} brainrot={p.brainrot} meta={formatChance(p.weight / total)} />
+          <BrainrotCard key={p.brainrot.id} brainrot={p.brainrot} />
         ))}
       </div>
 
@@ -164,10 +177,11 @@ export function CasePage({ id }: { id: string }) {
           itemId={opening.itemId}
           me={opening.me}
           mode={mode}
-          again={free || frozen ? 'none' : opening.me.user.balance >= kase.price ? 'spin' : 'deposit'}
+          again={frozen ? 'none' : (opening.me.caseKeys[kase.id] ?? 0) > 0 ? 'spin' : free ? 'none' : opening.me.user.balance >= kase.price ? 'spin' : 'deposit'}
+          againPrice={(opening.me.caseKeys[kase.id] ?? 0) > 0 ? 0 : kase.price}
           againBusy={busy}
           onClose={() => setOpening(null)}
-          onAgain={() => void open()}
+          onAgain={() => void open((opening.me.caseKeys[kase.id] ?? 0) > 0)}
           onDeposit={() => {
             setOpening(null);
             openSheet('deposit');
@@ -176,14 +190,4 @@ export function CasePage({ id }: { id: string }) {
       )}
     </section>
   );
-}
-
-function formatChance(p: number): string {
-  const pct = p * 100;
-  const trim = (s: string) => s.replace(/\.?0+$/, '');
-  if (pct >= 10) return `${trim(pct.toFixed(1))}%`;
-  if (pct >= 1) return `${trim(pct.toFixed(2))}%`;
-  if (pct >= 0.001) return `${trim(pct.toFixed(3))}%`;
-  // Jackpots in cheap cases can be rarer than 1 in 100 000.
-  return pct > 0 ? '<0.001%' : '0%';
 }

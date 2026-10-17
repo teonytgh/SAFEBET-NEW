@@ -1,11 +1,11 @@
-import { currentPromo } from '../shared/promo';
 import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../shared/stars';
 import { assertActive, type Viewer } from './auth';
 import { ms, num, one, q, tx } from './db';
 import { addCoins } from './economy';
 import { OWNER_IDS } from './env';
 import { HttpError, bad, notFound } from './errors';
-import { promoKey } from './games';
+import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
+import { handleDepositCallback, handleDepositReply } from './itemDeposits';
 import { getSettings } from './settings';
 import { botApi, escapeHtml, notify, safeEqual, webhookSecret } from './telegram';
 import { displayName, getUser } from './users';
@@ -35,21 +35,11 @@ interface OrderRow {
 export async function createInvoice(v: Viewer, body: Body) {
   assertActive(v);
   const stars = int(body.stars, 'количество звёзд', STARS_MIN, STARS_MAX);
-  const promoInput = typeof body.promo === 'string' ? body.promo.trim().slice(0, 64) : '';
   const { starRate } = await getSettings();
   const coins = starsToCoins(stars, starRate);
   if (coins < 1) throw bad('too_small', 'Слишком мало звёзд для пополнения');
-
-  let percent = 0;
-  let promo: { code: string; window: number } | null = null;
-  if (promoInput) {
-    const auto = currentPromo();
-    if (promoKey(promoInput) !== auto.code.toLowerCase()) throw bad('promo_invalid', 'Этот промокод не даёт бонус к пополнению');
-    const use = await one<{ status: string }>('SELECT status FROM auto_promo_uses WHERE user_id = $1 AND window_index = $2', [v.id, auto.windowIndex]);
-    if (use?.status === 'used') throw bad('promo_used', 'Бонус этого промокода ты уже получил');
-    percent = auto.percent;
-    promo = { code: auto.code, window: auto.windowIndex };
-  }
+  const promo = await resolveDepositPromo(v.id, body.promo);
+  const percent = promo?.percent ?? 0;
   const bonus = depositBonus(coins, percent);
 
   const recent = await one<{ n: string }>(`SELECT count(*) AS n FROM star_orders WHERE user_id = $1 AND created_at > now() - interval '10 minutes'`, [v.id]);
@@ -90,11 +80,13 @@ interface TgUser {
 }
 
 interface Update {
+  callback_query?: { id: string; from: TgUser; data?: string };
   pre_checkout_query?: { id: string; from: TgUser; currency: string; total_amount: number; invoice_payload: string };
   message?: {
     from?: TgUser;
     chat: { id: number; type: string };
     text?: string;
+    reply_to_message?: { text?: string };
     successful_payment?: { currency: string; total_amount: number; invoice_payload: string; telegram_payment_charge_id: string };
   };
 }
@@ -120,10 +112,17 @@ export async function handleWebhook(req: Request): Promise<Response> {
   }
   const origin = new URL(req.url).origin;
   if (update.pre_checkout_query) return reply(await preCheckout(update.pre_checkout_query));
+  if (update.callback_query) return reply(await handleDepositCallback(update.callback_query));
   const msg = update.message;
   // A failed credit throws → 500 → Telegram redelivers the update; the charge id keeps it idempotent.
   if (msg?.successful_payment && msg.from) return reply(await creditPayment(msg.from, msg.successful_payment, origin));
-  if (msg?.text && msg.from && msg.chat.type === 'private') return reply(await command(msg.from, msg.text, origin));
+  if (msg?.text && msg.from && msg.chat.type === 'private') {
+    if (msg.reply_to_message) {
+      const answered = await handleDepositReply({ from: msg.from, text: msg.text, reply_to_message: msg.reply_to_message });
+      if (answered) return reply(answered);
+    }
+    return reply(await command(msg.from, msg.text, origin));
+  }
   return reply(null);
 }
 
@@ -179,13 +178,7 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
       [sp.telegram_payment_charge_id, o.id, userId, sp.total_amount, total],
     );
     if (!ins.rows.length) return { duplicate: true as const };
-    if (exact && o.bonus_percent > 0 && o.promo_window !== null) {
-      await c.query(
-        `INSERT INTO auto_promo_uses (user_id, window_index, percent, status) VALUES ($1, $2, $3, 'used')
-         ON CONFLICT (user_id, window_index) DO UPDATE SET status = 'used'`,
-        [userId, o.promo_window, o.bonus_percent],
-      );
-    }
+    if (exact && o.bonus_percent > 0 && o.promo_window !== null) await spendDepositPromo(c, userId, num(o.promo_window), o.bonus_percent);
     await c.query(`UPDATE star_orders SET status = 'paid', paid_at = coalesce(paid_at, now()) WHERE id = $1`, [o.id]);
     await addCoins(c, userId, total);
     return { userId, total, bonus: exact ? num(o.bonus) : 0, percent: exact ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id };

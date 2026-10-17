@@ -34,9 +34,11 @@ const untilText = (until: number | null) => (until ? `до ${untilFmt.format(unt
 
 export function Give() {
   const [user, setUser] = useState(takePrefilledUser);
-  const [type, setType] = useState<'coins' | 'brainrot'>('coins');
+  const [type, setType] = useState<'coins' | 'brainrot' | 'case'>('coins');
   const [amount, setAmount] = useState('100');
   const [brainrotId, setBrainrotId] = useState<string | null>(null);
+  const [caseId, setCaseId] = useState<string | null>(null);
+  const catalog = useCatalog();
   const give = useAdminAction(
     (body: object) => adminApi<Data<typeof AdminApi.give>>('/give', 'POST', body),
     { success: (r) => `${r.user.display}: выдано ${r.given} — ${notifiedText(r.notified)}` },
@@ -44,7 +46,7 @@ export function Give() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    give.mutate({ user, type, amount: Number(amount), brainrotId });
+    give.mutate({ user, type, amount: Number(amount), brainrotId, caseId });
   }
 
   return (
@@ -61,10 +63,24 @@ export function Give() {
           options={[
             { value: 'coins', label: 'Монеты' },
             { value: 'brainrot', label: 'Брейнрот' },
+            { value: 'case', label: 'Кейс' },
           ]}
         />
         {type === 'brainrot' && <BrainrotPicker value={brainrotId} onChange={setBrainrotId} />}
-        <Field label={type === 'coins' ? 'Количество монет' : 'Сколько штук'}>
+        {type === 'case' && (
+          <div className="afield">
+            <span className="afield__label">Кейс — игрок откроет его бесплатно</span>
+            <div className="acase-pick" role="radiogroup" aria-label="Кейс">
+              {catalog.cases.map((c) => (
+                <button key={c.id} type="button" role="radio" aria-checked={caseId === c.id} className={cx('acase-pick__item', caseId === c.id && 'is-on')} onClick={() => setCaseId(c.id)}>
+                  <img src={c.image} alt="" />
+                  <span>{c.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <Field label={type === 'coins' ? 'Количество монет' : type === 'case' ? 'Сколько открытий' : 'Сколько штук'}>
           <span className="ainput">
             {type === 'coins' && <Coin size={18} />}
             <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 9))} />
@@ -79,7 +95,7 @@ export function Give() {
             ))}
           </div>
         )}
-        <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={give.isPending || !user || (type === 'brainrot' && !brainrotId)}>
+        <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={give.isPending || !user || (type === 'brainrot' && !brainrotId) || (type === 'case' && !caseId)}>
           Выдать
         </button>
       </form>

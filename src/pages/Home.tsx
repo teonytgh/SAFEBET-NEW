@@ -14,7 +14,7 @@ const GAMES: { route: RouteName; title: string; text: string; icon: IconName; ar
   { route: 'upgrader', title: 'Апгрейдер', text: 'Прокачай брейнрота до дорогого', icon: 'gauge', art: '/brainrots/capitano-moby.webp', tone: 'blue' },
   { route: 'crash', title: 'Краш', text: 'Забери до взрыва ракеты', icon: 'rocket', art: '/brainrots/dragon-cannelloni.webp', tone: 'red' },
   { route: 'dice', title: 'Колор дайс', text: 'Угадай цвет — x2 и x3', icon: 'dice', art: '/brainrots/rubiko-and-kubiko.webp', tone: 'gold' },
-  { route: 'battle', title: 'Батл', text: 'Скоро', icon: 'shield', art: '/brainrots/cerberus.webp', tone: 'muted', soon: true },
+  { route: 'battle', title: 'Батлы', text: 'Кейс против кейса — дороже дроп забирает всё', icon: 'shield', art: '/brainrots/cerberus.webp', tone: 'blue' },
 ];
 
 export function Home() {
@@ -39,8 +39,20 @@ export function Home() {
     }
   }
 
+  const luckLeft = me.luckUntil ? me.luckUntil - now : 0;
+
   return (
     <div className="home">
+      {luckLeft > 0 && (
+        <div className="luck-banner" role="status">
+          <img src="/luck-clover.webp" alt="" />
+          <span>
+            <span className="luck-banner__title">x2 УДАЧА</span>
+            <span className="luck-banner__text">Шанс окупа в кейсах и батлах удвоен</span>
+          </span>
+          <span className="luck-banner__time">{formatCountdown(luckLeft)}</span>
+        </div>
+      )}
       {drop?.brainrot ? (
         <button type="button" className="topdrop" onClick={() => openPlayer(drop.playerId)} aria-label={`Топ дроп за 24 часа: ${drop.brainrot.name} у ${drop.player}. Открыть профиль`}>
           <span className="topdrop__art">
@@ -140,6 +152,7 @@ export function Home() {
           <div className="cases">
             {paid.map((c, i) => (
               <a key={c.id} className="case-card" href={routeHref('case', c.id)} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+                {(me.caseKeys[c.id] ?? 0) > 0 && <span className="case-card__gift">🎁 ×{me.caseKeys[c.id]}</span>}
                 <CaseArt kase={c} className="case-card__art" lazy />
                 <span className="case-card__name">{c.name}</span>
                 <span className="case-card__foot">
