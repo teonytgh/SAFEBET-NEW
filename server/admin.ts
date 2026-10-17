@@ -3,6 +3,8 @@ import { STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
 import { MEDIA_PLATFORMS, type MediaPlatform } from '../shared/types';
 import type { Viewer } from './auth';
 import { allBrainrots, allCases } from './catalog';
+import { caseReport, healCases, SYSTEM_ADMIN_ID } from './caseHealth';
+import { luckBroadcast, queueBroadcast, recentBroadcasts } from './notifications';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins, giveItems } from './economy';
 import { OWNER_IDS, isOwnerId } from './env';
@@ -341,6 +343,8 @@ export async function removeMedia(admin: Viewer, idParam: string) {
 
 export const readSettings = getSettings;
 
+export const broadcasts = recentBroadcasts;
+
 export async function updateSettings(admin: Viewer, body: Body) {
   await tx(async (c) => {
     if (body.maintenance && typeof body.maintenance === 'object') {
@@ -362,10 +366,23 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await log(c, admin, 'star_rate', null, { rate });
     }
     if (body.luck && typeof body.luck === 'object') {
-      const minutes = (body.luck as Body).minutes;
-      const until = minutes === 0 || minutes === null ? null : Date.now() + int(minutes, 'длительность', 1, 7 * 24 * 60) * 60_000;
+      const luck = body.luck as Body;
+      const minutes = luck.minutes === 0 || luck.minutes === null ? 0 : int(luck.minutes, 'длительность', 1, 7 * 24 * 60);
+      const until = minutes ? Date.now() + minutes * 60_000 : null;
+      const wasOn = !!(await getSettings(c)).luckUntil;
       await setSetting(c, 'luck', { until });
       await log(c, admin, until ? 'luck_on' : 'luck_off', null, until ? { minutes } : {});
+      // Switching it on (not extending) tells every player in the bot; the tick sends it in batches.
+      if (until && !wasOn && luck.notify !== false) await queueBroadcast(c, admin.id, 'luck', luckBroadcast(minutes));
+    }
+    if (body.freeGate && typeof body.freeGate === 'object') {
+      const g = body.freeGate as Body;
+      const raw = typeof g.channel === 'string' ? g.channel.trim().replace(/^https?:\/\/t\.me\//, '@') : '';
+      const channel = raw ? (raw.startsWith('@') ? raw : `@${raw}`) : null;
+      if (channel && !/^@[A-Za-z][A-Za-z0-9_]{3,31}$/.test(channel)) throw bad('invalid', 'Канал: @username публичного канала');
+      const value = { channel, share: g.share !== false };
+      await setSetting(c, 'free_case_gate', value);
+      await log(c, admin, 'free_gate', null, value);
     }
     if (Array.isArray(body.tradeBots)) {
       const bots = [...new Set(body.tradeBots.map((b) => robloxNick(b)))].slice(0, 10);
@@ -435,7 +452,9 @@ export async function updateBrainrot(admin: Viewer, idParam: string, body: Body)
     if (!rows[0]) throw notFound('Брейнрот не найден');
     await log(c, admin, 'brainrot_update', null, { id: idParam, ...changes });
   });
-  return { ok: true };
+  // A new price can leave a case without anything cheaper than itself; fix those right away.
+  const healed = changes.price !== undefined || changes.status !== undefined ? await healCases({ adminId: admin.id }) : [];
+  return { ok: true, healed };
 }
 
 /** Kept as a soft delete: players may still own copies, and drop history points at it. */
@@ -553,7 +572,10 @@ export async function revokeTitle(admin: Viewer, idParam: string, body: Body) {
 
 // ---------- Cases ----------
 
-export const adminCases = () => allCases(true);
+export async function adminCases() {
+  const [cases, health] = await Promise.all([allCases(true), caseReport()]);
+  return cases.map((c) => ({ ...c, health: health[c.id] ?? null }));
+}
 
 function caseItems(v: unknown) {
   if (!Array.isArray(v) || v.length < 2 || v.length > 60) throw bad('invalid', 'В кейсе должно быть от 2 до 60 предметов');
@@ -563,16 +585,16 @@ function caseItems(v: unknown) {
     const brainrotId = str(item.brainrotId, 'предмет', 1, 80);
     if (seen.has(brainrotId)) throw bad('invalid', 'Предмет повторяется');
     seen.add(brainrotId);
-    // Chances are derived from prices now; the stored weight is kept only for compatibility.
-    return { brainrotId, weight: item.weight === undefined ? 1 : Math.max(1, Math.round(Number(item.weight)) || 1) };
+    // Chances are derived from prices; a weight sent by an old client is ignored.
+    return { brainrotId };
   });
 }
 
-async function writeCaseItems(c: Queryable, caseId: string, items: { brainrotId: string; weight: number }[]) {
+async function writeCaseItems(c: Queryable, caseId: string, items: { brainrotId: string }[]) {
   const known = (await c.query<{ id: string }>(`SELECT id FROM brainrots WHERE id = ANY($1::text[]) AND status <> 'deleted'`, [items.map((i) => i.brainrotId)])).rows;
   if (known.length !== items.length) throw bad('invalid', 'В списке есть удалённый или неизвестный брейнрот');
   await c.query('DELETE FROM case_items WHERE case_id = $1', [caseId]);
-  for (const i of items) await c.query('INSERT INTO case_items (case_id, brainrot_id, weight) VALUES ($1, $2, $3)', [caseId, i.brainrotId, i.weight]);
+  await c.query('INSERT INTO case_items (case_id, brainrot_id, weight) SELECT $1, id, 1 FROM unnest($2::text[]) AS id', [caseId, items.map((i) => i.brainrotId)]);
 }
 
 export async function createCase(admin: Viewer, body: Body) {
@@ -589,7 +611,7 @@ export async function createCase(admin: Viewer, body: Body) {
     await writeCaseItems(c, id, items);
     await log(c, admin, 'case_create', null, { id, name, price });
   });
-  return { id };
+  return { id, healed: await healCases({ caseId: id, adminId: admin.id }) };
 }
 
 export async function updateCase(admin: Viewer, idParam: string, body: Body) {
@@ -611,7 +633,15 @@ export async function updateCase(admin: Viewer, idParam: string, body: Body) {
     if (body.items !== undefined) await writeCaseItems(c, idParam, caseItems(body.items));
     await log(c, admin, 'case_update', null, { id: idParam, ...changes, items: body.items ? 'updated' : undefined });
   });
-  return { ok: true };
+  return { ok: true, healed: await healCases({ caseId: idParam, adminId: admin.id }) };
+}
+
+/** «Пересобрать состав»: a fresh drop table for the case from the current catalog. */
+export async function recomposeCase(admin: Viewer, idParam: string) {
+  if (!(await one('SELECT 1 FROM cases WHERE id = $1', [idParam]))) throw notFound('Кейс не найден');
+  const [healed] = await healCases({ caseId: idParam, force: true, adminId: admin.id });
+  if (!healed) throw bad('busy', 'Состав уже пересобирается, попробуй через пару секунд');
+  return healed;
 }
 
 export async function deleteCase(admin: Viewer, idParam: string) {
@@ -703,7 +733,7 @@ export async function logs() {
   );
   return rows.map((r) => ({
     id: num(r.id),
-    admin: r.admin_name || `ID ${r.admin_id}`,
+    admin: num(r.admin_id) === SYSTEM_ADMIN_ID ? 'Система' : r.admin_name || `ID ${r.admin_id}`,
     action: r.action,
     target: r.target_user ? r.target_name || `ID ${r.target_user}` : null,
     details: r.details,

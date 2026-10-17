@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { pickWeighted } from '../../shared/cases';
 import type { Brainrot } from '../../shared/types';
 import { cx } from '../lib/format';
-import { reelPool } from '../lib/reel';
+import { buildReel } from '../lib/reel';
 import { sfx } from '../lib/sound';
 import { tierOf } from '../lib/tier';
 
@@ -28,8 +27,7 @@ export function SpinReel({ pool, won, durationMs, mystery, ticks = true, onLande
   const [target, setTarget] = useState(0);
   const [landed, setLanded] = useState(false);
   const items = useMemo(() => {
-    const filler = reelPool(pool);
-    return Array.from({ length: REEL_LENGTH }, (_, i) => (i === WIN_INDEX ? won : pickWeighted(filler, Math.random).brainrot));
+    return buildReel(pool, REEL_LENGTH, WIN_INDEX, won);
   }, [won, pool]);
   const jitter = useMemo(() => (Math.random() - 0.5) * (CARD - 34), []);
   const landedRef = useRef(onLanded);

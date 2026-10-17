@@ -1,6 +1,7 @@
 import { round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { ms, num, one, q, tx } from './db';
+import { depositPrices } from './depositList';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins } from './economy';
 import { OWNER_IDS, env, isOwnerId } from './env';
@@ -73,9 +74,10 @@ export async function createItemDeposit(v: Viewer, body: Body) {
   const pieces = [...counts.values()].reduce((a, b) => a + b, 0);
   if (pieces > MAX_DEPOSIT_ITEMS) throw bad('too_many', `Максимум ${MAX_DEPOSIT_ITEMS} брейнротов за одно пополнение`);
   const nick = robloxNick(body.robloxNick);
-  const rows = await q<{ id: string; name: string; price: string }>(`SELECT id, name, price FROM brainrots WHERE id = ANY($1::text[]) AND status = 'active'`, [[...counts.keys()]]);
-  if (rows.length !== counts.size) throw bad('unavailable', 'Некоторые брейнроты сейчас нельзя внести');
-  const items = rows.map((r) => ({ brainrotId: r.id, name: r.name, count: counts.get(r.id)!, price: num(r.price) })).sort((a, b) => b.price - a.price);
+  // Prices come from the admin's deposit list, not from the client.
+  const listed = await depositPrices([...counts.keys()]);
+  if (listed.size !== counts.size) throw bad('unavailable', 'Некоторые брейнроты сейчас нельзя внести');
+  const items = [...listed].map(([id, b]) => ({ brainrotId: id, name: b.name, count: counts.get(id)!, price: b.price })).sort((a, b) => b.price - a.price);
   const value = round2(items.reduce((s, i) => s + i.price * i.count, 0));
   const promo = await resolveDepositPromo(v.id, body.promo);
   const bonus = promo ? round2((value * promo.percent) / 100) : 0;
@@ -125,7 +127,7 @@ async function adminIds(): Promise<number[]> {
   return [...new Set([...OWNER_IDS, ...rows.map((r) => num(r.user_id))])];
 }
 
-async function isAdmin(id: number) {
+export async function isAdmin(id: number) {
   return isOwnerId(id) || !!(await one('SELECT 1 FROM admins WHERE user_id = $1', [id]));
 }
 
@@ -178,6 +180,37 @@ async function adminKeyboard(d: DepositRow, user: UserRow | undefined) {
   }
   rows.push([user?.username ? { text: '💬 Связаться', url: `https://t.me/${user.username}` } : { text: '💬 Связаться', callback_data: `d:${d.id}:u` }]);
   return { inline_keyboard: rows };
+}
+
+/** Persistent buttons under the admins' message field in the bot. */
+export const QUEUE_BUTTON = '📥 Очередь пополнений';
+export const PANEL_BUTTON = '🛠 Админ-панель';
+export const adminReplyKeyboard = () => ({ keyboard: [[{ text: QUEUE_BUTTON }], [{ text: PANEL_BUTTON }]], resize_keyboard: true, is_persistent: true });
+
+const QUEUE_LIMIT = 10;
+
+/**
+ * «📥 Очередь пополнений»: re-sends every open request to this admin with its buttons. The new message
+ * replaces this admin's older copy in the refresh list, so later actions update it in place.
+ */
+export async function sendQueue(chatId: number): Promise<string> {
+  const rows = await q<DepositRow>(`SELECT * FROM item_deposits WHERE status IN ('searching', 'trading') ORDER BY id LIMIT ${QUEUE_LIMIT + 1}`);
+  if (!rows.length) return '✅ Очередь пуста — новых заявок нет.';
+  for (const d of rows.slice(0, QUEUE_LIMIT)) {
+    const user = await getUser(num(d.user_id));
+    const m = await botApi<{ message_id: number }>('sendMessage', {
+      chat_id: chatId,
+      text: await adminText(d, user),
+      parse_mode: 'HTML',
+      reply_markup: await adminKeyboard(d, user),
+      disable_web_page_preview: true,
+    });
+    if (!m) continue;
+    const messages = [...d.admin_messages.filter((x) => x.chatId !== chatId), { chatId, messageId: m.message_id }];
+    await q('UPDATE item_deposits SET admin_messages = $2::jsonb WHERE id = $1', [d.id, JSON.stringify(messages)]);
+  }
+  const shown = Math.min(rows.length, QUEUE_LIMIT);
+  return `📥 В очереди ${rows.length > QUEUE_LIMIT ? `больше ${QUEUE_LIMIT}` : shown} — заявки выше, кнопки под каждой.`;
 }
 
 /** Sends the request to every admin and remembers the messages so later changes update them in place. */

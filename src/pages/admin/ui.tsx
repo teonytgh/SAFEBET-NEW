@@ -176,13 +176,26 @@ export function UserField({ value, onChange, label = 'Игрок' }: { value: st
   );
 }
 
-export function BrainrotPicker({ value, onChange, label = 'Брейнрот', includeHidden = true }: { value: string | null; onChange: (id: string) => void; label?: string; includeHidden?: boolean }) {
+export function BrainrotPicker({
+  value,
+  onChange,
+  label = 'Брейнрот',
+  includeHidden = true,
+  exclude,
+}: {
+  value: string | null;
+  onChange: (id: string) => void;
+  label?: string;
+  includeHidden?: boolean;
+  /** Ids to leave out (e.g. already in the list being edited). */
+  exclude?: ReadonlySet<string>;
+}) {
   const catalog = useCatalog();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const selected = value ? catalog.byId.get(value) : null;
   const list = catalog.brainrots
-    .filter((b) => b.status !== 'deleted' && (includeHidden || b.status === 'active'))
+    .filter((b) => b.status !== 'deleted' && (includeHidden || b.status === 'active') && !exclude?.has(b.id))
     .filter((b) => !q || b.name.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="afield">

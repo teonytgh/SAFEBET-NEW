@@ -2,12 +2,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { CaseArt } from './CaseArt';
 import { Coin } from './Coin';
 import { Icon } from './Icon';
-import { pickWeighted } from '../../shared/cases';
 import type { Brainrot, CaseDef } from '../../shared/types';
 import { errorMessage } from '../api/client';
 import { act, setMe, type Me } from '../api/queries';
 import { cx, formatCoins } from '../lib/format';
-import { reelPool } from '../lib/reel';
+import { buildReel } from '../lib/reel';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
@@ -51,8 +50,7 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againPri
   const timing = mode === 'skip' ? TIMING.fast : TIMING[mode];
 
   const reelItems = useMemo(() => {
-    const filler = reelPool(pool);
-    return Array.from({ length: REEL_LENGTH }, (_, i) => (i === WIN_INDEX ? won : pickWeighted(filler, Math.random).brainrot));
+    return buildReel(pool, REEL_LENGTH, WIN_INDEX, won);
   }, [won, pool]);
   const landingJitter = useMemo(() => (Math.random() - 0.5) * (CARD - 34), []);
 

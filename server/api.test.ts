@@ -5,7 +5,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { usePool, type PoolLike } from './db';
 import { handle } from './router';
 import { useImageStore, type StoredImage } from './storage';
-import { useBotApi, useNotifier } from './telegram';
+import { BotRefusal, useBotApi, useNotifier } from './telegram';
+import { runNotifications } from './notifications';
+import { runTick } from './tick';
 import { currentPromo } from '../shared/promo';
 
 const TOKEN = '777000:TEST-TOKEN';
@@ -24,6 +26,10 @@ let pool: pg.Pool;
 const sent: { chatId: number; html: string }[] = [];
 /** Every Bot API call the server made (sendMessage, editMessageText, createInvoiceLink…). */
 const botCalls: { method: string; params: Record<string, unknown> }[] = [];
+/** Chats that answer like a user who blocked the bot. */
+const blockedChats = new Set<number>();
+/** Players who are not (or no longer) subscribed to the free case channel. */
+const unsubscribed = new Set<number>();
 let messageId = 0;
 const images = new Map<string, StoredImage>();
 
@@ -92,7 +98,10 @@ beforeAll(async () => {
   useImageStore({ put: async (k, img) => void images.set(k, img), get: async (k) => images.get(k) ?? null });
   useBotApi(async (method, params) => {
     botCalls.push({ method, params });
+    if (blockedChats.has(Number(params.chat_id))) return new BotRefusal(403, 'Forbidden: bot was blocked by the user');
     if (method === 'createInvoiceLink') return `https://t.me/$invoice${botCalls.length}`;
+    if (method === 'getChatMember') return { status: unsubscribed.has(Number(params.user_id)) ? 'left' : 'member' };
+    if (method === 'savePreparedInlineMessage') return { id: `prep-${botCalls.length}`, expiration_date: 0 };
     if (method === 'sendMessage') return { message_id: ++messageId };
     return true;
   });
@@ -177,10 +186,26 @@ describe('economy and games', () => {
     const catalog = await ok(ALICE, 'GET', '/api/catalog');
     const noobini = catalog.cases.find((c: { id: string }) => c.id === 'noobini');
     expect(noobini.items.map((i: { brainrotId: string }) => i.brainrotId)).toContain(r.result.brainrotId);
+    // The free case wants the channel and a share with a friend first.
+    unsubscribed.add(ALICE);
+    expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data).toMatchObject({ error: 'need_channel', channel: '@safebet_tgk' });
+    expect((await ok(ALICE, 'GET', '/api/free-case/gate')).channel).toMatchObject({ status: 'missing', url: 'https://t.me/safebet_tgk' });
+    unsubscribed.delete(ALICE);
+    expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data.error).toBe('need_share');
+    const share = await ok(ALICE, 'POST', '/api/free-case/share');
+    expect(share.preparedId).toMatch(/^prep-/);
+    const prepared = lastCall('savePreparedInlineMessage', undefined)!;
+    expect(prepared.params).toMatchObject({ user_id: ALICE, allow_group_chats: true });
+    expect(JSON.stringify(prepared.params.result)).toContain('start=friend');
+    expect((await call(BOB, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).data.error).toBe('share_expired');
+    expect((await ok(ALICE, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).ready).toBe(true);
     await ok(ALICE, 'POST', '/api/case/open', { caseId: 'free' });
     const again = await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' });
     expect(again.data.error).toBe('cooldown');
     expect(again.data.nextAt).toBeGreaterThan(Date.now());
+    // Next time it asks for a new share.
+    await pool.query(`UPDATE users SET free_case_at = now() - interval '13 hours', free_share_at = now() - interval '13 hours 1 minute' WHERE id = $1`, [ALICE]);
+    expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data.error).toBe('need_share');
   });
 
   it('sells one item and then everything', async () => {
@@ -348,13 +373,14 @@ describe('admin', () => {
   });
 
   it('case editor replaces items and the log records admin actions', async () => {
-    await ok(OWNER, 'PATCH', '/api/admin/cases/noobini', { price: 25, items: [{ brainrotId: 'love-love-bear', weight: 10 }, { brainrotId: 'meowl', weight: 1 }] });
+    await ok(OWNER, 'PATCH', '/api/admin/cases/noobini', { price: 25, items: [{ brainrotId: 'love-love-bear' }, { brainrotId: 'meowl' }] });
     const cat = await ok(ALICE, 'GET', '/api/catalog');
     const c = cat.cases.find((x: { id: string }) => x.id === 'noobini');
     expect(c.price).toBe(25);
-    expect(c.items).toHaveLength(2);
+    // Two items far above a 25 B case would pay out at a loss: the server completes the case from the catalog.
+    expect(c.items.length).toBeGreaterThan(2);
     const logs = await ok(OWNER, 'GET', '/api/admin/logs');
-    expect(logs[0]).toMatchObject({ action: 'case_update', admin: '@owner' });
+    expect(logs.find((l: { action: string }) => l.action === 'case_update')).toMatchObject({ admin: '@owner' });
     const stats = await ok(OWNER, 'GET', '/api/admin/stats');
     expect(stats.users).toBe(5);
   });
@@ -475,34 +501,56 @@ const tap = (from: number, data: string) => hook({ update_id: 10, callback_query
 const lastCall = (method: string, chatId?: number) => [...botCalls].reverse().find((c) => c.method === method && (chatId === undefined || c.params.chat_id === chatId));
 
 describe('cases follow prices', () => {
-  it('chances come from prices, average 88% and react to catalog edits', async () => {
-    const cat = await ok(EVE, 'GET', '/api/catalog');
-    const moon = cat.cases.find((c: { id: string }) => c.id === 'moon');
-    const priceOf = (id: string) => cat.brainrots.find((b: { id: string }) => b.id === id).price;
-    const sum = moon.items.reduce((s: number, i: { weight: number }) => s + i.weight, 0);
-    expect(sum).toBeCloseTo(1, 9);
-    expect(moon.items.reduce((s: number, i: { brainrotId: string; weight: number }) => s + priceOf(i.brainrotId) * i.weight, 0)).toBeCloseTo(99 * 0.88, 1);
-    const top = [...moon.items].sort((a: { brainrotId: string }, b: { brainrotId: string }) => priceOf(b.brainrotId) - priceOf(a.brainrotId))[0];
-    await ok(OWNER, 'PATCH', `/api/admin/brainrots/${top.brainrotId}`, { price: priceOf(top.brainrotId) * 3 });
-    const after = (await ok(EVE, 'GET', '/api/catalog')).cases.find((c: { id: string }) => c.id === 'moon');
-    expect(after.items.find((i: { brainrotId: string }) => i.brainrotId === top.brainrotId).weight).toBeLessThan(top.weight);
-    expect(moon.mystery).toBe(false);
-    expect(cat.cases.find((c: { id: string }) => c.id === 'mystery').mystery).toBe(true);
+  type Kase = { id: string; price: number; mystery: boolean; items: { brainrotId: string; weight: number }[]; health: { ok: boolean; rtp: number; profit: number } };
+  const adminCase = async (id: string) => ((await ok(OWNER, 'GET', '/api/admin/cases')) as Kase[]).find((c) => c.id === id)!;
+  const pricesOf = async () => new Map<string, number>((await ok(EVE, 'GET', '/api/catalog')).brainrots.map((b: { id: string; price: number }) => [b.id, b.price]));
+
+  it('chances come from prices (88% average, 2% окуп) and players never see them', async () => {
+    const prices = await pricesOf();
+    const moon = await adminCase('moon');
+    expect(moon.items.reduce((s, i) => s + i.weight, 0)).toBeCloseTo(1, 9);
+    expect(moon.items.reduce((s, i) => s + prices.get(i.brainrotId)! * i.weight, 0)).toBeCloseTo(moon.price * moon.health.rtp, 6);
+    expect(moon.health.ok).toBe(true);
+    expect(moon.items.reduce((s, i) => s + (prices.get(i.brainrotId)! > moon.price ? i.weight : 0), 0)).toBeCloseTo(0.02, 6);
+    // Players only get flattened reel weights.
+    const shown = (await ok(EVE, 'GET', '/api/catalog')).cases.find((c: Kase) => c.id === 'moon') as Kase;
+    const real = new Map(moon.items.map((i) => [i.brainrotId, i.weight]));
+    expect(shown.items.some((i) => Math.abs(i.weight - real.get(i.brainrotId)!) > 0.01)).toBe(true);
+    expect(shown.mystery).toBe(false);
+    expect((await adminCase('mystery')).mystery).toBe(true);
+    // A pricier item gets rarer.
+    const top = [...moon.items].sort((a, b) => prices.get(b.brainrotId)! - prices.get(a.brainrotId)!)[0]!;
+    await ok(OWNER, 'PATCH', `/api/admin/brainrots/${top.brainrotId}`, { price: prices.get(top.brainrotId)! * 3 });
+    expect((await adminCase('moon')).items.find((i) => i.brainrotId === top.brainrotId)!.weight).toBeLessThan(top.weight);
   });
 
-  it('x2 luck doubles the odds of profitable drops while it runs', async () => {
-    const profitShare = (k: { price: number; items: { brainrotId: string; weight: number }[] }, prices: Map<string, number>) =>
-      k.items.reduce((s, i) => s + (prices.get(i.brainrotId)! > k.price ? i.weight : 0), 0);
-    const read = async () => {
-      const cat = await ok(EVE, 'GET', '/api/catalog');
-      const prices = new Map<string, number>(cat.brainrots.map((b: { id: string; price: number }) => [b.id, b.price]));
-      return profitShare(cat.cases.find((c: { id: string }) => c.id === 'lavaka'), prices);
-    };
-    const base = await read();
+  it('a case re-priced into a loss gets a new composition at once', async () => {
+    const prices = await pricesOf();
+    const cheap = [...prices].sort((a, b) => a[1] - b[1])[0]!;
+    // Make nearly every item of «lucky» cost more than the case.
+    const lucky = await adminCase('lucky');
+    const priciest = [...prices].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([brainrotId]) => ({ brainrotId }));
+    const r = await ok(OWNER, 'PATCH', '/api/admin/cases/lucky', { price: Math.round(cheap[1] * 3), items: priciest });
+    expect(r.healed.map((h: { id: string }) => h.id)).toContain('lucky');
+    const healed = await adminCase('lucky');
+    expect(healed.health.ok).toBe(true);
+    expect(healed.items.map((i) => i.brainrotId)).not.toEqual(lucky.items.map((i) => i.brainrotId));
+    expect((await ok(OWNER, 'GET', '/api/admin/logs')).some((l: { action: string }) => l.action === 'case_heal')).toBe(true);
+    // Below the cheapest brainrot nothing can fix it: the case refuses to open instead of paying out at a loss.
+    await ok(OWNER, 'PATCH', '/api/admin/cases/lucky', { price: Math.max(1, Math.floor(cheap[1] / 2)) });
+    expect((await call(EVE, 'POST', '/api/case/open', { caseId: 'lucky' })).data.error).toBe('case_rebalancing');
+    await ok(OWNER, 'PATCH', '/api/admin/cases/lucky', { price: lucky.price, items: lucky.items.map(({ brainrotId }) => ({ brainrotId })) });
+  });
+
+  it('x2 luck doubles the chance of profitable drops but not the average', async () => {
+    const before = (await adminCase('lavaka')).health;
     await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 30 } });
     expect((await ok(EVE, 'GET', '/api/me')).luckUntil).toBeGreaterThan(Date.now() + 29 * 60_000);
-    const lucky = await read();
-    expect(lucky / (1 - lucky) / (base / (1 - base))).toBeCloseTo(2, 4);
+    const prices = await pricesOf();
+    const lavaka = await adminCase('lavaka');
+    const profit = lavaka.items.reduce((s, i) => s + (prices.get(i.brainrotId)! > lavaka.price ? i.weight : 0), 0);
+    expect(profit).toBeCloseTo(before.profit * 2, 6);
+    expect(lavaka.items.reduce((s, i) => s + prices.get(i.brainrotId)! * i.weight, 0) / lavaka.price).toBeCloseTo(before.rtp, 4);
     await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 0 } });
     expect((await ok(EVE, 'GET', '/api/me')).luckUntil).toBeNull();
   });
@@ -588,6 +636,109 @@ describe('brainrot deposits', () => {
     expect((await ok(FRANK, 'GET', '/api/item-deposits/current')).status).toBe('cancelled');
     const list = await ok(OWNER, 'GET', '/api/admin/item-deposits?status=closed');
     expect(list.map((x: { id: number }) => x.id)).toEqual(expect.arrayContaining([d.id, d2.id, depositId]));
+  });
+});
+
+describe('deposit list', () => {
+  it('admins add, re-price and remove brainrots that can be deposited', async () => {
+    const list = await ok(FRANK, 'GET', '/api/item-deposits/catalog');
+    expect(list.find((b: { id: string }) => b.id === 'meowl')).toMatchObject({ name: 'Meowl' });
+    await ok(OWNER, 'PATCH', '/api/admin/deposit-items/meowl', { price: 12345.5 });
+    expect((await ok(FRANK, 'GET', '/api/item-deposits/catalog')).find((b: { id: string }) => b.id === 'meowl').price).toBe(12345.5);
+    const d = await ok(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl' }], robloxNick: 'Frank_1' });
+    expect(d.value).toBe(12345.5);
+    await ok(FRANK, 'POST', `/api/item-deposits/${d.id}/cancel`);
+    // Empty price → back to the catalog price.
+    await ok(OWNER, 'PATCH', '/api/admin/deposit-items/meowl', { price: null });
+    const admin = await ok(OWNER, 'GET', '/api/admin/deposit-items');
+    const meowl = admin.find((r: { brainrotId: string }) => r.brainrotId === 'meowl');
+    expect(meowl).toMatchObject({ price: null });
+    expect(meowl.effective).toBe(meowl.catalogPrice);
+    await ok(OWNER, 'DELETE', '/api/admin/deposit-items/meowl');
+    expect((await ok(FRANK, 'GET', '/api/item-deposits/catalog')).some((b: { id: string }) => b.id === 'meowl')).toBe(false);
+    expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl' }], robloxNick: 'Frank_1' })).data.error).toBe('unavailable');
+    expect((await call(FRANK, 'POST', '/api/admin/deposit-items', { brainrotId: 'meowl' })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/deposit-items', { brainrotId: 'meowl' });
+    expect((await call(OWNER, 'POST', '/api/admin/deposit-items', { brainrotId: 'meowl' })).data.error).toBe('exists');
+    const logs = await ok(OWNER, 'GET', '/api/admin/logs');
+    expect(logs.map((l: { action: string }) => l.action)).toEqual(expect.arrayContaining(['deposit_item_add', 'deposit_item_price', 'deposit_item_remove']));
+  });
+
+  it('admins get a «📥 Очередь пополнений» button that re-sends open requests', async () => {
+    const d = await ok(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl' }], robloxNick: 'Frank_1' });
+    const start = await hook({ update_id: 30, message: { message_id: 30, from: { id: OWNER, first_name: 'o' }, chat: { id: OWNER, type: 'private' }, text: '/start' } });
+    expect(start.data.method).toBe('sendMessage');
+    expect(JSON.stringify(lastCall('sendMessage', OWNER)!.params.reply_markup)).toContain('Очередь пополнений');
+    botCalls.length = 0;
+    const r = await hook({ update_id: 31, message: { message_id: 31, from: { id: OWNER, first_name: 'o' }, chat: { id: OWNER, type: 'private' }, text: '📥 Очередь пополнений' } });
+    expect(r.data.text).toContain('В очереди');
+    expect(botCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === OWNER && String(c.params.text).includes(`#${d.id}`))).toBe(true);
+    // Players pressing the same text get nothing.
+    expect((await hook({ update_id: 32, message: { message_id: 32, from: { id: FRANK, first_name: 'f' }, chat: { id: FRANK, type: 'private' }, text: '📥 Очередь пополнений' } })).data).toEqual({});
+    await ok(FRANK, 'POST', `/api/item-deposits/${d.id}/cancel`);
+  });
+});
+
+describe('bot notifications', () => {
+  const DAY = new Date('2026-10-18T09:00:00Z'); // 12:00 in Moscow
+  const NIGHT = new Date('2026-10-18T23:30:00Z'); // 02:30 in Moscow
+  const photosTo = (chatId: number) => botCalls.filter((c) => c.method === 'sendPhoto' && c.params.chat_id === chatId);
+
+  it('switching x2 luck on messages every player once, in batches from the tick', async () => {
+    await runTick(); // drain anything earlier tests queued
+    blockedChats.add(DAVE);
+    botCalls.length = 0;
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 90 } });
+    // Extending a running event does not message everyone again.
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 120 } });
+    await runNotifications(NIGHT); // broadcasts ignore quiet hours
+    const luck = botCalls.filter((c) => c.method === 'sendPhoto' && String(c.params.photo).endsWith('/promo/luck.jpg'));
+    expect(luck.map((c) => c.params.chat_id)).toEqual(expect.arrayContaining([ALICE, BOB, EVE, FRANK, OWNER]));
+    expect(new Set(luck.map((c) => c.params.chat_id)).size).toBe(luck.length);
+    expect(String(luck[0]!.params.caption)).toContain('x2 УДАЧА');
+    expect(String(luck[0]!.params.caption)).toContain('1 ч 30 мин');
+    expect((await ok(OWNER, 'GET', '/api/admin/broadcasts')).list[0]).toMatchObject({ kind: 'luck', done: true, sent: luck.length - 1 });
+    // Finished: the next tick sends nothing more.
+    const before = botCalls.length;
+    await runNotifications(NIGHT);
+    expect(botCalls.length).toBe(before);
+    // DAVE blocked the bot: marked and skipped from now on.
+    expect((await pool.query('SELECT bot_blocked_at FROM users WHERE id = $1', [DAVE])).rows[0].bot_blocked_at).not.toBeNull();
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 0 } });
+  });
+
+  it('free case ready: one reminder per reset, none at night, none while blocked', async () => {
+    await pool.query(`UPDATE users SET last_seen_at = now() - interval '1 hour', free_notified_at = now(), comeback_sent_at = NULL`);
+    await pool.query(`UPDATE users SET free_case_at = now() - interval '13 hours', free_notified_at = now() - interval '14 hours' WHERE id IN ($1, $2)`, [CAROL, DAVE]);
+    botCalls.length = 0;
+    expect((await runNotifications(NIGHT)).free).toBe(0);
+    const r = await runNotifications(DAY);
+    expect(r.free).toBe(1); // DAVE blocked the bot
+    const msg = photosTo(CAROL)[0]!;
+    expect(String(msg.params.photo)).toMatch(/\/promo\/free-\d\.jpg$/);
+    expect(JSON.stringify(msg.params.reply_markup)).toContain('?open=case/free');
+    await runNotifications(DAY);
+    expect(photosTo(CAROL)).toHaveLength(1);
+  });
+
+  it('three days away → one teasing message, until the player comes back', async () => {
+    await pool.query(`UPDATE users SET last_seen_at = now() - interval '4 days' WHERE id = $1`, [BOB]);
+    botCalls.length = 0;
+    expect((await runNotifications(DAY)).comeback).toBe(1);
+    expect(String(photosTo(BOB)[0]!.params.caption)).toMatch(/пропал|ждём|обиделись/);
+    await runNotifications(DAY);
+    expect(photosTo(BOB)).toHaveLength(1);
+  });
+
+  it('blocking and unblocking the bot is tracked from my_chat_member', async () => {
+    const update = (status: string) => ({ update_id: 40, my_chat_member: { chat: { id: CAROL, type: 'private' }, from: { id: CAROL, first_name: 'c' }, new_chat_member: { status } } });
+    await hook(update('kicked'));
+    expect((await pool.query('SELECT bot_blocked_at FROM users WHERE id = $1', [CAROL])).rows[0].bot_blocked_at).not.toBeNull();
+    await hook(update('member'));
+    expect((await pool.query('SELECT bot_blocked_at FROM users WHERE id = $1', [CAROL])).rows[0].bot_blocked_at).toBeNull();
+    blockedChats.delete(DAVE);
+    await hook({ update_id: 41, message: { message_id: 41, from: { id: DAVE, first_name: 'd' }, chat: { id: DAVE, type: 'private' }, text: '/start' } });
+    expect((await pool.query('SELECT bot_blocked_at FROM users WHERE id = $1', [DAVE])).rows[0].bot_blocked_at).toBeNull();
   });
 });
 

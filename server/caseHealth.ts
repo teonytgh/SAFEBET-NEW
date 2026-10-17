@@ -1,0 +1,95 @@
+import { db, num, tx, type Queryable } from './db';
+import { caseMiss, composeCase, solveChances, suggestCasePrice, type PricedItem } from '../shared/cases';
+
+/** admin_log rows written by the server itself (not by a person). */
+export const SYSTEM_ADMIN_ID = 0;
+/** Re-compose a case only when it is this far off its target average… */
+const HEAL_AT = 0.04;
+/** …and only if the new table is clearly better, so a case that cannot be fixed is not reshuffled every minute. */
+const MIN_GAIN = 0.01;
+
+interface CaseRow {
+  id: string;
+  name: string;
+  price: string;
+}
+
+async function load(c: Queryable) {
+  const [cases, items, catalog] = await Promise.all([
+    c.query<CaseRow>('SELECT id, name, price FROM cases ORDER BY sort, price'),
+    c.query<{ case_id: string; brainrot_id: string; price: string }>(
+      `SELECT ci.case_id, ci.brainrot_id, b.price FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
+       WHERE b.status IN ('active', 'hidden') ORDER BY b.price`,
+    ),
+    c.query<{ id: string; price: string }>(`SELECT id, price FROM brainrots WHERE status = 'active'`),
+  ]);
+  const pool: PricedItem[] = catalog.rows.map((b) => ({ id: b.id, price: num(b.price) }));
+  return {
+    pool,
+    priceOf: new Map(pool.map((b) => [b.id, b.price])),
+    cases: cases.rows.map((r) => {
+      const own = items.rows.filter((i) => i.case_id === r.id);
+      return { id: r.id, name: r.name, price: num(r.price), ids: own.map((i) => i.brainrot_id), prices: own.map((i) => num(i.price)) };
+    }),
+  };
+}
+
+export interface HealResult {
+  id: string;
+  name: string;
+  before: number;
+  after: number;
+  items: number;
+}
+
+/**
+ * Keeps every case sane after catalog price edits: a case whose average drop is off target (e.g. all of its
+ * items now cost more than the case) gets a new composition from the current catalog. Items that still fit
+ * are kept. `force` rebuilds the given case from scratch (admin «Пересобрать состав»).
+ */
+export async function healCases(opts: { caseId?: string; force?: boolean; adminId?: number } = {}): Promise<HealResult[]> {
+  return tx(async (c) => {
+    // One healer at a time (tick and an admin save may overlap); the other simply skips.
+    const { rows: lock } = await c.query<{ ok: boolean }>('SELECT pg_try_advisory_xact_lock(4207011) AS ok');
+    if (!lock[0]?.ok) return [];
+    const { pool, priceOf, cases } = await load(c);
+    const healed: HealResult[] = [];
+    for (const k of cases) {
+      if (opts.caseId && k.id !== opts.caseId) continue;
+      const missBefore = caseMiss(k.prices, k.price);
+      if (!opts.force && missBefore <= HEAL_AT) continue;
+      const next = composeCase(pool, k.price, opts.force ? [] : k.ids);
+      const nextPrices = next.ids.map((id) => priceOf.get(id)!);
+      const missAfter = caseMiss(nextPrices, k.price);
+      if (next.ids.length < 2) continue;
+      if (!opts.force && missAfter > missBefore - MIN_GAIN) continue;
+      await c.query('DELETE FROM case_items WHERE case_id = $1', [k.id]);
+      await c.query('INSERT INTO case_items (case_id, brainrot_id, weight) SELECT $1, id, 1 FROM unnest($2::text[]) AS id', [k.id, next.ids]);
+      const result = {
+        id: k.id,
+        name: k.name,
+        before: Math.round(solveChances(k.prices, k.price).rtp * 1000) / 10,
+        after: Math.round(solveChances(nextPrices, k.price).rtp * 1000) / 10,
+        items: next.ids.length,
+      };
+      healed.push(result);
+      await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, NULL, $3::jsonb)', [
+        opts.adminId ?? SYSTEM_ADMIN_ID,
+        opts.force ? 'case_recompose' : 'case_heal',
+        JSON.stringify(result),
+      ]);
+    }
+    return healed;
+  });
+}
+
+/** Health of every case for the admin editor: average drop, profit chance and a working price if needed. */
+export async function caseReport() {
+  const { pool, cases } = await load(db);
+  return Object.fromEntries(
+    cases.map((k) => {
+      const s = solveChances(k.prices, k.price);
+      return [k.id, { ok: s.ok, rtp: s.rtp, profit: s.profit, suggestedPrice: s.ok ? null : suggestCasePrice(pool, k.price) }];
+    }),
+  );
+}

@@ -4,7 +4,8 @@ import { cx, formatCoins } from '../../lib/format';
 import { routeHref } from '../../lib/router';
 import { Catalog, Cases, Promos, Titles } from './Content';
 import { Admins, Blacklist, Give, Media, Punish, Users } from './People';
-import { ItemDeposits, Logs, Luck, Maintenance, Payments, Withdrawals } from './System';
+import { ItemDeposits } from './Deposits';
+import { Logs, Luck, Maintenance, Payments, Withdrawals } from './System';
 import { Card, type AdminApi, type Data, useAdminQuery } from './ui';
 
 export const SECTIONS: { id: string; label: string; icon: IconName }[] = [

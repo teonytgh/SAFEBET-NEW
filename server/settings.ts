@@ -15,17 +15,34 @@ export interface Settings {
   luckUntil: number | null;
   /** Roblox accounts admins send brainrot-deposit trades to, saved from the bot. */
   tradeBots: string[];
+  /** Free case conditions: subscription to this channel (null = none) and a share before every opening. */
+  freeGate: FreeGate;
 }
 
-export type SettingKey = 'maintenance' | 'demo_deposits' | 'stars' | 'luck' | 'trade_bots';
+export interface FreeGate {
+  channel: string | null;
+  share: boolean;
+}
+
+export const DEFAULT_FREE_GATE: FreeGate = { channel: '@safebet_tgk', share: true };
+
+export type SettingKey = 'maintenance' | 'demo_deposits' | 'stars' | 'luck' | 'trade_bots' | 'free_case_gate';
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
   const sql = `SELECT (SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
             (SELECT value FROM settings WHERE key = 'demo_deposits') AS demo,
             (SELECT value FROM settings WHERE key = 'stars') AS stars,
             (SELECT value FROM settings WHERE key = 'luck') AS luck,
-            (SELECT value FROM settings WHERE key = 'trade_bots') AS bots`;
-  type Row = { maintenance: Maintenance | null; demo: { enabled: boolean } | null; stars: { rate?: unknown } | null; luck: { until?: unknown } | null; bots: unknown };
+            (SELECT value FROM settings WHERE key = 'trade_bots') AS bots,
+            (SELECT value FROM settings WHERE key = 'free_case_gate') AS gate`;
+  type Row = {
+    maintenance: Maintenance | null;
+    demo: { enabled: boolean } | null;
+    stars: { rate?: unknown } | null;
+    luck: { until?: unknown } | null;
+    bots: unknown;
+    gate: { channel?: unknown; share?: unknown } | null;
+  };
   const row = db ? (await db.query<Row>(sql)).rows[0] : await one<Row>(sql);
   const rate = Number(row?.stars?.rate);
   const until = Number(row?.luck?.until);
@@ -35,6 +52,9 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
     starRate: Number.isFinite(rate) && rate >= STAR_RATE_MIN && rate <= STAR_RATE_MAX ? rate : DEFAULT_STAR_RATE,
     luckUntil: Number.isFinite(until) && until > Date.now() ? until : null,
     tradeBots: Array.isArray(row?.bots) ? (row.bots as unknown[]).filter((b): b is string => typeof b === 'string') : [],
+    freeGate: row?.gate
+      ? { channel: typeof row.gate.channel === 'string' && row.gate.channel ? row.gate.channel : null, share: row.gate.share !== false }
+      : DEFAULT_FREE_GATE,
   };
 }
 

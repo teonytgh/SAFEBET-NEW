@@ -6,10 +6,11 @@ import { currentPromo } from '../shared/promo';
 import { rollUpgrade, upgradeChance } from '../shared/upgrader';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
-import { activeBrainrots, caseDropTable, toBrainrot } from './catalog';
-import { ms, num, q, tx } from './db';
+import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
+import { ms, num, one, q, tx } from './db';
 import { addCoins, giveItems, payOut, recordDrop, spendCoins, takeItem } from './economy';
 import { OWNER_IDS } from './env';
+import { assertFreeGate } from './freeGate';
 import { bad, notFound } from './errors';
 import { getSettings } from './settings';
 import { escapeHtml, notify } from './telegram';
@@ -82,10 +83,18 @@ export async function openCase(v: Viewer, body: Body) {
   assertActive(v);
   const caseId = str(body.caseId, 'кейс', 1, 80);
   const useKey = body.useKey === true;
+  // The daily free case asks for the channel subscription and a fresh share first (network calls: outside the
+  // tx). While it is recharging the cooldown error below is the one that matters.
+  if (!useKey) {
+    const pre = await one<{ kind: string; free_case_at: string | null }>('SELECT c.kind, u.free_case_at FROM cases c, users u WHERE c.id = $1 AND u.id = $2', [caseId, v.id]);
+    const last = ms(pre?.free_case_at);
+    if (pre?.kind === 'free' && !(last && Date.now() - last < FREE_CASE_COOLDOWN_MS)) await assertFreeGate(v.id);
+  }
   return tx(async (c) => {
     const table = await caseDropTable(c, caseId);
     if (!table) throw notFound('Кейс недоступен');
     if (!table.items.length) throw bad('empty_case', 'В кейсе пока нет предметов');
+    if (table.losing) throw rebalancing();
     let paid = table.price;
     if (useKey) {
       const key = await c.query('UPDATE case_keys SET count = count - 1 WHERE user_id = $1 AND case_id = $2 AND count > 0 RETURNING count', [v.id, caseId]);

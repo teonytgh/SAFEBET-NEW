@@ -6,7 +6,6 @@ import { Switch } from '../../components/Toggle';
 import { useCatalog } from '../../api/queries';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { toast } from '../../store/toast';
-import type * as DepositsApi from '../../../server/itemDeposits';
 import type * as StarsApi from '../../../server/stars';
 import { useNow } from '../../lib/useNow';
 import { Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, notifiedText, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
@@ -133,118 +132,19 @@ export function Payments() {
   );
 }
 
-// ---------- Brainrot deposits ----------
-
-type DepositRow = Data<typeof DepositsApi.adminItemDeposits>[number];
-const DEP_LABEL: Record<string, string> = {
-  searching: '⏳ ждёт бота',
-  trading: '🤝 трейд',
-  expired: '⌛ время вышло',
-  credited: '✅ зачислено',
-  rejected: '❌ отклонено',
-  cancelled: '🚫 отменена',
-};
-
-export function ItemDeposits() {
-  const [status, setStatus] = useState<'open' | 'closed'>('open');
-  const list = useAdminQuery<DepositRow[]>(['item-deposits', status], `/item-deposits?status=${status}`);
-  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
-  const [nick, setNick] = useState('');
-  const act = useAdminAction(({ id, ...body }: { id: number; action: string; nick?: string }) => adminApi(`/item-deposits/${id}`, 'POST', body), { success: 'Готово — игрок увидит это в приложении' });
-  const saveBots = useAdminAction((tradeBots: string[]) => adminApi<SettingsData>('/settings', 'POST', { tradeBots }), { success: 'Список ботов сохранён' });
-  const bots = settings.data?.tradeBots ?? [];
-  const now = useNow(1000);
-
-  return (
-    <>
-      <Card title="Пополнения брейнротами">
-        <p className="acard__text">Новые заявки приходят админам в бот с кнопками: выбрать ник бота, зачислить, отклонить, связаться. Здесь — то же самое.</p>
-        <Segmented
-          label="Заявки"
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: 'open', label: 'Активные' },
-            { value: 'closed', label: 'Закрытые' },
-          ]}
-        />
-        {list.isPending && <Empty>Загружаем…</Empty>}
-        {list.data?.length === 0 && <Empty>{status === 'open' ? 'Активных заявок нет' : 'Пока пусто'}</Empty>}
-        <ul className="alist">
-          {(list.data ?? []).map((d) => (
-            <li key={d.id} className="alist__row adep">
-              <p className="adep__head">
-                <strong>#{d.id}</strong> {d.user} · Roblox <code>{d.robloxNick}</code>
-                <span className="pill">{DEP_LABEL[d.status]}</span>
-              </p>
-              <p className="alist__meta">
-                {d.items.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name)).join(', ')} — <b>{formatCoins(d.total)} B</b>
-                {d.bonusPercent ? ` (с бонусом ${d.bonusPercent}%)` : ''} · {formatWhen(d.createdAt)}
-              </p>
-              {d.status === 'trading' && d.deadline && (
-                <p className="alist__meta">
-                  Трейд на <code>{d.botNick}</code>, осталось {Math.max(0, Math.round((d.deadline - now) / 1000))} с
-                </p>
-              )}
-              {['searching', 'trading', 'expired'].includes(d.status) && (
-                <div className="abuttons abuttons--wrap">
-                  {bots.map((b) => (
-                    <button key={b} type="button" className="btn btn--ghost btn--sm" disabled={act.isPending} onClick={() => act.mutate({ id: d.id, action: 'bot', nick: b })}>
-                      🤖 {b}
-                    </button>
-                  ))}
-                  <button type="button" className="btn btn--green btn--sm" disabled={act.isPending} onClick={() => act.mutate({ id: d.id, action: 'credit' })}>
-                    Зачислить
-                  </button>
-                  <ConfirmButton className="btn btn--ghost btn--sm" disabled={act.isPending} onConfirm={() => act.mutate({ id: d.id, action: 'reject' })} confirmText="Отклонить?">
-                    Отклонить
-                  </ConfirmButton>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <Card title="Ники ботов для трейдов">
-        <p className="acard__text">На эти Roblox-аккаунты игроки отправляют трейды. Новый ник можно добавить и прямо из бота — кнопкой «➕ Новый ник бота».</p>
-        <ul className="abots">
-          {bots.map((b) => (
-            <li key={b}>
-              <code>{b}</code>
-              <button type="button" className="icon-btn icon-btn--ghost" aria-label={`Удалить ${b}`} onClick={() => saveBots.mutate(bots.filter((x) => x !== b))}>
-                <Icon name="close" size={16} />
-              </button>
-            </li>
-          ))}
-          {!bots.length && <Empty>Пока ни одного</Empty>}
-        </ul>
-        <form
-          className="aform aform--row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) return toast('Ник: латиница, цифры и _ (3–20)', 'error');
-            saveBots.mutate([...bots, nick], { onSuccess: () => setNick('') });
-          }}
-        >
-          <span className="ainput">
-            <input value={nick} maxLength={20} placeholder="RobloxBotNick" onChange={(e) => setNick(e.target.value.trim())} aria-label="Новый ник бота" />
-          </span>
-          <button type="submit" className="btn btn--primary btn--sm" disabled={!nick || saveBots.isPending}>
-            Добавить
-          </button>
-        </form>
-      </Card>
-    </>
-  );
-}
-
 // ---------- x2 luck ----------
 
 export function Luck() {
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
   const [amount, setAmount] = useState('30');
   const [unit, setUnit] = useState<'min' | 'hour'>('min');
-  const save = useAdminAction((minutes: number) => adminApi<SettingsData>('/settings', 'POST', { luck: { minutes } }), { success: 'Готово', catalog: true });
+  const [notify, setNotify] = useState(true);
+  const save = useAdminAction((minutes: number) => adminApi<SettingsData>('/settings', 'POST', { luck: { minutes, notify } }), {
+    success: (r) => (r.luckUntil && notify && !until ? 'Включено — рассылка в бот уже пошла' : 'Готово'),
+    catalog: true,
+  });
+  const broadcasts = useAdminQuery<Data<typeof AdminApi.broadcasts>>(['broadcasts'], '/broadcasts');
+  const last = broadcasts.data?.list[0];
   const now = useNow(1000);
   const until = settings.data?.luckUntil ?? null;
   const left = until ? Math.max(0, until - now) : 0;
@@ -280,6 +180,21 @@ export function Luck() {
           </button>
         ))}
       </div>
+      {left === 0 && (
+        <div className="arow">
+          <div>
+            <p className="arow__title">Уведомить всех в боте</p>
+            <p className="acard__text">Сообщение с картинкой и кнопкой «Крутить» уйдёт всем игрокам, кто не заблокировал бота (~{broadcasts.data?.reachable ?? '…'}).</p>
+          </div>
+          <Switch on={notify} onChange={setNotify} label="Уведомить всех в боте" />
+        </div>
+      )}
+      {last && (
+        <p className="acard__text">
+          Последняя рассылка ({formatWhen(last.at)}): доставлено {last.sent}
+          {last.failed ? `, не дошло ${last.failed}` : ''} — {last.done ? 'готово' : 'идёт, ~200 сообщений в минуту'}
+        </p>
+      )}
       <button type="button" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || minutes < 1 || minutes > 7 * 24 * 60} onClick={() => save.mutate(minutes)}>
         {left > 0 ? 'Перезапустить' : 'Включить'} x2 на {amount} {unit === 'hour' ? 'ч' : 'мин'}
       </button>

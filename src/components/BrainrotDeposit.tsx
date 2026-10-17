@@ -4,8 +4,9 @@ import { BrainrotThumb } from './BrainrotCard';
 import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { api, errorMessage } from '../api/client';
-import { queryClient, useCatalog, useMe } from '../api/queries';
+import { queryClient, useMe } from '../api/queries';
 import type { ItemDepositView } from '../../server/itemDeposits';
+import type { Brainrot } from '../../shared/types';
 import { round2 } from '../../shared/money';
 import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
@@ -84,9 +85,14 @@ export function BrainrotDeposit({ onClose }: { onClose: () => void }) {
 
 // ---------- Form: pick → details ----------
 
+/** One entry of the admin-managed deposit list (price = coins credited per piece). */
+type DepositOffer = Brainrot;
+
 function DepositForm({ initial }: { initial: ItemDepositView['items'] | null }) {
-  const catalog = useCatalog();
   const me = useMe();
+  // Which brainrots are accepted, and at what price, is decided by the admins (Админка → Пополнения → Список).
+  const offers = useQuery({ queryKey: ['depositCatalog'], queryFn: () => api<DepositOffer[]>('/api/item-deposits/catalog'), staleTime: 60_000 });
+  const byId = useMemo(() => new Map((offers.data ?? []).map((o) => [o.id, o])), [offers.data]);
   const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries((initial ?? []).map((i) => [i.brainrotId, i.count])));
   const [step, setStep] = useState<'pick' | 'details'>('pick');
   const [search, setSearch] = useState('');
@@ -101,7 +107,7 @@ function DepositForm({ initial }: { initial: ItemDepositView['items'] | null }) 
   const picked = Object.entries(counts).filter(([, n]) => n > 0);
   const pieces = picked.reduce((s, [, n]) => s + n, 0);
   const lines = picked
-    .map(([id, count]) => ({ b: catalog.byId.get(id)!, count }))
+    .map(([id, count]) => ({ b: byId.get(id)!, count }))
     .filter((l) => l.b)
     .sort((a, b) => b.b.price - a.b.price);
   const value = round2(lines.reduce((s, l) => s + l.b.price * l.count, 0));
@@ -113,9 +119,9 @@ function DepositForm({ initial }: { initial: ItemDepositView['items'] | null }) 
     const q = search.trim().toLowerCase();
     const lo = Number(min.replace(',', '.')) || 0;
     const hi = Number(max.replace(',', '.')) || Infinity;
-    const items = catalog.active.filter((b) => (!q || b.name.toLowerCase().includes(q)) && b.price >= lo && b.price <= hi);
+    const items = (offers.data ?? []).filter((b) => (!q || b.name.toLowerCase().includes(q)) && b.price >= lo && b.price <= hi);
     return items.sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : sort === 'asc' ? a.price - b.price : b.price - a.price));
-  }, [catalog.active, search, sort, min, max]);
+  }, [offers.data, search, sort, min, max]);
 
   function add(id: string, delta: number) {
     if (delta > 0 && pieces >= MAX_ITEMS) {
@@ -273,7 +279,7 @@ function DepositForm({ initial }: { initial: ItemDepositView['items'] | null }) 
           );
         })}
       </div>
-      {!list.length && <p className="hint">Ничего не нашли</p>}
+      {offers.isPending ? <p className="hint">Загружаем список…</p> : !list.length && <p className="hint">{offers.data?.length ? 'Ничего не нашли' : 'Сейчас пополнение брейнротами закрыто'}</p>}
     </div>
   );
 }

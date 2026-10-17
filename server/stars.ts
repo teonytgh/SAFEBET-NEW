@@ -5,7 +5,7 @@ import { addCoins } from './economy';
 import { OWNER_IDS } from './env';
 import { HttpError, bad, notFound } from './errors';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
-import { handleDepositCallback, handleDepositReply } from './itemDeposits';
+import { PANEL_BUTTON, QUEUE_BUTTON, adminReplyKeyboard, handleDepositCallback, handleDepositReply, isAdmin, sendQueue } from './itemDeposits';
 import { getSettings } from './settings';
 import { botApi, escapeHtml, notify, safeEqual, webhookSecret } from './telegram';
 import { displayName, getUser } from './users';
@@ -89,6 +89,8 @@ interface Update {
     reply_to_message?: { text?: string };
     successful_payment?: { currency: string; total_amount: number; invoice_payload: string; telegram_payment_charge_id: string };
   };
+  /** The player blocked (kicked) or unblocked the bot in their private chat. */
+  my_chat_member?: { chat: { id: number; type: string }; new_chat_member: { status: string } };
 }
 
 type BotReply = Record<string, unknown> | null;
@@ -113,6 +115,12 @@ export async function handleWebhook(req: Request): Promise<Response> {
   const origin = new URL(req.url).origin;
   if (update.pre_checkout_query) return reply(await preCheckout(update.pre_checkout_query));
   if (update.callback_query) return reply(await handleDepositCallback(update.callback_query));
+  const member = update.my_chat_member;
+  if (member?.chat.type === 'private') {
+    const blocked = member.new_chat_member.status === 'kicked';
+    await q(`UPDATE users SET bot_blocked_at = ${blocked ? 'now()' : 'NULL'} WHERE id = $1`, [member.chat.id]);
+    return reply(null);
+  }
   const msg = update.message;
   // A failed credit throws → 500 → Telegram redelivers the update; the charge id keeps it idempotent.
   if (msg?.successful_payment && msg.from) return reply(await creditPayment(msg.from, msg.successful_payment, origin));
@@ -225,7 +233,31 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
   });
 
   if (cmd === '/start') {
+    // Writing to the bot again means it is no longer blocked for us.
+    await q('UPDATE users SET bot_blocked_at = NULL WHERE id = $1 AND bot_blocked_at IS NOT NULL', [from.id]);
+    if (await isAdmin(from.id)) await botApi('sendMessage', { chat_id: from.id, text: 'Админ-кнопки — внизу 👇', reply_markup: adminReplyKeyboard() });
+    if (rest[0] === 'friend') {
+      return {
+        method: 'sendMessage',
+        chat_id: from.id,
+        parse_mode: 'HTML',
+        text: '🎁 Друг позвал тебя в <b>GG BRAINX</b>! Тут каждый день бесплатный кейс с брейнротами — забирай первый прямо сейчас 👇',
+        reply_markup: { inline_keyboard: [[{ text: '🎁 Открыть бесплатный кейс', web_app: { url: `${origin}/?open=case/free` } }]] },
+      };
+    }
     return say('👋 Привет! Это <b>GG BRAINX</b> — кейсы, апгрейдер, краш и дайсы с брейнротами.\nЖми «Играть», чтобы открыть приложение.', true);
+  }
+  if ((cmd === '/admin' || text === QUEUE_BUTTON || text === PANEL_BUTTON) && (await isAdmin(from.id))) {
+    if (text === QUEUE_BUTTON) return say(await sendQueue(from.id));
+    if (text === PANEL_BUTTON) {
+      return {
+        method: 'sendMessage',
+        chat_id: from.id,
+        text: 'Админ-панель — пополнения, кейсы, выдача:',
+        reply_markup: { inline_keyboard: [[{ text: '🛠 Открыть админку', web_app: { url: `${origin}/?open=admin/deposits` } }]] },
+      };
+    }
+    return { method: 'sendMessage', chat_id: from.id, text: 'Админ-кнопки — внизу 👇', reply_markup: adminReplyKeyboard() };
   }
   if (cmd === '/terms') return say(TERMS);
   if (cmd === '/paysupport' || cmd === '/support') {

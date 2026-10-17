@@ -1,5 +1,6 @@
 import { num, q, type Queryable } from './db';
-import { autoChances } from '../shared/cases';
+import { solveChances } from '../shared/cases';
+import { bad } from './errors';
 import type { Brainrot, BrainrotStatus, CaseDef, CaseItem } from '../shared/types';
 import { getSettings, luckMultiplier } from './settings';
 
@@ -35,19 +36,30 @@ interface CaseRow {
   mystery: boolean;
 }
 
-/** Chances come from current prices (autoChances), so a price edit in the catalog re-balances every case. */
-function withChances(items: { brainrotId: string; price: number }[], casePrice: number, luck: number): CaseItem[] {
-  const probs = autoChances(
+/** Chances come from current prices (solveChances), so a price edit in the catalog re-balances every case. */
+function withChances(items: { brainrotId: string; price: number }[], casePrice: number, luck: number) {
+  const solution = solveChances(
     items.map((i) => i.price),
     casePrice,
     luck,
   );
-  return items.map((i, k) => ({ brainrotId: i.brainrotId, weight: probs[k]! }));
+  return { solution, items: items.map((i, k): CaseItem => ({ brainrotId: i.brainrotId, weight: solution.probs[k]! })) };
 }
 
-export async function allCases(includeHidden: boolean): Promise<CaseDef[]> {
+/**
+ * Players never get the real chances: only a flattened weight for the reel filler, so a case dominated by
+ * one cheap item still shows variety while spinning (the drop itself always comes from the server).
+ */
+function reelWeights(items: CaseItem[]): CaseItem[] {
+  const flat = items.map((i) => Math.pow(i.weight, 0.35));
+  const total = flat.reduce((a, b) => a + b, 0) || 1;
+  return items.map((i, k) => ({ brainrotId: i.brainrotId, weight: Math.round((flat[k]! / total) * 10_000) / 10_000 }));
+}
+
+/** `forAdmin` adds hidden cases and the real chances; players get reel weights only. */
+export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
   const [cases, items, settings] = await Promise.all([
-    q<CaseRow>(`SELECT * FROM cases ${includeHidden ? '' : `WHERE status = 'active'`} ORDER BY sort, price`),
+    q<CaseRow>(`SELECT * FROM cases ${forAdmin ? '' : `WHERE status = 'active'`} ORDER BY sort, price`),
     q<{ case_id: string; brainrot_id: string; price: string }>(
       `SELECT ci.case_id, ci.brainrot_id, b.price FROM case_items ci
        JOIN brainrots b ON b.id = ci.brainrot_id
@@ -59,6 +71,7 @@ export async function allCases(includeHidden: boolean): Promise<CaseDef[]> {
   return cases.map((c) => {
     const price = num(c.price);
     const own = items.filter((i) => i.case_id === c.id).map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price) }));
+    const table = withChances(own, price, luck).items;
     return {
       id: c.id,
       name: c.name,
@@ -68,7 +81,7 @@ export async function allCases(includeHidden: boolean): Promise<CaseDef[]> {
       status: c.status,
       sort: c.sort,
       mystery: c.mystery,
-      items: withChances(own, price, luck),
+      items: forAdmin ? table : reelWeights(table),
     };
   });
 }
@@ -88,7 +101,10 @@ export async function caseDropTable(c: Queryable, caseId: string) {
   const price = num(kase.price);
   const luck = luckMultiplier(await getSettings(c));
   const priceOf = new Map(items.map((i) => [i.brainrotId, i.price]));
-  return { id: kase.id, name: kase.name, kind: kase.kind, price, mystery: kase.mystery, items: withChances(items, price, luck), priceOf };
+  const { solution, items: table } = withChances(items, price, luck);
+  // A case whose every item costs more than the case would pay out at a loss; the healer fixes it within a minute.
+  const losing = price > 0 && solution.rtp > 1;
+  return { id: kase.id, name: kase.name, kind: kase.kind, price, mystery: kase.mystery, items: table, priceOf, losing };
 }
 
 export async function topDrop24h() {
@@ -103,3 +119,5 @@ export async function topDrop24h() {
     ? { brainrotId: r.brainrot_id, player: r.username ? `@${r.username}` : r.first_name || 'Игрок', playerId: r.public_id, at: new Date(r.created_at).getTime() }
     : null;
 }
+
+export const rebalancing = () => bad('case_rebalancing', 'Кейс обновляется под новые цены — загляни через минуту');

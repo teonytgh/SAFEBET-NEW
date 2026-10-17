@@ -3,10 +3,12 @@ import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, topDrop24h } from './catalog';
 import { cashOutCrash, startCrash, waitCrash } from './crash';
 import { HttpError, forbidden } from './errors';
+import * as freeGate from './freeGate';
 import * as games from './games';
 import { buildMe } from './me';
 import { publicProfile } from './players';
 import * as battles from './battles';
+import * as depositList from './depositList';
 import * as deposits from './itemDeposits';
 import * as stars from './stars';
 import { serveUpload } from './storage';
@@ -49,6 +51,10 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/players/:publicId', access: 'user', handler: ({ params }) => publicProfile(params.publicId!) },
   { method: 'POST', path: '/api/item-deposits', access: 'user', handler: ({ v, body }) => deposits.createItemDeposit(v, body) },
   { method: 'GET', path: '/api/item-deposits/current', access: 'user', handler: ({ v }) => deposits.currentItemDeposit(v) },
+  { method: 'GET', path: '/api/item-deposits/catalog', access: 'user', handler: () => depositList.depositCatalog() },
+  { method: 'GET', path: '/api/free-case/gate', access: 'user', handler: ({ v }) => freeGate.freeGateState(v) },
+  { method: 'POST', path: '/api/free-case/share', access: 'user', handler: ({ v }) => freeGate.prepareShare(v) },
+  { method: 'POST', path: '/api/free-case/share/confirm', access: 'user', handler: ({ v, body }) => freeGate.confirmShare(v, body) },
   { method: 'POST', path: '/api/item-deposits/:id/cancel', access: 'user', handler: ({ v, params }) => deposits.cancelItemDeposit(v, params.id!) },
   { method: 'GET', path: '/api/battles', access: 'user', handler: ({ v }) => battles.listBattles(v) },
   { method: 'POST', path: '/api/battles', access: 'user', withMe: true, handler: ({ v, body }) => battles.createBattle(v, body) },
@@ -88,6 +94,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/admin/cases', access: 'admin', handler: ({ v, body }) => admin.createCase(v, body) },
   { method: 'PATCH', path: '/api/admin/cases/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateCase(v, params.id!, body) },
   { method: 'DELETE', path: '/api/admin/cases/:id', access: 'admin', handler: ({ v, params }) => admin.deleteCase(v, params.id!) },
+  { method: 'POST', path: '/api/admin/cases/:id/recompose', access: 'admin', handler: ({ v, params }) => admin.recomposeCase(v, params.id!) },
   { method: 'GET', path: '/api/admin/withdrawals', access: 'admin', handler: ({ url }) => admin.withdrawals(url.searchParams.get('status')) },
   { method: 'POST', path: '/api/admin/withdrawals/:id', access: 'admin', handler: ({ v, params, body }) => admin.processWithdrawal(v, params.id!, body) },
   { method: 'GET', path: '/api/admin/admins', access: 'admin', handler: () => admin.admins() },
@@ -97,6 +104,12 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/payments', access: 'admin', handler: () => stars.adminPayments() },
   { method: 'GET', path: '/api/admin/item-deposits', access: 'admin', handler: ({ url }) => deposits.adminItemDeposits(url.searchParams.get('status')) },
   { method: 'POST', path: '/api/admin/item-deposits/:id', access: 'admin', handler: ({ v, params, body }) => deposits.adminItemDepositAction(v, params.id!, body) },
+  { method: 'GET', path: '/api/admin/broadcasts', access: 'admin', handler: () => admin.broadcasts() },
+  { method: 'GET', path: '/api/admin/free-gate', access: 'admin', handler: () => freeGate.adminFreeGate() },
+  { method: 'GET', path: '/api/admin/deposit-items', access: 'admin', handler: () => depositList.adminDepositItems() },
+  { method: 'POST', path: '/api/admin/deposit-items', access: 'admin', handler: ({ v, body }) => depositList.addDepositItem(v, body) },
+  { method: 'PATCH', path: '/api/admin/deposit-items/:id', access: 'admin', handler: ({ v, params, body }) => depositList.updateDepositItem(v, params.id!, body) },
+  { method: 'DELETE', path: '/api/admin/deposit-items/:id', access: 'admin', handler: ({ v, params }) => depositList.removeDepositItem(v, params.id!) },
 ];
 
 const compiled = routes.map((r) => ({

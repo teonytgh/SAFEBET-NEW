@@ -22,6 +22,8 @@ interface TelegramWebApp {
   setBackgroundColor(color: string): void;
   openTelegramLink(url: string): void;
   openInvoice?(url: string, callback?: (status: InvoiceStatus) => void): void;
+  /** Bot API 8.0: Telegram's chat picker for a message prepared with savePreparedInlineMessage. */
+  shareMessage?(id: string, callback?: (sent: boolean) => void): void;
   HapticFeedback: {
     notificationOccurred(type: 'success' | 'error' | 'warning'): void;
     impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
@@ -58,7 +60,17 @@ function supports(version: string): TelegramWebApp | null {
   return tg && tg.isVersionAtLeast(version) ? tg : null;
 }
 
+/**
+ * Bot buttons open the app as `/?open=case/free` (Telegram keeps the hash for its launch data, so deep links
+ * ride in the query string); turn that into our hash route once Telegram's script has read its params.
+ */
+function applyDeepLink() {
+  const open = new URLSearchParams(window.location.search).get('open');
+  if (open && /^[a-z]+(\/[a-z0-9-]+)?$/.test(open)) window.history.replaceState(null, '', `${window.location.pathname}#/${open}`);
+}
+
 export function initTelegram() {
+  applyDeepLink();
   const tg = webApp();
   if (!tg) return;
   tg.ready();
@@ -93,6 +105,41 @@ export function openInvoice(link: string): Promise<InvoiceStatus> {
   if (tg) tg.openTelegramLink(link);
   else window.open(link, '_blank', 'noopener');
   return Promise.resolve('pending');
+}
+
+/**
+ * Sends a prepared message (photo + text + button) through Telegram's chat picker.
+ * Resolves true/false with Telegram's verdict, or null when this client cannot do it (pre-8.0).
+ */
+export function shareMessage(preparedId: string): Promise<boolean | null> {
+  const tg = supports('8.0');
+  if (!tg?.shareMessage) return Promise.resolve(null);
+  const send = tg.shareMessage.bind(tg);
+  return new Promise((resolve) => {
+    try {
+      send(preparedId, (sent) => resolve(!!sent));
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export function openTelegramLink(url: string) {
+  const tg = supports('6.1');
+  if (tg) tg.openTelegramLink(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
+/** Fires when the player comes back to the Mini App (from a channel, a chat picker or another app). */
+export function onAppReturn(cb: () => void): () => void {
+  const tg = webApp();
+  const visible = () => document.visibilityState === 'visible' && cb();
+  document.addEventListener('visibilitychange', visible);
+  tg?.onEvent?.('activated', cb);
+  return () => {
+    document.removeEventListener('visibilitychange', visible);
+    tg?.offEvent?.('activated', cb);
+  };
 }
 
 const DESKTOP_PLATFORMS = new Set(['tdesktop', 'macos', 'web', 'weba', 'webk', 'unigram']);

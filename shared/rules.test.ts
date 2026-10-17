@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_BRAINROTS as BRAINROTS, seedBrainrot as getBrainrot } from './seed';
-import { CASE_RTP, FREE_CASE_EV, PROFIT_SHARE, autoChances } from './cases';
+import { CASE_RTP, FREE_CASE_EV, MIN_RTP, PROFIT_SHARE, autoChances, composeCase, solveChances, suggestCasePrice } from './cases';
 import { round2 } from './money';
 import { payoutFor } from './payout';
 import { pointerAngle, rollUpgrade, targetForChance, targetForMultiplier, upgradeChance, upgradeTargets } from './upgrader';
@@ -148,31 +148,75 @@ describe('promo', () => {
 });
 
 describe('auto case chances', () => {
-  const prices = [26, 38, 45, 71, 90, 105, 151, 233.7, 500, 961.4, 6720];
+  const prices = [26, 38, 45, 60, 71, 80, 86, 90, 95, 98, 105, 151, 233.7, 500, 961.4, 6720];
   const casePrice = 99;
   const ev = (probs: number[]) => prices.reduce((s, p, i) => s + p * probs[i]!, 0);
   const profit = (probs: number[]) => probs.reduce((s, p, i) => s + (prices[i]! > casePrice ? p : 0), 0);
 
-  it('averages 88% of the price with ~5% chance to profit', () => {
-    const probs = autoChances(prices, casePrice);
-    expect(probs.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
-    expect(ev(probs)).toBeCloseTo(casePrice * CASE_RTP, 2);
-    expect(profit(probs)).toBeCloseTo(PROFIT_SHARE, 3);
+  it('averages 88% of the price with a 2% chance to profit', () => {
+    const s = solveChances(prices, casePrice);
+    expect(s.ok).toBe(true);
+    expect(s.probs.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+    expect(ev(s.probs)).toBeCloseTo(casePrice * CASE_RTP, 2);
+    expect(profit(s.probs)).toBeCloseTo(PROFIT_SHARE, 6);
+    expect(PROFIT_SHARE).toBe(0.02);
   });
 
-  it('the pricier the profit, the rarer', () => {
+  it('the pricier the profit, the rarer; no item swallows the reel', () => {
     const probs = autoChances(prices, casePrice);
     const p = probs.slice(prices.findIndex((x) => x > casePrice));
     expect(p.every((x, i) => i === 0 || x <= p[i - 1]!)).toBe(true);
+    expect(Math.max(...probs)).toBeLessThanOrEqual(0.6 + 1e-9);
   });
 
-  it('x2 luck doubles the profit share', () => {
-    const base = profit(autoChances(prices, casePrice));
-    const lucky = profit(autoChances(prices, casePrice, 2));
-    expect(lucky / (1 - lucky) / (base / (1 - base))).toBeCloseTo(2, 6);
+  it('x2 luck doubles the profit chance without raising the average drop', () => {
+    const lucky = autoChances(prices, casePrice, 2);
+    expect(profit(lucky)).toBeCloseTo(PROFIT_SHARE * 2, 6);
+    expect(ev(lucky)).toBeCloseTo(casePrice * CASE_RTP, 2);
   });
 
   it('free case pays a fixed average', () => {
-    expect(ev(autoChances(prices, 0))).toBeCloseTo(FREE_CASE_EV, 2);
+    const free = [8, 12, 18, 22, 25, 28, 35, 42, 54, 90, 180];
+    const probs = autoChances(free, 0);
+    expect(free.reduce((s, p, i) => s + p * probs[i]!, 0)).toBeCloseTo(FREE_CASE_EV, 2);
+  });
+
+  it('a case whose items all cost more than the case is flagged and never pays out below cost silently', () => {
+    const s = solveChances([45, 71, 83.6, 90], 32);
+    expect(s.ok).toBe(false);
+    expect(s.rtp).toBeGreaterThan(1);
+  });
+
+  it('with nothing near the price the average drops instead of the profit chance rising', () => {
+    const s = solveChances([10, 12, 15, 20, 400], 100);
+    expect(s.ok).toBe(false);
+    expect(s.profit).toBeCloseTo(PROFIT_SHARE, 6);
+    expect(s.rtp).toBeLessThan(MIN_RTP);
+  });
+});
+
+describe('case composition', () => {
+  const catalog = [4, 8, 11, 12, 13, 15, 18, 22, 25, 28, 35, 37, 39, 42, 45, 54, 60, 71, 90, 135, 180, 380, 965].map((price, i) => ({ id: `b${i}`, price }));
+  const priceOf = new Map(catalog.map((b) => [b.id, b.price]));
+
+  it('rebuilds a case that was re-priced into a loss, keeping items that still fit', () => {
+    const current = ['b14', 'b17', 'b18', 'b22']; // 45, 71, 90, 965 in a 32 B case: everything costs more than the case
+    expect(solveChances(current.map((id) => priceOf.get(id)!), 32).ok).toBe(false);
+    const next = composeCase(catalog, 32, current);
+    const prices = next.ids.map((id) => priceOf.get(id)!);
+    const s = solveChances(prices, 32);
+    expect(next.ok).toBe(true);
+    expect(s.rtp).toBeGreaterThanOrEqual(MIN_RTP);
+    expect(s.rtp).toBeLessThanOrEqual(0.9);
+    expect(prices.filter((p) => p <= 32).length).toBeGreaterThanOrEqual(4);
+    expect(next.ids).toContain('b14'); // 45 B still fits as a rare profit item
+  });
+
+  it('suggests a working price when the catalog has a gap below the case price', () => {
+    const gappy = [10, 12, 14, 16, 18, 20, 22, 24, 26, 400, 800].map((price, i) => ({ id: `g${i}`, price }));
+    expect(composeCase(gappy, 60).ok).toBe(false);
+    const suggested = suggestCasePrice(gappy, 60);
+    expect(suggested).not.toBeNull();
+    expect(composeCase(gappy, suggested!).ok).toBe(true);
   });
 });

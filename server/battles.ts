@@ -1,6 +1,6 @@
 import { pickWeighted } from '../shared/cases';
 import { assertActive, type Viewer } from './auth';
-import { caseDropTable } from './catalog';
+import { caseDropTable, rebalancing } from './catalog';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins, giveItems, recordDrop, spendCoins } from './economy';
 import { env } from './env';
@@ -109,6 +109,7 @@ export async function createBattle(v: Viewer, body: Body) {
   const row = await tx(async (c) => {
     const table = await caseDropTable(c, caseId);
     if (!table || !table.items.length) throw notFound('Кейс недоступен');
+    if (table.losing) throw rebalancing();
     if (table.kind === 'free' || table.price <= 0) throw bad('free_case', 'Бесплатный кейс нельзя поставить в батл');
     const { rows: open } = await c.query<{ n: string }>(`SELECT count(*) AS n FROM battles WHERE creator_id = $1 AND status = 'waiting'`, [v.id]);
     if (num(open[0]?.n) >= MAX_WAITING_PER_USER) throw bad('too_many', `Можно ждать не больше ${MAX_WAITING_PER_USER} батлов одновременно`);
@@ -159,6 +160,7 @@ export async function joinBattle(v: Viewer, idParam: string) {
     if (num(b.creator_id) === v.id) throw bad('own_battle', 'Нельзя зайти в свой батл');
     if (Date.now() - ms(b.created_at)! > BATTLE_WAIT_MS) throw bad('expired', 'Время ожидания батла вышло');
     const table = await caseDropTable(c, b.case_id);
+    if (table?.losing) throw rebalancing();
     if (!table || !table.items.length) {
       await refund(c, b);
       throw bad('case_gone', 'Кейс этого батла больше недоступен — ставка возвращена создателю');
@@ -245,6 +247,7 @@ export async function resolveStaleBattles(onlyId?: number) {
       const b = rows[0];
       if (!b) return null;
       const table = await caseDropTable(c, b.case_id);
+      if (table?.losing) return null; // re-priced into a loss: wait for the healer, retry next tick
       if (!table || !table.items.length) return { b: await refund(c, b), item: null };
       const item = pickWeighted(table.items).brainrotId;
       const creatorId = num(b.creator_id);

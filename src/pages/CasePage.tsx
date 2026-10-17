@@ -3,8 +3,9 @@ import { BrainrotCard } from '../components/BrainrotCard';
 import { CaseArt } from '../components/CaseArt';
 import { CaseOpening, type OpenMode } from '../components/CaseOpening';
 import { Coin } from '../components/Coin';
+import { FreeGate, freeGateReady, refreshFreeGate, useFreeGate } from '../components/FreeGate';
 import { Icon } from '../components/Icon';
-import { errorMessage } from '../api/client';
+import { ApiError, errorMessage } from '../api/client';
 import { act, useCatalog, useMe, type Me } from '../api/queries';
 import { FREE_CASE_COOLDOWN_MS, type Brainrot } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
@@ -46,6 +47,8 @@ export function CasePage({ id }: { id: string }) {
   const [opening, setOpening] = useState<Opening | null>(null);
   const [busy, setBusy] = useState(false);
   const kase = catalog.caseById.get(id);
+  const freeReady = kase?.kind === 'free' && !(me.user.freeCaseAt && me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS > now);
+  const gate = useFreeGate(freeReady);
 
   const pool = useMemo(() => {
     if (!kase) return [];
@@ -73,6 +76,7 @@ export function CasePage({ id }: { id: string }) {
   const short = !free && me.user.balance < kase.price;
   const frozen = !!me.user.frozen;
   const keys = me.caseKeys[kase.id] ?? 0;
+  const gated = free && !cooling && !freeGateReady(gate.data);
 
   // "Крутить ещё" calls this with the result card still on screen; gift openings are used first.
   async function open(useKey = keys > 0) {
@@ -84,9 +88,12 @@ export function CasePage({ id }: { id: string }) {
       if (!won) throw new Error('unknown item');
       sfx.open();
       setOpening({ won, itemId: r.result.itemId, me: r.me, key: Date.now() });
+      // The next free opening asks for a new share.
+      if (kase.kind === 'free' && !useKey) void refreshFreeGate();
     } catch (e) {
       sfx.error();
       toast(errorMessage(e), 'error');
+      if (e instanceof ApiError && (e.code === 'need_channel' || e.code === 'need_share')) void refreshFreeGate();
     } finally {
       setBusy(false);
     }
@@ -147,17 +154,24 @@ export function CasePage({ id }: { id: string }) {
           <Icon name="gift" size={20} /> Открыть бесплатно · подарок ×{keys}
         </button>
       )}
+      {free && !cooling && gate.data && <FreeGate gate={gate.data} />}
       {short ? (
         <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
           Пополнить — не хватает {formatCoins(kase.price - me.user.balance)} <Coin size={18} />
         </button>
       ) : (
-        <button type="button" className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')} onClick={() => void open(false)} disabled={busy || cooling || frozen}>
+        <button type="button" className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')} onClick={() => void open(false)} disabled={busy || cooling || frozen || gated}>
           {label} {!free && <Coin size={18} />}
         </button>
       )}
       <p className="hint">
-        {frozen ? 'Аккаунт заморожен — открывать кейсы нельзя' : free ? 'Бесплатный кейс можно открывать раз в 12 часов' : `${pool.length} предметов внутри`}
+        {frozen
+          ? 'Аккаунт заморожен — открывать кейсы нельзя'
+          : free
+            ? gated && !cooling
+              ? 'Выполни условия выше — и кейс твой'
+              : 'Бесплатный кейс можно открывать раз в 12 часов'
+            : `${pool.length} предметов внутри`}
         {kase.mystery && ' · мистери: дроп скрыт до остановки'}
       </p>
 

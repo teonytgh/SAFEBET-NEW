@@ -5,8 +5,9 @@ import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
 import { TitleIcon } from '../../components/TitleBadge';
 import { useCatalog } from '../../api/queries';
-import type { BrainrotStatus, CaseDef } from '../../../shared/types';
-import { autoChances, expectedValue } from '../../../shared/cases';
+import type { BrainrotStatus } from '../../../shared/types';
+import type * as FreeGateApi from '../../../server/freeGate';
+import { MIN_RTP, PROFIT_SHARE, solveChances } from '../../../shared/cases';
 import { Switch } from '../../components/Toggle';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
@@ -118,7 +119,7 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
   const [status, setStatus] = useState<Exclude<BrainrotStatus, 'deleted'>>((current?.status as 'active') ?? 'active');
   const save = useAdminAction(
     (body: object) => (current ? adminApi(`/brainrots/${current.id}`, 'PATCH', body) : adminApi('/brainrots', 'POST', body)),
-    { success: current ? 'Сохранено — изменения уже везде' : 'Брейнрот создан', catalog: true },
+    { success: (r) => (current ? `Сохранено — изменения уже везде${healedText(r)}` : 'Брейнрот создан'), catalog: true },
   );
   const remove = useAdminAction(() => adminApi(`/brainrots/${current!.id}`, 'DELETE'), { success: 'Удалён из каталога и кейсов', catalog: true });
 
@@ -163,51 +164,106 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
 
 // ---------- Cases ----------
 
-export function Cases() {
-  const list = useAdminQuery<CaseDef[]>(['cases'], '/cases');
-  const catalog = useCatalog();
-  const [editing, setEditing] = useState<CaseDef | 'new' | null>(null);
-  const priceOf = (id: string) => catalog.byId.get(id)?.price ?? 0;
+type AdminCase = Data<typeof AdminApi.adminCases>[number];
+
+/** Server replies to catalog edits with the cases it re-composed to fit the new prices. */
+function healedText(r: unknown): string {
+  const healed = (r as { healed?: { name: string }[] } | undefined)?.healed ?? [];
+  return healed.length ? ` · состав подобран заново: ${healed.map((h) => h.name).join(', ')}` : '';
+}
+
+const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
+
+type GateData = Data<typeof FreeGateApi.adminFreeGate>;
+
+/** Conditions of the daily free case: channel subscription and «share with a friend» before each opening. */
+function FreeCaseRules() {
+  const gate = useAdminQuery<GateData>(['free-gate'], '/free-gate');
+  const [channel, setChannel] = useState<string | null>(null);
+  const save = useAdminAction((body: object) => adminApi('/settings', 'POST', { freeGate: body }), { success: 'Условия бесплатного кейса сохранены' });
+  const value = channel ?? gate.data?.channel ?? '';
+  const share = gate.data?.share ?? true;
   return (
-    <Card
-      title={`Кейсы · ${list.data?.length ?? 0}`}
-      actions={
-        <button type="button" className="btn btn--primary btn--sm" onClick={() => setEditing('new')}>
-          <Icon name="plus" size={16} /> Создать
-        </button>
-      }
-    >
-      <p className="acard__text">Шансы считаются сами из цен каталога: средний дроп — 88% цены кейса, окуп (дроп дороже кейса) — около 5%. Поменял цену брейнрота — шансы всех кейсов пересчитались.</p>
-      <ul className="alist">
-        {(list.data ?? []).map((c) => {
-          const ev = expectedValue(c.items, priceOf);
-          return (
-            <li key={c.id}>
-              <button type="button" className={cx('alist__btn acat-row', c.status !== 'active' && 'is-dim')} onClick={() => setEditing(c)}>
-                <img className="acase-thumb" src={c.image} alt="" />
-                <span className="acat-row__text">
-                  <span className="acat-row__name">{c.name}</span>
-                  <span className="acat-row__meta">
-                    {c.items.length} предм. · средний дроп {formatCoins(Math.round(ev))} B{c.mystery ? ' · мистери' : ''}
-                  </span>
-                </span>
-                <span className="acat-row__right">
-                  <span className="acat-row__price">{c.kind === 'free' ? 'Бесплатно' : `${formatCoins(c.price)} B`}</span>
-                  {c.status !== 'active' && <span className="pill">Скрыт</span>}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'Новый кейс' : 'Кейс'}>
-        {editing && <CaseForm key={editing === 'new' ? 'new' : editing.id} current={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
-      </Sheet>
+    <Card title="Бесплатный кейс: условия">
+      <Field label="Канал для подписки (пусто — без подписки)">
+        <span className="ainput">
+          <input value={value} maxLength={40} placeholder="@safebet_tgk" onChange={(e) => setChannel(e.target.value.trim())} aria-label="Канал" />
+        </span>
+      </Field>
+      {gate.data?.channel && gate.data.botIsAdmin === false && (
+        <div className="anote anote--warn" role="status">
+          <p>
+            Бот не видит подписчиков {gate.data.channel}: добавь @ggbrainx_bot админом канала (права не нужны). Пока этого нет, подписку засчитываем после перехода
+            в канал.
+          </p>
+        </div>
+      )}
+      {gate.data?.botIsAdmin && <p className="acard__text">✅ Бот — админ канала, подписка проверяется при каждом открытии.</p>}
+      <div className="arow">
+        <div>
+          <p className="arow__title">«Поделись с другом» перед каждым открытием</p>
+          <p className="acard__text">Игрок отправляет в любой чат сообщение с картинкой и кнопкой «Забрать бесплатный кейс».</p>
+        </div>
+        <Switch on={share} onChange={(on) => save.mutate({ channel: value, share: on })} label="Поделиться перед открытием" disabled={save.isPending} />
+      </div>
+      <button type="button" className="btn btn--primary btn--block" disabled={save.isPending || channel === null} onClick={() => save.mutate({ channel: value, share }, { onSuccess: () => setChannel(null) })}>
+        Сохранить канал
+      </button>
     </Card>
   );
 }
 
-function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => void }) {
+export function Cases() {
+  const list = useAdminQuery<AdminCase[]>(['cases'], '/cases');
+  const [editing, setEditing] = useState<AdminCase | 'new' | null>(null);
+  return (
+    <>
+      <FreeCaseRules />
+      <Card
+        title={`Кейсы · ${list.data?.length ?? 0}`}
+        actions={
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => setEditing('new')}>
+            <Icon name="plus" size={16} /> Создать
+          </button>
+        }
+      >
+        <p className="acard__text">
+          Шансы считаются сами из цен каталога: средний дроп — 88% цены кейса, окуп (дроп дороже кейса) — {pct(PROFIT_SHARE)}. Поменял цены так, что кейс
+          перестал сходиться, — сервер сам подберёт ему состав из каталога.
+        </p>
+        <ul className="alist">
+          {(list.data ?? []).map((c) => {
+            const h = c.health;
+            return (
+              <li key={c.id}>
+                <button type="button" className={cx('alist__btn acat-row', c.status !== 'active' && 'is-dim')} onClick={() => setEditing(c)}>
+                  <img className="acase-thumb" src={c.image} alt="" />
+                  <span className="acat-row__text">
+                    <span className="acat-row__name">{c.name}</span>
+                    <span className="acat-row__meta">
+                      {c.items.length} предм.{h ? ` · дроп ${pct(h.rtp)}${c.kind === 'free' ? ' от 34 B' : ''} · окуп ${pct(h.profit)}` : ''}
+                      {c.mystery ? ' · мистери' : ''}
+                    </span>
+                  </span>
+                  <span className="acat-row__right">
+                    <span className="acat-row__price">{c.kind === 'free' ? 'Бесплатно' : `${formatCoins(c.price)} B`}</span>
+                    {h && !h.ok && <span className="pill pill--red">не сходится</span>}
+                    {c.status !== 'active' && <span className="pill">Скрыт</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'Новый кейс' : 'Кейс'}>
+          {editing && <CaseForm key={editing === 'new' ? 'new' : editing.id} current={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
+        </Sheet>
+      </Card>
+    </>
+  );
+}
+
+function CaseForm({ current, onDone }: { current: AdminCase | null; onDone: () => void }) {
   const catalog = useCatalog();
   const [name, setName] = useState(current?.name ?? '');
   const [price, setPrice] = useState(String(current?.price ?? ''));
@@ -218,7 +274,11 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
   const [adding, setAdding] = useState<string | null>(null);
   const free = current?.kind === 'free';
   const save = useAdminAction((body: object) => (current ? adminApi(`/cases/${current.id}`, 'PATCH', body) : adminApi('/cases', 'POST', body)), {
-    success: current ? 'Кейс сохранён' : 'Кейс создан',
+    success: (r) => `${current ? 'Кейс сохранён' : 'Кейс создан'}${healedText(r)}`,
+    catalog: true,
+  });
+  const recompose = useAdminAction(() => adminApi<Data<typeof AdminApi.recomposeCase>>(`/cases/${current!.id}/recompose`, 'POST'), {
+    success: (r) => `Состав пересобран: ${r.items} предм., средний дроп ${r.after}%`,
     catalog: true,
   });
   const remove = useAdminAction(() => adminApi(`/cases/${current!.id}`, 'DELETE'), { success: 'Кейс удалён', catalog: true });
@@ -226,12 +286,12 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
   const p = Number(price.replace(',', '.')) || 0;
   // Same rule the server uses: chances follow the current prices.
   const priced = items.map((i) => ({ ...i, price: catalog.byId.get(i.brainrotId)?.price ?? 0 })).sort((a, b) => b.price - a.price);
-  const chances = autoChances(
+  const solved = solveChances(
     priced.map((i) => i.price),
     free ? 0 : p,
   );
-  const ev = priced.reduce((s, i, k) => s + i.price * chances[k]!, 0);
-  const profit = free ? 0 : priced.reduce((s, i, k) => s + (i.price > p ? chances[k]! : 0), 0);
+  const chances = solved.probs;
+  const suggested = current && p === current.price ? current.health?.suggestedPrice : null;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -275,9 +335,27 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
         <Switch on={mystery} onChange={setMystery} label="Мистери-кейс" />
       </div>
       <div className="ametric">
-        <span>Средний дроп: {formatCoins(Math.round(ev))} B</span>
-        {!free && p > 0 && <span className="pill pill--green">окуп {(profit * 100).toFixed(1)}%</span>}
+        <span>
+          Средний дроп: {formatCoins(Math.round(solved.ev))} B{!free && p > 0 ? ` (${pct(solved.rtp)} цены)` : ''}
+        </span>
+        {!free && p > 0 && <span className="pill pill--green">окуп {pct(solved.profit)}</span>}
       </div>
+      {items.length >= 2 && (free || p > 0) && !solved.ok && (
+        <div className="anote anote--warn" role="status">
+          {solved.rtp > 1 ? (
+            <p>Кейс в минусе: почти всё в нём дороже самого кейса. После сохранения сервер сам добавит предметы подешевле.</p>
+          ) : solved.rtp < MIN_RTP ? (
+            <p>В каталоге нет брейнротов около этой цены — средний дроп всего {pct(solved.rtp)}. Добавь предметы чуть дешевле кейса или поменяй цену.</p>
+          ) : (
+            <p>Мало предметов дешевле кейса — добавь ещё или нажми «Пересобрать состав».</p>
+          )}
+          {suggested && (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPrice(String(suggested))}>
+              Поставить цену {formatCoins(suggested)} B
+            </button>
+          )}
+        </div>
+      )}
       <div className="afield">
         <span className="afield__label">Предметы · шансы считаются из цен (игроки их не видят)</span>
         <ul className="aitems">
@@ -311,6 +389,16 @@ function CaseForm({ current, onDone }: { current: CaseDef | null; onDone: () => 
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || !name || !image || items.length < 2 || (!free && !p)}>
         {current ? 'Сохранить кейс' : 'Создать кейс'}
       </button>
+      {current && (
+        <ConfirmButton
+          className="btn btn--ghost btn--block"
+          disabled={recompose.isPending}
+          onConfirm={() => recompose.mutate(undefined, { onSuccess: onDone })}
+          confirmText="Подобрать состав заново из каталога?"
+        >
+          <Icon name="reset" size={16} /> Пересобрать состав
+        </ConfirmButton>
+      )}
       {current && !free && (
         <ConfirmButton className="btn btn--danger btn--block" onConfirm={() => remove.mutate(undefined, { onSuccess: onDone })} confirmText="Удалить кейс?">
           Удалить кейс

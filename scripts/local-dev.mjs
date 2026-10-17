@@ -27,11 +27,22 @@ async function loadApi(server) {
   });
   // No real bot locally: invoices are fake links carrying their payload; pay them by POSTing updates to
   // /api/telegram/webhook with the X-Telegram-Bot-Api-Secret-Token derived from BOT_TOKEN.
+  // Everyone counts as subscribed to the free case channel; prepared shares get a fake id.
+  let messageId = 0;
   telegram.useBotApi(async (method, params) => {
     console.log(`[bot api] ${method}`);
-    return method === 'createInvoiceLink' ? `https://t.me/$local-invoice?payload=${encodeURIComponent(params.payload)}` : true;
+    if (method === 'createInvoiceLink') return `https://t.me/$local-invoice?payload=${encodeURIComponent(params.payload)}`;
+    if (method === 'getChatMember') return { status: 'member' };
+    if (method === 'savePreparedInlineMessage') return { id: `local-share-${++messageId}` };
+    if (method === 'sendMessage' || method === 'sendPhoto') return { message_id: ++messageId };
+    return true;
   });
   api = await server.ssrLoadModule('/server/router.ts');
+  // Same job Netlify runs every minute (netlify/functions/tick.mts): heal cases, expire trades, notifications.
+  const { runTick } = await server.ssrLoadModule('/server/tick.ts');
+  const tick = () => runTick().then((r) => console.log('[tick]', JSON.stringify(r)), (e) => console.error('[tick]', e));
+  void tick();
+  setInterval(tick, 60_000).unref();
   return api;
 }
 

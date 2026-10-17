@@ -54,6 +54,19 @@ export function safeEqual(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/** Telegram answered ok: false (blocked by the user, flood limit, bad request…). */
+export class BotRefusal {
+  constructor(
+    readonly code: number,
+    readonly description: string,
+    readonly retryAfter = 0,
+  ) {}
+  /** The user blocked the bot, deleted the account or never started it — stop writing to them. */
+  get unreachable() {
+    return this.code === 403 || /chat not found|user is deactivated|bot was blocked/i.test(this.description);
+  }
+}
+
 export type BotApi = (method: string, params: Record<string, unknown>) => Promise<unknown>;
 
 const realBotApi: BotApi = async (method, params) => {
@@ -66,9 +79,10 @@ const realBotApi: BotApi = async (method, params) => {
       body: JSON.stringify(params),
       signal: AbortSignal.timeout(6000),
     });
-    const data = (await res.json()) as { ok: boolean; result?: unknown; description?: string };
-    if (!data.ok) console.error('bot api', method, data.description);
-    return data.ok ? data.result : null;
+    const data = (await res.json()) as { ok: boolean; result?: unknown; description?: string; error_code?: number; parameters?: { retry_after?: number } };
+    if (data.ok) return data.result;
+    console.error('bot api', method, data.description);
+    return new BotRefusal(data.error_code ?? res.status, data.description ?? '', data.parameters?.retry_after ?? 0);
   } catch (e) {
     console.error('bot api', method, e);
     return null;
@@ -82,8 +96,14 @@ export function useBotApi(fn: BotApi | null) {
 }
 
 /** Calls a Bot API method; null when Telegram refused or did not answer. */
-export function botApi<T>(method: string, params: Record<string, unknown>): Promise<T | null> {
-  return botApiImpl(method, params) as Promise<T | null>;
+export async function botApi<T>(method: string, params: Record<string, unknown>): Promise<T | null> {
+  const r = await botApiImpl(method, params);
+  return r instanceof BotRefusal ? null : (r as T | null);
+}
+
+/** Like botApi, but tells a refusal (with its reason) apart from no answer at all. */
+export function botCall<T>(method: string, params: Record<string, unknown>): Promise<T | BotRefusal | null> {
+  return botApiImpl(method, params) as Promise<T | BotRefusal | null>;
 }
 
 export type Notifier = (chatId: number, html: string) => Promise<boolean>;
