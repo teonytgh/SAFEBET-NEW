@@ -11,6 +11,15 @@ export interface Brainrot {
 export interface CaseItem {
   brainrotId: string;
   weight: number;
+  /** Admin only: the hand-set chance (0…1, 0 = «Невозможно»); null = from prices. */
+  fixed?: number | null;
+}
+
+/** A group of cases on the home page («тема»). */
+export interface CaseSection {
+  id: number;
+  title: string;
+  sort: number;
 }
 
 export interface CaseDef {
@@ -26,6 +35,8 @@ export interface CaseDef {
   sort: number;
   /** Mystery cases hide the reel until the drop lands. */
   mystery: boolean;
+  /** Home page section; null = the first one. */
+  sectionId: number | null;
   /** weight = drop probability, derived from current prices. */
   items: CaseItem[];
 }

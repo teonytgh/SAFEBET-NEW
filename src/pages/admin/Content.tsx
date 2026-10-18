@@ -7,7 +7,7 @@ import { TitleIcon } from '../../components/TitleBadge';
 import { useCatalog } from '../../api/queries';
 import type { BrainrotStatus } from '../../../shared/types';
 import type * as FreeGateApi from '../../../server/freeGate';
-import { MIN_RTP, PROFIT_SHARE, solveChances } from '../../../shared/cases';
+import { MIN_FIXED_CHANCE, MIN_RTP, PROFIT_SHARE, solveCaseChances } from '../../../shared/cases';
 import { Switch } from '../../components/Toggle';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { BOT_USERNAME } from '../../lib/telegram';
@@ -216,10 +216,13 @@ function FreeCaseRules() {
 
 export function Cases() {
   const list = useAdminQuery<AdminCase[]>(['cases'], '/cases');
+  const sections = useAdminQuery<SectionRow[]>(['sections'], '/sections');
   const [editing, setEditing] = useState<AdminCase | 'new' | null>(null);
+  const sectionName = (id: number | null) => sections.data?.find((s) => s.id === id)?.title;
   return (
     <>
       <FreeCaseRules />
+      <Sections />
       <Card
         title={`Кейсы · ${list.data?.length ?? 0}`}
         actions={
@@ -229,8 +232,8 @@ export function Cases() {
         }
       >
         <p className="acard__text">
-          Шансы считаются сами из цен каталога: средний дроп — 88% цены кейса, окуп (дроп дороже кейса) — {pct(PROFIT_SHARE)}. Поменял цены так, что кейс
-          перестал сходиться, — сервер сам подберёт ему состав из каталога.
+          По умолчанию шансы считаются сами из цен каталога: средний дроп — 88% цены кейса, окуп (дроп дороже кейса) — {pct(PROFIT_SHARE)}. Любому брейнроту в
+          кейсе можно задать свой шанс (от 0,0001%) или «Невозможно» — изменения сразу видят все игроки. Кейс с ручными шансами сервер сам не пересобирает.
         </p>
         <ul className="alist">
           {(list.data ?? []).map((c) => {
@@ -244,11 +247,13 @@ export function Cases() {
                     <span className="acat-row__meta">
                       {c.items.length} предм.{h ? ` · дроп ${pct(h.rtp)}${c.kind !== 'paid' ? ' от 34 B' : ''} · окуп ${pct(h.profit)}` : ''}
                       {c.mystery ? ' · мистери' : ''}
+                      {c.kind === 'paid' && sectionName(c.sectionId) ? ` · ${sectionName(c.sectionId)}` : ''}
                     </span>
                   </span>
                   <span className="acat-row__right">
                     <span className="acat-row__price">{c.kind === 'free' ? 'Бесплатно' : c.kind === 'bonus' ? (c.bonus === 'nick' ? 'За ник' : 'Реферальный') : `${formatCoins(c.price)} B`}</span>
-                    {h && !h.ok && <span className="pill pill--red">не сходится</span>}
+                    {h?.manual && <span className="pill pill--gold">ручные шансы</span>}
+                    {h && !h.ok && !h.manual && <span className="pill pill--red">не сходится</span>}
                     {c.status !== 'active' && <span className="pill">Скрыт</span>}
                   </span>
                 </button>
@@ -257,21 +262,116 @@ export function Cases() {
           })}
         </ul>
         <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'Новый кейс' : 'Кейс'}>
-          {editing && <CaseForm key={editing === 'new' ? 'new' : editing.id} current={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
+          {editing && <CaseForm key={editing === 'new' ? 'new' : editing.id} current={editing === 'new' ? null : editing} sections={sections.data ?? []} onDone={() => setEditing(null)} />}
         </Sheet>
       </Card>
     </>
   );
 }
 
-function CaseForm({ current, onDone }: { current: AdminCase | null; onDone: () => void }) {
+type SectionRow = Data<typeof AdminApi.adminSections>[number];
+
+/** «Темы» of the home page: add, rename, reorder, delete (their cases move to the first theme). */
+function Sections() {
+  const list = useAdminQuery<SectionRow[]>(['sections'], '/sections');
+  const [title, setTitle] = useState('');
+  const create = useAdminAction((t: string) => adminApi('/sections', 'POST', { title: t }), { success: 'Тема добавлена', catalog: true });
+  const update = useAdminAction(({ id, ...body }: { id: number; title?: string; move?: number }) => adminApi(`/sections/${id}`, 'PATCH', body), {
+    success: 'Тема сохранена',
+    catalog: true,
+  });
+  const remove = useAdminAction((id: number) => adminApi(`/sections/${id}`, 'DELETE'), { success: 'Тема удалена', catalog: true });
+  const rows = list.data ?? [];
+  return (
+    <Card title={`Темы на главной · ${rows.length}`}>
+      <p className="acard__text">Каждая тема — отдельный блок кейсов на главной. Кейс переносится в тему в его настройках.</p>
+      <ul className="asections">
+        {rows.map((s, i) => (
+          <SectionRowEditor
+            key={s.id}
+            row={s}
+            first={i === 0}
+            last={i === rows.length - 1}
+            busy={update.isPending || remove.isPending}
+            onRename={(t) => update.mutate({ id: s.id, title: t })}
+            onMove={(move) => update.mutate({ id: s.id, move })}
+            onDelete={() => remove.mutate(s.id)}
+          />
+        ))}
+      </ul>
+      <form
+        className="arow arow--form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (title.trim()) create.mutate(title.trim(), { onSuccess: () => setTitle('') });
+        }}
+      >
+        <span className="ainput">
+          <input value={title} maxLength={40} placeholder="Новая тема, например «Хэллоуин»" onChange={(e) => setTitle(e.target.value)} aria-label="Название новой темы" />
+        </span>
+        <button type="submit" className="btn btn--primary btn--sm" disabled={!title.trim() || create.isPending}>
+          <Icon name="plus" size={16} /> Добавить
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+function SectionRowEditor(props: {
+  row: SectionRow;
+  first: boolean;
+  last: boolean;
+  busy: boolean;
+  onRename: (title: string) => void;
+  onMove: (move: number) => void;
+  onDelete: () => void;
+}) {
+  const { row, first, last, busy } = props;
+  const [title, setTitle] = useState(row.title);
+  return (
+    <li className="asections__row">
+      <span className="ainput asections__name">
+        <input value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} aria-label="Название темы" />
+      </span>
+      <small className="asections__count">{row.cases} кейс.</small>
+      {title.trim() && title !== row.title && (
+        <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => props.onRename(title.trim())}>
+          Сохранить
+        </button>
+      )}
+      <button type="button" className="icon-btn icon-btn--ghost" aria-label="Выше" disabled={busy || first} onClick={() => props.onMove(-1)}>
+        <Icon name="chevronUp" size={16} />
+      </button>
+      <button type="button" className="icon-btn icon-btn--ghost" aria-label="Ниже" disabled={busy || last} onClick={() => props.onMove(1)}>
+        <Icon name="chevronDown" size={16} />
+      </button>
+      <ConfirmButton className="icon-btn icon-btn--ghost" onConfirm={props.onDelete} confirmText={`Удалить «${row.title}»?`}>
+        <Icon name="trash" size={16} />
+      </ConfirmButton>
+    </li>
+  );
+}
+
+type EditItem = { brainrotId: string; weight: number; fixed?: number | null };
+type ChanceMode = 'auto' | 'fixed' | 'never';
+const modeOf = (f: number | null | undefined): ChanceMode => (f === null || f === undefined ? 'auto' : f === 0 ? 'never' : 'fixed');
+/** «12,5» (percent) → 0.125; NaN when unreadable. */
+const percentToChance = (s: string) => Number(s.replace(',', '.')) / 100;
+const chanceToPercent = (f: number) => String(Math.round(f * 100 * 1e6) / 1e6).replace('.', ',');
+
+function CaseForm({ current, sections, onDone }: { current: AdminCase | null; sections: SectionRow[]; onDone: () => void }) {
   const catalog = useCatalog();
   const [name, setName] = useState(current?.name ?? '');
   const [price, setPrice] = useState(String(current?.price ?? ''));
   const [image, setImage] = useState<string | null>(current?.image ?? null);
   const [status, setStatus] = useState<'active' | 'hidden'>(current?.status ?? 'active');
-  const [items, setItems] = useState(current?.items ?? []);
+  const [items, setItems] = useState<EditItem[]>(current?.items ?? []);
+  // What the admin is typing in a «Свой %» field (kept as text so «0,000» can be typed).
+  const [typed, setTyped] = useState<Record<string, string>>(() =>
+    Object.fromEntries((current?.items ?? []).filter((i) => modeOf(i.fixed) === 'fixed').map((i) => [i.brainrotId, chanceToPercent(i.fixed!)])),
+  );
   const [mystery, setMystery] = useState(current?.mystery ?? false);
+  const [sectionId, setSectionId] = useState<number | null>(current?.sectionId ?? sections[0]?.id ?? null);
   const [adding, setAdding] = useState<string | null>(null);
   const free = current?.kind === 'free' || current?.kind === 'bonus';
   const save = useAdminAction((body: object) => (current ? adminApi(`/cases/${current.id}`, 'PATCH', body) : adminApi('/cases', 'POST', body)), {
@@ -285,19 +385,60 @@ function CaseForm({ current, onDone }: { current: AdminCase | null; onDone: () =
   const remove = useAdminAction(() => adminApi(`/cases/${current!.id}`, 'DELETE'), { success: 'Кейс удалён', catalog: true });
 
   const p = Number(price.replace(',', '.')) || 0;
-  // Same rule the server uses: chances follow the current prices.
+  // The fixed chance of each item as the admin has it now (a half-typed «Свой %» counts once it reads).
+  const fixedOf = (it: EditItem): number | null => {
+    const mode = modeOf(it.fixed);
+    if (mode !== 'fixed') return mode === 'never' ? 0 : null;
+    const v = percentToChance(typed[it.brainrotId] ?? '');
+    return Number.isFinite(v) ? v : it.fixed!;
+  };
+  // Same rule the server uses: hand-set chances as set, the rest from current prices.
   const priced = items.map((i) => ({ ...i, price: catalog.byId.get(i.brainrotId)?.price ?? 0 })).sort((a, b) => b.price - a.price);
-  const solved = solveChances(
+  const fixedNow = priced.map(fixedOf);
+  const solved = solveCaseChances(
     priced.map((i) => i.price),
+    fixedNow,
     free ? 0 : p,
   );
   const chances = solved.probs;
+  const fixedSum = fixedNow.reduce<number>((s, f) => s + (f ?? 0), 0);
+  const badChance = priced.some((it, k) => {
+    if (modeOf(it.fixed) !== 'fixed') return false;
+    const v = percentToChance(typed[it.brainrotId] ?? '');
+    return !Number.isFinite(v) || v < MIN_FIXED_CHANCE || v > 1 || fixedNow[k] === null;
+  });
+  const chanceError = badChance ? 'Свой шанс — от 0,0001% до 100%' : fixedSum > 1 + 1e-9 ? 'Ручные шансы в сумме больше 100%' : !solved.ok && items.length ? 'Ни один предмет не может выпасть' : null;
   const suggested = current && p === current.price ? current.health?.suggestedPrice : null;
+
+  function setMode(id: string, mode: ChanceMode) {
+    setItems((list) =>
+      list.map((x) => {
+        if (x.brainrotId !== id) return x;
+        if (mode === 'auto') return { ...x, fixed: null };
+        if (mode === 'never') return { ...x, fixed: 0 };
+        // Start from the chance it has now, so switching to «Свой %» changes nothing until edited.
+        const k = priced.findIndex((it) => it.brainrotId === id);
+        const start = Math.max(MIN_FIXED_CHANCE, chances[k] ?? MIN_FIXED_CHANCE);
+        setTyped((t) => ({ ...t, [id]: chanceToPercent(start) }));
+        return { ...x, fixed: start };
+      }),
+    );
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const body: Record<string, unknown> = { name, image, items: items.map((i) => ({ brainrotId: i.brainrotId })), status, mystery };
-    if (!free) body.price = p;
+    if (chanceError) return;
+    const body: Record<string, unknown> = {
+      name,
+      image,
+      items: priced.map((i, k) => ({ brainrotId: i.brainrotId, chance: fixedNow[k] })),
+      status,
+      mystery,
+    };
+    if (!free) {
+      body.price = p;
+      body.sectionId = sectionId;
+    }
     save.mutate(body, { onSuccess: onDone });
   }
 
@@ -314,6 +455,19 @@ function CaseForm({ current, onDone }: { current: AdminCase | null; onDone: () =
           <span className="ainput">
             <Coin size={18} />
             <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))} />
+          </span>
+        </Field>
+      )}
+      {!free && sections.length > 0 && (
+        <Field label="Тема на главной">
+          <span className="ainput">
+            <select value={sectionId ?? ''} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : null)} aria-label="Тема">
+              {sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
           </span>
         </Field>
       )}
@@ -340,8 +494,19 @@ function CaseForm({ current, onDone }: { current: AdminCase | null; onDone: () =
           Средний дроп: {formatCoins(Math.round(solved.ev))} B{!free && p > 0 ? ` (${pct(solved.rtp)} цены)` : ''}
         </span>
         {!free && p > 0 && <span className="pill pill--green">окуп {pct(solved.profit)}</span>}
+        {solved.manual && <span className="pill pill--gold">ручные шансы</span>}
       </div>
-      {items.length >= 2 && (free || p > 0) && !solved.ok && (
+      {chanceError && (
+        <div className="anote anote--warn" role="alert">
+          <p>{chanceError}</p>
+        </div>
+      )}
+      {solved.manual && !free && p > 0 && solved.rtp > 1 && (
+        <div className="anote anote--warn" role="status">
+          <p>С такими шансами кейс в минусе: в среднем выдаёт {pct(solved.rtp)} своей цены. Кейс откроется как настроено — проверь, что так и задумано.</p>
+        </div>
+      )}
+      {items.length >= 2 && (free || p > 0) && !solved.ok && !solved.manual && (
         <div className="anote anote--warn" role="status">
           {solved.rtp > 1 ? (
             <p>Кейс в минусе: почти всё в нём дороже самого кейса. После сохранения сервер сам добавит предметы подешевле.</p>
@@ -358,25 +523,44 @@ function CaseForm({ current, onDone }: { current: AdminCase | null; onDone: () =
         </div>
       )}
       <div className="afield">
-        <span className="afield__label">Предметы · шансы считаются из цен (игроки их не видят)</span>
+        <span className="afield__label">Предметы и шансы (игроки шансы не видят; «Невозможно» не показывается в кейсе)</span>
         <ul className="aitems">
           {priced.map((it, k) => {
-              const b = catalog.byId.get(it.brainrotId);
-              return (
-                <li key={it.brainrotId} className="aitems__row">
-                  {b && <BrainrotThumb brainrot={b} size={36} />}
-                  <span className="aitems__name">
-                    {b?.name ?? it.brainrotId}
-                    <small>
-                      {formatCoins(it.price)} B · {formatAdminChance(chances[k]!)}
-                    </small>
-                  </span>
-                  <button type="button" className="icon-btn icon-btn--ghost" aria-label="Убрать" onClick={() => setItems((list) => list.filter((x) => x.brainrotId !== it.brainrotId))}>
-                    <Icon name="close" size={16} />
-                  </button>
-                </li>
-              );
-            })}
+            const b = catalog.byId.get(it.brainrotId);
+            const mode = modeOf(it.fixed);
+            return (
+              <li key={it.brainrotId} className={cx('aitems__row aitems__row--chance', mode === 'never' && 'is-dim')}>
+                {b && <BrainrotThumb brainrot={b} size={36} />}
+                <span className="aitems__name">
+                  {b?.name ?? it.brainrotId}
+                  <small>
+                    {formatCoins(it.price)} B · <b className={cx('achance__now', mode !== 'auto' && 'is-manual')}>{mode === 'never' ? 'невозможно' : formatAdminChance(chances[k]!)}</b>
+                  </small>
+                </span>
+                <button type="button" className="icon-btn icon-btn--ghost" aria-label="Убрать" onClick={() => setItems((list) => list.filter((x) => x.brainrotId !== it.brainrotId))}>
+                  <Icon name="close" size={16} />
+                </button>
+                <span className="achance" role="radiogroup" aria-label={`Шанс: ${b?.name ?? it.brainrotId}`}>
+                  {(['auto', 'fixed', 'never'] as const).map((m) => (
+                    <button key={m} type="button" role="radio" aria-checked={mode === m} className={cx('achance__mode', mode === m && 'is-on', m === 'never' && 'achance__mode--never')} onClick={() => setMode(it.brainrotId, m)}>
+                      {m === 'auto' ? 'Авто' : m === 'fixed' ? 'Свой %' : 'Невозможно'}
+                    </button>
+                  ))}
+                  {mode === 'fixed' && (
+                    <span className="ainput achance__input">
+                      <input
+                        inputMode="decimal"
+                        value={typed[it.brainrotId] ?? ''}
+                        onChange={(e) => setTyped((t) => ({ ...t, [it.brainrotId]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 12) }))}
+                        aria-label="Шанс в процентах"
+                      />
+                      %
+                    </span>
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ul>
         <BrainrotPicker
           label="Добавить предмет"
@@ -387,7 +571,7 @@ function CaseForm({ current, onDone }: { current: AdminCase | null; onDone: () =
           }}
         />
       </div>
-      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || !name || !image || items.length < 2 || (!free && !p)}>
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || !name || !image || items.length < 2 || (!free && !p) || !!chanceError}>
         {current ? 'Сохранить кейс' : 'Создать кейс'}
       </button>
       {current && (
@@ -664,7 +848,8 @@ export function Promos() {
 
 function formatAdminChance(p: number): string {
   const pct = p * 100;
+  if (pct <= 0) return '0%';
   if (pct >= 1) return `${pct.toFixed(2)}%`;
   if (pct >= 0.001) return `${pct.toFixed(3)}%`;
-  return '<0.001%';
+  return `${pct.toFixed(4)}%`;
 }

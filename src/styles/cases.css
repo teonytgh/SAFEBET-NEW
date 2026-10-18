@@ -112,9 +112,13 @@
   border: 1px solid var(--line);
   color: var(--text-3);
 }
+.home__search {
+  margin-bottom: 4px;
+}
+
 
 .search:focus-within {
-  border-color: var(--blue);
+  border-color: var(--accent);
 }
 
 .search input {
@@ -307,8 +311,8 @@
 
 .segmented__opt.is-on {
   color: var(--on-accent);
-  background: var(--blue-strong);
-  box-shadow: 0 6px 16px -8px var(--blue-glow);
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
+  box-shadow: 0 6px 16px -8px var(--accent-glow);
 }
 
 .case-page__open {
@@ -789,7 +793,7 @@
   padding: 0;
   font: inherit;
   font-weight: 700;
-  color: var(--blue);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

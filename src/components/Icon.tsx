@@ -71,6 +71,8 @@ const PATHS = {
   arrowDown: <path d="M12 5v14M6 13l6 6 6-6" />,
   chevronRight: <path d="M9.5 6l6 6-6 6" />,
   chevronDown: <path d="M6 9.5l6 6 6-6" />,
+  chevronUp: <path d="M6 14.5l6-6 6 6" />,
+  trash: <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v5.5M13.5 10.5v5.5" />,
   copy: (
     <>
       <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2" />

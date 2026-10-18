@@ -183,7 +183,7 @@ describe('economy and games', () => {
 
   it('upgrade loses the stake on a high roll and refuses cheaper targets', async () => {
     const item = await buy(ALICE, 'garama-and-madundung');
-    expect((await call(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'junk-pork' })).data.error).toBe('bad_target');
+    expect((await call(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'cash-or-card' })).data.error).toBe('bad_target');
     fixRandom(0.9);
     const r = await ok(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'capitano-moby' });
     expect(r.result.win).toBe(false);
@@ -204,7 +204,7 @@ describe('economy and games', () => {
   it('opens a paid case and enforces the free-case cooldown', async () => {
     const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
     const r = await ok(ALICE, 'POST', '/api/case/open', { caseId: 'noobini' });
-    expect(r.me.user.balance).toBe(before - 48);
+    expect(r.me.user.balance).toBe(before - 55);
     const catalog = await ok(ALICE, 'GET', '/api/catalog');
     const noobini = catalog.cases.find((c: { id: string }) => c.id === 'noobini');
     expect(noobini.items.map((i: { brainrotId: string }) => i.brainrotId)).toContain(r.result.brainrotId);
@@ -583,6 +583,70 @@ describe('cases follow prices', () => {
     expect((await ok(EVE, 'GET', '/api/me')).luckUntil).toBeNull();
   });
 
+  it('admins set drop chances by hand (exact %, down to 0.0001 %, «Невозможно»); the healer leaves them', async () => {
+    const prices = await pricesOf();
+    const toxic = await adminCase('toxic');
+    const ids = [...toxic.items].sort((x, y) => prices.get(x.brainrotId)! - prices.get(y.brainrotId)!).map((i) => i.brainrotId);
+    const [cheapest, second, third, ...rest] = ids as [string, string, string, ...string[]];
+    const priciest = rest[rest.length - 1]!;
+    await ok(OWNER, 'PATCH', '/api/admin/cases/toxic', {
+      items: [
+        { brainrotId: cheapest, chance: 0 },
+        { brainrotId: second, chance: 0.5 },
+        { brainrotId: third, chance: 0.000001 },
+        ...rest.map((brainrotId) => ({ brainrotId })),
+      ],
+    });
+    const manual = await adminCase('toxic');
+    const w = new Map(manual.items.map((i) => [i.brainrotId, i.weight]));
+    expect(w.get(cheapest)).toBe(0);
+    expect(w.get(second)).toBeCloseTo(0.5, 9);
+    expect(w.get(third)).toBeCloseTo(0.000001, 12);
+    expect(manual.items.reduce((s, i) => s + i.weight, 0)).toBeCloseTo(1, 9);
+    expect((manual.health as { manual?: boolean }).manual).toBe(true);
+    // Players get neither the chances nor the items that cannot drop.
+    const shown = (await ok(EVE, 'GET', '/api/catalog')).cases.find((c: Kase) => c.id === 'toxic') as Kase;
+    expect(shown.items.map((i) => i.brainrotId)).not.toContain(cheapest);
+    expect(shown.items.every((i) => Object.keys(i).sort().join() === 'brainrotId,weight')).toBe(true);
+    expect((await healCases()).map((h) => h.id)).not.toContain('toxic');
+    // Wrong input is refused.
+    const bad = (items: unknown) => call(OWNER, 'PATCH', '/api/admin/cases/toxic', { items }).then((r) => r.data.error);
+    expect(await bad([{ brainrotId: second, chance: 0.7 }, { brainrotId: third, chance: 0.4 }])).toBe('invalid');
+    expect(await bad([{ brainrotId: second, chance: 0.0000001 }, { brainrotId: third }])).toBe('invalid');
+    expect(await bad([{ brainrotId: second, chance: 0 }, { brainrotId: third, chance: 0 }])).toBe('invalid');
+    // Hand-set chances are the admin's call: a case paying out more than its price still opens, exactly as set.
+    await ok(OWNER, 'PATCH', '/api/admin/cases/toxic', { items: [{ brainrotId: cheapest, chance: 0 }, { brainrotId: priciest, chance: 1 }] });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(EVE), type: 'case', caseId: 'toxic', amount: 1 });
+    const open = await ok(EVE, 'POST', '/api/case/open', { caseId: 'toxic', useKey: true });
+    expect(open.result.brainrotId).toBe(priciest);
+    // Back to automatic chances.
+    await ok(OWNER, 'PATCH', '/api/admin/cases/toxic', { items: toxic.items.map(({ brainrotId }) => ({ brainrotId })) });
+    expect(((await adminCase('toxic')).health as { manual?: boolean }).manual).toBe(false);
+  });
+
+  it('home page themes: create, rename, reorder, move cases, delete', async () => {
+    type Section = { id: number; title: string; cases?: number };
+    const start = await ok(EVE, 'GET', '/api/catalog');
+    expect(start.sections.map((s: Section) => s.title)).toEqual(['Кейсы']);
+    const main = start.sections[0].id as number;
+    expect(start.cases.filter((c: { kind: string }) => c.kind === 'paid').every((c: { sectionId: number }) => c.sectionId === main)).toBe(true);
+    const { id } = await ok(OWNER, 'POST', '/api/admin/sections', { title: 'Хэллоуин' });
+    await ok(OWNER, 'PATCH', '/api/admin/cases/hell', { sectionId: id });
+    await ok(OWNER, 'PATCH', `/api/admin/sections/${id}`, { move: -1 });
+    await ok(OWNER, 'PATCH', `/api/admin/sections/${id}`, { title: 'Хэллоуин 🎃' });
+    const next = await ok(EVE, 'GET', '/api/catalog');
+    expect(next.sections.map((s: Section) => s.title)).toEqual(['Хэллоуин 🎃', 'Кейсы']);
+    expect(next.cases.find((c: { id: string }) => c.id === 'hell').sectionId).toBe(id);
+    expect(((await ok(OWNER, 'GET', '/api/admin/sections')) as Section[]).find((s) => s.id === id)!.cases).toBe(1);
+    expect((await call(EVE, 'POST', '/api/admin/sections', { title: 'x' })).status).toBe(403);
+    expect((await call(OWNER, 'POST', '/api/admin/sections', { title: '' })).data.error).toBe('invalid');
+    await ok(OWNER, 'DELETE', `/api/admin/sections/${id}`);
+    const after = await ok(EVE, 'GET', '/api/catalog');
+    expect(after.sections.map((s: Section) => s.title)).toEqual(['Кейсы']);
+    expect(after.cases.find((c: { id: string }) => c.id === 'hell').sectionId).toBe(main);
+    expect((await ok(OWNER, 'GET', '/api/admin/logs')).some((l: { action: string }) => l.action === 'section_create')).toBe(true);
+  });
+
   it('admins give free case openings', async () => {
     const r = await ok(OWNER, 'POST', '/api/admin/give', { user: String(EVE), type: 'case', caseId: 'og', amount: 2 });
     expect(r.given).toContain('OG');
@@ -637,7 +701,7 @@ describe('brainrot deposits', () => {
     expect(cur).toMatchObject({ status: 'trading', botNick: 'GG_TradeBot' });
     expect(cur.deadline - Date.now()).toBeGreaterThan(4.5 * 60_000);
     expect(String(lastCall('sendMessage', FRANK)!.params.text)).toContain('Твоя очередь');
-    expect((await ok(OWNER, 'GET', '/api/admin/settings')).tradeBots).toEqual(['GG_TradeBot']);
+    expect((await ok(OWNER, 'GET', '/api/admin/settings')).tradeBots).toContain('GG_TradeBot');
     expect(botCalls.some((c) => c.method === 'editMessageText' && String(c.params.text).includes('GG_TradeBot'))).toBe(true);
   });
 

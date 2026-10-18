@@ -29,6 +29,15 @@ export function Home() {
   const freeReady = freeAt <= now;
   const query = search.trim().toLowerCase();
   const paid = catalog.cases.filter((c) => c.kind === 'paid' && (!query || c.name.toLowerCase().includes(query)));
+  // One block per theme (admin «Темы»); cases without one go to the first theme.
+  const sections = catalog.sections.length ? catalog.sections : [{ id: -1, title: 'Кейсы', sort: 0 }];
+  const groups = sections
+    .map((s, i) => ({
+      key: String(s.id),
+      title: s.title,
+      cases: paid.filter((c) => c.sectionId === s.id || (i === 0 && !sections.some((x) => x.id === c.sectionId))),
+    }))
+    .filter((g) => g.cases.length);
 
   async function copyCode() {
     try {
@@ -138,19 +147,18 @@ export function Home() {
         </a>
       )}
 
-      <section className="home__cases" aria-labelledby="cases-title">
-        <h2 id="cases-title" className="section-title section-title--center">
-          Кейсы
-        </h2>
-        <label className="search">
-          <Icon name="sparkle" size={18} />
-          <input type="search" placeholder="Поиск кейса" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Поиск кейса" />
-        </label>
-        {paid.length === 0 ? (
-          <p className="hint">Ничего не нашли</p>
-        ) : (
+      <label className="search home__search">
+        <Icon name="sparkle" size={18} />
+        <input type="search" placeholder="Поиск кейса" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Поиск кейса" />
+      </label>
+      {groups.length === 0 && <p className="hint">Ничего не нашли</p>}
+      {groups.map((g) => (
+        <section key={g.key} className="home__cases" aria-labelledby={`cases-${g.key}`}>
+          <h2 id={`cases-${g.key}`} className="section-title section-title--center">
+            {g.title}
+          </h2>
           <div className="cases">
-            {paid.map((c, i) => (
+            {g.cases.map((c, i) => (
               <a key={c.id} className="case-card" href={routeHref('case', c.id)} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
                 {(me.caseKeys[c.id] ?? 0) > 0 && <span className="case-card__gift">🎁 ×{me.caseKeys[c.id]}</span>}
                 <CaseArt kase={c} className="case-card__art" lazy />
@@ -164,8 +172,8 @@ export function Home() {
               </a>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      ))}
 
       <section className="home__games" aria-labelledby="games-title">
         <h2 id="games-title" className="section-title">

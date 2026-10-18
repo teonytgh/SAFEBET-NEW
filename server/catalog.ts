@@ -1,7 +1,7 @@
 import { num, q, type Queryable } from './db';
-import { solveChances } from '../shared/cases';
+import { solveCaseChances } from '../shared/cases';
 import { bad } from './errors';
-import type { Brainrot, BrainrotStatus, CaseDef, CaseItem } from '../shared/types';
+import type { Brainrot, BrainrotStatus, CaseDef, CaseItem, CaseSection } from '../shared/types';
 import { getSettings, luckMultiplier } from './settings';
 
 interface BrainrotRow {
@@ -35,17 +35,30 @@ interface CaseRow {
   status: 'active' | 'hidden';
   sort: number;
   mystery: boolean;
+  section_id: string | null;
 }
 
-/** Chances come from current prices (solveChances), so a price edit in the catalog re-balances every case. */
-function withChances(items: { brainrotId: string; price: number }[], casePrice: number, luck: number) {
-  const solution = solveChances(
+interface ItemRow {
+  brainrotId: string;
+  price: number;
+  fixed: number | null;
+}
+
+/**
+ * Chances come from current prices (solveChances), so a price edit in the catalog re-balances every case;
+ * chances the admin set by hand stay exactly as set and the rest share what is left.
+ */
+function withChances(items: ItemRow[], casePrice: number, luck: number) {
+  const solution = solveCaseChances(
     items.map((i) => i.price),
+    items.map((i) => i.fixed),
     casePrice,
     luck,
   );
-  return { solution, items: items.map((i, k): CaseItem => ({ brainrotId: i.brainrotId, weight: solution.probs[k]! })) };
+  return { solution, items: items.map((i, k): CaseItem => ({ brainrotId: i.brainrotId, weight: solution.probs[k]!, fixed: i.fixed })) };
 }
+
+const fixedOf = (v: string | null) => (v === null ? null : Number(v));
 
 /**
  * Players never get the real chances. The reel filler weight depends only on the price rank (cheapest = most
@@ -63,8 +76,8 @@ function reelWeights(items: { brainrotId: string; price: number }[], table: Case
 export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
   const [cases, items, settings] = await Promise.all([
     q<CaseRow>(`SELECT * FROM cases ${forAdmin ? '' : `WHERE status = 'active'`} ORDER BY sort, price`),
-    q<{ case_id: string; brainrot_id: string; price: string }>(
-      `SELECT ci.case_id, ci.brainrot_id, b.price FROM case_items ci
+    q<{ case_id: string; brainrot_id: string; price: string; fixed_chance: string | null }>(
+      `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance FROM case_items ci
        JOIN brainrots b ON b.id = ci.brainrot_id
        WHERE b.status IN ('active', 'hidden') ORDER BY b.price`,
     ),
@@ -73,7 +86,7 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
   const luck = luckMultiplier(settings);
   return cases.map((c) => {
     const price = num(c.price);
-    const own = items.filter((i) => i.case_id === c.id).map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price) }));
+    const own = items.filter((i) => i.case_id === c.id).map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price), fixed: fixedOf(i.fixed_chance) }));
     const table = withChances(own, price, luck).items;
     return {
       id: c.id,
@@ -85,9 +98,15 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
       status: c.status,
       sort: c.sort,
       mystery: c.mystery,
-      items: forAdmin ? table : reelWeights(own, table),
+      sectionId: c.section_id === null ? null : num(c.section_id),
+      items: forAdmin ? table : reelWeights(own, table).map(({ brainrotId, weight }) => ({ brainrotId, weight })),
     };
   });
+}
+
+export async function caseSections(): Promise<CaseSection[]> {
+  const rows = await q<{ id: string; title: string; sort: number }>('SELECT id, title, sort FROM case_sections ORDER BY sort, id');
+  return rows.map((r) => ({ id: num(r.id), title: r.title, sort: r.sort }));
 }
 
 /** Everything needed to roll one case inside a transaction. */
@@ -96,19 +115,22 @@ export async function caseDropTable(c: Queryable, caseId: string) {
   const kase = rows[0];
   if (!kase) return null;
   const items = (
-    await c.query<{ brainrot_id: string; price: string }>(
-      `SELECT ci.brainrot_id, b.price FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
+    await c.query<{ brainrot_id: string; price: string; fixed_chance: string | null }>(
+      `SELECT ci.brainrot_id, b.price, ci.fixed_chance FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
        WHERE ci.case_id = $1 AND b.status IN ('active', 'hidden') ORDER BY b.price`,
       [caseId],
     )
-  ).rows.map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price) }));
+  ).rows.map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price), fixed: fixedOf(i.fixed_chance) }));
   const price = num(kase.price);
   const luck = luckMultiplier(await getSettings(c));
   const priceOf = new Map(items.map((i) => [i.brainrotId, i.price]));
   const { solution, items: table } = withChances(items, price, luck);
   // A case whose every item costs more than the case would pay out at a loss; the healer fixes it within a minute.
-  const losing = price > 0 && solution.rtp > 1;
-  return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, mystery: kase.mystery, items: table, priceOf, losing };
+  // Hand-set chances are the admin's decision: such a case opens as configured.
+  const losing = price > 0 && !solution.manual && solution.rtp > 1;
+  // «Невозможно» (and chances squeezed to zero) never roll; a case left with nothing droppable is empty.
+  const droppable = table.filter((i) => i.weight > 0);
+  return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, mystery: kase.mystery, items: droppable, priceOf, losing };
 }
 
 export async function topDrop24h() {

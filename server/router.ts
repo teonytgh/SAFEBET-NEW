@@ -1,13 +1,13 @@
 import * as admin from './admin';
 import { authenticate, type Viewer } from './auth';
-import { allBrainrots, allCases, topDrop24h } from './catalog';
+import { allBrainrots, allCases, caseSections, topDrop24h } from './catalog';
 import { cashOutCrash, startCrash, waitCrash } from './crash';
 import { env } from './env';
 import { HttpError, forbidden } from './errors';
 import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
 import * as games from './games';
-import { liveTicket, markViewer } from './live';
+import { broadcast, liveTicket, markViewer } from './live';
 import { buildMe } from './me';
 import { publicProfile } from './players';
 import * as battles from './battles';
@@ -40,7 +40,7 @@ const routes: Route[] = [
     method: 'GET',
     path: '/api/catalog',
     access: 'user',
-    handler: async () => ({ brainrots: await allBrainrots(), cases: await allCases(false), topDrop: await topDrop24h() }),
+    handler: async () => ({ brainrots: await allBrainrots(), cases: await allCases(false), sections: await caseSections(), topDrop: await topDrop24h() }),
   },
   { method: 'GET', path: '/api/history', access: 'user', handler: ({ v }) => games.history(v) },
   { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => games.myWithdrawals(v) },
@@ -114,6 +114,10 @@ const routes: Route[] = [
   { method: 'PATCH', path: '/api/admin/cases/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateCase(v, params.id!, body) },
   { method: 'DELETE', path: '/api/admin/cases/:id', access: 'admin', handler: ({ v, params }) => admin.deleteCase(v, params.id!) },
   { method: 'POST', path: '/api/admin/cases/:id/recompose', access: 'admin', handler: ({ v, params }) => admin.recomposeCase(v, params.id!) },
+  { method: 'GET', path: '/api/admin/sections', access: 'admin', handler: () => admin.adminSections() },
+  { method: 'POST', path: '/api/admin/sections', access: 'admin', handler: ({ v, body }) => admin.createSection(v, body) },
+  { method: 'PATCH', path: '/api/admin/sections/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateSection(v, params.id!, body) },
+  { method: 'DELETE', path: '/api/admin/sections/:id', access: 'admin', handler: ({ v, params }) => admin.deleteSection(v, params.id!) },
   { method: 'GET', path: '/api/admin/withdrawals', access: 'admin', handler: ({ url }) => admin.withdrawals(url.searchParams.get('status')) },
   { method: 'POST', path: '/api/admin/withdrawals/:id', access: 'admin', handler: ({ v, params, body }) => admin.processWithdrawal(v, params.id!, body) },
   { method: 'GET', path: '/api/admin/admins', access: 'admin', handler: () => admin.admins() },
@@ -179,6 +183,8 @@ export async function handle(req: Request): Promise<Response> {
     markViewer(v.id);
     if (route.access === 'admin' && !v.isAdmin) throw forbidden();
     const result = await route.handler({ v, body, params, url });
+    // Any admin edit can change what players see (names, prices, chances, cases, themes): refresh every open app.
+    if (route.access === 'admin' && req.method !== 'GET') broadcast('catalog');
     if (route.withMe) return json({ result, me: await buildMe(v) });
     return json(result);
   } catch (e) {

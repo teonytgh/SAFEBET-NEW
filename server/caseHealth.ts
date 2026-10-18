@@ -1,5 +1,5 @@
 import { db, num, tx, type Queryable } from './db';
-import { caseMiss, composeCase, solveChances, suggestCasePrice, type PricedItem } from '../shared/cases';
+import { caseMiss, composeCase, solveCaseChances, solveChances, suggestCasePrice, type PricedItem } from '../shared/cases';
 
 /** admin_log rows written by the server itself (not by a person). */
 export const SYSTEM_ADMIN_ID = 0;
@@ -17,8 +17,8 @@ interface CaseRow {
 async function load(c: Queryable) {
   // One query at a time: inside a transaction they share a single connection.
   const cases = await c.query<CaseRow>('SELECT id, name, price FROM cases ORDER BY sort, price');
-  const items = await c.query<{ case_id: string; brainrot_id: string; price: string }>(
-    `SELECT ci.case_id, ci.brainrot_id, b.price FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
+  const items = await c.query<{ case_id: string; brainrot_id: string; price: string; fixed_chance: string | null }>(
+    `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
      WHERE b.status IN ('active', 'hidden') ORDER BY b.price`,
   );
   const catalog = await c.query<{ id: string; price: string }>(`SELECT id, price FROM brainrots WHERE status = 'active'`);
@@ -28,7 +28,8 @@ async function load(c: Queryable) {
     priceOf: new Map(pool.map((b) => [b.id, b.price])),
     cases: cases.rows.map((r) => {
       const own = items.rows.filter((i) => i.case_id === r.id);
-      return { id: r.id, name: r.name, price: num(r.price), ids: own.map((i) => i.brainrot_id), prices: own.map((i) => num(i.price)) };
+      const fixed = own.map((i) => (i.fixed_chance === null ? null : Number(i.fixed_chance)));
+      return { id: r.id, name: r.name, price: num(r.price), ids: own.map((i) => i.brainrot_id), prices: own.map((i) => num(i.price)), fixed, manual: fixed.some((f) => f !== null) };
     }),
   };
 }
@@ -57,6 +58,8 @@ export async function healCases(opts: { caseId?: string; force?: boolean; adminI
     const healed: HealResult[] = [];
     for (const k of cases) {
       if (opts.caseId && k.id !== opts.caseId) continue;
+      // Chances set by hand: the admin runs this case, the healer leaves it alone (a forced rebuild resets them).
+      if (k.manual && !opts.force) continue;
       const missBefore = caseMiss(k.prices, k.price);
       if (!opts.force && missBefore <= HEAL_AT) continue;
       const next = composeCase(pool, k.price, opts.force ? [] : k.ids);
@@ -89,8 +92,8 @@ export async function caseReport() {
   const { pool, cases } = await load(db);
   return Object.fromEntries(
     cases.map((k) => {
-      const s = solveChances(k.prices, k.price);
-      return [k.id, { ok: s.ok, rtp: s.rtp, profit: s.profit, suggestedPrice: s.ok ? null : suggestCasePrice(pool, k.price) }];
+      const s = solveCaseChances(k.prices, k.fixed, k.price);
+      return [k.id, { ok: s.ok, manual: s.manual, rtp: s.rtp, profit: s.profit, suggestedPrice: s.ok || s.manual ? null : suggestCasePrice(pool, k.price) }];
     }),
   );
 }

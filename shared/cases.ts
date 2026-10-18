@@ -130,6 +130,41 @@ export function solveChances(prices: readonly number[], casePrice: number, luck 
   );
 }
 
+/** Smallest chance the admin can set by hand (0.0001 %); 0 means «Невозможно». */
+export const MIN_FIXED_CHANCE = 0.000001;
+
+/**
+ * Chances with the admin's hand-set ones (`fixed[i]`, 0…1; null = automatic). Fixed items get exactly their
+ * chance; the automatic ones share what is left, in the proportions solveChances gives them. Without
+ * automatic items (or when the fixed ones take everything) the fixed chances are scaled to 100 %. A case
+ * with any fixed chance is the admin's call: `ok` only says whether it can drop anything at all.
+ */
+export function solveCaseChances(prices: readonly number[], fixed: readonly (number | null)[], casePrice: number, luck = 1): ChanceSolution & { manual: boolean } {
+  const manual = fixed.some((f) => f !== null && f !== undefined);
+  if (!manual) return { ...solveChances(prices, casePrice, luck), manual };
+  const n = prices.length;
+  const ps = prices.map((p) => Math.max(p, 0.01));
+  const fx = fixed.map((f) => (f === null || f === undefined ? null : Math.min(1, Math.max(0, f))));
+  const auto = fx.map((f, i) => (f === null ? i : -1)).filter((i) => i >= 0);
+  const fixedSum = fx.reduce<number>((s, f) => s + (f ?? 0), 0);
+  const probs = new Array<number>(n).fill(0);
+  if (auto.length && fixedSum < 1) {
+    const sub = solveChances(
+      auto.map((i) => ps[i]!),
+      casePrice,
+      luck,
+    ).probs;
+    auto.forEach((i, k) => (probs[i] = sub[k]! * (1 - fixedSum)));
+    fx.forEach((f, i) => f !== null && (probs[i] = f));
+  } else if (fixedSum > 0) {
+    fx.forEach((f, i) => (probs[i] = (f ?? 0) / fixedSum));
+  }
+  const ev = mean(ps, probs);
+  const base = casePrice > 0 ? casePrice : FREE_CASE_EV;
+  const profit = casePrice > 0 ? probs.reduce((s, x, i) => s + (ps[i]! > casePrice ? x : 0), 0) : 0;
+  return { probs, ok: probs.some((p) => p > 0), ev, rtp: ev / base, profit, manual };
+}
+
 export function autoChances(prices: readonly number[], casePrice: number, luck = 1): number[] {
   return solveChances(prices, casePrice, luck).probs;
 }

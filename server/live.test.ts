@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterResponse, liveTicket, markViewer, touch, verifyLiveTicket, withLiveScope } from './live';
+import { afterResponse, broadcast, liveTicket, markViewer, touch, verifyLiveTicket, withLiveScope } from './live';
 
 describe('live updates', () => {
   it('collects the players a request changed, without the one who made it', async () => {
@@ -40,6 +40,18 @@ describe('live updates', () => {
       ran = true;
     });
     expect(ran).toBe(true);
+  });
+
+  it('catalog edits go to every open app, the editor included', async () => {
+    const s = await withLiveScope(async () => {
+      markViewer(1);
+      broadcast('catalog');
+      touch(2, 'me');
+    });
+    expect(await s.settle()).toEqual([
+      { userId: null, topics: ['catalog'] },
+      { userId: 2, topics: ['me'] },
+    ]);
   });
 
   it('socket tickets are signed, bound to the player and short-lived', () => {

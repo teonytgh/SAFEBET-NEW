@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { Me } from '../../server/me';
-import type { Brainrot, CaseDef } from '../../shared/types';
+import type { Brainrot, CaseDef, CaseSection } from '../../shared/types';
 import { ApiError, api } from './client';
 
 export type { Me };
@@ -8,6 +8,7 @@ export type { Me };
 export interface CatalogResponse {
   brainrots: Brainrot[];
   cases: CaseDef[];
+  sections: CaseSection[];
   topDrop: { brainrotId: string; player: string; playerId: string; at: number } | null;
 }
 

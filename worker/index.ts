@@ -37,7 +37,8 @@ function setup(env: Env) {
   });
 }
 
-const hub = (env: Env, userId: number) => env.LIVE.get(env.LIVE.idFromName(String(userId)));
+/** One hub for every open app: sockets are tagged with their player, so it can ping one player or everyone. */
+const hub = (env: Env) => env.LIVE.get(env.LIVE.idFromName('all'));
 
 /**
  * One request or tick with its own database pool (Workers can't keep sockets between requests; Hyperdrive
@@ -52,7 +53,7 @@ async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>): Pr
   });
   ctx.waitUntil(
     (async () => {
-      const publish = (pushes: LivePush[]) => Promise.allSettled(pushes.map((p) => hub(env, p.userId).publish(p.topics)));
+      const publish = (pushes: LivePush[]) => (pushes.length ? hub(env).publish(pushes) : Promise.resolve());
       await Promise.all([publish(scoped.pending()), scoped.settle().then(publish)]);
       await pool.end().catch(() => {});
     })(),
@@ -68,7 +69,9 @@ export default {
       setup(env);
       const userId = verifyLiveTicket(url.searchParams.get('t') ?? '');
       if (!userId) return new Response('Bad ticket', { status: 401 });
-      return hub(env, userId).fetch(req);
+      const forward = new Request(req.url, req);
+      forward.headers.set('x-live-user', String(userId));
+      return hub(env).fetch(forward);
     }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     setup(env);
@@ -82,8 +85,8 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 /**
- * A player's open apps. Sockets hibernate between messages (no cost while idle); the client's keep-alive
- * «ping» is answered without waking the object.
+ * Every open app. Sockets hibernate between messages (no cost while idle) and carry their player's tag; the
+ * client's keep-alive «ping» is answered without waking the object.
  */
 export class LiveHub extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
@@ -91,19 +94,21 @@ export class LiveHub extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
-  async fetch(): Promise<Response> {
+  async fetch(req: Request): Promise<Response> {
     const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1]);
+    this.ctx.acceptWebSocket(pair[1], [`u:${req.headers.get('x-live-user') ?? '0'}`]);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  async publish(topics: LiveTopic[]): Promise<void> {
-    const msg = JSON.stringify({ type: 'refresh', topics });
-    for (const ws of this.ctx.getWebSockets()) {
-      try {
-        ws.send(msg);
-      } catch {
-        // A socket that is already closing; the client reconnects by itself.
+  async publish(pushes: LivePush[]): Promise<void> {
+    for (const p of pushes) {
+      const msg = JSON.stringify({ type: 'refresh', topics: p.topics satisfies LiveTopic[] });
+      for (const ws of this.ctx.getWebSockets(p.userId === null ? undefined : `u:${p.userId}`)) {
+        try {
+          ws.send(msg);
+        } catch {
+          // A socket that is already closing; the client reconnects by itself.
+        }
       }
     }
   }

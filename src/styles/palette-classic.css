@@ -32,6 +32,13 @@
   --red-glow: oklch(0.6 0.21 24 / 0.5);
 
   --btn-primary-top: oklch(0.61 0.19 258);
+  /* The classic look keeps its blue buttons. */
+  --accent: oklch(0.72 0.15 250);
+  --accent-top: oklch(0.61 0.19 258);
+  --accent-strong: oklch(0.55 0.19 260);
+  --accent-soft: oklch(0.6 0.19 258 / 0.16);
+  --accent-line: oklch(0.68 0.17 255 / 0.45);
+  --accent-glow: oklch(0.55 0.19 260 / 0.5);
   --panel-deep: oklch(0.115 0.03 264 / 0.94);
   --stage-glow: oklch(0.32 0.09 262 / 0.55);
   --stage-top: oklch(0.17 0.05 264);

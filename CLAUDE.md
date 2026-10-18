@@ -6,6 +6,7 @@
   back at any time: add `data-palette="classic"` to `<html>` in `index.html` (and set the
   `theme-color` meta back to `#0b1020`). Nothing else needs to change.
 - New colours belong in tokens (both palettes), not hard-coded in component CSS.
+- Buttons, the side menu and selected states use the soft red accent `--accent*` (classic palette maps it to blue).
 
 ## Skills to use (owner's standing rule)
 UI/frontend → `frontend-design` + `ux-designer`; UI check → `design-review`; TanStack Query →
@@ -24,6 +25,16 @@ big new feature → `technical-specification` first; before claiming done → `v
 - Case chances are NOT stored: `shared/cases.ts#solveChances` derives them from current prices on every
   open (EV 88 % of the price, 2 % chance of a drop worth more than the case; x2 luck doubles that share and
   keeps the 88 % average). Players get flattened reel weights only, never the real chances.
+- Admins can set a drop chance by hand per case item (`case_items.fixed_chance`, 0…1; 0 = «Невозможно», NULL = from
+  prices; `solveCaseChances`): fixed items keep exactly their chance, auto items share the rest. Such a case is the
+  admin's call — the healer skips it and it opens even above 100 % RTP. Zero-chance items never roll and players
+  don't see them.
+- Home page «темы»: `case_sections` + `cases.section_id` (admin Кейсы → «Темы на главной»).
+- Every admin write (non-GET admin route) broadcasts `catalog` to every open app, so prices, names, chances and
+  themes change live everywhere.
+- «Saved in the project»: `node scripts/snapshot-supabase.mjs` (SUPABASE_TOKEN + SUPABASE_REF) turns production's
+  catalog/cases/chances/themes/deposit list/settings into a new `*_admin_snapshot.sql` migration (marked applied on
+  production; uploaded images go to `public/uploads`). Run it before every push.
 - Case compositions heal themselves (`server/caseHealth.ts`): after a price edit (and every minute in `tick`)
   a case that no longer fits its price gets items from the catalog via `composeCase`. A case whose items all
   cost more than the case refuses to open (`case_rebalancing`) until healed.

@@ -15,7 +15,7 @@ import { pointerAngle, targetForMultiplier, upgradeChance, upgradeTargets } from
 import { cx, formatChance, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
-import { tierOf } from '../lib/tier';
+import { TIER_LABEL, tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 
 type Tab = 'mine' | 'targets' | 'shop';
@@ -163,10 +163,30 @@ export function Upgrader() {
         <div className="up-pair">
           <Slot label="Ставишь" brainrot={input} empty="Твой предмет" emptyIcon="arrowDown" active={tab === 'mine'} onClick={() => setTab('mine')} onClear={!busy && input ? () => setInputUid(null) : undefined} />
           <span className="up-pair__arrow" aria-hidden="true">
-            <Icon name="arrowRight" />
+            <i />
+            <i />
+            <i />
           </span>
           <Slot label="Получишь" brainrot={result?.win && !input ? result.target : target} empty="Цель" emptyIcon="plus" active={tab === 'targets'} onClick={() => setTab('targets')} onClear={!busy && target ? () => setTargetId(null) : undefined} />
         </div>
+        {input && target && multiplier !== null && !result && (
+          <dl className="up-summary">
+            <div>
+              <dt>Шанс</dt>
+              <dd className="is-green">{formatChance(liveChance ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Множитель</dt>
+              <dd className="is-gold">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</dd>
+            </div>
+            <div>
+              <dt>Профит</dt>
+              <dd>
+                +{formatCoins(Math.round((target.price - input.price) * 100) / 100)} <Coin size={12} />
+              </dd>
+            </div>
+          </dl>
+        )}
         <p className={cx('result-line', result && (result.win ? 'is-win' : 'is-lose'))} role="status">
           {result ? (result.win ? `Выигрыш! ${result.target.name} в инвентаре` : 'Проигрыш — предмет сгорел') : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро, 1.6 с' : 'обычно, 4.5 с'}`}
         </p>
@@ -243,6 +263,7 @@ function Slot({ label, brainrot, empty, emptyIcon, active, onClick, onClear }: S
       <button type="button" className={cx('slot', brainrot && `slot--filled tier-${tierOf(brainrot.price)}`, active && 'is-active')} onClick={onClick}>
         {brainrot ? (
           <>
+            <span className="slot__tier">{TIER_LABEL[tierOf(brainrot.price)]}</span>
             <img src={brainrot.image} alt="" />
             <span className="slot__name">{brainrot.name}</span>
             <span className="slot__price">

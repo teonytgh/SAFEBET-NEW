@@ -2,6 +2,7 @@ import { resolveStaleBattles } from './battles';
 import { healCases } from './caseHealth';
 import { expireOverdue } from './itemDeposits';
 import { runNotifications } from './notifications';
+import { broadcast } from './live';
 import { settleRevShare } from './referrals';
 
 /** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
@@ -24,7 +25,11 @@ async function job<T>(name: string, fn: () => Promise<T>): Promise<T | { error: 
  */
 export async function runTick() {
   const started = Date.now();
-  const healed = await job('heal', async () => (await healCases()).map((h) => `${h.id} ${h.before}%→${h.after}%`));
+  const healed = await job('heal', async () => {
+    const done = await healCases();
+    if (done.length) broadcast('catalog');
+    return done.map((h) => `${h.id} ${h.before}%→${h.after}%`);
+  });
   const expiredTrades = await job('trades', () => expireOverdue());
   const soloBattles = await job('battles', () => resolveStaleBattles());
   const revShare = await job('revshare', () => settleRevShare());

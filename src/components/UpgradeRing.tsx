@@ -64,8 +64,19 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
   return (
     <div className={cx('uring', chance === null && 'is-empty', result && `is-${result}`)} style={style}>
       <span className="uring__halo" aria-hidden="true" />
+      <span className="uring__bezel" aria-hidden="true" />
       <span className="uring__arc" aria-hidden="true" />
       <span className="uring__ticks" aria-hidden="true" />
+      <span className="uring__marks" aria-hidden="true">
+        {[0, 25, 50, 75].map((p) => {
+          const a = (p / 100) * 2 * Math.PI;
+          return (
+            <span key={p} style={{ left: `${50 + 46.5 * Math.sin(a)}%`, top: `${50 - 46.5 * Math.cos(a)}%` }}>
+              {p}
+            </span>
+          );
+        })}
+      </span>
       <div className="uring__needle" ref={needle} aria-hidden="true">
         <span />
       </div>

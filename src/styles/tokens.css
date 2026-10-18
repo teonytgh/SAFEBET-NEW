@@ -36,6 +36,17 @@
   --red-line: oklch(0.68 0.17 22 / 0.45);
   --red-glow: oklch(0.62 0.18 22 / 0.48);
 
+  /*
+   * Accent of every button, switch, selected tab and the menu: a warm, soft coral-red rather than pure red
+   * (hue 24°, chroma kept moderate so it stays pleasant on the navy).
+   */
+  --accent: oklch(0.7 0.145 24);
+  --accent-top: oklch(0.72 0.14 27);
+  --accent-strong: oklch(0.6 0.155 22);
+  --accent-soft: oklch(0.66 0.15 24 / 0.16);
+  --accent-line: oklch(0.7 0.14 24 / 0.5);
+  --accent-glow: oklch(0.6 0.16 22 / 0.48);
+
   /* Scenes */
   --btn-primary-top: oklch(0.67 0.15 254);
   --panel-deep: oklch(0.125 0.025 258 / 0.94);

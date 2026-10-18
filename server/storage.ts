@@ -72,5 +72,5 @@ export async function serveUpload(key: string): Promise<Response> {
 }
 
 export function isImageUrl(url: unknown): url is string {
-  return typeof url === 'string' && /^\/brainrots\/[a-z0-9-]+\.webp$|^\/cases\/[a-z0-9-]+\.(?:webp|svg)$|^\/api\/img\/[a-f0-9]{24}$/.test(url);
+  return typeof url === 'string' && /^\/brainrots\/[a-z0-9-]+\.webp$|^\/cases\/[a-z0-9-]+\.(?:webp|svg)$|^\/api\/img\/[a-f0-9]{24}$|^\/uploads\/[a-f0-9]{24}\.(?:png|jpg|gif|webp)$/.test(url);
 }

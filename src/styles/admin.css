@@ -112,8 +112,8 @@
 }
 
 .ainput:focus-within {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px var(--blue-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .ainput input {
@@ -547,6 +547,113 @@
   height: 36px;
 }
 
+/* An item row with its chance controls on a second line. */
+.aitems__row--chance {
+  flex-wrap: wrap;
+  transition: opacity 0.2s;
+}
+
+.aitems__row--chance.is-dim > :not(.achance) {
+  opacity: 0.5;
+}
+
+.achance__now {
+  font-weight: 800;
+  color: var(--green);
+}
+
+.achance__now.is-manual {
+  color: var(--gold);
+}
+
+.achance {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.achance__mode {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-2);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.achance__mode.is-on {
+  color: var(--text);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.achance__mode--never.is-on {
+  color: var(--text-2);
+  border-color: var(--line-strong);
+  background: var(--bg-deep);
+  text-decoration: line-through;
+}
+
+.achance__input {
+  flex: 0 1 130px;
+  min-height: 34px;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  font-weight: 800;
+}
+
+.achance__input input {
+  font: 700 14px/1 var(--font-display);
+  text-align: right;
+}
+
+.asections {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.asections__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--r-xs);
+  background: var(--bg-deep);
+}
+
+.asections__name {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  background: var(--surface-2);
+}
+
+.asections__count {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.asections__row .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.arow--form .ainput {
+  flex: 1;
+  min-width: 0;
+}
+
 .adl {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -850,6 +957,11 @@
 .pill--blue {
   color: var(--blue);
   background: var(--blue-soft);
+}
+
+.pill--gold {
+  color: var(--gold);
+  background: var(--gold-soft);
 }
 
 .acase-pick {

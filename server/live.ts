@@ -10,10 +10,12 @@ import { env } from './env';
  */
 
 /** Client query keys a push can refresh. */
-export type LiveTopic = 'me' | 'itemDeposit' | 'battles' | 'bonuses';
+export type LiveTopic = 'me' | 'itemDeposit' | 'battles' | 'bonuses' | 'catalog';
 
 interface Scope {
   touched: Map<number, Set<LiveTopic>>;
+  /** For every open app (catalog edits: names, prices, chances, sections). */
+  everyone: Set<LiveTopic>;
   viewer: number | null;
   background: Promise<unknown>[];
 }
@@ -26,6 +28,12 @@ export function touch(userId: number, ...topics: LiveTopic[]) {
   const set = s.touched.get(userId) ?? new Set<LiveTopic>();
   for (const t of topics.length ? topics : (['me'] as const)) set.add(t);
   s.touched.set(userId, set);
+}
+
+/** Something every player sees changed (the catalog): all open apps refetch it. */
+export function broadcast(...topics: LiveTopic[]) {
+  const s = scope.getStore();
+  if (s) for (const t of topics) s.everyone.add(t);
 }
 
 /** The authenticated player of this request (their own changes come back in the response). */
@@ -46,7 +54,8 @@ export async function afterResponse(fn: () => Promise<unknown>): Promise<void> {
 }
 
 export interface LivePush {
-  userId: number;
+  /** null = every open app. */
+  userId: number | null;
   topics: LiveTopic[];
 }
 
@@ -55,11 +64,17 @@ export interface LivePush {
  * out right after the answer); settle() waits for the background work and lists what it added.
  */
 export async function withLiveScope<T>(fn: () => Promise<T>) {
-  const s: Scope = { touched: new Map(), viewer: null, background: [] };
+  const s: Scope = { touched: new Map(), everyone: new Set(), viewer: null, background: [] };
   const sent = new Map<number, Set<LiveTopic>>();
+  const sentToAll = new Set<LiveTopic>();
   const result = await scope.run(s, fn);
   const pending = (): LivePush[] => {
     const out: LivePush[] = [];
+    const all = [...s.everyone].filter((t) => !sentToAll.has(t));
+    if (all.length) {
+      all.forEach((t) => sentToAll.add(t));
+      out.push({ userId: null, topics: all });
+    }
     for (const [id, topics] of s.touched) {
       if (id === s.viewer) continue;
       const done = sent.get(id) ?? new Set<LiveTopic>();

@@ -1,8 +1,9 @@
 import { AUTO_PROMO_WORDS, currentPromo } from '../shared/promo';
+import { MIN_FIXED_CHANCE } from '../shared/cases';
 import { STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
 import { MEDIA_PLATFORMS, type MediaPlatform } from '../shared/types';
 import type { Viewer } from './auth';
-import { allBrainrots, allCases } from './catalog';
+import { allBrainrots, allCases, caseSections } from './catalog';
 import { caseReport, healCases, SYSTEM_ADMIN_ID } from './caseHealth';
 import { luckBroadcast, queueBroadcast, recentBroadcasts } from './notifications';
 import { ms, num, one, q, tx, type Queryable } from './db';
@@ -577,24 +578,49 @@ export async function adminCases() {
   return cases.map((c) => ({ ...c, health: health[c.id] ?? null }));
 }
 
+/**
+ * Items with an optional hand-set chance: `chance` is 0…1 (0 = «Невозможно», from 0.0001 % up) or null/absent
+ * for «Авто» (from prices). A weight sent by an old client is ignored.
+ */
 function caseItems(v: unknown) {
   if (!Array.isArray(v) || v.length < 2 || v.length > 60) throw bad('invalid', 'В кейсе должно быть от 2 до 60 предметов');
   const seen = new Set<string>();
-  return v.map((raw) => {
+  const items = v.map((raw) => {
     const item = raw as Body;
     const brainrotId = str(item.brainrotId, 'предмет', 1, 80);
     if (seen.has(brainrotId)) throw bad('invalid', 'Предмет повторяется');
     seen.add(brainrotId);
-    // Chances are derived from prices; a weight sent by an old client is ignored.
-    return { brainrotId };
+    let chance: number | null = null;
+    if (item.chance !== null && item.chance !== undefined && item.chance !== '') {
+      chance = Number(item.chance);
+      if (!Number.isFinite(chance) || chance < 0 || chance > 1) throw bad('invalid', 'Шанс — от 0 до 100%');
+      if (chance > 0 && chance < MIN_FIXED_CHANCE) throw bad('invalid', 'Минимальный шанс — 0,0001%');
+      chance = Math.round(chance * 1e10) / 1e10;
+    }
+    return { brainrotId, chance };
   });
+  const fixedSum = items.reduce((s, i) => s + (i.chance ?? 0), 0);
+  if (fixedSum > 1 + 1e-9) throw bad('invalid', 'Ручные шансы в сумме больше 100%');
+  if (items.every((i) => i.chance !== null) && fixedSum <= 0) throw bad('invalid', 'Хотя бы один предмет должен выпадать');
+  return items;
 }
 
-async function writeCaseItems(c: Queryable, caseId: string, items: { brainrotId: string }[]) {
+async function writeCaseItems(c: Queryable, caseId: string, items: { brainrotId: string; chance: number | null }[]) {
   const known = (await c.query<{ id: string }>(`SELECT id FROM brainrots WHERE id = ANY($1::text[]) AND status <> 'deleted'`, [items.map((i) => i.brainrotId)])).rows;
   if (known.length !== items.length) throw bad('invalid', 'В списке есть удалённый или неизвестный брейнрот');
   await c.query('DELETE FROM case_items WHERE case_id = $1', [caseId]);
-  await c.query('INSERT INTO case_items (case_id, brainrot_id, weight) SELECT $1, id, 1 FROM unnest($2::text[]) AS id', [caseId, items.map((i) => i.brainrotId)]);
+  await c.query(
+    `INSERT INTO case_items (case_id, brainrot_id, weight, fixed_chance)
+     SELECT $1, i.id, 1, i.chance FROM unnest($2::text[], $3::numeric[]) AS i (id, chance)`,
+    [caseId, items.map((i) => i.brainrotId), items.map((i) => i.chance)],
+  );
+}
+
+async function sectionOr(c: Queryable, v: unknown): Promise<number | null> {
+  if (v === null || v === undefined || v === '') return null;
+  const id = int(v, 'тема');
+  if (!(await c.query('SELECT 1 FROM case_sections WHERE id = $1', [id])).rows[0]) throw notFound('Тема не найдена');
+  return id;
 }
 
 export async function createCase(admin: Viewer, body: Body) {
@@ -607,7 +633,17 @@ export async function createCase(admin: Viewer, body: Body) {
   if (id === 'brainrot' || (await one('SELECT 1 FROM cases WHERE id = $1', [id]))) id = `case-${Date.now().toString(36)}`;
   await tx(async (c) => {
     const { rows } = await c.query<{ sort: number }>('SELECT coalesce(max(sort), 0) + 1 AS sort FROM cases');
-    await c.query('INSERT INTO cases (id, name, price, image, kind, sort, mystery) VALUES ($1, $2, $3, $4, $5, $6, $7)', [id, name, price, body.image, kind, rows[0]!.sort, bool(body.mystery)]);
+    const section = kind === 'paid' ? ((await sectionOr(c, body.sectionId)) ?? num((await c.query<{ id: string }>('SELECT min(id) AS id FROM case_sections')).rows[0]?.id) ?? null) : null;
+    await c.query('INSERT INTO cases (id, name, price, image, kind, sort, mystery, section_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [
+      id,
+      name,
+      price,
+      body.image,
+      kind,
+      rows[0]!.sort,
+      bool(body.mystery),
+      section || null,
+    ]);
     await writeCaseItems(c, id, items);
     await log(c, admin, 'case_create', null, { id, name, price });
   });
@@ -625,6 +661,7 @@ export async function updateCase(admin: Viewer, idParam: string, body: Body) {
     if (body.status !== undefined) changes.status = oneOf(body.status, 'статус', ['active', 'hidden'] as const);
     if (body.sort !== undefined) changes.sort = int(body.sort, 'порядок', 0, 10_000);
     if (typeof body.mystery === 'boolean') changes.mystery = body.mystery;
+    if (body.sectionId !== undefined && rows[0].kind === 'paid') changes.section_id = await sectionOr(c, body.sectionId);
     if (body.image !== undefined) {
       if (!isImageUrl(body.image)) throw bad('invalid', 'Неверная картинка');
       changes.image = body.image;
@@ -652,6 +689,59 @@ export async function deleteCase(admin: Viewer, idParam: string) {
     await log(c, admin, 'case_delete', null, { id: idParam });
   });
   return { ok: true };
+}
+
+// ---------- Case sections («темы» on the home page) ----------
+
+export async function adminSections() {
+  const [sections, counts] = await Promise.all([
+    caseSections(),
+    q<{ section_id: string; n: string }>(`SELECT section_id, count(*) AS n FROM cases WHERE section_id IS NOT NULL GROUP BY section_id`),
+  ]);
+  return sections.map((s) => ({ ...s, cases: num(counts.find((c) => num(c.section_id) === s.id)?.n) }));
+}
+
+export async function createSection(admin: Viewer, body: Body) {
+  const title = str(body.title, 'название темы', 1, 40).trim();
+  return tx(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      'INSERT INTO case_sections (title, sort) SELECT $1, coalesce(max(sort), 0) + 1 FROM case_sections RETURNING id',
+      [title],
+    );
+    await log(c, admin, 'section_create', null, { id: num(rows[0]!.id), title });
+    return { id: num(rows[0]!.id) };
+  });
+}
+
+/** Rename, or move up/down (`move`: -1 / 1) by swapping places with the neighbour. */
+export async function updateSection(admin: Viewer, idParam: string, body: Body) {
+  const id = int(idParam, 'тема');
+  return tx(async (c) => {
+    const { rows } = await c.query<{ id: string; sort: number }>('SELECT id, sort FROM case_sections ORDER BY sort, id FOR UPDATE');
+    const at = rows.findIndex((r) => num(r.id) === id);
+    if (at < 0) throw notFound('Тема не найдена');
+    if (body.title !== undefined) await c.query('UPDATE case_sections SET title = $2 WHERE id = $1', [id, str(body.title, 'название темы', 1, 40).trim()]);
+    if (body.move === 1 || body.move === -1) {
+      const order = rows.map((r) => num(r.id));
+      const to = at + (body.move as number);
+      if (to >= 0 && to < order.length) [order[at], order[to]] = [order[to]!, order[at]!];
+      for (const [i, sid] of order.entries()) await c.query('UPDATE case_sections SET sort = $2 WHERE id = $1', [sid, i]);
+    }
+    await log(c, admin, 'section_update', null, { id, title: body.title, move: body.move });
+    return { ok: true };
+  });
+}
+
+/** Its cases move to the first remaining theme (or show under «Кейсы» when none is left). */
+export async function deleteSection(admin: Viewer, idParam: string) {
+  const id = int(idParam, 'тема');
+  return tx(async (c) => {
+    const { rows } = await c.query('DELETE FROM case_sections WHERE id = $1 RETURNING id', [id]);
+    if (!rows[0]) throw notFound('Тема не найдена');
+    await c.query('UPDATE cases SET section_id = (SELECT id FROM case_sections ORDER BY sort, id LIMIT 1) WHERE section_id IS NULL AND kind = $1', ['paid']);
+    await log(c, admin, 'section_delete', null, { id });
+    return { ok: true };
+  });
 }
 
 // ---------- Withdrawals ----------

@@ -31,10 +31,11 @@
 
 .btn--primary {
   color: var(--on-accent);
-  background: linear-gradient(180deg, var(--btn-primary-top), var(--blue-strong));
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
   box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.2),
-    0 10px 26px -12px var(--blue-glow);
+    inset 0 1px 0 oklch(1 0 0 / 0.22),
+    inset 0 -1px 0 oklch(0 0 0 / 0.12),
+    0 10px 26px -12px var(--accent-glow);
 }
 
 .btn--ghost {
@@ -49,9 +50,11 @@
   box-shadow: 0 10px 26px -12px var(--green-glow);
 }
 
+/* Primary buttons are red now: destructive ones read as an outlined warning instead. */
 .btn--danger {
-  color: var(--on-accent);
-  background: var(--red-strong);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
 }
 
 .btn--sm {
@@ -149,7 +152,7 @@
 
 .chip:active:not(:disabled) {
   color: var(--text);
-  border-color: var(--blue-line);
+  border-color: var(--accent-line);
 }
 
 .chip:disabled {
@@ -158,8 +161,8 @@
 
 .chip.is-active {
   color: var(--text);
-  border-color: var(--blue);
-  background: var(--blue-soft);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .chip--chance {
@@ -249,9 +252,9 @@
   width: 30px;
   height: 30px;
   border-radius: var(--r-pill);
-  background: linear-gradient(160deg, var(--blue), var(--blue-strong));
+  background: linear-gradient(160deg, var(--accent-top), var(--accent-strong));
   color: var(--on-accent);
-  box-shadow: 0 4px 12px -4px var(--blue-glow);
+  box-shadow: 0 4px 12px -4px var(--accent-glow);
 }
 
 /* The plus stays on every phone: make room by tightening the rest of the bar. */
@@ -357,9 +360,25 @@
   width: min(86vw, 340px);
   height: 100%;
   border-left: 0;
+  border-right-color: var(--accent-line);
   border-radius: 0 var(--r-lg) var(--r-lg) 0;
   padding-top: env(safe-area-inset-top);
+  /* The menu in the accent red: a warm glow from the top corner over the navy. */
+  background:
+    radial-gradient(120% 55% at 0% 0%, var(--accent-soft), transparent 70%),
+    linear-gradient(180deg, var(--surface-1), var(--bg-deep));
+  box-shadow: 18px 0 50px -30px var(--accent-glow);
   animation: drawer-in 0.32s var(--ease-out);
+}
+
+.sheet--drawer .sheet__title,
+.sidebar .profile__source {
+  color: var(--accent-top);
+}
+
+:is(.sheet--drawer, .sidebar) .profile {
+  border-color: var(--accent-line);
+  background: linear-gradient(160deg, var(--accent-soft), var(--surface-2) 60%);
 }
 
 .sheet__head {
@@ -468,6 +487,14 @@
   white-space: nowrap;
 }
 
+.profile__coins.is-long {
+  font-size: 15px;
+}
+
+.profile__coins.is-longer {
+  font-size: 13px;
+}
+
 /* Long balances shrink the number, never push «Пополнить» out of the menu. */
 .profile__balance > .btn {
   flex: none;
@@ -500,12 +527,17 @@
 }
 
 .nav__link[aria-current='page'] {
-  background: var(--blue-soft);
-  box-shadow: inset 3px 0 0 var(--red);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 85%);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.nav__link[aria-current='page'] .nav__icon {
+  color: var(--accent-top);
+  filter: drop-shadow(0 0 8px var(--accent-glow));
 }
 
 .nav__icon {
-  color: var(--blue);
+  color: var(--accent);
 }
 
 .nav__soon {
@@ -643,10 +675,10 @@
 }
 
 .bcard.is-selected {
-  border-color: var(--blue);
+  border-color: var(--accent);
   box-shadow:
-    0 0 0 2px var(--blue),
-    0 10px 26px -10px var(--blue-glow);
+    0 0 0 2px var(--accent),
+    0 10px 26px -10px var(--accent-glow);
 }
 
 .bcard.is-muted {
@@ -746,8 +778,8 @@
 
 .tabs__tab.is-active {
   color: var(--text);
-  border-color: var(--blue);
-  background: var(--blue-soft);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 
 /* ---------- Select ---------- */
@@ -854,8 +886,8 @@
 }
 
 .switch.is-on {
-  background: var(--blue-strong);
-  border-color: var(--blue);
+  background: var(--accent-strong);
+  border-color: var(--accent);
 }
 
 .switch.is-on .switch__thumb {
@@ -906,8 +938,8 @@
 }
 
 .field__control:focus-within {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px var(--blue-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .field__control.has-error {
@@ -1341,8 +1373,8 @@
 }
 
 .bdep__card.is-on {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 2px var(--blue), 0 10px 24px -12px var(--blue-glow);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 10px 24px -12px var(--accent-glow);
 }
 
 .bdep__pick {

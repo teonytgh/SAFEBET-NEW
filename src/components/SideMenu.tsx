@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon';
 import { MediaBadge } from './MediaBadge';
 import { Sheet } from './Sheet';
 import { useMe } from '../api/queries';
-import { formatCoins } from '../lib/format';
+import { cx, formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
 
@@ -61,7 +61,7 @@ function MenuContent() {
           </span>
         </a>
         <div className="profile__balance">
-          <a className="profile__coins" href={routeHref('profile')} onClick={closeMenu}>
+          <a className={cx('profile__coins', formatCoins(user.balance).length > 6 && 'is-long', formatCoins(user.balance).length > 9 && 'is-longer')} href={routeHref('profile')} onClick={closeMenu}>
             <Coin size={22} />
             {formatCoins(user.balance)}
           </a>

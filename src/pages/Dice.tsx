@@ -15,6 +15,9 @@ import { haptic } from '../lib/telegram';
 import { toast } from '../store/toast';
 
 const EMPTY_FACES: (DiceColorId | null)[] = Array(DICE_COUNT).fill(null);
+/** One cube's roll (they go one after another). */
+const DIE_MS = 1100;
+const DIE_FAST_MS = 480;
 const COLOR_LABEL = Object.fromEntries(DICE_COLORS.map((c) => [c.id, c.label])) as Record<DiceColorId, string>;
 
 interface DiceResponse {
@@ -32,6 +35,8 @@ export function Dice() {
   const [fast, setFast] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [faces, setFaces] = useState(EMPTY_FACES);
+  // The server's faces are known before the animation: each cube spins straight onto its colour.
+  const [targets, setTargets] = useState(EMPTY_FACES);
   const [rollingIndex, setRollingIndex] = useState(-1);
   const [locked, setLocked] = useState<{ brainrot: Brainrot; color: DiceColorId } | null>(null);
   const [outcome, setOutcome] = useState<DiceResponse | null>(null);
@@ -70,12 +75,13 @@ export function Dice() {
     setPending(false);
     unapplied.current = r.me;
     const id = ++run.current;
-    const perDie = fast ? 380 : 900;
+    const perDie = fast ? DIE_FAST_MS : DIE_MS;
     haptic('tap');
     setLocked({ brainrot, color });
     setStakeUid(null);
     setOutcome(null);
     setFaces(EMPTY_FACES);
+    setTargets(r.result.faces);
 
     for (let i = 0; i < r.result.faces.length; i++) {
       setRollingIndex(i);
@@ -146,7 +152,15 @@ export function Dice() {
 
         <div className="dice__row" aria-label="Кубики">
           {faces.map((face, i) => (
-            <DiceTile key={i} index={i} face={face} rolling={rollingIndex === i} match={!!face && face === betColor} />
+            <DiceTile
+              key={i}
+              index={i}
+              face={face}
+              target={targets[i] ?? null}
+              rolling={rollingIndex === i}
+              duration={fast ? DIE_FAST_MS : DIE_MS}
+              match={!!face && face === betColor}
+            />
           ))}
         </div>
 
@@ -226,30 +240,57 @@ function PayoutPreview({ price, catalog }: { price: number; catalog: Brainrot[] 
   );
 }
 
-function DiceTile({ face, rolling, match, index }: { face: DiceColorId | null; rolling: boolean; match: boolean; index: number }) {
-  const [spinFace, setSpinFace] = useState<DiceColorId>('red');
+/** Which way the cube turns to show each colour in front (faces: front, right, back, left, top, bottom). */
+const FACE_TURN: Record<DiceColorId, readonly [number, number]> = {
+  red: [0, 0],
+  orange: [0, -90],
+  yellow: [0, 180],
+  green: [0, 90],
+  blue: [-90, 0],
+  purple: [90, 0],
+};
+const FACE_SIDE: Record<DiceColorId, string> = { red: 'front', orange: 'right', yellow: 'back', green: 'left', blue: 'top', purple: 'bottom' };
+/** A resting cube shows three faces at an angle. */
+const IDLE_TURN: readonly [number, number] = [-24, 34];
+
+/**
+ * A 3D cube with the six colours on its faces. While it rolls it hops and spins several full turns, easing
+ * out exactly onto the server's colour; an empty slot rests pale at an angle.
+ */
+function DiceTile({ face, target, rolling, match, index, duration }: { face: DiceColorId | null; target: DiceColorId | null; rolling: boolean; match: boolean; index: number; duration: number }) {
+  const spins = useRef(0);
+  const [turn, setTurn] = useState<readonly [number, number]>(IDLE_TURN);
 
   useEffect(() => {
-    if (!rolling) return;
-    const id = setInterval(() => {
-      setSpinFace(DICE_COLORS[Math.floor(Math.random() * DICE_COLORS.length)]!.id);
-      sfx.tick();
-    }, 70);
-    return () => clearInterval(id);
-  }, [rolling]);
+    if (!rolling || !target) return;
+    // Every roll keeps spinning forward (no rewinding) and the dice don't all turn alike.
+    spins.current += 2 + (index % 2);
+    const [x, y] = FACE_TURN[target];
+    setTurn([x + 360 * spins.current, y + 360 * (spins.current + (index % 3))]);
+    const tick = setInterval(() => sfx.tick(), 85);
+    const stop = setTimeout(() => clearInterval(tick), duration * 0.7);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(stop);
+    };
+  }, [rolling, target, index, duration]);
 
-  const shown = rolling ? spinFace : face;
   const label = `Кубик ${index + 1}: ${face ? COLOR_LABEL[face] : rolling ? 'крутится' : 'пусто'}`;
+  const style = {
+    '--die-ms': `${duration}ms`,
+    '--glow': face ? `var(--dice-${face})` : 'transparent',
+    transform: `rotateX(${turn[0]}deg) rotateY(${turn[1]}deg)`,
+  } as CSSProperties;
 
   return (
-    <div
-      className={cx('die', rolling && 'is-rolling', face && !rolling && 'is-landed', match && 'is-match')}
-      style={shown ? ({ '--die': `var(--dice-${shown})` } as CSSProperties) : undefined}
-      role="img"
-      aria-label={label}
-    >
-      <span className="die__face">
-        <span className="die__dot" />
+    <div className={cx('die', rolling && 'is-rolling', !face && !rolling && 'is-idle', face && !rolling && 'is-landed', match && 'is-match')} role="img" aria-label={label}>
+      <span className="die__shadow" aria-hidden="true" />
+      <span className="die__hop" aria-hidden="true">
+        <span className="die__cube" style={style}>
+          {DICE_COLORS.map((c) => (
+            <span key={c.id} className={`die__face die__face--${FACE_SIDE[c.id]}`} style={{ '--c': `var(--dice-${c.id})` } as CSSProperties} />
+          ))}
+        </span>
       </span>
     </div>
   );
