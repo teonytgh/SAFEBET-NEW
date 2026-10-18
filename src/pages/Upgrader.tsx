@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
+import { ConsolationSheet } from '../components/ConsolationSheet';
 import { Icon } from '../components/Icon';
 import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
 import { Shop } from '../components/Shop';
@@ -38,6 +39,8 @@ interface UpgradeResponse {
   chance: number;
   targetId: string;
   itemId: number | null;
+  /** Set when a big loss earned a consolation spin. */
+  consolationId: number | null;
 }
 
 export function Upgrader() {
@@ -50,6 +53,7 @@ export function Upgrader() {
   const [locked, setLocked] = useState<Brainrot | null>(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [consolation, setConsolation] = useState<number | null>(null);
   const ring = useRef<UpgradeRingHandle>(null);
   const unapplied = useRef<Me | null>(null);
 
@@ -138,6 +142,9 @@ export function Upgrader() {
       else sfx.win();
     } else sfx.lose();
     haptic(win ? 'success' : 'error');
+    // Let the loss sink in for a moment, then offer the consolation spin.
+    const consolationId = response.result.consolationId;
+    if (!win && consolationId) setTimeout(() => setConsolation(consolationId), 900);
   }
 
   const hint = frozen ? 'Аккаунт заморожен — играть нельзя' : !input ? 'Выбери предмет из инвентаря' : !target ? 'Выбери, во что прокачать' : null;
@@ -214,6 +221,7 @@ export function Upgrader() {
           <p className="hint">У тебя самый дорогой брейнрот — апгрейдить некуда.</p>
         ))}
       {tab === 'shop' && <Shop onBought={() => setTab('mine')} />}
+      <ConsolationSheet id={consolation} onClose={() => setConsolation(null)} />
     </section>
   );
 }

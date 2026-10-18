@@ -1,14 +1,15 @@
 import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../shared/stars';
 import { assertActive, type Viewer } from './auth';
-import { ms, num, one, q, tx } from './db';
+import { db, ms, num, one, q, tx } from './db';
 import { addCoins } from './economy';
+import { bindReferral, notifyBound, recordClick, referralDepositBonus, referrerByCode, type BindResult } from './referrals';
 import { OWNER_IDS } from './env';
 import { HttpError, bad, notFound } from './errors';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { PANEL_BUTTON, QUEUE_BUTTON, adminReplyKeyboard, handleDepositCallback, handleDepositReply, isAdmin, sendQueue } from './itemDeposits';
 import { getSettings } from './settings';
 import { botApi, escapeHtml, notify, safeEqual, webhookSecret } from './telegram';
-import { displayName, getUser } from './users';
+import { displayName, getUser, upsertTelegramUser } from './users';
 import { int, type Body } from './validate';
 
 /** An unpaid invoice stays payable for this long; older ones are refused at checkout. */
@@ -76,6 +77,7 @@ export async function orderStatus(v: Viewer, idParam: string) {
 interface TgUser {
   id: number;
   first_name?: string;
+  last_name?: string;
   username?: string;
 }
 
@@ -189,6 +191,7 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     if (exact && o.bonus_percent > 0 && o.promo_window !== null) await spendDepositPromo(c, userId, num(o.promo_window), o.bonus_percent);
     await c.query(`UPDATE star_orders SET status = 'paid', paid_at = coalesce(paid_at, now()) WHERE id = $1`, [o.id]);
     await addCoins(c, userId, total);
+    await referralDepositBonus(c, userId, total);
     return { userId, total, bonus: exact ? num(o.bonus) : 0, percent: exact ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id };
   });
 
@@ -236,6 +239,8 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
     // Writing to the bot again means it is no longer blocked for us.
     await q('UPDATE users SET bot_blocked_at = NULL WHERE id = $1 AND bot_blocked_at IS NOT NULL', [from.id]);
     if (await isAdmin(from.id)) await botApi('sendMessage', { chat_id: from.id, text: 'Админ-кнопки — внизу 👇', reply_markup: adminReplyKeyboard() });
+    const refCode = /^r-([A-Za-z0-9_]{4,16})$/.exec(rest[0] ?? '')?.[1];
+    if (refCode) return referralStart(from, refCode, origin);
     if (rest[0] === 'friend') {
       return {
         method: 'sendMessage',
@@ -283,6 +288,32 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
     return say('Передали администрации — с тобой свяжутся в Telegram. Номер аккаунта: <code>' + escapeHtml(user.public_id) + '</code>');
   }
   return null;
+}
+
+/**
+ * `/start r-CODE` from a friend's link: count the visit, make the newcomer a referral (if nobody's yet) and
+ * point them to «Бонусы», where the referral case waits for both.
+ */
+async function referralStart(from: TgUser, code: string, origin: string): Promise<BotReply> {
+  await upsertTelegramUser(db, { id: from.id, first_name: from.first_name ?? '', last_name: from.last_name, username: from.username });
+  const referrer = await referrerByCode(db, code);
+  let bound: BindResult | null = null;
+  if (referrer !== null) {
+    await recordClick(referrer, from.id);
+    bound = await tx((c) => bindReferral(c, from.id, referrer));
+    if (bound === 'bound') await notifyBound(referrer, from.id);
+  }
+  const text =
+    bound === 'bound'
+      ? '🎁 Друг позвал тебя в <b>GG BRAINX</b> — тебе уже лежит <b>реферальный кейс</b>, а ещё каждый день бесплатный кейс с брейнротами. Забирай 👇'
+      : '👋 Привет! Это <b>GG BRAINX</b> — кейсы, апгрейдер, краш и батлы с брейнротами. Бесплатный кейс — каждые 12 часов 👇';
+  return {
+    method: 'sendMessage',
+    chat_id: from.id,
+    parse_mode: 'HTML',
+    text,
+    reply_markup: { inline_keyboard: [[{ text: '🎁 Открыть бонусы', web_app: { url: `${origin}/?open=bonuses` } }]] },
+  };
 }
 
 // ---------- Admin ----------

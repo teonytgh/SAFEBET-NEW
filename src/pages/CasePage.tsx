@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon';
 import { ApiError, errorMessage } from '../api/client';
 import { act, useCatalog, useMe, type Me } from '../api/queries';
 import { FREE_CASE_COOLDOWN_MS, type Brainrot } from '../../shared/types';
+import { NICK_CASE_COOLDOWN_MS, NICK_TAG } from '../../shared/bonuses';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -71,9 +72,12 @@ export function CasePage({ id }: { id: string }) {
   }
 
   const free = kase.kind === 'free';
-  const readyAt = free && me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0;
-  const cooling = free && readyAt > now;
-  const short = !free && me.user.balance < kase.price;
+  const nick = kase.bonus === 'nick';
+  const referral = kase.bonus === 'referral';
+  const costless = kase.kind !== 'paid';
+  const readyAt = free && me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : nick && me.user.nickCaseAt ? me.user.nickCaseAt + NICK_CASE_COOLDOWN_MS : 0;
+  const cooling = (free || nick) && readyAt > now;
+  const short = !costless && me.user.balance < kase.price;
   const frozen = !!me.user.frozen;
   const keys = me.caseKeys[kase.id] ?? 0;
   const gated = free && !cooling && !freeGateReady(gate.data);
@@ -108,7 +112,7 @@ export function CasePage({ id }: { id: string }) {
     }
   }
 
-  const label = free ? (cooling ? `Через ${formatCountdown(readyAt - now)}` : 'Открыть бесплатно') : `Открыть за ${formatCoins(kase.price)}`;
+  const label = costless ? (cooling ? `Через ${formatCountdown(readyAt - now)}` : 'Открыть бесплатно') : `Открыть за ${formatCoins(kase.price)}`;
 
   return (
     <section className="case-page" aria-labelledby="case-title">
@@ -119,7 +123,7 @@ export function CasePage({ id }: { id: string }) {
         {kase.name}
       </h1>
 
-      {me.luckUntil && me.luckUntil > now && !free && (
+      {me.luckUntil && me.luckUntil > now && !costless && (
         <p className="luck-pill">
           <img src="/luck-clover.webp" alt="" /> x2 удача · ещё {formatCountdown(me.luckUntil - now)}
         </p>
@@ -151,8 +155,23 @@ export function CasePage({ id }: { id: string }) {
 
       {keys > 0 && (
         <button type="button" className="btn btn--gift btn--lg btn--block case-page__gift" onClick={() => void open(true)} disabled={busy || frozen}>
-          <Icon name="gift" size={20} /> Открыть бесплатно · подарок ×{keys}
+          <Icon name="gift" size={20} /> {referral ? `Открыть · за друзей ×${keys}` : `Открыть бесплатно · подарок ×${keys}`}
         </button>
+      )}
+      {nick && !cooling && (
+        <div className="nick-gate">
+          <p>
+            Имя в Telegram должно заканчиваться на <b>{NICK_TAG}</b> — например, «{me.user.name.replace(new RegExp(`\\s*${NICK_TAG}$`, 'i'), '') || 'Игрок'} {NICK_TAG}».
+            Проверяем при каждом открытии.
+          </p>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => void navigator.clipboard?.writeText(` ${NICK_TAG}`).then(() => toast(`«${NICK_TAG}» скопирован`, 'success'))}
+          >
+            <Icon name="copy" size={16} /> Скопировать тег
+          </button>
+        </div>
       )}
       {free && !cooling && gate.data && <FreeGate gate={gate.data} />}
       {free && !cooling && gate.isError && !gate.data && (
@@ -163,13 +182,17 @@ export function CasePage({ id }: { id: string }) {
           </button>
         </p>
       )}
-      {short ? (
+      {referral && keys === 0 ? (
+        <a className="btn btn--primary btn--lg btn--block" href={routeHref('referrals')}>
+          <Icon name="users" size={20} /> Пригласить друга
+        </a>
+      ) : referral ? null : short ? (
         <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
           Пополнить — не хватает {formatCoins(kase.price - me.user.balance)} <Coin size={18} />
         </button>
       ) : (
         <button type="button" className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')} onClick={() => void open(false)} disabled={busy || cooling || frozen || gated}>
-          {label} {!free && <Coin size={18} />}
+          {label} {!costless && <Coin size={18} />}
         </button>
       )}
       <p className="hint">
@@ -179,7 +202,11 @@ export function CasePage({ id }: { id: string }) {
             ? gated && !cooling
               ? 'Выполни условия выше — и кейс твой'
               : 'Бесплатный кейс можно открывать раз в 12 часов'
-            : `${pool.length} предметов внутри`}
+            : nick
+              ? 'Кейс за ник открывается раз в 12 часов'
+              : referral
+                ? 'Друг заходит по твоей ссылке — и вы оба получаете открытие этого кейса'
+                : `${pool.length} предметов внутри`}
         {kase.mystery && ' · мистери: дроп скрыт до остановки'}
       </p>
 
@@ -199,7 +226,7 @@ export function CasePage({ id }: { id: string }) {
           itemId={opening.itemId}
           me={opening.me}
           mode={mode}
-          again={frozen ? 'none' : (opening.me.caseKeys[kase.id] ?? 0) > 0 ? 'spin' : free ? 'none' : opening.me.user.balance >= kase.price ? 'spin' : 'deposit'}
+          again={frozen ? 'none' : (opening.me.caseKeys[kase.id] ?? 0) > 0 ? 'spin' : costless ? 'none' : opening.me.user.balance >= kase.price ? 'spin' : 'deposit'}
           againPrice={(opening.me.caseKeys[kase.id] ?? 0) > 0 ? 0 : kase.price}
           againBusy={busy}
           onClose={() => setOpening(null)}

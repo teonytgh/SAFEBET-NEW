@@ -30,7 +30,8 @@ interface CaseRow {
   name: string;
   price: string;
   image: string;
-  kind: 'paid' | 'free';
+  kind: 'paid' | 'free' | 'bonus';
+  bonus: 'referral' | 'nick' | null;
   status: 'active' | 'hidden';
   sort: number;
   mystery: boolean;
@@ -80,6 +81,7 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
       price,
       image: c.image,
       kind: c.kind,
+      bonus: c.bonus,
       status: c.status,
       sort: c.sort,
       mystery: c.mystery,
@@ -106,7 +108,7 @@ export async function caseDropTable(c: Queryable, caseId: string) {
   const { solution, items: table } = withChances(items, price, luck);
   // A case whose every item costs more than the case would pay out at a loss; the healer fixes it within a minute.
   const losing = price > 0 && solution.rtp > 1;
-  return { id: kase.id, name: kase.name, kind: kase.kind, price, mystery: kase.mystery, items: table, priceOf, losing };
+  return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, mystery: kase.mystery, items: table, priceOf, losing };
 }
 
 export async function topDrop24h() {

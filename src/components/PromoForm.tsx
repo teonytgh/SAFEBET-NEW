@@ -10,10 +10,12 @@ import { openSheet } from '../store/ui';
 type PromoResult =
   | { type: 'bonus'; percent: number }
   | { type: 'coins'; amount: number }
-  | { type: 'brainrot'; amount: number; brainrotId: string };
+  | { type: 'brainrot'; amount: number; brainrotId: string }
+  | { type: 'case'; amount: number; caseId: string }
+  | { type: 'referral' };
 
-/** One field for both the 2-hour deposit bonus and admin-made gift codes. */
-export function PromoForm({ onDone, inline }: { onDone?: () => void; inline?: boolean }) {
+/** One field for the 2-hour deposit bonus, gift codes (admins' and players') and friends' partner codes. */
+export function PromoForm({ onDone, inline, cta = 'Активировать', placeholder = 'Введи код' }: { onDone?: () => void; inline?: boolean; cta?: string; placeholder?: string }) {
   const catalog = useCatalog();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -39,9 +41,13 @@ export function PromoForm({ onDone, inline }: { onDone?: () => void; inline?: bo
         return;
       }
       toast(
-        res.type === 'coins'
-          ? `+${formatCoins(res.amount)} B на баланс`
-          : `${catalog.byId.get(res.brainrotId)?.name ?? 'Брейнрот'}${res.amount > 1 ? ` ×${res.amount}` : ''} в инвентаре`,
+        res.type === 'referral'
+          ? 'Ты теперь в команде друга — реферальный кейс уже ждёт в «Бонусах»'
+          : res.type === 'case'
+            ? `Бесплатное открытие кейса «${catalog.caseById.get(res.caseId)?.name ?? res.caseId}» добавлено`
+            : res.type === 'coins'
+              ? `+${formatCoins(res.amount)} B на баланс`
+              : `${catalog.byId.get(res.brainrotId)?.name ?? 'Брейнрот'}${res.amount > 1 ? ` ×${res.amount}` : ''} в инвентаре`,
         'success',
       );
       onDone?.();
@@ -60,7 +66,7 @@ export function PromoForm({ onDone, inline }: { onDone?: () => void; inline?: bo
         <input
           autoComplete="off"
           spellCheck={false}
-          placeholder="Введи код"
+          placeholder={placeholder}
           aria-label="Промокод"
           value={code}
           aria-invalid={!!error}
@@ -72,7 +78,7 @@ export function PromoForm({ onDone, inline }: { onDone?: () => void; inline?: bo
         />
       </span>
       <button type="submit" className="btn btn--primary" disabled={busy}>
-        Активировать
+        {cta}
       </button>
       {error && (
         <span id="promo-error" className="field__error promo-form__error">

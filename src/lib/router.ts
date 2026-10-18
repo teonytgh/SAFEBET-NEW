@@ -10,6 +10,7 @@ export const ROUTES = [
   'giveaways',
   'faq',
   'bonuses',
+  'referrals',
   'profile',
   'case',
   'admin',

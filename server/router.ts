@@ -3,6 +3,7 @@ import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, topDrop24h } from './catalog';
 import { cashOutCrash, startCrash, waitCrash } from './crash';
 import { HttpError, forbidden } from './errors';
+import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
 import * as games from './games';
 import { buildMe } from './me';
@@ -10,6 +11,7 @@ import { publicProfile } from './players';
 import * as battles from './battles';
 import * as depositList from './depositList';
 import * as deposits from './itemDeposits';
+import * as referrals from './referrals';
 import * as stars from './stars';
 import { serveUpload } from './storage';
 import type { Body } from './validate';
@@ -52,6 +54,16 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/item-deposits', access: 'user', handler: ({ v, body }) => deposits.createItemDeposit(v, body) },
   { method: 'GET', path: '/api/item-deposits/current', access: 'user', handler: ({ v }) => deposits.currentItemDeposit(v) },
   { method: 'GET', path: '/api/item-deposits/catalog', access: 'user', handler: () => depositList.depositCatalog() },
+  { method: 'GET', path: '/api/bonuses', access: 'user', handler: ({ v }) => bonuses.bonusSummary(v) },
+  { method: 'POST', path: '/api/bonuses/cashback', access: 'user', withMe: true, handler: ({ v }) => bonuses.claimCashback(v) },
+  { method: 'POST', path: '/api/consolations/:id/open', access: 'user', withMe: true, handler: ({ v, params }) => bonuses.openConsolation(v, params.id!) },
+  { method: 'GET', path: '/api/referrals', access: 'user', handler: ({ v }) => referrals.referralSummary(v) },
+  { method: 'GET', path: '/api/referrals/friends', access: 'user', handler: ({ v }) => referrals.referralFriends(v) },
+  { method: 'POST', path: '/api/referrals/transfer', access: 'user', withMe: true, handler: ({ v }) => referrals.transferRefBalance(v) },
+  { method: 'POST', path: '/api/referrals/code', access: 'user', handler: ({ v, body }) => referrals.setRefCode(v, body) },
+  { method: 'GET', path: '/api/referrals/promos', access: 'user', handler: ({ v }) => referrals.userPromos(v) },
+  { method: 'POST', path: '/api/referrals/promos', access: 'user', withMe: true, handler: ({ v, body }) => referrals.createUserPromo(v, body) },
+  { method: 'DELETE', path: '/api/referrals/promos/:id', access: 'user', withMe: true, handler: ({ v, params }) => referrals.deleteUserPromo(v, params.id!) },
   { method: 'GET', path: '/api/free-case/gate', access: 'user', handler: ({ v }) => freeGate.freeGateState(v) },
   { method: 'POST', path: '/api/free-case/share', access: 'user', handler: ({ v }) => freeGate.prepareShare(v) },
   { method: 'POST', path: '/api/free-case/share/confirm', access: 'user', handler: ({ v, body }) => freeGate.confirmShare(v, body) },

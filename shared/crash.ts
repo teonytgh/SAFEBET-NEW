@@ -1,7 +1,7 @@
 import { secureRandom, type Rng } from './random';
 
-/** Growth rate chosen so the rocket reaches x2 in 5.5 s; exponential growth makes later steps faster. */
-export const CRASH_GROWTH = Math.LN2 / 5.5;
+/** The rocket reaches x2 in 8 s, then keeps the same exponential pace: x5 ≈ 18.6 s, x10 ≈ 26.6 s. */
+export const CRASH_GROWTH = Math.LN2 / 8;
 // Capped so a server-side wait for one round always fits into a single function invocation.
 export const CRASH_MAX = 100;
 /** P(reach m) = HOUSE_FACTOR / m, so ~48 % of rockets make it to x2. */

@@ -32,6 +32,9 @@ CASES = {
     'hell': (22, 0.19, 'dark', 5),
     'secret': (270, 0.05, 'gold', 5),
     'og': (72, 0.15, 'gold', 6),
+    'referral': (40, 0.17, 'gold', 3),
+    'nick': (292, 0.17, 'gold', 3),
+    'consolation': (205, 0.11, 'silver', 2),
 }
 
 METALS = {

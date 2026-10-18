@@ -462,10 +462,20 @@
 
 .profile__coins {
   display: inline-flex;
+  flex: 1;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
   font: 800 18px/1 var(--font-display);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Long balances shrink the number, never push «Пополнить» out of the menu. */
+.profile__balance > .btn {
+  flex: none;
+  white-space: nowrap;
 }
 
 .nav {

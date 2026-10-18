@@ -241,12 +241,12 @@ export function Cases() {
                   <span className="acat-row__text">
                     <span className="acat-row__name">{c.name}</span>
                     <span className="acat-row__meta">
-                      {c.items.length} предм.{h ? ` · дроп ${pct(h.rtp)}${c.kind === 'free' ? ' от 34 B' : ''} · окуп ${pct(h.profit)}` : ''}
+                      {c.items.length} предм.{h ? ` · дроп ${pct(h.rtp)}${c.kind !== 'paid' ? ' от 34 B' : ''} · окуп ${pct(h.profit)}` : ''}
                       {c.mystery ? ' · мистери' : ''}
                     </span>
                   </span>
                   <span className="acat-row__right">
-                    <span className="acat-row__price">{c.kind === 'free' ? 'Бесплатно' : `${formatCoins(c.price)} B`}</span>
+                    <span className="acat-row__price">{c.kind === 'free' ? 'Бесплатно' : c.kind === 'bonus' ? (c.bonus === 'nick' ? 'За ник' : 'Реферальный') : `${formatCoins(c.price)} B`}</span>
                     {h && !h.ok && <span className="pill pill--red">не сходится</span>}
                     {c.status !== 'active' && <span className="pill">Скрыт</span>}
                   </span>
@@ -272,7 +272,7 @@ function CaseForm({ current, onDone }: { current: AdminCase | null; onDone: () =
   const [items, setItems] = useState(current?.items ?? []);
   const [mystery, setMystery] = useState(current?.mystery ?? false);
   const [adding, setAdding] = useState<string | null>(null);
-  const free = current?.kind === 'free';
+  const free = current?.kind === 'free' || current?.kind === 'bonus';
   const save = useAdminAction((body: object) => (current ? adminApi(`/cases/${current.id}`, 'PATCH', body) : adminApi('/cases', 'POST', body)), {
     success: (r) => `${current ? 'Кейс сохранён' : 'Кейс создан'}${healedText(r)}`,
     catalog: true,

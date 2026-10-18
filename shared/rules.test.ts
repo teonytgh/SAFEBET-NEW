@@ -97,9 +97,10 @@ describe('dice', () => {
 });
 
 describe('crash', () => {
-  it('reaches x2 in 5.5 seconds and x3 faster than another 5.5', () => {
-    expect(msToReach(2)).toBeCloseTo(5500, 0);
-    expect(msToReach(3) - msToReach(2)).toBeLessThan(5500);
+  it('reaches x2 in 8 seconds, then x5 and x10 on the same exponential pace', () => {
+    expect(msToReach(2)).toBeCloseTo(8000, 0);
+    expect(msToReach(3) - msToReach(2)).toBeLessThan(8000);
+    expect(msToReach(10) / 1000).toBeCloseTo(26.6, 1);
     expect(multiplierAt(0)).toBe(1);
   });
 

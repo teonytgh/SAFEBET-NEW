@@ -195,12 +195,16 @@ export async function joinBattle(v: Viewer, idParam: string) {
     const best = table.priceOf.get(last.creator)! >= table.priceOf.get(last.opponent!)! ? last.creator : last.opponent!;
     for (const uid of [creatorId, v.id]) {
       const won = winner === null || winner === uid;
+      const own = uid === creatorId ? last.creator : last.opponent!;
+      // The winner takes both drops; on an endless tie each keeps their own.
+      const payoutValue = winner === null ? table.priceOf.get(own)! : won ? table.priceOf.get(last.creator)! + table.priceOf.get(last.opponent!)! : 0;
       await recordDrop(c, {
         userId: uid,
         game: 'battle',
         win: won,
         stakeValue: price,
-        brainrotId: won ? (winner === null ? (uid === creatorId ? last.creator : last.opponent!) : best) : null,
+        brainrotId: won ? (winner === null ? own : best) : null,
+        payoutValue,
         meta: { battleId: num(b.id), caseId: b.case_id },
       });
       await c.query('UPDATE users SET cases_opened = cases_opened + 1 WHERE id = $1', [uid]);

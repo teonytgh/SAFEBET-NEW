@@ -170,10 +170,11 @@ export function getInitData(): string {
   return webApp()?.initData ?? '';
 }
 
-export function haptic(kind: 'success' | 'error' | 'tap') {
+export function haptic(kind: 'success' | 'error' | 'tap' | 'select') {
   const tg = supports('6.1');
   if (!tg) return;
   if (kind === 'tap') tg.HapticFeedback.impactOccurred('light');
+  else if (kind === 'select') tg.HapticFeedback.selectionChanged();
   else tg.HapticFeedback.notificationOccurred(kind);
 }
 

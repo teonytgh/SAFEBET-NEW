@@ -16,7 +16,9 @@ import { useLayout } from './store/layout';
 import { Admin } from './pages/admin/Admin';
 import { Battles } from './pages/Battles';
 import { CasePage } from './pages/CasePage';
+import { Bonuses } from './pages/Bonuses';
 import { Faq } from './pages/Faq';
+import { Referrals } from './pages/Referrals';
 import { ComingSoon } from './pages/ComingSoon';
 import { Crash } from './pages/Crash';
 import { Dice } from './pages/Dice';
@@ -48,7 +50,9 @@ function Page({ route }: { route: RouteState }) {
     case 'giveaways':
       return <ComingSoon title="Розыгрыши" icon="trophy" text="Розыгрыши брейнротов скоро будут здесь." />;
     case 'bonuses':
-      return <ComingSoon title="Бонусы" icon="gift" text="Ежедневные бонусы скоро будут здесь." />;
+      return <Bonuses />;
+    case 'referrals':
+      return <Referrals />;
     case 'faq':
       return <Faq />;
   }
@@ -58,6 +62,7 @@ function backTarget(route: RouteState): (() => void) | null {
   if (route.name === 'home') return null;
   if (route.name === 'admin' && route.param) return () => navigate('admin');
   if (route.name === 'battle' && route.param) return () => navigate('battle');
+  if (route.name === 'referrals') return () => navigate('bonuses');
   return () => navigate('home');
 }
 

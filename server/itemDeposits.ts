@@ -4,6 +4,7 @@ import { ms, num, one, q, tx } from './db';
 import { depositPrices } from './depositList';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins } from './economy';
+import { referralDepositBonus } from './referrals';
 import { OWNER_IDS, env, isOwnerId } from './env';
 import { HttpError, bad } from './errors';
 import { getSettings, setSetting } from './settings';
@@ -265,6 +266,7 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
     const d = rows[0];
     if (!d) return null;
     await addCoins(c, num(d.user_id), total(d));
+    await referralDepositBonus(c, num(d.user_id), total(d));
     if (d.bonus_percent > 0 && d.promo_window !== null) await spendDepositPromo(c, num(d.user_id), num(d.promo_window), d.bonus_percent);
     await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)', [
       adminId,

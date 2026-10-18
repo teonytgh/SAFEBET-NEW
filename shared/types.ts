@@ -18,7 +18,10 @@ export interface CaseDef {
   name: string;
   price: number;
   image: string;
-  kind: 'paid' | 'free';
+  /** bonus = opened from «Бонусы» only (not on the home grid, not in battles). */
+  kind: 'paid' | 'free' | 'bonus';
+  /** Which bonus rule opens it: referral → keys for invited friends, nick → the name tag every 12 hours. */
+  bonus: 'referral' | 'nick' | null;
   status: 'active' | 'hidden';
   sort: number;
   /** Mystery cases hide the reel until the drop lands. */

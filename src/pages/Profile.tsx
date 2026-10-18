@@ -135,6 +135,14 @@ export function Profile() {
             <Icon name="plus" size={26} />
           </button>
         </div>
+        <a className="pcard__refs" href={routeHref('referrals')}>
+          <Icon name="users" size={20} />
+          <span>
+            Рефералы
+            {user.refBalance > 0 && <small>на реф. балансе {formatCoins(user.refBalance)} B</small>}
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </a>
         {user.isAdmin && (
           <a className="btn btn--ghost btn--block pcard__admin" href={routeHref('admin')}>
             <Icon name="shield" size={18} /> Админ-панель
@@ -310,7 +318,7 @@ export function Profile() {
 
       <div className="panel">
         <h2 className="panel__title">Промокод</h2>
-        <p className="panel__sub">Введи код — бонус на баланс, предмет в инвентарь или бонус к депозиту.</p>
+        <p className="panel__sub">Введи код — монеты, предмет, открытие кейса, бонус к депозиту или код друга.</p>
         <PromoForm inline />
       </div>
 

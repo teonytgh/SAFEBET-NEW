@@ -36,7 +36,7 @@ export async function userTitles(userId: number): Promise<TitleView[]> {
 
 export async function buildMe(v: Viewer) {
   await resolveStaleCrash(v.id);
-  const [user, inventory, titles, bonus, crash, settings, best, keys] = await Promise.all([
+  const [user, inventory, titles, bonus, crash, settings, best, keys, consolations] = await Promise.all([
     one<UserRow>('SELECT * FROM users WHERE id = $1', [v.id]),
     q<{ id: string; brainrot_id: string }>('SELECT id, brainrot_id FROM inventory WHERE user_id = $1 ORDER BY id DESC', [v.id]),
     userTitles(v.id),
@@ -55,6 +55,7 @@ export async function buildMe(v: Viewer) {
       [v.id],
     ),
     q<{ case_id: string; count: number }>('SELECT case_id, count FROM case_keys WHERE user_id = $1 AND count > 0', [v.id]),
+    q<{ id: string }>('SELECT id FROM consolations WHERE user_id = $1 AND opened_at IS NULL ORDER BY id LIMIT 10', [v.id]),
   ]);
   if (!user) throw new Error('user vanished');
   const promo = currentPromo();
@@ -71,6 +72,8 @@ export async function buildMe(v: Viewer) {
       media: user.media_platform,
       frozen: v.frozen,
       freeCaseAt: ms(user.free_case_at),
+      nickCaseAt: ms(user.nick_case_at),
+      refBalance: num(user.ref_balance),
       bestDrop: best?.brainrot_id ?? null,
       stats: {
         casesOpened: user.cases_opened,
@@ -82,6 +85,8 @@ export async function buildMe(v: Viewer) {
       titles,
     },
     inventory: inventory.map((i) => ({ id: num(i.id), brainrotId: i.brainrot_id })),
+    /** Unopened consolation spins (from big upgrade losses). */
+    consolations: consolations.map((c) => num(c.id)),
     promo: {
       code: promo.code,
       percent: promo.percent,

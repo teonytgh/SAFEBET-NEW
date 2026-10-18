@@ -26,7 +26,7 @@ export interface FreeGate {
 
 export const DEFAULT_FREE_GATE: FreeGate = { channel: '@safebet_tgk', share: true };
 
-export type SettingKey = 'maintenance' | 'demo_deposits' | 'stars' | 'luck' | 'trade_bots' | 'free_case_gate';
+export type SettingKey = 'maintenance' | 'demo_deposits' | 'stars' | 'luck' | 'trade_bots' | 'free_case_gate' | 'ref_settled_until';
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
   const sql = `SELECT (SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,

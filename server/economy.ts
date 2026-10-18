@@ -1,6 +1,7 @@
 import { num, type Queryable } from './db';
 import { bad } from './errors';
 import type { Payout } from '../shared/payout';
+import { round2 } from '../shared/money';
 
 export async function spendCoins(c: Queryable, userId: number, amount: number) {
   const { rows } = await c.query<{ balance: string }>(
@@ -37,14 +38,23 @@ export async function giveItems(c: Queryable, userId: number, brainrotId: string
   return rows.map((r) => num(r.id));
 }
 
+/**
+ * One bet in the history. `payoutValue` (what it paid back: items + coins) drives RevShare and cashback;
+ * by default it is the dropped item's current price plus the coins.
+ */
 export async function recordDrop(
   c: Queryable,
-  d: { userId: number; game: string; win: boolean; stakeValue: number; brainrotId?: string | null; coins?: number; meta?: unknown },
+  d: { userId: number; game: string; win: boolean; stakeValue: number; brainrotId?: string | null; coins?: number; payoutValue?: number; meta?: unknown },
 ) {
+  let payout = d.payoutValue;
+  if (payout === undefined) {
+    const item = d.brainrotId ? (await c.query<{ price: string }>('SELECT price FROM brainrots WHERE id = $1', [d.brainrotId])).rows[0] : undefined;
+    payout = round2(num(item?.price) + (d.coins ?? 0));
+  }
   await c.query(
-    `INSERT INTO drops (user_id, game, result, stake_value, brainrot_id, coins, meta)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
-    [d.userId, d.game, d.win ? 'win' : 'lose', d.stakeValue, d.brainrotId ?? null, d.coins ?? 0, d.meta ? JSON.stringify(d.meta) : null],
+    `INSERT INTO drops (user_id, game, result, stake_value, brainrot_id, coins, payout_value, meta)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
+    [d.userId, d.game, d.win ? 'win' : 'lose', d.stakeValue, d.brainrotId ?? null, d.coins ?? 0, payout, d.meta ? JSON.stringify(d.meta) : null],
   );
 }
 

@@ -17,7 +17,8 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'quests', label: 'Квесты', icon: 'quests', soon: true },
   { route: 'giveaways', label: 'Розыгрыши', icon: 'trophy', soon: true },
   { route: 'faq', label: 'FAQ', icon: 'help' },
-  { route: 'bonuses', label: 'Бонусы', icon: 'gift', soon: true },
+  { route: 'bonuses', label: 'Бонусы', icon: 'gift' },
+  { route: 'referrals', label: 'Рефералы', icon: 'users' },
 ];
 
 export function SideMenu() {

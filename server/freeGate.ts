@@ -1,5 +1,6 @@
 import { assertActive, type Viewer } from './auth';
-import { num, one, q } from './db';
+import { db, num, one, q } from './db';
+import { ensureRefCode, refLink } from './referrals';
 import { env } from './env';
 import { HttpError, bad } from './errors';
 import { appLink } from './notifications';
@@ -14,7 +15,6 @@ import { int, type Body } from './validate';
 
 type ChannelStatus = 'ok' | 'missing' | 'unverifiable';
 
-const BOT_LINK = 'https://t.me/ggbrainx_bot';
 const SHARE_LIMIT = 10; // prepared messages per 10 minutes
 
 /** getChatMember works for channels only when the bot is an admin there; otherwise we cannot tell. */
@@ -57,7 +57,7 @@ export async function assertFreeGate(userId: number) {
 }
 
 const CAPTIONS = [
-  '🎁 <b>Бесплатный кейс каждый день!</b>\nЯ уже кручу кейсы с брейнротами в GG BRAINX — залетай, первый кейс за их счёт 👇',
+  '🎁 <b>Бесплатный кейс каждый день!</b>\nЯ уже кручу кейсы с брейнротами в GG BRAINX — заходи по моей ссылке, нам обоим дадут реферальный кейс 👇',
   '🔥 <b>Нашёл, где брейнроты падают бесплатно</b>\nКейсы, апгрейды и батлы прямо в Telegram. Забирай свой бесплатный кейс 👇',
   '😱 <b>Мне сейчас выпал брейнрот из бесплатного кейса!</b>\nПопробуй тоже — GG BRAINX, бесплатный кейс каждые 12 часов 👇',
   '🎰 <b>Го батл в GG BRAINX?</b>\nСначала забери бесплатный кейс — а потом посмотрим, кому повезёт больше 😏',
@@ -75,7 +75,8 @@ export async function prepareShare(v: Viewer) {
   if (num(recent?.n) >= SHARE_LIMIT) throw new HttpError(429, 'too_many', 'Слишком часто — подожди пару минут');
   const row = (await q<{ id: string }>('INSERT INTO free_shares (user_id) VALUES ($1) RETURNING id', [v.id]))[0]!;
   const caption = CAPTIONS[num(row.id) % CAPTIONS.length]!;
-  const link = `${BOT_LINK}?start=friend`;
+  // The friend lands on the sharer's referral link: both get a referral case.
+  const link = refLink(await ensureRefCode(db, v.id));
   const prepared = await botCall<{ id: string }>('savePreparedInlineMessage', {
     user_id: v.id,
     result: {

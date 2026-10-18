@@ -14,6 +14,8 @@ let muted = readMuted();
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 let lastTick = 0;
+/** When the global press click last played (see pressFeedback): a component's own tap right after is skipped. */
+let lastPress = 0;
 
 function audio(): AudioContext | null {
   if (muted) return null;
@@ -79,7 +81,15 @@ function burst({ dur = 0.4, vol = 0.2, from = 2000, to = 300, type = 'lowpass' a
 }
 
 export const sfx = {
-  tap: () => tone({ freq: 620, type: 'triangle', dur: 0.05, vol: 0.06 }),
+  tap: () => {
+    if (performance.now() - lastPress < 160) return;
+    tone({ freq: 620, type: 'triangle', dur: 0.05, vol: 0.06 });
+  },
+  /** The soft click every button, tab and switch makes. */
+  press: () => {
+    lastPress = performance.now();
+    tone({ freq: 540, to: 660, type: 'sine', dur: 0.045, vol: 0.045 });
+  },
   /** Rate-limited so fast reels don't turn into a buzz. */
   tick: () => {
     const now = performance.now();

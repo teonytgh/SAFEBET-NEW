@@ -620,7 +620,8 @@ export async function updateCase(admin: Viewer, idParam: string, body: Body) {
     if (!rows[0]) throw notFound('Кейс не найден');
     const changes: Record<string, unknown> = {};
     if (body.name !== undefined) changes.name = str(body.name, 'название', 2, 40);
-    if (body.price !== undefined && rows[0].kind !== 'free') changes.price = money(body.price, 'цена');
+    // Free and bonus cases have no price; their average drop is fixed instead.
+    if (body.price !== undefined && rows[0].kind === 'paid') changes.price = money(body.price, 'цена');
     if (body.status !== undefined) changes.status = oneOf(body.status, 'статус', ['active', 'hidden'] as const);
     if (body.sort !== undefined) changes.sort = int(body.sort, 'порядок', 0, 10_000);
     if (typeof body.mystery === 'boolean') changes.mystery = body.mystery;

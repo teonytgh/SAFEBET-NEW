@@ -5,12 +5,15 @@ import { payoutFor } from '../shared/payout';
 import { currentPromo } from '../shared/promo';
 import { rollUpgrade, upgradeChance } from '../shared/upgrader';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
+import { NICK_CASE_COOLDOWN_MS } from '../shared/bonuses';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
 import { ms, num, one, q, tx } from './db';
 import { addCoins, giveItems, payOut, recordDrop, spendCoins, takeItem } from './economy';
 import { OWNER_IDS } from './env';
 import { assertFreeGate } from './freeGate';
+import { grantConsolation, needNickTag, nickTagOk, takeNickCase } from './bonuses';
+import { bindReferral, notifyBound, referrerByCode } from './referrals';
 import { bad, notFound } from './errors';
 import { getSettings } from './settings';
 import { escapeHtml, notify } from './telegram';
@@ -42,7 +45,9 @@ export async function upgrade(v: Viewer, body: Body) {
       brainrotId: win ? target.id : null,
       meta: { chance, from: stake.brainrotId, to: target.id },
     });
-    return { roll, win, chance, targetId: target.id, itemId: itemId2 ?? null };
+    // A big loss earns a free consolation spin (coins only).
+    const consolationId = win ? null : await grantConsolation(c, v.id, stake.price);
+    return { roll, win, chance, targetId: target.id, itemId: itemId2 ?? null, consolationId };
   });
 }
 
@@ -86,9 +91,15 @@ export async function openCase(v: Viewer, body: Body) {
   // The daily free case asks for the channel subscription and a fresh share first (network calls: outside the
   // tx). While it is recharging the cooldown error below is the one that matters.
   if (!useKey) {
-    const pre = await one<{ kind: string; free_case_at: string | null }>('SELECT c.kind, u.free_case_at FROM cases c, users u WHERE c.id = $1 AND u.id = $2', [caseId, v.id]);
+    const pre = await one<{ kind: string; bonus: string | null; free_case_at: string | null; nick_case_at: string | null }>(
+      'SELECT c.kind, c.bonus, u.free_case_at, u.nick_case_at FROM cases c, users u WHERE c.id = $1 AND u.id = $2',
+      [caseId, v.id],
+    );
     const last = ms(pre?.free_case_at);
     if (pre?.kind === 'free' && !(last && Date.now() - last < FREE_CASE_COOLDOWN_MS)) await assertFreeGate(v.id);
+    // «Кейс за ник»: the tag is checked against the name Telegram shows right now, on every opening.
+    const nickAt = ms(pre?.nick_case_at);
+    if (pre?.bonus === 'nick' && !(nickAt && Date.now() - nickAt < NICK_CASE_COOLDOWN_MS) && !(await nickTagOk(v.id))) throw needNickTag();
   }
   return tx(async (c) => {
     const table = await caseDropTable(c, caseId);
@@ -100,6 +111,10 @@ export async function openCase(v: Viewer, body: Body) {
       const key = await c.query('UPDATE case_keys SET count = count - 1 WHERE user_id = $1 AND case_id = $2 AND count > 0 RETURNING count', [v.id, caseId]);
       if (!key.rows[0]) throw bad('no_key', 'Подарочных открытий этого кейса больше нет');
       paid = 0;
+    } else if (table.bonus === 'referral') {
+      throw bad('need_invite', 'Пригласи друга по своей ссылке — и вы оба получите этот кейс');
+    } else if (table.bonus === 'nick') {
+      await takeNickCase(c, v.id);
     } else if (table.kind === 'free') {
       const { rows: u } = await c.query<{ free_case_at: string | null }>('SELECT free_case_at FROM users WHERE id = $1 FOR UPDATE', [v.id]);
       const last = ms(u[0]?.free_case_at);
@@ -214,25 +229,54 @@ export async function activatePromo(v: Viewer, body: Body) {
     if (!rows.length) throw bad('promo_used', 'Этот авто-промокод уже активирован');
     return { type: 'bonus' as const, percent: auto.percent };
   }
-  return tx(async (c) => {
-    const { rows } = await c.query<{ id: string; uses: number; max_uses: number; reward_type: 'coins' | 'brainrot'; reward_brainrot_id: string | null; reward_amount: string }>(
-      'SELECT * FROM promo_codes WHERE code_key = $1 FOR UPDATE',
-      [key],
-    );
+  const result = await tx(async (c) => {
+    const { rows } = await c.query<{
+      id: string;
+      uses: number;
+      max_uses: number;
+      reward_type: 'coins' | 'brainrot' | 'case';
+      reward_brainrot_id: string | null;
+      reward_case_id: string | null;
+      reward_amount: string;
+      owner_id: string | null;
+    }>('SELECT * FROM promo_codes WHERE code_key = $1 FOR UPDATE', [key]);
     const promo = rows[0];
-    if (!promo) throw bad('promo_invalid', 'Такого промокода нет');
+    if (!promo) {
+      // A friend's partner code: you become their referral (once), and you both get a referral case.
+      const referrer = /^[a-z0-9_]{4,16}$/i.test(code.trim()) ? await referrerByCode(c, code) : null;
+      if (referrer === null) throw bad('promo_invalid', 'Такого промокода нет');
+      const bound = await bindReferral(c, v.id, referrer);
+      if (bound === 'self') throw bad('own_code', 'Это твой собственный код — отправь его друзьям');
+      if (bound !== 'bound') throw bad('already_referred', 'Ты уже привязан к другу — партнёрский код вводится один раз');
+      return { reward: { type: 'referral' as const }, referrer };
+    }
+    const owner = promo.owner_id ? num(promo.owner_id) : null;
+    if (owner === v.id) throw bad('own_promo', 'Свой промокод активировать нельзя — он для друзей');
     if (promo.uses >= promo.max_uses) throw bad('promo_exhausted', 'Активации этого промокода закончились');
     const inserted = await c.query('INSERT INTO promo_activations (promo_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING 1', [promo.id, v.id]);
     if (!inserted.rows.length) throw bad('promo_used', 'Ты уже активировал этот промокод');
     await c.query('UPDATE promo_codes SET uses = uses + 1 WHERE id = $1', [promo.id]);
+    // A player's own promo code also makes the activator their referral (if nobody's yet).
+    const referrer = owner !== null && (await bindReferral(c, v.id, owner)) === 'bound' ? owner : null;
     const amount = num(promo.reward_amount);
     if (promo.reward_type === 'coins') {
       await addCoins(c, v.id, amount);
-      return { type: 'coins' as const, amount };
+      return { reward: { type: 'coins' as const, amount }, referrer };
+    }
+    if (promo.reward_type === 'case') {
+      if (!promo.reward_case_id) throw bad('promo_invalid', 'Кейс этого промокода больше недоступен');
+      await c.query(
+        `INSERT INTO case_keys (user_id, case_id, count) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, case_id) DO UPDATE SET count = case_keys.count + EXCLUDED.count`,
+        [v.id, promo.reward_case_id, amount],
+      );
+      return { reward: { type: 'case' as const, amount, caseId: promo.reward_case_id }, referrer };
     }
     const itemIds = await giveItems(c, v.id, promo.reward_brainrot_id!, 'promo', amount);
-    return { type: 'brainrot' as const, amount, brainrotId: promo.reward_brainrot_id, itemIds };
+    return { reward: { type: 'brainrot' as const, amount, brainrotId: promo.reward_brainrot_id, itemIds }, referrer };
   });
+  if (result.referrer !== null) await notifyBound(result.referrer, v.id);
+  return result.reward;
 }
 
 export async function deposit(v: Viewer, body: Body) {

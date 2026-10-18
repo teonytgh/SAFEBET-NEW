@@ -8,6 +8,8 @@ import { useImageStore, type StoredImage } from './storage';
 import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
+import { settleRevShare } from './referrals';
+import { weekIndex, weekStart } from '../shared/bonuses';
 import { currentPromo } from '../shared/promo';
 
 const TOKEN = '777000:TEST-TOKEN';
@@ -30,6 +32,8 @@ const botCalls: { method: string; params: Record<string, unknown> }[] = [];
 const blockedChats = new Set<number>();
 /** Players who are not (or no longer) subscribed to the free case channel. */
 const unsubscribed = new Set<number>();
+/** What getChat answers as a player's current Telegram name. */
+const chatNames = new Map<number, string>();
 let messageId = 0;
 const images = new Map<string, StoredImage>();
 
@@ -102,6 +106,7 @@ beforeAll(async () => {
     if (method === 'createInvoiceLink') return `https://t.me/$invoice${botCalls.length}`;
     if (method === 'getChatMember') return { status: unsubscribed.has(Number(params.user_id)) ? 'left' : 'member' };
     if (method === 'savePreparedInlineMessage') return { id: `prep-${botCalls.length}`, expiration_date: 0 };
+    if (method === 'getChat') return { id: params.chat_id, first_name: chatNames.get(Number(params.chat_id)) ?? 'Player' };
     if (method === 'sendMessage') return { message_id: ++messageId };
     return true;
   });
@@ -196,7 +201,9 @@ describe('economy and games', () => {
     expect(share.preparedId).toMatch(/^prep-/);
     const prepared = lastCall('savePreparedInlineMessage', undefined)!;
     expect(prepared.params).toMatchObject({ user_id: ALICE, allow_group_chats: true });
-    expect(JSON.stringify(prepared.params.result)).toContain('start=friend');
+    // The friend lands on the sharer's own referral link.
+    const aliceCode = (await ok(ALICE, 'GET', '/api/referrals')).code;
+    expect(JSON.stringify(prepared.params.result)).toContain(`start=r-${aliceCode}`);
     expect((await call(BOB, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).data.error).toBe('share_expired');
     expect((await ok(ALICE, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).ready).toBe(true);
     // A confirmation counts once.
@@ -250,8 +257,9 @@ describe('economy and games', () => {
     await pool.query(`UPDATE crash_rounds SET started_at = now() - interval '3 seconds' WHERE id = $1`, [start.result.roundId]);
     const r = await ok(ALICE, 'POST', '/api/crash/cashout', { roundId: start.result.roundId });
     expect(r.result.status).toBe('cashed');
-    expect(r.result.cashedAt).toBeGreaterThan(1.4);
-    expect(r.result.cashedAt).toBeLessThan(1.5);
+    // x2 takes 8 s, so 3 s in is about x1.3.
+    expect(r.result.cashedAt).toBeGreaterThan(1.28);
+    expect(r.result.cashedAt).toBeLessThan(1.36);
   });
 
   it('withdraw request can be rejected back into the inventory', async () => {
@@ -801,5 +809,145 @@ describe('battles', () => {
     const solo = await ok(EVE, 'GET', `/api/battles/${s.result.id}`);
     expect(solo).toMatchObject({ status: 'solo', winner: 'creator' });
     expect((await ok(EVE, 'GET', '/api/me')).inventory).toHaveLength(items + 1);
+  });
+});
+
+describe('referrals and bonuses', () => {
+  const NEW1 = 2001;
+  const NEW2 = 2002;
+  const NEW3 = 2003;
+  const start = (id: number, text: string) => hook({ update_id: 50 + id, message: { message_id: id, from: { id, first_name: `n${id}` }, chat: { id, type: 'private' }, text } });
+  const refBalance = async (id: number) => Number((await pool.query('SELECT ref_balance FROM users WHERE id = $1', [id])).rows[0].ref_balance);
+
+  it('a friend joining by link becomes a referral; both get a referral case', async () => {
+    const mine = await ok(FRANK, 'GET', '/api/referrals');
+    expect(mine.link).toBe(`https://t.me/ggbrainx_bot?start=r-${mine.code}`);
+    expect(mine).toMatchObject({ invited: 0, percent: 15, level: 1 });
+    botCalls.length = 0;
+    const r = await start(NEW1, `/start r-${mine.code}`);
+    expect(r.data.text).toContain('реферальный кейс');
+    expect(JSON.stringify(r.data.reply_markup)).toContain('?open=bonuses');
+    expect(botCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === FRANK && String(c.params.text).includes('пришёл'))).toBe(true);
+    // The same link again: counted once, nothing new.
+    await start(NEW1, `/start r-${mine.code}`);
+    const after = await ok(FRANK, 'GET', '/api/referrals');
+    expect(after).toMatchObject({ invited: 1, clicks: 1 });
+    expect((await ok(NEW1, 'GET', '/api/me')).caseKeys.referral).toBe(1);
+    expect((await ok(FRANK, 'GET', '/api/me')).caseKeys.referral).toBe(1);
+    // The referral case opens only with such a key.
+    expect((await call(NEW2, 'POST', '/api/case/open', { caseId: 'referral' })).data.error).toBe('need_invite');
+    const open = await ok(NEW1, 'POST', '/api/case/open', { caseId: 'referral', useKey: true });
+    expect(open.me.caseKeys.referral).toBeUndefined();
+  });
+
+  it('a partner code works once, never for yourself; codes can be personalised', async () => {
+    const mine = await ok(FRANK, 'GET', '/api/referrals');
+    expect((await call(FRANK, 'POST', '/api/promo', { code: mine.code })).data.error).toBe('own_code');
+    expect((await ok(NEW2, 'POST', '/api/promo', { code: mine.code.toLowerCase() })).result).toMatchObject({ type: 'referral' });
+    expect((await call(NEW2, 'POST', '/api/promo', { code: mine.code })).data.error).toBe('already_referred');
+    expect((await ok(FRANK, 'POST', '/api/referrals/code', { code: 'FrankBest' })).link).toContain('start=r-FrankBest');
+    expect((await call(EVE, 'POST', '/api/referrals/code', { code: 'frankbest' })).data.error).toBe('taken');
+    const friends = await ok(FRANK, 'GET', '/api/referrals/friends');
+    expect(friends).toHaveLength(2);
+    expect(Object.keys(friends[0]).sort()).toEqual(['bets', 'brought', 'deposits', 'name', 'photo', 'since']); // no IDs or balances
+  });
+
+  it('RevShare pays weekly on Saturday 15:00 MSK from the house result, and moves to the balance', async () => {
+    await settleRevShare(Date.now() - 8 * 24 * 3600_000); // start counting
+    await pool.query(`UPDATE settings SET value = $1::jsonb WHERE key = 'ref_settled_until'`, [JSON.stringify({ at: Date.now() - 60_000 })]);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(NEW1), type: 'coins', amount: 500 });
+    await ok(NEW1, 'POST', '/api/case/open', { caseId: 'lavaka' });
+    await ok(NEW1, 'POST', '/api/case/open', { caseId: 'lavaka' });
+    const { rows } = await pool.query(`SELECT sum(stake_value - payout_value) AS ggr FROM drops WHERE user_id = $1 AND stake_value > 0`, [NEW1]);
+    const expected = Math.round(Math.max(0, Number(rows[0].ggr)) * 15) / 100;
+    expect((await ok(FRANK, 'GET', '/api/referrals')).pending).toBeCloseTo(expected, 2);
+    const before = await refBalance(FRANK);
+    await settleRevShare(Date.now() + 8 * 24 * 3600_000);
+    expect(await refBalance(FRANK)).toBeCloseTo(before + expected, 2);
+    // Paid once only.
+    await settleRevShare(Date.now() + 8 * 24 * 3600_000);
+    expect(await refBalance(FRANK)).toBeCloseTo(before + expected, 2);
+    if (before + expected > 0) {
+      const bal = (await ok(FRANK, 'GET', '/api/me')).user.balance;
+      const moved = await ok(FRANK, 'POST', '/api/referrals/transfer');
+      expect(moved.me.user.balance).toBeCloseTo(bal + before + expected, 2);
+    }
+    expect((await call(FRANK, 'POST', '/api/referrals/transfer')).data.error).toBe('empty');
+  });
+
+  it('the first real deposit of a friend brings the referrer +5', async () => {
+    const d = await ok(NEW2, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung' }], robloxNick: 'New_Two' });
+    const before = await refBalance(FRANK);
+    await ok(OWNER, 'POST', `/api/admin/item-deposits/${d.id}`, { action: 'credit' });
+    expect(await refBalance(FRANK)).toBeCloseTo(before + 5, 2);
+    const d2 = await ok(NEW2, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung' }], robloxNick: 'New_Two' });
+    await ok(OWNER, 'POST', `/api/admin/item-deposits/${d2.id}`, { action: 'credit' });
+    expect(await refBalance(FRANK)).toBeCloseTo(before + 5, 2); // once
+  });
+
+  it('players create their own promo codes (paid up front, refunded on delete); activators become referrals', { timeout: 30_000 }, async () => {
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(EVE), type: 'coins', amount: 1000 });
+    const bal = (await ok(EVE, 'GET', '/api/me')).user.balance;
+    const coins = await ok(EVE, 'POST', '/api/referrals/promos', { type: 'coins', amount: 10, uses: 3, code: 'EVE_GIFT' });
+    expect(coins.me.user.balance).toBeCloseTo(bal - 30, 2);
+    expect((await call(EVE, 'POST', '/api/promo', { code: 'EVE_GIFT' })).data.error).toBe('own_promo');
+    expect((await call(NEW3, 'POST', '/api/referrals/promos', { type: 'coins', amount: 10, uses: 1, code: 'FrankBest' })).data.error).toBe('taken');
+    const got = await ok(NEW3, 'POST', '/api/promo', { code: 'eve_gift' });
+    expect(got.result).toMatchObject({ type: 'coins', amount: 10 });
+    expect((await ok(EVE, 'GET', '/api/referrals')).invited).toBe(1);
+    const kase = await ok(EVE, 'POST', '/api/referrals/promos', { type: 'case', caseId: 'lavaka', uses: 1 });
+    expect(kase.result.cost).toBe(149);
+    expect((await ok(NEW3, 'POST', '/api/promo', { code: kase.result.code })).result).toMatchObject({ type: 'case', caseId: 'lavaka' });
+    expect((await ok(NEW3, 'GET', '/api/me')).caseKeys.lavaka).toBe(1);
+    const list = await ok(EVE, 'GET', '/api/referrals/promos');
+    const coinPromo = list.find((p: { code: string }) => p.code === 'EVE_GIFT');
+    expect(coinPromo).toMatchObject({ uses: 1, maxUses: 3 });
+    const del = await ok(EVE, 'DELETE', `/api/referrals/promos/${coinPromo.id}`);
+    expect(del.result.refund).toBe(20);
+    expect((await call(FRANK, 'DELETE', `/api/referrals/promos/${kase.result.id}`)).status).toBe(404);
+  });
+
+  it('the nick case wants «GGBrainX» at the end of the current Telegram name, every 12 hours', async () => {
+    chatNames.set(NEW3, 'Ivan');
+    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: 'GGBrainX' });
+    chatNames.set(NEW3, 'Ivan | GGBrainX');
+    await ok(NEW3, 'POST', '/api/case/open', { caseId: 'nick' });
+    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data.error).toBe('cooldown');
+    const b = await ok(NEW3, 'GET', '/api/bonuses');
+    expect(b.nick.readyAt).toBeGreaterThan(Date.now() + 11 * 3600_000);
+  });
+
+  it('weekly cashback: 5% of last week\'s net loss, claimed once', async () => {
+    const lastWeek = weekStart(weekIndex(Date.now()) - 1) + 3600_000;
+    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, created_at) VALUES ($1, 'case', 'win', 300, 100, $2), ($1, 'case', 'win', 100, 0, $2)`, [CAROL, new Date(lastWeek)]);
+    const b = await ok(CAROL, 'GET', '/api/bonuses');
+    expect(b.cashback).toMatchObject({ percent: 5, available: 15, claimed: false });
+    const before = (await ok(CAROL, 'GET', '/api/me')).user.balance;
+    const r = await ok(CAROL, 'POST', '/api/bonuses/cashback');
+    expect(r.me.user.balance).toBeCloseTo(before + 15, 2);
+    expect((await call(CAROL, 'POST', '/api/bonuses/cashback')).data.error).toBe('claimed');
+  });
+
+  it('losing an upgrade with a stake of 300+ gives one consolation spin worth 1–30 coins', async () => {
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(NEW3), type: 'coins', amount: 2000 });
+    const item = await buy(NEW3, 'cloverat-clapat');
+    fixRandom(0.999999);
+    const up = await ok(NEW3, 'POST', '/api/upgrade', { itemId: item, targetId: 'meowl' });
+    vi.restoreAllMocks();
+    expect(up.result.win).toBe(false);
+    expect(up.result.consolationId).toBeGreaterThan(0);
+    expect((await ok(NEW3, 'GET', '/api/bonuses')).consolations).toHaveLength(1);
+    const before = (await ok(NEW3, 'GET', '/api/me')).user.balance;
+    const spin = await ok(NEW3, 'POST', `/api/consolations/${up.result.consolationId}/open`);
+    expect(spin.result.coins).toBeGreaterThanOrEqual(1);
+    expect(spin.result.coins).toBeLessThanOrEqual(30);
+    expect(spin.me.user.balance).toBeCloseTo(before + spin.result.coins, 2);
+    expect((await call(NEW3, 'POST', `/api/consolations/${up.result.consolationId}/open`)).status).toBe(404);
+    // Small stakes don't qualify.
+    const cheap = await buy(NEW3, 'garama-and-madundung');
+    fixRandom(0.999999);
+    const small = await ok(NEW3, 'POST', '/api/upgrade', { itemId: cheap, targetId: 'meowl' });
+    vi.restoreAllMocks();
+    expect(small.result.consolationId).toBeNull();
   });
 });

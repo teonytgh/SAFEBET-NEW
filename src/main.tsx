@@ -16,11 +16,13 @@ import { App } from './App';
 import { queryClient } from './api/queries';
 import { unlockAudioOnFirstTap } from './lib/sound';
 import { initTelegram } from './lib/telegram';
+import { installPressFeedback } from './lib/feedback';
 import { initLayout } from './store/layout';
 
 initTelegram();
 initLayout();
 unlockAudioOnFirstTap();
+installPressFeedback();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
