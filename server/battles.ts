@@ -3,7 +3,7 @@ import { assertActive, type Viewer } from './auth';
 import { caseDropTable, rebalancing } from './catalog';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins, giveItems, recordDrop, spendCoins } from './economy';
-import { env } from './env';
+import { siteUrl } from './env';
 import { bad, notFound } from './errors';
 import { botApi, escapeHtml } from './telegram';
 import { displayName, getUser } from './users';
@@ -47,7 +47,7 @@ interface PlayerRow {
   photo_url: string | null;
 }
 
-const playUrl = () => `${env('URL') ?? 'https://gg-brainx-aedr.netlify.app'}/`;
+const playUrl = () => `${siteUrl()}/`;
 
 async function players(ids: (string | null)[]): Promise<Map<string, PlayerRow>> {
   const list = [...new Set(ids.filter((x): x is string => !!x))];

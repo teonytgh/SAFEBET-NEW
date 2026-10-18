@@ -8,7 +8,7 @@ import { PromoForm } from '../components/PromoForm';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
 import type { bonusSummary } from '../../server/bonuses';
-import { REF_LEVELS } from '../../shared/bonuses';
+import { NICK_TAG, REF_LEVELS } from '../../shared/bonuses';
 import { FREE_CASE_COOLDOWN_MS, type CaseDef } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref } from '../lib/router';
@@ -63,7 +63,7 @@ export function Bonuses() {
         <div className="bnc__copy">
           <p className="bnc__kicker">Бонус-код</p>
           <h2 className="bnc__title">Есть код? Вводи</h2>
-          <p className="bnc__text">Коды из канала, от партнёров и друзей. Код друга сделает тебя его рефералом — и реферальный кейс твой.</p>
+          <p className="bnc__text">Коды из канала, от партнёров и друзей. Код друга сделает тебя его рефералом — и вам обоим по кейсу.</p>
         </div>
         {art('los-hackers') && <img className="bnc__art bnc__art--code" src={art('los-hackers')} alt="" />}
         <PromoForm inline cta="Применить" placeholder="Бонус-код" onDone={() => void queryClient.invalidateQueries({ queryKey: ['bonuses'] })} />
@@ -87,7 +87,7 @@ export function Bonuses() {
           ready={nickAt <= now}
           rule={
             <>
-              Допиши <NickTag tag={s?.nick.tag ?? 'GGBrainX'} /> в конец имени в Telegram — открывай каждые 12 часов
+              Допиши <NickTag tag={s?.nick.tag ?? NICK_TAG} /> в конец имени в Telegram — открывай каждые 12 часов
             </>
           }
           action={nickAt > now ? 'Ждёт таймера' : 'Открыть'}
@@ -99,7 +99,7 @@ export function Bonuses() {
           wide
           status={referralKeys > 0 ? `открытий: ${referralKeys}` : 'приведи друга'}
           ready={referralKeys > 0}
-          rule="Друг по твоей ссылке получает кейс сразу, ты — когда он пополнит баланс"
+          rule="Друг заходит по твоей ссылке — кейс получаете вы оба"
           action={referralKeys > 0 ? `Открыть ×${referralKeys}` : 'Пригласить друга'}
           href={referralKeys > 0 ? undefined : routeHref('referrals')}
         />
@@ -111,7 +111,7 @@ export function Bonuses() {
         <span className="binvite__copy">
           <span className="bnc__kicker">Рефералы</span>
           <b>Приглашай друзей</b>
-          <small>До {TOP_REVSHARE}% от их игры, +5 B и реферальный кейс за первое пополнение друга</small>
+          <small>До {TOP_REVSHARE}% от их игры, кейс вам обоим и +5 B за первое пополнение друга</small>
         </span>
         {art('los-amigos') && <img className="binvite__art" src={art('los-amigos')} alt="" />}
         <Icon name="chevronRight" size={22} className="binvite__go" />

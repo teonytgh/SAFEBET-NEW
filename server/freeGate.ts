@@ -1,7 +1,7 @@
 import { assertActive, type Viewer } from './auth';
 import { db, num, one, q } from './db';
 import { ensureRefCode, refLink } from './referrals';
-import { env } from './env';
+import { env, siteUrl } from './env';
 import { HttpError, bad } from './errors';
 import { appLink } from './notifications';
 import { getSettings, type FreeGate } from './settings';
@@ -53,17 +53,15 @@ export async function assertFreeGate(userId: number) {
   if (s.channel?.status === 'missing') {
     throw bad('need_channel', `Подпишись на канал ${s.channel.username}, чтобы открыть бесплатный кейс`, { channel: s.channel.username, url: s.channel.url });
   }
-  if (s.share && !s.share.done) throw bad('need_share', 'Поделись GG BRAINX с другом, чтобы открыть бесплатный кейс');
+  if (s.share && !s.share.done) throw bad('need_share', 'Поделись BrainZone с другом, чтобы открыть бесплатный кейс');
 }
 
 const CAPTIONS = [
-  '🎁 <b>Бесплатный кейс каждый день!</b>\nЯ уже кручу кейсы с брейнротами в GG BRAINX — заходи по моей ссылке, нам обоим дадут реферальный кейс 👇',
+  '🎁 <b>Бесплатный кейс каждый день!</b>\nЯ уже кручу кейсы с брейнротами в BrainZone — заходи по моей ссылке, нам обоим дадут реферальный кейс 👇',
   '🔥 <b>Нашёл, где брейнроты падают бесплатно</b>\nКейсы, апгрейды и батлы прямо в Telegram. Забирай свой бесплатный кейс 👇',
-  '😱 <b>Мне сейчас выпал брейнрот из бесплатного кейса!</b>\nПопробуй тоже — GG BRAINX, бесплатный кейс каждые 12 часов 👇',
-  '🎰 <b>Го батл в GG BRAINX?</b>\nСначала забери бесплатный кейс — а потом посмотрим, кому повезёт больше 😏',
+  '😱 <b>Мне сейчас выпал брейнрот из бесплатного кейса!</b>\nПопробуй тоже — BrainZone, бесплатный кейс каждые 12 часов 👇',
+  '🎰 <b>Го батл в BrainZone?</b>\nСначала забери бесплатный кейс — а потом посмотрим, кому повезёт больше 😏',
 ];
-
-const siteUrl = () => (env('URL') ?? 'https://gg-brainx-aedr.netlify.app').replace(/\/$/, '');
 
 /**
  * A ready-made message (photo, text, «Забрать» button) the Mini App hands to Telegram's chat picker via

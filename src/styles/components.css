@@ -225,11 +225,7 @@
   white-space: nowrap;
 }
 
-.logo__gg {
-  color: var(--red);
-}
-
-.logo__x {
+.logo__zone {
   color: var(--blue);
 }
 

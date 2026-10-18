@@ -15,7 +15,7 @@ import { int, str, type Body } from './validate';
  * and players' own promo codes.
  */
 
-export const BOT_LINK = 'https://t.me/ggbrainx_bot';
+export const BOT_LINK = 'https://t.me/brainzonebot';
 export const refLink = (code: string) => `${BOT_LINK}?start=r-${code}`;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const REFERRAL_CASE = 'referral';
@@ -78,10 +78,9 @@ async function giveReferralCase(c: Queryable, userId: number) {
 export type BindResult = 'bound' | 'self' | 'already' | 'cycle' | 'missing';
 
 /**
- * Makes `userId` a referral of `referrerId` if they aren't anyone's yet; the friend gets a referral case
- * opening right away, the referrer with the friend's first real deposit (see referralDepositBonus), so empty
- * accounts don't farm cases. Runs inside the caller's transaction; the referrer is told in the bot afterwards
- * (see notifyBound).
+ * Makes `userId` a referral of `referrerId` if they aren't anyone's yet; both get a referral case opening
+ * right away (the owner's call). Runs inside the caller's transaction; the referrer is told in the bot
+ * afterwards (see notifyBound).
  */
 export async function bindReferral(c: Queryable, userId: number, referrerId: number): Promise<BindResult> {
   if (userId === referrerId) return 'self';
@@ -104,6 +103,7 @@ export async function bindReferral(c: Queryable, userId: number, referrerId: num
   if (loop.length) return 'cycle';
   await c.query('UPDATE users SET referred_by = $2, referred_at = now() WHERE id = $1', [userId, referrerId]);
   await giveReferralCase(c, userId);
+  await giveReferralCase(c, referrerId);
   return 'bound';
 }
 
@@ -112,14 +112,14 @@ export async function notifyBound(referrerId: number, userId: number) {
   await botApi('sendMessage', {
     chat_id: referrerId,
     parse_mode: 'HTML',
-    text: `🎉 По твоей ссылке пришёл ${escapeHtml(u ? displayName(u) : 'новый друг')}!\nДругу уже лежит реферальный кейс. Как только он пополнит баланс от ${REF_DEPOSIT_MIN} B — тебе +${REF_DEPOSIT_BONUS} B и твой реферальный кейс, а с его игры капает RevShare.`,
+    text: `🎉 По твоей ссылке пришёл ${escapeHtml(u ? displayName(u) : 'новый друг')}!\nТебе и другу — по реферальному кейсу. Когда он пополнит баланс от ${REF_DEPOSIT_MIN} B — тебе ещё +${REF_DEPOSIT_BONUS} B, а с его игры капает RevShare.`,
   });
 }
 
 /**
- * The friend's first real deposit of at least REF_DEPOSIT_MIN: the referrer gets +REF_DEPOSIT_BONUS and their
- * referral case, and the friend starts counting towards the RevShare level. Returns the referrer to notify
- * after the transaction (see notifyDepositBonus).
+ * The friend's first real deposit of at least REF_DEPOSIT_MIN: the referrer gets +REF_DEPOSIT_BONUS and the
+ * friend starts counting towards the RevShare level. Returns the referrer to notify after the transaction
+ * (see notifyDepositBonus).
  */
 export async function referralDepositBonus(c: Queryable, userId: number, amount: number): Promise<number | null> {
   if (amount < REF_DEPOSIT_MIN) return null;
@@ -131,7 +131,6 @@ export async function referralDepositBonus(c: Queryable, userId: number, amount:
   const referrer = num(rows[0].referred_by);
   await c.query('UPDATE users SET ref_balance = ref_balance + $2 WHERE id = $1', [referrer, REF_DEPOSIT_BONUS]);
   await c.query(`INSERT INTO ref_payouts (referrer_id, referral_id, kind, amount) VALUES ($1, $2, 'deposit_bonus', $3)`, [referrer, userId, REF_DEPOSIT_BONUS]);
-  await giveReferralCase(c, referrer);
   return referrer;
 }
 
@@ -139,7 +138,7 @@ export async function notifyDepositBonus(referrerId: number) {
   await botApi('sendMessage', {
     chat_id: referrerId,
     parse_mode: 'HTML',
-    text: `💸 Твой друг пополнил баланс — тебе <b>+${REF_DEPOSIT_BONUS} B</b> на реферальный баланс и <b>реферальный кейс</b>!`,
+    text: `💸 Твой друг пополнил баланс — тебе <b>+${REF_DEPOSIT_BONUS} B</b> на реферальный баланс!`,
   });
 }
 

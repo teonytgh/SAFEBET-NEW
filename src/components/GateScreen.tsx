@@ -25,7 +25,7 @@ export function SplashScreen() {
       <span className="gate__pulse">
         <BrainMark size={64} />
       </span>
-      <p className="gate__text">Загружаем GG BRAINX…</p>
+      <p className="gate__text">Загружаем BrainZone…</p>
     </main>
   );
 }
@@ -33,7 +33,7 @@ export function SplashScreen() {
 export function TelegramOnlyScreen() {
   return (
     <Screen icon="logo" title="Открой в Telegram">
-      <p className="gate__text">GG BRAINX работает как мини-приложение Telegram — так мы узнаём твой аккаунт и бережём баланс.</p>
+      <p className="gate__text">BrainZone работает как мини-приложение Telegram — так мы узнаём твой аккаунт и бережём баланс.</p>
       <a className="btn btn--primary btn--lg" href={BOT_LINK}>
         Открыть бота
       </a>

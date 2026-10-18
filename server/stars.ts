@@ -55,7 +55,7 @@ export async function createInvoice(v: Viewer, body: Body) {
   const total = coins + bonus;
   const link = await botApi<string>('createInvoiceLink', {
     title: `Пополнение баланса ${fmt(total)} B`.slice(0, 32),
-    description: `Депозит в GG BRAINX на ${fmt(total)} B${promo ? ` (промокод ${promo.code}, +${percent}%)` : ''}`,
+    description: `Депозит в BrainZone на ${fmt(total)} B${promo ? ` (промокод ${promo.code}, +${percent}%)` : ''}`,
     payload: `stars:${orderId}`,
     provider_token: '',
     currency: 'XTR',
@@ -218,7 +218,7 @@ function alertOwners(html: string) {
 }
 
 const TERMS = [
-  '<b>Условия GG BRAINX</b>',
+  '<b>Условия BrainZone</b>',
   '• Монеты B и брейнроты — внутриигровые предметы без денежной стоимости, обмену на деньги не подлежат.',
   '• Пополнение звёздами Telegram зачисляет монеты сразу после оплаты по курсу, показанному в приложении.',
   '• Возврат звёзд возможен, если монеты не пришли из-за технической ошибки — пиши /paysupport.',
@@ -247,11 +247,11 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
         method: 'sendMessage',
         chat_id: from.id,
         parse_mode: 'HTML',
-        text: '🎁 Друг позвал тебя в <b>GG BRAINX</b>! Тут каждый день бесплатный кейс с брейнротами — забирай первый прямо сейчас 👇',
+        text: '🎁 Друг позвал тебя в <b>BrainZone</b>! Тут каждый день бесплатный кейс с брейнротами — забирай первый прямо сейчас 👇',
         reply_markup: { inline_keyboard: [[{ text: '🎁 Открыть бесплатный кейс', web_app: { url: `${origin}/?open=case/free` } }]] },
       };
     }
-    return say('👋 Привет! Это <b>GG BRAINX</b> — кейсы, апгрейдер, краш и дайсы с брейнротами.\nЖми «Играть», чтобы открыть приложение.', true);
+    return say('👋 Привет! Это <b>BrainZone</b> — кейсы, апгрейдер, краш и дайсы с брейнротами.\nЖми «Играть», чтобы открыть приложение.', true);
   }
   if ((cmd === '/admin' || text === QUEUE_BUTTON || text === PANEL_BUTTON) && (await isAdmin(from.id))) {
     if (text === QUEUE_BUTTON) return say(await sendQueue(from.id));
@@ -306,8 +306,8 @@ async function referralStart(from: TgUser, code: string, origin: string): Promis
   }
   const text =
     bound === 'bound'
-      ? '🎁 Друг позвал тебя в <b>GG BRAINX</b> — тебе уже лежит <b>реферальный кейс</b>, а ещё каждый день бесплатный кейс с брейнротами. Забирай 👇'
-      : '👋 Привет! Это <b>GG BRAINX</b> — кейсы, апгрейдер, краш и батлы с брейнротами. Бесплатный кейс — каждые 12 часов 👇';
+      ? '🎁 Друг позвал тебя в <b>BrainZone</b> — тебе уже лежит <b>реферальный кейс</b>, а ещё каждый день бесплатный кейс с брейнротами. Забирай 👇'
+      : '👋 Привет! Это <b>BrainZone</b> — кейсы, апгрейдер, краш и батлы с брейнротами. Бесплатный кейс — каждые 12 часов 👇';
   return {
     method: 'sendMessage',
     chat_id: from.id,

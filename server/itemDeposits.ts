@@ -5,7 +5,7 @@ import { depositPrices } from './depositList';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins } from './economy';
 import { notifyDepositBonus, referralDepositBonus } from './referrals';
-import { OWNER_IDS, env, isOwnerId } from './env';
+import { OWNER_IDS, isOwnerId, siteUrl } from './env';
 import { HttpError, bad } from './errors';
 import { getSettings, setSetting } from './settings';
 import { botApi, escapeHtml, notify } from './telegram';
@@ -40,8 +40,8 @@ interface DepositRow {
 
 const fmt = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
 const total = (d: DepositRow) => round2(num(d.value) + num(d.bonus));
-const playUrl = () => `${env('URL') ?? 'https://gg-brainx-aedr.netlify.app'}/`;
-const playButton = () => ({ inline_keyboard: [[{ text: '🎮 Открыть GG BRAINX', web_app: { url: playUrl() } }]] });
+const playUrl = () => `${siteUrl()}/`;
+const playButton = () => ({ inline_keyboard: [[{ text: '🎮 Открыть BrainZone', web_app: { url: playUrl() } }]] });
 
 function view(d: DepositRow) {
   return {
@@ -250,7 +250,7 @@ async function assignBot(id: number, adminId: number, nick: string): Promise<Out
   await botApi('sendMessage', {
     chat_id: num(row.user_id),
     parse_mode: 'HTML',
-    text: `🔔 <b>Твоя очередь!</b> Заявка #${row.id}: открой GG BRAINX — там ник, на который нужно отправить трейд.\nНа отправку трейда 5 минут.`,
+    text: `🔔 <b>Твоя очередь!</b> Заявка #${row.id}: открой BrainZone — там ник, на который нужно отправить трейд.\nНа отправку трейда 5 минут.`,
     reply_markup: playButton(),
   });
   return { ok: true, row };
@@ -307,7 +307,7 @@ export async function expireOverdue(scope: { userId?: number } = {}) {
     scope.userId ? [scope.userId] : [],
   );
   for (const row of rows) {
-    await notify(num(row.user_id), `⌛ Время на трейд по заявке #${row.id} вышло. Создай заявку заново в GG BRAINX.`);
+    await notify(num(row.user_id), `⌛ Время на трейд по заявке #${row.id} вышло. Создай заявку заново в BrainZone.`);
     await refreshAdminMessages(row);
   }
   return rows.length;

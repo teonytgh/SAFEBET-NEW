@@ -1,4 +1,4 @@
-"""Draws our own case art (SVG chests in the GG BRAINX style), one colourway per case.
+"""Draws our own case art (SVG chests in the BrainZone style), one colourway per case.
 
 Usage: python3 scripts/gen_case_art.py   → public/cases/<id>.svg
 The UI layers the most valuable brainrot of the case behind the lid (see src/components/CaseArt.tsx).

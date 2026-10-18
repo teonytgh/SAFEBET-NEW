@@ -24,10 +24,9 @@ export function BrainMark({ size = 24 }: { size?: number }) {
 export function Logo() {
   return (
     <span className="logo">
-      <span className="logo__gg">GG</span>
       <BrainMark size={22} />
       <span className="logo__name">
-        BRAIN<span className="logo__x">X</span>
+        BRAIN<span className="logo__zone">ZONE</span>
       </span>
     </span>
   );

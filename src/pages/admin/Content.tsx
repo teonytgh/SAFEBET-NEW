@@ -10,6 +10,7 @@ import type * as FreeGateApi from '../../../server/freeGate';
 import { MIN_RTP, PROFIT_SHARE, solveChances } from '../../../shared/cases';
 import { Switch } from '../../components/Toggle';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
+import { BOT_USERNAME } from '../../lib/telegram';
 import { useNow } from '../../lib/useNow';
 import {
   BrainrotPicker,
@@ -187,13 +188,13 @@ function FreeCaseRules() {
     <Card title="Бесплатный кейс: условия">
       <Field label="Канал для подписки (пусто — без подписки)">
         <span className="ainput">
-          <input value={value} maxLength={40} placeholder="@safebet_tgk" onChange={(e) => setChannel(e.target.value.trim())} aria-label="Канал" />
+          <input value={value} maxLength={40} placeholder="@brainzonechannel" onChange={(e) => setChannel(e.target.value.trim())} aria-label="Канал" />
         </span>
       </Field>
       {gate.data?.channel && gate.data.botIsAdmin === false && (
         <div className="anote anote--warn" role="status">
           <p>
-            Бот не видит подписчиков {gate.data.channel}: добавь @ggbrainx_bot админом канала (права не нужны). Пока этого нет, подписку засчитываем после перехода
+            Бот не видит подписчиков {gate.data.channel}: добавь @{BOT_USERNAME} админом канала (права не нужны). Пока этого нет, подписку засчитываем после перехода
             в канал.
           </p>
         </div>

@@ -56,6 +56,8 @@ p.sub { font: 600 32px/1.3 'Manrope'; color: oklch(0.83 0.022 252); max-width: 5
   font: 800 28px/1 'Manrope'; color: white; background: linear-gradient(100deg, oklch(0.6 0.155 256), oklch(0.61 0.18 22));
   box-shadow: 0 20px 50px -16px oklch(0.6 0.155 256 / 0.8); }
 .brand { position: absolute; left: 72px; bottom: 44px; display: flex; gap: 14px; align-items: baseline; font: 900 30px/1 'Unbounded'; letter-spacing: 0.02em; }
+.brand strong { font-weight: inherit; }
+.brand b { color: oklch(0.75 0.12 248); }
 .brand span { font: 700 22px/1 'Manrope'; color: oklch(0.68 0.03 254); }
 .stage { position: relative; height: 100%; display: grid; place-items: center; }
 .halo { position: absolute; width: 520px; height: 520px; border-radius: 50%;
@@ -74,7 +76,7 @@ p.sub { font: 600 32px/1.3 'Manrope'; color: oklch(0.83 0.022 252); max-width: 5
   text-shadow: 0 0 60px oklch(0.72 0.17 152 / 0.7); }
 `;
 
-const page = (body) => `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body><div class="frame">${body}<div class="brand">GG BRAINX <span>@ggbrainx_bot</span></div></div></body></html>`;
+const page = (body) => `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body><div class="frame">${body}<div class="brand"><strong>BRAIN<b>ZONE</b></strong><span>@brainzonebot</span></div></div></body></html>`;
 
 const chest = (style = '') => `<div class="halo"></div><img class="chest" style="${style}" src="${file('public/cases/free.svg')}">`;
 

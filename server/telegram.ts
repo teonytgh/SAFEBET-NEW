@@ -45,7 +45,7 @@ export function escapeHtml(s: string): string {
 export function webhookSecret(): string | null {
   const token = env('BOT_TOKEN');
   if (!token) return null;
-  return env('WEBHOOK_SECRET') || createHmac('sha256', token).update('ggbrainx-webhook').digest('hex');
+  return env('WEBHOOK_SECRET') || createHmac('sha256', token).update('brainzone-webhook').digest('hex');
 }
 
 export function safeEqual(a: string, b: string): boolean {

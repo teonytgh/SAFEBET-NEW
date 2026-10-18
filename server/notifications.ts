@@ -1,5 +1,5 @@
 import { num, q, type Queryable } from './db';
-import { env } from './env';
+import { siteUrl } from './env';
 import { getSettings } from './settings';
 import { BotRefusal, botCall, escapeHtml } from './telegram';
 
@@ -26,7 +26,6 @@ export interface Outgoing {
   button?: { text: string; open?: string } | null;
 }
 
-const siteUrl = () => (env('URL') ?? 'https://gg-brainx-aedr.netlify.app').replace(/\/$/, '');
 /** Deep links ride in the query string: Telegram keeps the hash for its own launch data. */
 export const appLink = (open?: string) => `${siteUrl()}/${open ? `?open=${open}` : ''}`;
 const absolute = (path: string) => (/^https?:\/\//.test(path) ? path : `${siteUrl()}${path}`);

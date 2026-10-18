@@ -16,10 +16,7 @@ export function refLevel(active: number) {
   return { ...current, next };
 }
 
-/**
- * Paid to the referrer once, with their referral case, when the friend's first deposit is at least
- * REF_DEPOSIT_MIN coins (the friend gets their case when joining).
- */
+/** Paid to the referrer once, when the friend's first deposit is at least REF_DEPOSIT_MIN coins. */
 export const REF_DEPOSIT_BONUS = 5;
 export const REF_DEPOSIT_MIN = 10;
 
@@ -33,7 +30,7 @@ export const REF_CODE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 export const HOUSE_GAMES = ['case', 'battle'] as const;
 
 /** «Кейс за ник»: the Telegram name has to end with this tag. */
-export const NICK_TAG = 'GGBrainX';
+export const NICK_TAG = 'BrainZone';
 export const NICK_CASE_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 
 export function hasNickTag(first: string, last?: string | null): boolean {

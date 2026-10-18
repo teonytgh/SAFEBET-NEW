@@ -21,7 +21,7 @@ const CAROL = 1003;
 const DAVE = 1004;
 const EVE = 1005;
 const FRANK = 1006;
-const WEBHOOK_SECRET = createHmac('sha256', TOKEN).update('ggbrainx-webhook').digest('hex');
+const WEBHOOK_SECRET = createHmac('sha256', TOKEN).update('brainzone-webhook').digest('hex');
 
 let db: NetlifyDB;
 let pool: pg.Pool;
@@ -193,8 +193,8 @@ describe('economy and games', () => {
     expect(noobini.items.map((i: { brainrotId: string }) => i.brainrotId)).toContain(r.result.brainrotId);
     // The free case wants the channel and a share with a friend first.
     unsubscribed.add(ALICE);
-    expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data).toMatchObject({ error: 'need_channel', channel: '@safebet_tgk' });
-    expect((await ok(ALICE, 'GET', '/api/free-case/gate')).channel).toMatchObject({ status: 'missing', url: 'https://t.me/safebet_tgk' });
+    expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data).toMatchObject({ error: 'need_channel', channel: '@brainzonechannel' });
+    expect((await ok(ALICE, 'GET', '/api/free-case/gate')).channel).toMatchObject({ status: 'missing', url: 'https://t.me/brainzonechannel' });
     unsubscribed.delete(ALICE);
     expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data.error).toBe('need_share');
     const share = await ok(ALICE, 'POST', '/api/free-case/share');
@@ -358,7 +358,7 @@ describe('admin', () => {
     expect(url).toMatch(/^\/api\/img\/[a-f0-9]{24}$/);
     const img = await handle(new Request(`http://local${url}`));
     expect(img.headers.get('content-type')).toBe('image/png');
-    const created = await ok(OWNER, 'POST', '/api/admin/brainrots', { name: 'Gg Brainx Hero', price: 777, image: url });
+    const created = await ok(OWNER, 'POST', '/api/admin/brainrots', { name: 'Brain Zone Hero', price: 777, image: url });
     await ok(OWNER, 'PATCH', `/api/admin/brainrots/${created.id}`, { status: 'hidden' });
     expect((await call(ALICE, 'POST', '/api/shop/buy', { brainrotId: created.id })).data.error).toBe('unavailable');
     await ok(OWNER, 'DELETE', `/api/admin/brainrots/${created.id}`);
@@ -469,7 +469,7 @@ describe('telegram stars', () => {
 
   it('bot answers /start, /terms and forwards /paysupport to owners once per 10 minutes', async () => {
     expect((await say(DAVE, '/start')).data).toMatchObject({ method: 'sendMessage', chat_id: DAVE, reply_markup: { inline_keyboard: [[{ text: '🎮 Играть' }]] } });
-    expect((await say(DAVE, '/terms@ggbrainx_bot')).data.text).toContain('Условия');
+    expect((await say(DAVE, '/terms@brainzonebot')).data.text).toContain('Условия');
     expect((await say(DAVE, '/paysupport')).data.text).toContain('Опиши проблему');
     sent.length = 0;
     expect((await say(DAVE, '/paysupport монеты не пришли')).data.text).toContain('Передали');
@@ -825,10 +825,10 @@ describe('referrals and bonuses', () => {
     pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, created_at) VALUES ($1, $2, 'win', $3, $4, $5)`, [user, game, stake, payout, new Date(at)]);
   let firstCode = '';
 
-  it('a friend joining by link becomes a referral and gets a referral case right away', async () => {
+  it('a friend joining by link becomes a referral; both get a referral case right away', async () => {
     const mine = await ok(FRANK, 'GET', '/api/referrals');
     firstCode = mine.code;
-    expect(mine.link).toBe(`https://t.me/ggbrainx_bot?start=r-${mine.code}`);
+    expect(mine.link).toBe(`https://t.me/brainzonebot?start=r-${mine.code}`);
     expect(mine).toMatchObject({ invited: 0, active: 0, percent: 15, level: 1 });
     botCalls.length = 0;
     const r = await start(NEW1, `/start r-${mine.code}`);
@@ -840,8 +840,7 @@ describe('referrals and bonuses', () => {
     const after = await ok(FRANK, 'GET', '/api/referrals');
     expect(after).toMatchObject({ invited: 1, active: 0, clicks: 1 });
     expect((await ok(NEW1, 'GET', '/api/me')).caseKeys.referral).toBe(1);
-    // The referrer's own case comes with the friend's first deposit, not with a bare sign-up.
-    expect((await ok(FRANK, 'GET', '/api/me')).caseKeys.referral).toBeUndefined();
+    expect((await ok(FRANK, 'GET', '/api/me')).caseKeys.referral).toBe(1);
     // The referral case opens only with such a key.
     expect((await call(NEW2, 'POST', '/api/case/open', { caseId: 'referral' })).data.error).toBe('need_invite');
     const open = await ok(NEW1, 'POST', '/api/case/open', { caseId: 'referral', useKey: true });
@@ -905,19 +904,17 @@ describe('referrals and bonuses', () => {
     expect((await call(FRANK, 'POST', '/api/referrals/transfer')).data.error).toBe('empty');
   });
 
-  it('the first real deposit of a friend brings the referrer +5 and their referral case, once', async () => {
+  it('the first real deposit of a friend brings the referrer +5, once', async () => {
     const d = await ok(NEW2, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung' }], robloxNick: 'New_Two' });
     const before = await refBalance(FRANK);
     botCalls.length = 0;
     await ok(OWNER, 'POST', `/api/admin/item-deposits/${d.id}`, { action: 'credit' });
     expect(await refBalance(FRANK)).toBeCloseTo(before + 5, 2);
-    expect((await ok(FRANK, 'GET', '/api/me')).caseKeys.referral).toBe(1);
     expect(botCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === FRANK && String(c.params.text).includes('пополнил'))).toBe(true);
     expect((await ok(FRANK, 'GET', '/api/referrals')).active).toBe(1);
     const d2 = await ok(NEW2, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung' }], robloxNick: 'New_Two' });
     await ok(OWNER, 'POST', `/api/admin/item-deposits/${d2.id}`, { action: 'credit' });
     expect(await refBalance(FRANK)).toBeCloseTo(before + 5, 2); // once
-    expect((await ok(FRANK, 'GET', '/api/me')).caseKeys.referral).toBe(1);
   });
 
   it('players create their own promo codes (after a real deposit, paid up front, refunded on delete); activators become referrals', { timeout: 30_000 }, async () => {
@@ -947,10 +944,10 @@ describe('referrals and bonuses', () => {
     expect((await call(FRANK, 'DELETE', `/api/referrals/promos/${kase.result.id}`)).status).toBe(404);
   });
 
-  it('the nick case wants «GGBrainX» at the end of the current Telegram name, every 12 hours', async () => {
+  it('the nick case wants «BrainZone» at the end of the current Telegram name, every 12 hours', async () => {
     chatNames.set(NEW3, 'Ivan');
-    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: 'GGBrainX' });
-    chatNames.set(NEW3, 'Ivan | GGBrainX');
+    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: 'BrainZone' });
+    chatNames.set(NEW3, 'Ivan | BrainZone');
     await ok(NEW3, 'POST', '/api/case/open', { caseId: 'nick' });
     expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data.error).toBe('cooldown');
     chatNames.set(NEW3, 'Ivan');

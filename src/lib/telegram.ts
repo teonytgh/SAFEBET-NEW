@@ -81,7 +81,7 @@ export function initTelegram() {
   themed?.setBackgroundColor(color);
 }
 
-export const BOT_USERNAME = 'ggbrainx_bot';
+export const BOT_USERNAME = 'brainzonebot';
 export const BOT_LINK = `https://t.me/${BOT_USERNAME}`;
 
 /** Opens Telegram's share sheet (falls back to a new tab outside Telegram). */

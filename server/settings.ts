@@ -24,7 +24,7 @@ export interface FreeGate {
   share: boolean;
 }
 
-export const DEFAULT_FREE_GATE: FreeGate = { channel: '@safebet_tgk', share: true };
+export const DEFAULT_FREE_GATE: FreeGate = { channel: '@brainzonechannel', share: true };
 
 export type SettingKey = 'maintenance' | 'demo_deposits' | 'stars' | 'luck' | 'trade_bots' | 'free_case_gate' | 'ref_settled_until';
 

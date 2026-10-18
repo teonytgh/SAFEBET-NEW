@@ -111,7 +111,7 @@ export async function openCase(v: Viewer, body: Body) {
       if (!key.rows[0]) throw bad('no_key', 'Подарочных открытий этого кейса больше нет');
       paid = 0;
     } else if (table.bonus === 'referral') {
-      throw bad('need_invite', 'Пригласи друга по своей ссылке — кейс откроется, когда он пополнит баланс');
+      throw bad('need_invite', 'Пригласи друга по своей ссылке — и вы оба получите этот кейс');
     } else if (table.bonus === 'nick') {
       await takeNickCase(c, v.id, nickTagged);
     } else if (table.kind === 'free') {

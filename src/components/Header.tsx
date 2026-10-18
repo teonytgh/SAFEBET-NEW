@@ -13,7 +13,7 @@ export function Header() {
         <button type="button" className="icon-btn topbar__menu" aria-label="Открыть меню" onClick={openMenu}>
           <Icon name="menu" />
         </button>
-        <a href="#/" className="topbar__logo" aria-label="GG BRAINX — на главную">
+        <a href="#/" className="topbar__logo" aria-label="BrainZone — на главную">
           <Logo />
         </a>
         <button
