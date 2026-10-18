@@ -14,6 +14,7 @@ import { assertFreeGate } from './freeGate';
 import { grantConsolation, nickTagOk, takeNickCase } from './bonuses';
 import { bindReferral, notifyBound, referrerByCode } from './referrals';
 import { bad, notFound } from './errors';
+import { afterResponse } from './live';
 import { getSettings } from './settings';
 import { escapeHtml, notify } from './telegram';
 import { displayName, getUser } from './users';
@@ -175,13 +176,15 @@ export async function withdraw(v: Viewer, body: Body) {
     );
     return { withdrawalId: num(rows[0]!.id), brainrotId: item.brainrotId, value: item.price };
   });
-  const user = await getUser(v.id);
-  const who = user ? escapeHtml(displayName(user)) : String(v.id);
-  await Promise.all(
-    OWNER_IDS.map((id) =>
-      notify(id, `📦 Новая заявка на вывод #${result.withdrawalId}\n${who} → ${escapeHtml(result.brainrotId)} (${result.value} B), Roblox: <b>${escapeHtml(nick)}</b>`),
-    ),
-  );
+  await afterResponse(async () => {
+    const user = await getUser(v.id);
+    const who = user ? escapeHtml(displayName(user)) : String(v.id);
+    await Promise.all(
+      OWNER_IDS.map((id) =>
+        notify(id, `📦 Новая заявка на вывод #${result.withdrawalId}\n${who} → ${escapeHtml(result.brainrotId)} (${result.value} B), Roblox: <b>${escapeHtml(nick)}</b>`),
+      ),
+    );
+  });
   return result;
 }
 
@@ -275,7 +278,8 @@ export async function activatePromo(v: Viewer, body: Body) {
     const itemIds = await giveItems(c, v.id, promo.reward_brainrot_id!, 'promo', amount);
     return { reward: { type: 'brainrot' as const, amount, brainrotId: promo.reward_brainrot_id, itemIds }, referrer };
   });
-  if (result.referrer !== null) await notifyBound(result.referrer, v.id);
+  const referrer = result.referrer;
+  if (referrer !== null) await afterResponse(() => notifyBound(referrer, v.id));
   return result.reward;
 }
 

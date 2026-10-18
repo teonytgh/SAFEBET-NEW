@@ -39,6 +39,13 @@ big new feature → `technical-specification` first; before claiming done → `v
   `node scripts/migrate-supabase.mjs` (SUPABASE_TOKEN + SUPABASE_REF) — run it BEFORE deploying code that needs
   them. Secret `BOT_TOKEN` via `wrangler secret put`. Free CPU budget is ~10 ms per request: keep handlers light.
   The old Netlify site (netlify/functions, netlify.toml) is no longer used.
+- Hyperdrive query caching MUST stay disabled (`wrangler hyperdrive update <id> --caching-disabled true`): with
+  it on, reads (balance, deposit status) were up to 60 s stale — the «everything happens a minute later» bug.
+  The Worker is pinned next to the database (`placement.region = aws:eu-west-1`): every query is a round trip.
+- Live updates (`server/live.ts`, `src/lib/live.ts`, `LiveHub` Durable Object in `worker/index.ts`): code that
+  changes another player's state calls `touch(userId, topic)` (economy helpers, deposits, referrals and
+  `notify` already do); after the response the Worker pings that player's open app over a WebSocket and it
+  refetches. Bot messages that the answer doesn't need go through `afterResponse(...)`.
 - The minute tick (`server/tick.ts`, formerly `netlify/functions/tick.mts`) runs every minute: heals cases, expires 5-minute trade windows, auto-opens
   battles nobody joined within 5 minutes (`server/battles.ts`) and sends bot notifications
   (`server/notifications.ts`: x2 luck broadcast, free-case-ready reminders, 3-day comeback; quiet hours

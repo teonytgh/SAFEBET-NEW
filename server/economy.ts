@@ -1,9 +1,11 @@
 import { num, type Queryable } from './db';
 import { bad } from './errors';
+import { touch } from './live';
 import type { Payout } from '../shared/payout';
 import { round2 } from '../shared/money';
 
 export async function spendCoins(c: Queryable, userId: number, amount: number) {
+  touch(userId, 'me');
   const { rows } = await c.query<{ balance: string }>(
     'UPDATE users SET balance = balance - $2 WHERE id = $1 AND balance >= $2 RETURNING balance',
     [userId, amount],
@@ -14,10 +16,12 @@ export async function spendCoins(c: Queryable, userId: number, amount: number) {
 export async function addCoins(c: Queryable, userId: number, amount: number) {
   if (amount <= 0) return;
   await c.query('UPDATE users SET balance = balance + $2 WHERE id = $1', [userId, amount]);
+  touch(userId, 'me');
 }
 
 /** Removes an item the user owns; DELETE…RETURNING makes double-spending the same item impossible. */
 export async function takeItem(c: Queryable, userId: number, itemId: number) {
+  touch(userId, 'me');
   const { rows } = await c.query<{ brainrot_id: string; price: string }>(
     `DELETE FROM inventory i USING brainrots b
      WHERE i.id = $1 AND i.user_id = $2 AND b.id = i.brainrot_id
@@ -30,6 +34,7 @@ export async function takeItem(c: Queryable, userId: number, itemId: number) {
 }
 
 export async function giveItems(c: Queryable, userId: number, brainrotId: string, source: string, count = 1): Promise<number[]> {
+  touch(userId, 'me');
   const { rows } = await c.query<{ id: string }>(
     `INSERT INTO inventory (user_id, brainrot_id, source)
      SELECT $1, $2, $3 FROM generate_series(1, $4) RETURNING id`,

@@ -1,0 +1,101 @@
+import { useEffect } from 'react';
+import { api } from '../api/client';
+import { queryClient } from '../api/queries';
+
+/**
+ * Live updates: one WebSocket to the server (/api/live). When something changes for this player elsewhere —
+ * an admin credits a deposit, Stars arrive, a gift, a referral — the server says which data to refetch and the
+ * app does it at once. Polling stays as the fallback (local dev has no socket).
+ */
+
+const TOPIC_KEYS: Record<string, readonly unknown[]> = {
+  me: ['me'],
+  itemDeposit: ['itemDeposit'],
+  battles: ['battles'],
+  bonuses: ['bonuses'],
+};
+
+const PING_MS = 25_000;
+const MAX_BACKOFF_MS = 30_000;
+
+export function useLiveUpdates(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled || typeof WebSocket === 'undefined') return;
+    let ws: WebSocket | null = null;
+    let stopped = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let ping: ReturnType<typeof setInterval> | undefined;
+    let backoff = 1000;
+    let connecting = false;
+
+    const schedule = () => {
+      if (stopped || retry) return;
+      retry = setTimeout(() => {
+        retry = undefined;
+        void connect();
+      }, backoff);
+      backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
+    };
+
+    async function connect() {
+      if (stopped || connecting || (ws && ws.readyState <= WebSocket.OPEN)) return;
+      let ticket: string | null;
+      connecting = true;
+      try {
+        ticket = (await api<{ ticket: string | null }>('/api/live/ticket')).ticket;
+      } catch {
+        schedule();
+        return;
+      } finally {
+        connecting = false;
+      }
+      // No socket here (local dev) — polling covers it.
+      if (stopped || !ticket) return;
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      const socket = new WebSocket(`${proto}://${location.host}/api/live?t=${encodeURIComponent(ticket)}`);
+      ws = socket;
+      socket.onopen = () => {
+        backoff = 1000;
+        clearInterval(ping);
+        ping = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), PING_MS);
+        // Anything that happened while we were offline.
+        void queryClient.invalidateQueries({ queryKey: ['me'] });
+      };
+      socket.onmessage = (ev) => {
+        if (typeof ev.data !== 'string' || ev.data === 'pong') return;
+        try {
+          const msg = JSON.parse(ev.data) as { type?: string; topics?: string[] };
+          if (msg.type !== 'refresh') return;
+          for (const t of msg.topics ?? []) {
+            const key = TOPIC_KEYS[t];
+            if (key) void queryClient.invalidateQueries({ queryKey: key });
+          }
+        } catch {
+          // Not ours.
+        }
+      };
+      socket.onclose = () => {
+        clearInterval(ping);
+        if (ws === socket) ws = null;
+        schedule();
+      };
+    }
+
+    // Telegram keeps the WebView alive in the background: reconnect and catch up when it comes back.
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      void queryClient.invalidateQueries({ queryKey: ['me'] });
+      backoff = 1000;
+      void connect();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    void connect();
+    return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      clearTimeout(retry);
+      clearInterval(ping);
+      ws?.close(1000);
+    };
+  }, [enabled]);
+}

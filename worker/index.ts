@@ -1,14 +1,15 @@
 // Cloudflare Workers entry: /api/* goes to the router, everything else to the built app (static assets),
-// and the cron trigger runs the minute tick.
+// the cron trigger runs the minute tick, and /api/live is the live-updates WebSocket (one LiveHub per player).
+import { DurableObject } from 'cloudflare:workers';
 import pg from 'pg';
 import { runWithPool, type PoolLike } from '../server/db';
 import { useEnv } from '../server/env';
+import { verifyLiveTicket, withLiveScope, type LivePush, type LiveTopic } from '../server/live';
 import { handle } from '../server/router';
 import { useImageStore } from '../server/storage';
 import { runTick } from '../server/tick';
 
 interface KV {
-  get(key: string, type: 'arrayBuffer'): Promise<ArrayBuffer | null>;
   getWithMetadata<M>(key: string, type: 'arrayBuffer'): Promise<{ value: ArrayBuffer | null; metadata: M | null }>;
   put(key: string, value: ArrayBuffer, options?: { metadata?: unknown }): Promise<void>;
 }
@@ -18,11 +19,8 @@ interface Env {
   UPLOADS: KV;
   /** Hyperdrive in front of Supabase: it pools connections and encrypts the hop to the database. */
   HYPERDRIVE: { connectionString: string };
+  LIVE: DurableObjectNamespace<LiveHub>;
   [key: string]: unknown;
-}
-
-interface Ctx {
-  waitUntil(p: Promise<unknown>): void;
 }
 
 function setup(env: Env) {
@@ -39,26 +37,78 @@ function setup(env: Env) {
   });
 }
 
-/** A pool for one request: Workers can't keep sockets between requests (Hyperdrive keeps the real ones). */
-async function withDb<T>(env: Env, ctx: Ctx, fn: () => Promise<T>): Promise<T> {
+const hub = (env: Env, userId: number) => env.LIVE.get(env.LIVE.idFromName(String(userId)));
+
+/**
+ * One request or tick with its own database pool (Workers can't keep sockets between requests; Hyperdrive
+ * keeps the real ones). Bot messages queued with afterResponse and the live pushes run after the answer.
+ */
+async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>): Promise<T> {
   const pool = new pg.Pool({ connectionString: env.HYPERDRIVE.connectionString, max: 4 });
-  try {
-    return await runWithPool(pool as unknown as PoolLike, fn);
-  } finally {
-    ctx.waitUntil(pool.end().catch(() => {}));
-  }
+  const db = <R>(f: () => Promise<R>) => runWithPool(pool as unknown as PoolLike, f);
+  const scoped = await withLiveScope(() => db(fn)).catch(async (e) => {
+    await pool.end().catch(() => {});
+    throw e;
+  });
+  ctx.waitUntil(
+    (async () => {
+      const publish = (pushes: LivePush[]) => Promise.allSettled(pushes.map((p) => hub(env, p.userId).publish(p.topics)));
+      await Promise.all([publish(scoped.pending()), scoped.settle().then(publish)]);
+      await pool.end().catch(() => {});
+    })(),
+  );
+  return scoped.result;
 }
 
 export default {
-  async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname === '/api/live') {
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
+      setup(env);
+      const userId = verifyLiveTicket(url.searchParams.get('t') ?? '');
+      if (!userId) return new Response('Bad ticket', { status: 401 });
+      return hub(env, userId).fetch(req);
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     setup(env);
-    return withDb(env, ctx, () => handle(req));
+    return run(env, ctx, () => handle(req));
   },
 
-  async scheduled(_event: unknown, env: Env, ctx: Ctx): Promise<void> {
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     setup(env);
-    console.log('tick', JSON.stringify(await withDb(env, ctx, () => runTick())));
+    console.log('tick', JSON.stringify(await run(env, ctx, () => runTick())));
   },
-};
+} satisfies ExportedHandler<Env>;
+
+/**
+ * A player's open apps. Sockets hibernate between messages (no cost while idle); the client's keep-alive
+ * «ping» is answered without waking the object.
+ */
+export class LiveHub extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
+  async fetch(): Promise<Response> {
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1]);
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  async publish(topics: LiveTopic[]): Promise<void> {
+    const msg = JSON.stringify({ type: 'refresh', topics });
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.send(msg);
+      } catch {
+        // A socket that is already closing; the client reconnects by itself.
+      }
+    }
+  }
+
+  async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    ws.close(code === 1005 ? 1000 : code, 'bye');
+  }
+}

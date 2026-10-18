@@ -2,10 +2,12 @@ import * as admin from './admin';
 import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, topDrop24h } from './catalog';
 import { cashOutCrash, startCrash, waitCrash } from './crash';
+import { env } from './env';
 import { HttpError, forbidden } from './errors';
 import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
 import * as games from './games';
+import { liveTicket, markViewer } from './live';
 import { buildMe } from './me';
 import { publicProfile } from './players';
 import * as battles from './battles';
@@ -29,6 +31,11 @@ interface Route {
 
 const routes: Route[] = [
   { method: 'GET', path: '/api/me', access: 'user', handler: ({ v }) => buildMe(v) },
+  // A pass for the live-updates WebSocket (/api/live, served by the Worker).
+  { method: 'GET', path: '/api/live/ticket', access: 'user', handler: async ({ v }) => {
+    // Only the Cloudflare Worker serves the socket; elsewhere (local dev) the app keeps polling.
+    return { ticket: env('LIVE_UPDATES') === '1' ? liveTicket(v.id) : null };
+  } },
   {
     method: 'GET',
     path: '/api/catalog',
@@ -169,6 +176,7 @@ export async function handle(req: Request): Promise<Response> {
       }
     }
     const v = await authenticate(req, { refreshProfile: url.pathname === '/api/me' });
+    markViewer(v.id);
     if (route.access === 'admin' && !v.isAdmin) throw forbidden();
     const result = await route.handler({ v, body, params, url });
     if (route.withMe) return json({ result, me: await buildMe(v) });

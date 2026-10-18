@@ -8,7 +8,12 @@
   "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application" },
   "kv_namespaces": [{ "binding": "UPLOADS", "id": "fa7a7bfb562e45d4a81b1c3eb19bc506" }],
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "e0e04e642a824d42b794cd9e5b81d013" }],
+  // Live updates: one LiveHub (hibernating WebSockets) per player.
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveHub"] }],
+  // Run the Worker next to the database (Supabase, eu-west-1): every query is a round trip.
+  "placement": { "region": "aws:eu-west-1" },
   "triggers": { "crons": ["* * * * *"] },
-  "vars": { "URL": "https://brainzone.m94946038.workers.dev" },
+  "vars": { "URL": "https://brainzone.m94946038.workers.dev", "LIVE_UPDATES": "1" },
   "observability": { "enabled": true }
 }

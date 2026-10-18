@@ -10,6 +10,7 @@ import { SideMenu, Sidebar } from './components/SideMenu';
 import { Toaster } from './components/Toaster';
 import { ApiError, useGate } from './api/client';
 import { catalogQuery, meQuery, useMe } from './api/queries';
+import { useLiveUpdates } from './lib/live';
 import { navigate, useRoute, type RouteState } from './lib/router';
 import { bindBackButton, getInitData } from './lib/telegram';
 import { useLayout } from './store/layout';
@@ -100,6 +101,7 @@ export function App() {
   const gate = useGate();
   const me = useQuery({ ...meQuery, enabled: inTelegram });
   const catalog = useQuery({ ...catalogQuery, enabled: inTelegram && me.isSuccess });
+  useLiveUpdates(inTelegram && me.isSuccess);
 
   if (!inTelegram) return <TelegramOnlyScreen />;
   if (gate.kind === 'banned') return <BannedScreen until={gate.until} reason={gate.reason} />;

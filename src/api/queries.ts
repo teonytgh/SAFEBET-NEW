@@ -31,7 +31,8 @@ export const queryClient = new QueryClient({
 export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: () => api<Me>('/api/me'),
-  refetchInterval: 60_000,
+  // Changes made elsewhere arrive over the live socket (src/lib/live.ts); this poll is only the safety net.
+  refetchInterval: 45_000,
 });
 
 function buildCatalog(c: CatalogResponse): CatalogView {

@@ -9,6 +9,7 @@ import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { settleRevShare } from './referrals';
+import { verifyLiveTicket } from './live';
 import { weekIndex, weekStart } from '../shared/bonuses';
 import { currentPromo } from '../shared/promo';
 
@@ -141,6 +142,17 @@ describe('auth', () => {
 
   it('keeps players out of admin routes', async () => {
     expect((await call(ALICE, 'GET', '/api/admin/stats')).status).toBe(403);
+  });
+
+  it('hands out live-socket tickets only where the socket exists (the Worker)', async () => {
+    expect((await ok(ALICE, 'GET', '/api/live/ticket')).ticket).toBeNull();
+    process.env.LIVE_UPDATES = '1';
+    try {
+      const { ticket } = await ok(ALICE, 'GET', '/api/live/ticket');
+      expect(verifyLiveTicket(ticket)).toBe(ALICE);
+    } finally {
+      delete process.env.LIVE_UPDATES;
+    }
   });
 });
 

@@ -4,6 +4,7 @@ import { db, ms, num, one, q, tx } from './db';
 import { addCoins } from './economy';
 import { bindReferral, notifyBound, notifyDepositBonus, recordClick, referralDepositBonus, referrerByCode, type BindResult } from './referrals';
 import { OWNER_IDS } from './env';
+import { afterResponse } from './live';
 import { HttpError, bad, notFound } from './errors';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { PANEL_BUTTON, QUEUE_BUTTON, adminReplyKeyboard, handleDepositCallback, handleDepositReply, isAdmin, sendQueue } from './itemDeposits';
@@ -200,7 +201,8 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     return null;
   }
   if ('duplicate' in credited) return null;
-  if (credited.referrer !== null) await notifyDepositBonus(credited.referrer);
+  const bonusTo = credited.referrer;
+  if (bonusTo !== null) await afterResponse(() => notifyDepositBonus(bonusTo));
   if (credited.mismatch) {
     await alertOwners(`⚠️ Нестандартная оплата счёта #${m[1]}: ${sp.total_amount} ⭐ от ID ${from.id}, зачислено ${fmt(credited.total)} B`);
   }
@@ -302,7 +304,7 @@ async function referralStart(from: TgUser, code: string, origin: string): Promis
   if (referrer !== null) {
     await recordClick(referrer, from.id);
     bound = await tx((c) => bindReferral(c, from.id, referrer));
-    if (bound === 'bound') await notifyBound(referrer, from.id);
+    if (bound === 'bound') await afterResponse(() => notifyBound(referrer, from.id));
   }
   const text =
     bound === 'bound'

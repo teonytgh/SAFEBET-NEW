@@ -5,6 +5,7 @@ import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
 import { spendCoins } from './economy';
 import { bad, notFound } from './errors';
+import { touch } from './live';
 import { setSetting } from './settings';
 import { botApi, escapeHtml } from './telegram';
 import { displayName } from './users';
@@ -68,6 +69,7 @@ export async function recordClick(referrerId: number, visitorId: number) {
 }
 
 async function giveReferralCase(c: Queryable, userId: number) {
+  touch(userId, 'me', 'bonuses');
   await c.query(
     `INSERT INTO case_keys (user_id, case_id, count) SELECT $1, id, 1 FROM cases WHERE id = $2 AND status = 'active'
      ON CONFLICT (user_id, case_id) DO UPDATE SET count = case_keys.count + 1`,

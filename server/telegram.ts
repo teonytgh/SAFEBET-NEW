@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from './env';
+import { touch } from './live';
 
 const MAX_AGE_SECONDS = 48 * 60 * 60;
 
@@ -130,7 +131,11 @@ export function useNotifier(n: Notifier | null) {
   notifier = n ?? botNotifier;
 }
 
-/** Messages go to the bot chat (not the Mini App); a user who blocked the bot just doesn't get them. */
+/**
+ * Messages go to the bot chat (not the Mini App); a user who blocked the bot just doesn't get them. Something
+ * about the player changed (a gift, a ban, a title…), so their open app refreshes too.
+ */
 export function notify(chatId: number, html: string): Promise<boolean> {
+  touch(chatId, 'me');
   return notifier(chatId, html);
 }

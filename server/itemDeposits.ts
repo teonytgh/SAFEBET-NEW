@@ -4,6 +4,7 @@ import { ms, num, one, q, tx } from './db';
 import { depositPrices } from './depositList';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins } from './economy';
+import { afterResponse, touch } from './live';
 import { notifyDepositBonus, referralDepositBonus } from './referrals';
 import { OWNER_IDS, isOwnerId, siteUrl } from './env';
 import { HttpError, bad } from './errors';
@@ -98,8 +99,11 @@ export async function createItemDeposit(v: Viewer, body: Body) {
     throw e;
   }
   const user = (await getUser(v.id))!;
-  await notify(v.id, `📥 Заявка #${row!.id} на пополнение брейнротами создана.\nПодбираем для тебя бота — когда он будет готов, пришлём сообщение.`);
-  await announce(row!, user);
+  // The request is saved: the player gets the answer now, the bot messages follow.
+  await afterResponse(async () => {
+    await notify(v.id, `📥 Заявка #${row!.id} на пополнение брейнротами создана.\nПодбираем для тебя бота — когда он будет готов, пришлём сообщение.`);
+    await announce(row!, user);
+  });
   return view(row!);
 }
 
@@ -117,7 +121,7 @@ export async function cancelItemDeposit(v: Viewer, idParam: string) {
     [id, v.id],
   );
   if (!row) throw bad('not_cancellable', 'Эту заявку уже нельзя отменить');
-  await refreshAdminMessages(row);
+  await afterResponse(() => refreshAdminMessages(row));
   return view(row);
 }
 
@@ -247,12 +251,15 @@ async function assignBot(id: number, adminId: number, nick: string): Promise<Out
     [id, nick, adminId],
   );
   if (!row) return { ok: false, reason: 'Заявка уже закрыта' };
-  await botApi('sendMessage', {
-    chat_id: num(row.user_id),
-    parse_mode: 'HTML',
-    text: `🔔 <b>Твоя очередь!</b> Заявка #${row.id}: открой BrainZone — там ник, на который нужно отправить трейд.\nНа отправку трейда 5 минут.`,
-    reply_markup: playButton(),
-  });
+  touch(num(row.user_id), 'itemDeposit');
+  await afterResponse(() =>
+    botApi('sendMessage', {
+      chat_id: num(row.user_id),
+      parse_mode: 'HTML',
+      text: `🔔 <b>Твоя очередь!</b> Заявка #${row.id}: открой BrainZone — там ник, на который нужно отправить трейд.\nНа отправку трейда 5 минут.`,
+      reply_markup: playButton(),
+    }),
+  );
   return { ok: true, row };
 }
 
@@ -278,12 +285,16 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
     return d;
   });
   if (!row) return { ok: false, reason: 'Заявка уже закрыта' };
-  if (referrer !== null) await notifyDepositBonus(referrer);
-  await botApi('sendMessage', {
-    chat_id: num(row.user_id),
-    parse_mode: 'HTML',
-    text: `✅ Пополнение брейнротами #${row.id} зачислено: <b>+${fmt(total(row))} B</b>`,
-    reply_markup: playButton(),
+  touch(num(row.user_id), 'itemDeposit', 'me');
+  const bonusTo = referrer as number | null;
+  await afterResponse(async () => {
+    if (bonusTo !== null) await notifyDepositBonus(bonusTo);
+    await botApi('sendMessage', {
+      chat_id: num(row.user_id),
+      parse_mode: 'HTML',
+      text: `✅ Пополнение брейнротами #${row.id} зачислено: <b>+${fmt(total(row))} B</b>`,
+      reply_markup: playButton(),
+    });
   });
   return { ok: true, row };
 }
@@ -295,7 +306,8 @@ async function rejectDeposit(id: number, adminId: number): Promise<Outcome> {
     [id, adminId],
   );
   if (!row) return { ok: false, reason: 'Заявка уже закрыта' };
-  await notify(num(row.user_id), `❌ Заявка #${row.id} на пополнение брейнротами отклонена.\nЕсли это ошибка — напиши /paysupport.`);
+  touch(num(row.user_id), 'itemDeposit');
+  await afterResponse(() => notify(num(row.user_id), `❌ Заявка #${row.id} на пополнение брейнротами отклонена.\nЕсли это ошибка — напиши /paysupport.`));
   return { ok: true, row };
 }
 
@@ -307,6 +319,7 @@ export async function expireOverdue(scope: { userId?: number } = {}) {
     scope.userId ? [scope.userId] : [],
   );
   for (const row of rows) {
+    touch(num(row.user_id), 'itemDeposit');
     await notify(num(row.user_id), `⌛ Время на трейд по заявке #${row.id} вышло. Создай заявку заново в BrainZone.`);
     await refreshAdminMessages(row);
   }
@@ -358,7 +371,9 @@ export async function handleDepositCallback(cq: CallbackQuery): Promise<BotReply
     done = 'Отклонено';
   }
   if (!outcome.ok) return answer(outcome.reason, true);
-  await refreshAdminMessages(outcome.row);
+  const row = outcome.row;
+  // The admin's button stops spinning now; the copies in every admin chat update right after.
+  await afterResponse(() => refreshAdminMessages(row));
   return answer(done);
 }
 
