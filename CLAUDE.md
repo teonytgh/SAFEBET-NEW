@@ -14,8 +14,8 @@ UI/frontend → `frontend-design` + `ux-designer`; UI check → `design-review`;
 big new feature → `technical-specification` first; before claiming done → `verification-before-completion`.
 
 ## Project facts
-- Brand: **BrainZone** — bot @brainzonebot, channel @brainzonechannel, site https://brainzone-app.netlify.app
-  (`siteUrl()` in `server/env.ts`). The old GG BRAINX / @ggbrainx_bot / @safebet_tgk are gone; only the
+- Brand: **BrainZone** — bot @brainzonebot, channel @brainzonechannel, site https://brainzone.m94946038.workers.dev
+  (`siteUrl()` in `server/env.ts`, the `URL` var in `wrangler.jsonc`). The old GG BRAINX / @ggbrainx_bot / @safebet_tgk are gone; only the
   `ggbrainx:` localStorage keys stay so players keep their settings.
 - Owners (permanent admins): Telegram IDs 7263901569 and 5283820522 (`server/env.ts`).
 - Money has two decimals (NUMERIC(16,2)); round with `shared/money.ts`.
@@ -31,7 +31,15 @@ big new feature → `technical-specification` first; before claiming done → `v
   admin buttons of brainrot deposits (`server/itemDeposits.ts`, callback data `d:<id>:<action>`), the admins'
   reply keyboard «📥 Очередь пополнений» and block/unblock (`my_chat_member` → `users.bot_blocked_at`).
   Its allowed_updates must include `message`, `pre_checkout_query`, `callback_query` and `my_chat_member`.
-- `netlify/functions/tick.mts` runs every minute: heals cases, expires 5-minute trade windows, auto-opens
+- Hosting: **Cloudflare Workers** (free plan) — `worker/index.ts` serves `/api/*`, the webhook and `dist/` assets;
+  its cron runs `runTick` every minute. Database: **Supabase** Postgres (session pooler) behind **Hyperdrive**
+  (`HYPERDRIVE` binding; a fresh pg pool per request via `runWithPool`). Uploads: KV namespace `UPLOADS`.
+  Deploy: `npm run deploy` (needs CLOUDFLARE_API_TOKEN/ACCOUNT_ID). Migrations stay in
+  `netlify/database/migrations` (local dev applies them too); production gets them with
+  `node scripts/migrate-supabase.mjs` (SUPABASE_TOKEN + SUPABASE_REF) — run it BEFORE deploying code that needs
+  them. Secret `BOT_TOKEN` via `wrangler secret put`. Free CPU budget is ~10 ms per request: keep handlers light.
+  The old Netlify site (netlify/functions, netlify.toml) is no longer used.
+- The minute tick (`server/tick.ts`, formerly `netlify/functions/tick.mts`) runs every minute: heals cases, expires 5-minute trade windows, auto-opens
   battles nobody joined within 5 minutes (`server/battles.ts`) and sends bot notifications
   (`server/notifications.ts`: x2 luck broadcast, free-case-ready reminders, 3-day comeback; quiet hours
   23–09 MSK). Promo photos in `public/promo/` are rendered by `scripts/gen_promo.mjs`.
@@ -54,6 +62,7 @@ big new feature → `technical-specification` first; before claiming done → `v
   binding — the owner's explicit choice, don't move it back to the deposit) and `nick` (name ends with «BrainZone», getChat on every open, 12 h);
   weekly 5 % cashback on net loss; consolation spin (coins 1–30) after losing an upgrade with stake ≥ 300, once a day.
 - Every button/tab/switch press gets a soft click + haptic (`src/lib/feedback.ts`); crash reaches x2 in 8 s.
-- GitHub Pages is not an option: the app needs the server (DB, payments, webhook). Stay on Netlify.
+- GitHub Pages is not an option: the app needs the server (DB, payments, webhook). Production is Cloudflare + Supabase
+  (Netlify's free credits ran out).
 - Local full stack: `node scripts/local-dev.mjs` (in-memory Postgres, fake bot API).
-- Never commit the bot token; it lives only in the Netlify env var `BOT_TOKEN`.
+- Never commit the bot token or any Cloudflare/Supabase credentials; the token lives only in the Worker secret `BOT_TOKEN`.

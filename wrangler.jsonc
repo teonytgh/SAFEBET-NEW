@@ -1,5 +1,5 @@
 // Cloudflare Workers: the API + webhook + minute tick (worker/index.ts) and the built app (dist/) as static assets.
-// Secrets (not in git): BOT_TOKEN, DATABASE_URL (Supabase transaction pooler) — `wrangler secret put`.
+// Database: Supabase (session pooler, :5432) behind Hyperdrive. Secret (not in git): BOT_TOKEN — `wrangler secret put`.
 {
   "name": "brainzone",
   "main": "worker/index.ts",
@@ -7,6 +7,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application" },
   "kv_namespaces": [{ "binding": "UPLOADS", "id": "fa7a7bfb562e45d4a81b1c3eb19bc506" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "e0e04e642a824d42b794cd9e5b81d013" }],
   "triggers": { "crons": ["* * * * *"] },
   "vars": { "URL": "https://brainzone.m94946038.workers.dev" },
   "observability": { "enabled": true }

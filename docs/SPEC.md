@@ -304,3 +304,17 @@ Mini App ──POST /api/stars/invoice──▶ сервер ──createInvoice
 | BZ-3 | Бот: вебхук на новый адрес (секрет из токена, allowed_updates как раньше), кнопка меню «Играть», команды /start /terms /paysupport, имя и описание. |
 | BZ-4 | Отметки «заблокировал бота» сброшены: они относились к старому боту. |
 | BZ-5 | Реферальный кейс снова получают оба — и пригласивший, и друг — сразу при привязке (решение владельца). |
+
+# Итерация 8: переезд с Netlify на Cloudflare + Supabase
+
+Бесплатные кредиты Netlify закончились, выкладка остановилась. Продакшен теперь:
+
+| Часть | Где |
+|---|---|
+| Сервер (API, вебхук бота), сайт, минутная задача | Cloudflare Workers `brainzone` (бесплатно), `https://brainzone.m94946038.workers.dev` |
+| База Postgres | Supabase (eu-west-1, Ирландия), через Cloudflare Hyperdrive |
+| Загруженные картинки | Cloudflare KV `UPLOADS` |
+
+- Код игры не менялся: `worker/index.ts` вызывает тот же `server/router.ts` и `server/tick.ts`.
+- Миграции применяются скриптом `scripts/migrate-supabase.mjs`; публичный REST API Supabase закрыт (RLS без политик, нет прав у anon/authenticated).
+- База начата с нуля (каталог и кейсы — из миграций); игроки старого бота не переносились.
