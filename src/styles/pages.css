@@ -3117,6 +3117,11 @@
   color: var(--text);
   overflow-wrap: anywhere;
 }
+.refs-stat small {
+  margin-top: -2px;
+  font-size: 10.5px;
+  color: var(--text-3);
+}
 
 .refs-levels {
   display: grid;

@@ -5,14 +5,13 @@ import { payoutFor } from '../shared/payout';
 import { currentPromo } from '../shared/promo';
 import { rollUpgrade, upgradeChance } from '../shared/upgrader';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
-import { NICK_CASE_COOLDOWN_MS } from '../shared/bonuses';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
 import { ms, num, one, q, tx } from './db';
 import { addCoins, giveItems, payOut, recordDrop, spendCoins, takeItem } from './economy';
 import { OWNER_IDS } from './env';
 import { assertFreeGate } from './freeGate';
-import { grantConsolation, needNickTag, nickTagOk, takeNickCase } from './bonuses';
+import { grantConsolation, nickTagOk, takeNickCase } from './bonuses';
 import { bindReferral, notifyBound, referrerByCode } from './referrals';
 import { bad, notFound } from './errors';
 import { getSettings } from './settings';
@@ -88,18 +87,18 @@ export async function openCase(v: Viewer, body: Body) {
   assertActive(v);
   const caseId = str(body.caseId, 'кейс', 1, 80);
   const useKey = body.useKey === true;
+  let nickTagged = false;
   // The daily free case asks for the channel subscription and a fresh share first (network calls: outside the
   // tx). While it is recharging the cooldown error below is the one that matters.
   if (!useKey) {
-    const pre = await one<{ kind: string; bonus: string | null; free_case_at: string | null; nick_case_at: string | null }>(
-      'SELECT c.kind, c.bonus, u.free_case_at, u.nick_case_at FROM cases c, users u WHERE c.id = $1 AND u.id = $2',
+    const pre = await one<{ kind: string; bonus: string | null; free_case_at: string | null }>(
+      'SELECT c.kind, c.bonus, u.free_case_at FROM cases c, users u WHERE c.id = $1 AND u.id = $2',
       [caseId, v.id],
     );
     const last = ms(pre?.free_case_at);
     if (pre?.kind === 'free' && !(last && Date.now() - last < FREE_CASE_COOLDOWN_MS)) await assertFreeGate(v.id);
     // «Кейс за ник»: the tag is checked against the name Telegram shows right now, on every opening.
-    const nickAt = ms(pre?.nick_case_at);
-    if (pre?.bonus === 'nick' && !(nickAt && Date.now() - nickAt < NICK_CASE_COOLDOWN_MS) && !(await nickTagOk(v.id))) throw needNickTag();
+    if (pre?.bonus === 'nick') nickTagged = await nickTagOk(v.id);
   }
   return tx(async (c) => {
     const table = await caseDropTable(c, caseId);
@@ -112,9 +111,9 @@ export async function openCase(v: Viewer, body: Body) {
       if (!key.rows[0]) throw bad('no_key', 'Подарочных открытий этого кейса больше нет');
       paid = 0;
     } else if (table.bonus === 'referral') {
-      throw bad('need_invite', 'Пригласи друга по своей ссылке — и вы оба получите этот кейс');
+      throw bad('need_invite', 'Пригласи друга по своей ссылке — кейс откроется, когда он пополнит баланс');
     } else if (table.bonus === 'nick') {
-      await takeNickCase(c, v.id);
+      await takeNickCase(c, v.id, nickTagged);
     } else if (table.kind === 'free') {
       const { rows: u } = await c.query<{ free_case_at: string | null }>('SELECT free_case_at FROM users WHERE id = $1 FOR UPDATE', [v.id]);
       const last = ms(u[0]?.free_case_at);
@@ -247,6 +246,7 @@ export async function activatePromo(v: Viewer, body: Body) {
       if (referrer === null) throw bad('promo_invalid', 'Такого промокода нет');
       const bound = await bindReferral(c, v.id, referrer);
       if (bound === 'self') throw bad('own_code', 'Это твой собственный код — отправь его друзьям');
+      if (bound === 'cycle') throw bad('ref_cycle', 'Этот игрок пришёл по твоей ссылке — его код ввести нельзя');
       if (bound !== 'bound') throw bad('already_referred', 'Ты уже привязан к другу — партнёрский код вводится один раз');
       return { reward: { type: 'referral' as const }, referrer };
     }

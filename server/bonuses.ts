@@ -1,5 +1,16 @@
 import { pickWeighted } from '../shared/cases';
-import { CASHBACK_PERCENT, CONSOLATION_MIN_STAKE, CONSOLATION_PRIZES, NICK_CASE_COOLDOWN_MS, NICK_TAG, hasNickTag, weekIndex, weekStart } from '../shared/bonuses';
+import {
+  CASHBACK_PERCENT,
+  CONSOLATION_COOLDOWN_MS,
+  CONSOLATION_MIN_STAKE,
+  CONSOLATION_PRIZES,
+  HOUSE_GAMES,
+  NICK_CASE_COOLDOWN_MS,
+  NICK_TAG,
+  hasNickTag,
+  weekIndex,
+  weekStart,
+} from '../shared/bonuses';
 import { round2 } from '../shared/money';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
@@ -26,22 +37,26 @@ export async function nickTagOk(userId: number): Promise<boolean> {
 
 export const needNickTag = () => bad('need_nick', `Добавь «${NICK_TAG}» в конец своего имени в Telegram — и кейс откроется`, { tag: NICK_TAG });
 
-/** Inside the opening transaction: the 12-hour cooldown of the nick case. */
-export async function takeNickCase(c: Queryable, userId: number) {
+/**
+ * Inside the opening transaction: the 12-hour cooldown of the nick case, then the tag (checked with Telegram
+ * before the transaction, on every attempt).
+ */
+export async function takeNickCase(c: Queryable, userId: number, tagged: boolean) {
   const { rows } = await c.query<{ nick_case_at: string | null }>('SELECT nick_case_at FROM users WHERE id = $1 FOR UPDATE', [userId]);
   const last = ms(rows[0]?.nick_case_at);
   if (last && Date.now() - last < NICK_CASE_COOLDOWN_MS) throw bad('cooldown', 'Кейс за ник ещё перезаряжается', { nextAt: last + NICK_CASE_COOLDOWN_MS });
+  if (!tagged) throw needNickTag();
   await c.query('UPDATE users SET nick_case_at = now() WHERE id = $1', [userId]);
 }
 
 // ---------- Cashback ----------
 
-/** Net loss on paid bets in a week (positive = the player lost). */
+/** Net loss on paid cases and battles in a week (positive = the player lost). */
 async function weekLoss(userId: number, week: number): Promise<number> {
   const r = await one<{ loss: string }>(
     `SELECT coalesce(sum(stake_value - payout_value), 0) AS loss FROM drops
-     WHERE user_id = $1 AND payout_value IS NOT NULL AND stake_value > 0 AND created_at >= $2 AND created_at < $3`,
-    [userId, new Date(weekStart(week)), new Date(weekStart(week + 1))],
+     WHERE user_id = $1 AND game = ANY($4::text[]) AND payout_value IS NOT NULL AND stake_value > 0 AND created_at >= $2 AND created_at < $3`,
+    [userId, new Date(weekStart(week)), new Date(weekStart(week + 1)), HOUSE_GAMES],
   );
   return Math.max(0, num(r?.loss));
 }
@@ -81,11 +96,21 @@ export async function claimCashback(v: Viewer) {
 
 // ---------- Consolation spin ----------
 
-/** Called from the upgrade transaction when a big stake was lost. */
+/**
+ * Called from the upgrade transaction when a big stake was lost. Once a day: the upgrader has no house edge,
+ * so an unlimited spin would be free money.
+ */
 export async function grantConsolation(c: Queryable, userId: number, stake: number): Promise<number | null> {
   if (stake < CONSOLATION_MIN_STAKE) return null;
-  const { rows } = await c.query<{ id: string }>('INSERT INTO consolations (user_id, stake_value) VALUES ($1, $2) RETURNING id', [userId, stake]);
-  return num(rows[0]!.id);
+  // Two upgrades lost at the same moment still make one spin.
+  await c.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [userId]);
+  const { rows } = await c.query<{ id: string }>(
+    `INSERT INTO consolations (user_id, stake_value)
+     SELECT $1, $2 WHERE NOT EXISTS (SELECT 1 FROM consolations WHERE user_id = $1 AND created_at > now() - make_interval(secs => $3))
+     RETURNING id`,
+    [userId, stake, CONSOLATION_COOLDOWN_MS / 1000],
+  );
+  return rows[0] ? num(rows[0].id) : null;
 }
 
 export async function openConsolation(v: Viewer, idParam: string) {

@@ -6,9 +6,20 @@ ALTER TABLE users
   ADD COLUMN referred_at TIMESTAMPTZ,
   ADD COLUMN ref_balance NUMERIC(16, 2) NOT NULL DEFAULT 0 CHECK (ref_balance >= 0),
   ADD COLUMN ref_bonus_paid BOOLEAN NOT NULL DEFAULT false,
+  -- RevShare carries a losing week (the friends won) into the next ones: only the net house result is shared.
+  ADD COLUMN ref_carry NUMERIC(16, 2) NOT NULL DEFAULT 0 CHECK (ref_carry <= 0),
+  ADD COLUMN ref_code_changed_at TIMESTAMPTZ,
   ADD COLUMN nick_case_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX users_ref_code ON users (lower(ref_code));
 CREATE INDEX users_referred_by ON users (referred_by) WHERE referred_by IS NOT NULL;
+
+-- Codes a player used before: they keep pointing at their owner, so a changed code can't be taken over
+-- (every link shared earlier still binds to the right person).
+CREATE TABLE ref_code_history (
+  code_lc TEXT PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
 -- One row per person who opened someone's link (the «Переходы» counter).
 CREATE TABLE ref_clicks (
@@ -32,7 +43,7 @@ CREATE INDEX ref_payouts_referrer ON ref_payouts (referrer_id, created_at DESC);
 
 -- What a bet paid back (item value + coins). NULL on older rows: they stay out of RevShare and cashback.
 ALTER TABLE drops ADD COLUMN payout_value NUMERIC(16, 2);
-CREATE INDEX drops_user_paid ON drops (user_id, created_at) WHERE payout_value IS NOT NULL AND stake_value > 0;
+CREATE INDEX drops_user_paid ON drops (user_id, created_at) WHERE payout_value IS NOT NULL AND stake_value > 0 AND game IN ('case', 'battle');
 
 -- Bonus cases live outside the home grid and battles.
 ALTER TABLE cases DROP CONSTRAINT cases_kind_check;
@@ -75,4 +86,4 @@ CREATE TABLE consolations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   opened_at TIMESTAMPTZ
 );
-CREATE INDEX consolations_open ON consolations (user_id) WHERE opened_at IS NULL;
+CREATE INDEX consolations_user ON consolations (user_id, created_at DESC);

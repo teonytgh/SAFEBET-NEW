@@ -77,7 +77,7 @@ export function Referrals() {
 }
 
 function Level({ s }: { s: Summary }) {
-  const progress = s.next ? Math.min(1, s.invited / s.next.from) : 1;
+  const progress = s.next ? Math.min(1, s.active / s.next.from) : 1;
   return (
     <div className="refs-level">
       <div className="refs-level__ring" style={{ '--p': `${progress * 360}deg` } as CSSProperties}>
@@ -91,14 +91,14 @@ function Level({ s }: { s: Summary }) {
         <p className="refs-level__text">
           {s.next ? (
             <>
-              Ещё <b>{s.next.from - s.invited}</b> друзей до <b>{s.next.percent}%</b>
+              Ещё <b>{s.next.from - s.active}</b> друзей с пополнением до <b>{s.next.percent}%</b>
             </>
           ) : (
             'Максимальный уровень — ты легенда'
           )}
         </p>
         <p className="refs-level__hint">
-          Получаешь {s.percent}% от прибыли проекта на ставках друзей и +{REF_DEPOSIT_BONUS} B за первое пополнение друга от {REF_DEPOSIT_MIN} B.
+          Получаешь {s.percent}% от прибыли проекта на кейсах и батлах друзей, а за первое пополнение друга от {REF_DEPOSIT_MIN} B — +{REF_DEPOSIT_BONUS} B и реферальный кейс.
         </p>
       </div>
     </div>
@@ -136,7 +136,7 @@ function LinkCard({ s }: { s: Summary }) {
           <Icon name="copy" size={18} />
         </button>
       </div>
-      <span className="refs-link__label">Партнёрский код — друг вводит его в «Бонус-код»</span>
+      <span className="refs-link__label">Партнёрский код — друг вводит его в «Бонус-код». Менять можно раз в сутки, старые ссылки продолжают работать</span>
       {editing ? (
         <form className="refs-link__row" onSubmit={save}>
           <span className="field__control refs-link__input">
@@ -160,7 +160,7 @@ function LinkCard({ s }: { s: Summary }) {
       <button
         type="button"
         className="btn btn--primary btn--lg btn--block"
-        onClick={() => share('🎁 Залетай в GG BRAINX: бесплатный кейс каждые 12 часов, а по моей ссылке — ещё и реферальный кейс нам обоим!', s.link)}
+        onClick={() => share('🎁 Залетай в GG BRAINX: бесплатный кейс каждые 12 часов, а по моей ссылке — ещё и реферальный кейс в подарок!', s.link)}
       >
         <Icon name="arrowRight" size={18} /> Отправить друзьям
       </button>
@@ -209,9 +209,9 @@ function Wallet({ s }: { s: Summary }) {
 }
 
 function Stats({ s }: { s: Summary }) {
-  const tiles: [string, number, boolean][] = [
+  const tiles: [string, number, boolean, string?][] = [
     ['Переходы', s.clicks, false],
-    ['Друзей', s.invited, false],
+    ['Друзей', s.invited, false, `с пополнением: ${s.active}`],
     ['Пополнили', s.deposits, true],
     ['Вывели', s.withdrawals, true],
     ['Ставки', s.bets, true],
@@ -220,13 +220,14 @@ function Stats({ s }: { s: Summary }) {
   return (
     <>
       <div className="refs-stats">
-        {tiles.map(([label, value, coins]) => (
+        {tiles.map(([label, value, coins, note]) => (
           <div key={label} className="refs-stat">
             <span>{label}</span>
             <strong>
               {formatCoins(value)}
               {coins && <Coin size={16} />}
             </strong>
+            {note && <small>{note}</small>}
           </div>
         ))}
       </div>
@@ -236,7 +237,7 @@ function Stats({ s }: { s: Summary }) {
           <li key={l.level} className={cx('refs-levels__item', l.level === s.level && 'is-current', l.level < s.level && 'is-done')}>
             <span className="refs-levels__n">{l.level}</span>
             <b>{l.percent}%</b>
-            <small>{l.from ? `от ${l.from} друзей` : 'сразу'}</small>
+            <small>{l.from ? `от ${l.from} с пополнением` : 'сразу'}</small>
           </li>
         ))}
       </ol>
@@ -247,7 +248,7 @@ function Stats({ s }: { s: Summary }) {
 function Friends() {
   const list = useQuery({ queryKey: ['referrals', 'friends'], queryFn: () => api<Friend[]>('/api/referrals/friends'), staleTime: 30_000 });
   if (list.isPending) return <p className="hint">Загружаем…</p>;
-  if (!list.data?.length) return <p className="hint">Пока никого. Отправь ссылку — друг получит реферальный кейс, и ты тоже.</p>;
+  if (!list.data?.length) return <p className="hint">Пока никого. Отправь ссылку — друг сразу получит реферальный кейс, а ты свой — когда он пополнит баланс.</p>;
   return (
     <ul className="refs-friends">
       {list.data.map((f, i) => (
@@ -281,14 +282,14 @@ function Promos() {
   const [busy, setBusy] = useState(false);
   const paid = catalog.cases.filter((c) => c.kind === 'paid');
   const usesN = Math.max(0, Math.floor(Number(uses) || 0));
-  const unit = type === 'coins' ? Number(amount.replace(',', '.')) || 0 : (catalog.caseById.get(caseId ?? '')?.price ?? 0);
+  const unit = type === 'coins' ? Math.floor(Number(amount) || 0) : (catalog.caseById.get(caseId ?? '')?.price ?? 0);
   const cost = round2(unit * usesN);
 
   async function create(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await act<{ code: string; cost: number }>('/api/referrals/promos', { type, amount: amount.replace(',', '.'), uses: usesN, caseId, code: code || undefined });
+      const r = await act<{ code: string; cost: number }>('/api/referrals/promos', { type, amount: Number(amount) || 0, uses: usesN, caseId, code: code || undefined });
       setMe(r.me);
       sfx.coin();
       toast(`Промокод ${r.result.code} создан — списано ${formatCoins(r.result.cost)} B`, 'success');
@@ -317,7 +318,7 @@ function Promos() {
     <>
       <form className="refs-promo" onSubmit={create}>
         <p className="refs-promo__title">Свой промокод для друзей</p>
-        <p className="refs-promo__text">Оплачиваешь из своего баланса сразу. Кто активирует и ещё ни к кому не привязан — станет твоим рефералом.</p>
+        <p className="refs-promo__text">Оплачиваешь из своего баланса сразу, доступно после первого пополнения. Кто активирует и ещё ни к кому не привязан — станет твоим рефералом.</p>
         <div className="segmented" role="radiogroup" aria-label="Награда">
           {(['coins', 'case'] as const).map((t) => (
             <button key={t} type="button" role="radio" aria-checked={type === t} className={cx('segmented__opt', type === t && 'is-on')} onClick={() => setType(t)}>
@@ -330,7 +331,7 @@ function Promos() {
             <span className="field__label">Монет за одну активацию</span>
             <span className="field__control">
               <Coin size={18} />
-              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, '').slice(0, 8))} />
+              <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 5))} />
             </span>
           </label>
         ) : (

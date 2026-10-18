@@ -38,13 +38,18 @@ big new feature → `technical-specification` first; before claiming done → `v
   (default @safebet_tgk, checked with getChatMember on every free opening — the bot must be a channel admin)
   and a share (savePreparedInlineMessage + WebApp.shareMessage) before every free opening.
 - Bot buttons deep-link with `?open=<route>/<param>` (Telegram owns the URL hash).
-- Referrals (`server/referrals.ts`, rules in `shared/bonuses.ts`): code + link `t.me/ggbrainx_bot?start=r-<code>`,
-  partner code in «Бонус-код», players' own promo codes (paid up front). RevShare 15–35 % of the house result
-  on referrals' paid bets (`drops.payout_value`), paid Saturdays 15:00 MSK by the tick; +5 B on a friend's first
-  deposit ≥ 10 B. The free case share message carries the sharer's referral link.
-- «Бонусы» (`server/bonuses.ts`): bonus cases `kind='bonus'` — `referral` (keys for both sides on binding) and
-  `nick` (name ends with «GGBrainX», getChat on every open, 12 h); weekly 5 % cashback on net loss; consolation
-  spin (coins 1–30) after losing an upgrade with stake ≥ 300.
+- Referrals (`server/referrals.ts`, rules in `shared/bonuses.ts`): code + link `t.me/ggbrainx_bot?start=r-<code>`
+  (code changeable once a day; old codes stay the owner's in `ref_code_history`), partner code in «Бонус-код»,
+  players' own promo codes (paid up front, only after a real deposit). RevShare 15–35 % (level by friends with a
+  deposit) of the net house result on referrals' cases and battles after binding (`drops.payout_value`), one
+  set-based settlement on Saturdays 15:00 MSK by the tick; a losing week is carried in `users.ref_carry`.
+  A friend's first deposit ≥ 10 B gives the referrer +5 B and their referral case. The free case share message
+  carries the sharer's referral link.
+- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader and dice have no
+  house edge and crash at high multipliers would turn a loss rebate into profit. Keep it that way.
+- «Бонусы» (`server/bonuses.ts`): bonus cases `kind='bonus'` — `referral` (the friend's key on binding, the
+  referrer's on the friend's first deposit) and `nick` (name ends with «GGBrainX», getChat on every open, 12 h);
+  weekly 5 % cashback on net loss; consolation spin (coins 1–30) after losing an upgrade with stake ≥ 300, once a day.
 - Every button/tab/switch press gets a soft click + haptic (`src/lib/feedback.ts`); crash reaches x2 in 8 s.
 - GitHub Pages is not an option: the app needs the server (DB, payments, webhook). Stay on Netlify.
 - Local full stack: `node scripts/local-dev.mjs` (in-memory Postgres, fake bot API).

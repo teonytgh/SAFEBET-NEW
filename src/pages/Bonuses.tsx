@@ -63,7 +63,7 @@ export function Bonuses() {
         <div className="bnc__copy">
           <p className="bnc__kicker">Бонус-код</p>
           <h2 className="bnc__title">Есть код? Вводи</h2>
-          <p className="bnc__text">Коды из канала, от партнёров и друзей. Код друга сделает тебя его рефералом — и вам обоим по кейсу.</p>
+          <p className="bnc__text">Коды из канала, от партнёров и друзей. Код друга сделает тебя его рефералом — и реферальный кейс твой.</p>
         </div>
         {art('los-hackers') && <img className="bnc__art bnc__art--code" src={art('los-hackers')} alt="" />}
         <PromoForm inline cta="Применить" placeholder="Бонус-код" onDone={() => void queryClient.invalidateQueries({ queryKey: ['bonuses'] })} />
@@ -99,7 +99,7 @@ export function Bonuses() {
           wide
           status={referralKeys > 0 ? `открытий: ${referralKeys}` : 'приведи друга'}
           ready={referralKeys > 0}
-          rule="Друг заходит по твоей ссылке — кейс получаете вы оба"
+          rule="Друг по твоей ссылке получает кейс сразу, ты — когда он пополнит баланс"
           action={referralKeys > 0 ? `Открыть ×${referralKeys}` : 'Пригласить друга'}
           href={referralKeys > 0 ? undefined : routeHref('referrals')}
         />
@@ -111,7 +111,7 @@ export function Bonuses() {
         <span className="binvite__copy">
           <span className="bnc__kicker">Рефералы</span>
           <b>Приглашай друзей</b>
-          <small>До {TOP_REVSHARE}% от их игры, +5 B за первое пополнение друга и кейс вам обоим</small>
+          <small>До {TOP_REVSHARE}% от их игры, +5 B и реферальный кейс за первое пополнение друга</small>
         </span>
         {art('los-amigos') && <img className="binvite__art" src={art('los-amigos')} alt="" />}
         <Icon name="chevronRight" size={22} className="binvite__go" />
@@ -215,7 +215,7 @@ function Cashback({ data, art }: { data: Summary['cashback'] | undefined; art: s
       <div className="bnc__copy">
         <p className="bnc__kicker">Кэшбэк {data?.percent ?? 5}%</p>
         <h2 className="bnc__title">Возвращаем часть проигрыша</h2>
-        <p className="bnc__text">Каждую неделю — {data?.percent ?? 5}% от того, что ушло в минус на платных ставках. Неделя — с понедельника по воскресенье (МСК).</p>
+        <p className="bnc__text">Каждую неделю — {data?.percent ?? 5}% от того, что ушло в минус на платных кейсах и батлах. Неделя — с понедельника по воскресенье (МСК).</p>
       </div>
       <div className="bcash">
         <div className="bcash__now">

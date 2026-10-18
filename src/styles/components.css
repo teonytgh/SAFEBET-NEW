@@ -921,6 +921,8 @@
 .field__control input {
   flex: 1;
   min-width: 0;
+  /* Without it the input's default ~20-character width counts as the form's minimum and widens narrow pages. */
+  width: 0;
   border: 0;
   outline: 0;
   background: transparent;

@@ -1,6 +1,6 @@
 /** Rules of the referral programme and the bonus section, shared by the server and the UI. */
 
-/** RevShare levels by the number of invited friends. */
+/** RevShare levels by the number of active friends: those whose first real deposit reached REF_DEPOSIT_MIN. */
 export const REF_LEVELS = [
   { level: 1, from: 0, percent: 15 },
   { level: 2, from: 25, percent: 20 },
@@ -9,16 +9,28 @@ export const REF_LEVELS = [
   { level: 5, from: 500, percent: 35 },
 ] as const;
 
-export function refLevel(invited: number) {
+export function refLevel(active: number) {
   let current: (typeof REF_LEVELS)[number] = REF_LEVELS[0];
-  for (const l of REF_LEVELS) if (invited >= l.from) current = l;
-  const next = REF_LEVELS.find((l) => l.from > invited) ?? null;
+  for (const l of REF_LEVELS) if (active >= l.from) current = l;
+  const next = REF_LEVELS.find((l) => l.from > active) ?? null;
   return { ...current, next };
 }
 
-/** Paid to the referrer once, when the friend's first deposit is at least REF_DEPOSIT_MIN coins. */
+/**
+ * Paid to the referrer once, with their referral case, when the friend's first deposit is at least
+ * REF_DEPOSIT_MIN coins (the friend gets their case when joining).
+ */
 export const REF_DEPOSIT_BONUS = 5;
 export const REF_DEPOSIT_MIN = 10;
+
+/** A personal referral code can be changed once a day; old codes keep pointing at their owner. */
+export const REF_CODE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Games whose house result feeds RevShare and cashback: only those with a built-in house edge, so a rebate on
+ * losses can't turn a zero-edge game (upgrader, dice) or a high-multiplier crash bet into a sure profit.
+ */
+export const HOUSE_GAMES = ['case', 'battle'] as const;
 
 /** «Кейс за ник»: the Telegram name has to end with this tag. */
 export const NICK_TAG = 'GGBrainX';
@@ -29,11 +41,12 @@ export function hasNickTag(first: string, last?: string | null): boolean {
   return name.toLowerCase().endsWith(NICK_TAG.toLowerCase());
 }
 
-/** Weekly cashback: this share of last week's net loss (paid bets only). */
+/** Weekly cashback: this share of last week's net loss on paid cases and battles. */
 export const CASHBACK_PERCENT = 5;
 
-/** Losing an upgrade with a stake of at least this much gives a consolation spin. */
+/** Losing an upgrade with a stake of at least this much gives a consolation spin, at most once a day. */
 export const CONSOLATION_MIN_STAKE = 300;
+export const CONSOLATION_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 /** The consolation spin pays coins only; brainrots on its reel are decoration. */
 export const CONSOLATION_PRIZES: readonly { coins: number; weight: number }[] = [
   { coins: 1, weight: 20 },
