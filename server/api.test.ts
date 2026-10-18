@@ -8,6 +8,7 @@ import { useImageStore, type StoredImage } from './storage';
 import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
+import { healCases } from './caseHealth';
 import { settleRevShare } from './referrals';
 import { verifyLiveTicket } from './live';
 import { weekIndex, weekStart } from '../shared/bonuses';
@@ -111,6 +112,8 @@ beforeAll(async () => {
     if (method === 'sendMessage') return { message_id: ++messageId };
     return true;
   });
+  // As the minute tick does in production: cases re-composed for the prices the migrations set.
+  await healCases();
 }, 60_000);
 
 afterAll(async () => {
@@ -168,18 +171,19 @@ describe('economy and games', () => {
     expect(again.me.user.balance).toBe(2000 + r.result.bonus);
   });
 
-  it('upgrade at 50% wins Burguro and Fryuro (90) for Garama (45) on a low roll', async () => {
+  it('upgrade at stake/target (45 / 87.4) wins Jolly Jolly Sahur for Garama on a low roll', async () => {
     const item = await buy(ALICE, 'garama-and-madundung');
     fixRandom(0.1);
-    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'burguro-and-fryuro' });
-    expect(r.result).toMatchObject({ win: true, chance: 0.5, targetId: 'burguro-and-fryuro' });
-    expect(r.me.inventory.map((i: { brainrotId: string }) => i.brainrotId)).toEqual(['burguro-and-fryuro']);
+    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'jolly-jolly-sahur' });
+    expect(r.result).toMatchObject({ win: true, targetId: 'jolly-jolly-sahur' });
+    expect(r.result.chance).toBeCloseTo(45 / 87.4, 4);
+    expect(r.me.inventory.map((i: { brainrotId: string }) => i.brainrotId)).toEqual(['jolly-jolly-sahur']);
     expect(r.me.user.stats.upgrades).toBe(1);
   });
 
   it('upgrade loses the stake on a high roll and refuses cheaper targets', async () => {
     const item = await buy(ALICE, 'garama-and-madundung');
-    expect((await call(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'fishino-clownino' })).data.error).toBe('bad_target');
+    expect((await call(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'junk-pork' })).data.error).toBe('bad_target');
     fixRandom(0.9);
     const r = await ok(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'capitano-moby' });
     expect(r.result.win).toBe(false);
@@ -193,13 +197,14 @@ describe('economy and games', () => {
     fixRandom(0.0, 0.5, 0.5, 0.5);
     const r = await ok(ALICE, 'POST', '/api/dice', { itemId: item, color: 'red' });
     expect(r.result).toMatchObject({ faces: ['red', 'green', 'green', 'green'], matches: 1, multiplier: 2 });
-    expect(r.result.payout.brainrotId).toBe('burguro-and-fryuro');
+    // 90 B: the dearest brainrot that fits (87.4) plus the rest in coins.
+    expect(r.result.payout).toMatchObject({ brainrotId: 'jolly-jolly-sahur', coins: 2.6 });
   });
 
   it('opens a paid case and enforces the free-case cooldown', async () => {
     const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
     const r = await ok(ALICE, 'POST', '/api/case/open', { caseId: 'noobini' });
-    expect(r.me.user.balance).toBe(before - 32);
+    expect(r.me.user.balance).toBe(before - 48);
     const catalog = await ok(ALICE, 'GET', '/api/catalog');
     const noobini = catalog.cases.find((c: { id: string }) => c.id === 'noobini');
     expect(noobini.items.map((i: { brainrotId: string }) => i.brainrotId)).toContain(r.result.brainrotId);
@@ -239,7 +244,7 @@ describe('economy and games', () => {
     expect((await call(ALICE, 'POST', '/api/inventory/sell', { all: true })).data.error).toBe('no_item');
   });
 
-  it('crash auto cash-out at x2 pays Burguro and Fryuro', async () => {
+  it('crash auto cash-out at x2 pays the dearest brainrot that fits', async () => {
     const item = await buy(ALICE, 'garama-and-madundung');
     fixRandom(0.9); // crash point 0.96 / 0.1 → 9.59 after 32-bit rounding
     const start = await ok(ALICE, 'POST', '/api/crash/start', { itemId: item, auto: 2 });
@@ -247,7 +252,7 @@ describe('economy and games', () => {
     await pool.query(`UPDATE crash_rounds SET started_at = now() - interval '7 seconds' WHERE id = $1`, [start.result.roundId]);
     const r = await ok(ALICE, 'POST', '/api/crash/wait', { roundId: start.result.roundId });
     expect(r.result).toMatchObject({ status: 'cashed', cashedAt: 2, crashPoint: 9.59 });
-    expect(r.result.payout.brainrotId).toBe('burguro-and-fryuro');
+    expect(r.result.payout.brainrotId).toBe('jolly-jolly-sahur');
   });
 
   it('crash ends a round that blows up before the auto cash-out', async () => {
