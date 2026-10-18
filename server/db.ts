@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 export interface QueryResult<T> {
   rows: T[];
   rowCount: number | null;
@@ -16,12 +18,21 @@ export interface PoolLike extends Queryable {
 }
 
 let pool: PoolLike | null = null;
+// Cloudflare Workers can't share a socket between requests: each request (and each cron run) brings its own
+// short-lived pool through runWithPool.
+const scoped = new AsyncLocalStorage<PoolLike>();
 
 export function usePool(p: PoolLike | null) {
   pool = p;
 }
 
+export function runWithPool<T>(p: PoolLike, fn: () => Promise<T>): Promise<T> {
+  return scoped.run(p, fn);
+}
+
 async function getPool(): Promise<PoolLike> {
+  const own = scoped.getStore();
+  if (own) return own;
   if (!pool) {
     const { getDatabase } = await import('@netlify/database');
     pool = getDatabase().pool as unknown as PoolLike;

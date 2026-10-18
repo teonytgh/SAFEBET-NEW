@@ -1,12 +1,21 @@
 type NetlifyGlobal = { env: { get(key: string): string | undefined } };
 
+// Cloudflare Workers hand vars and secrets to the handler; worker/index.ts passes them here.
+let bindings: Record<string, unknown> | null = null;
+
+export function useEnv(vars: Record<string, unknown> | null) {
+  bindings = vars;
+}
+
 export function env(key: string): string | undefined {
+  const bound = bindings?.[key];
+  if (typeof bound === 'string') return bound;
   const netlify = (globalThis as { Netlify?: NetlifyGlobal }).Netlify;
   return netlify?.env.get(key) ?? process.env[key];
 }
 
-/** The app's public address: Netlify sets URL to the primary domain. */
-export const siteUrl = () => (env('URL') ?? 'https://brainzone-app.netlify.app').replace(/\/$/, '');
+/** The app's public address (the URL var on Cloudflare). */
+export const siteUrl = () => (env('URL') ?? 'https://brainzone.m94946038.workers.dev').replace(/\/$/, '');
 
 /** Owners always have admin access and can never be removed, banned or frozen. */
 export const OWNER_IDS: readonly number[] = [7263901569, 5283820522];
