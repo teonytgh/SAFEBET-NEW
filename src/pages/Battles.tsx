@@ -26,7 +26,7 @@ const SHOWN_REROLLS = 2;
 
 type Player = BattleView['creator'];
 
-const who = (p: Player | null) => (p ? (p.username ? `@${p.username}` : p.name) : '—');
+const who = (p: Player | null) => (p ? p.name : '—');
 
 export function Battles({ id }: { id: string | null }) {
   return id ? <BattleRoom id={id} /> : <BattleLobby />;

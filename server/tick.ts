@@ -1,6 +1,7 @@
 import { resolveStaleBattles } from './battles';
 import { healCases } from './caseHealth';
 import { expireOverdue } from './itemDeposits';
+import { advanceWithdrawals } from './withdrawals';
 import { runNotifications } from './notifications';
 import { broadcast } from './live';
 import { settleRevShare } from './referrals';
@@ -31,8 +32,9 @@ export async function runTick() {
     return done.map((h) => `${h.id} ${h.before}%→${h.after}%`);
   });
   const expiredTrades = await job('trades', () => expireOverdue());
+  const withdrawals = await job('withdrawals', () => advanceWithdrawals());
   const soloBattles = await job('battles', () => resolveStaleBattles());
   const revShare = await job('revshare', () => settleRevShare());
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { healed, expiredTrades, soloBattles, revShare, notified };
+  return { healed, expiredTrades, withdrawals, soloBattles, revShare, notified };
 }

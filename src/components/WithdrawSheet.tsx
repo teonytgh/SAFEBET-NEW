@@ -1,0 +1,372 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { BrainrotCard, BrainrotThumb } from './BrainrotCard';
+import { Coin } from './Coin';
+import { EmptyState } from './EmptyState';
+import { Icon } from './Icon';
+import { Sheet } from './Sheet';
+import { api, errorMessage } from '../api/client';
+import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
+import type { WithdrawalView } from '../../server/withdrawals';
+import { MAX_WITHDRAW_ITEMS, OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, formatMsk, withdrawBlock, withdrawProblem } from '../../shared/withdraw';
+import { cx, formatCoins } from '../lib/format';
+import { sfx } from '../lib/sound';
+import { haptic } from '../lib/telegram';
+import { useNow } from '../lib/useNow';
+import { toast } from '../store/toast';
+import { closeWithdraw, useUi } from '../store/ui';
+
+const NICK_KEY = 'ggbrainx:robloxNick';
+const SEEN_KEY = 'ggbrainx:withdrawSeen';
+
+export type Withdrawal = WithdrawalView;
+
+export const isOpenWithdrawal = (w: Withdrawal | null | undefined): w is Withdrawal => !!w && OPEN_WITHDRAW_STATUSES.includes(w.status);
+
+/** The player's latest withdrawal; refreshed live (topic «withdrawal») and every 30 s while one is open. */
+export function useCurrentWithdrawal() {
+  return useQuery({
+    queryKey: ['withdrawal'],
+    queryFn: () => api<Withdrawal | null>('/api/withdrawals/current'),
+    staleTime: 10_000,
+    refetchInterval: (q) => (isOpenWithdrawal(q.state.data) ? 30_000 : false),
+  });
+}
+
+function refreshWithdrawals() {
+  void queryClient.invalidateQueries({ queryKey: ['withdrawal'] });
+  void queryClient.invalidateQueries({ queryKey: ['withdrawals'] });
+}
+
+/** «Вывод»: a new request (pick brainrots, nick, send) or the open one with its status and «Отменить». */
+export function WithdrawSheet() {
+  const { withdraw } = useUi();
+  const current = useCurrentWithdrawal();
+  const open = isOpenWithdrawal(current.data) ? current.data : null;
+  return (
+    <Sheet open={withdraw.open} onClose={closeWithdraw} title={open ? `Вывод #${open.id}` : 'Вывод в Roblox'}>
+      {withdraw.open && (open ? <WithdrawStatus w={open} /> : <WithdrawForm key={withdraw.preselect ?? 'none'} preselect={withdraw.preselect} />)}
+    </Sheet>
+  );
+}
+
+function WithdrawForm({ preselect }: { preselect: number | null }) {
+  const me = useMe();
+  const catalog = useCatalog();
+  const rules = me.withdrawRules;
+  const [picked, setPicked] = useState<number[]>(() => (preselect !== null ? [preselect] : []));
+  const [nick, setNick] = useState(() => {
+    try {
+      return localStorage.getItem(NICK_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Withdrawable first (dearest on top), then what can't go out, greyed with the reason.
+  const rows = useMemo(
+    () =>
+      me.inventory
+        .filter((i) => !i.withdrawalId && catalog.byId.has(i.brainrotId))
+        .map((item) => {
+          const b = catalog.byId.get(item.brainrotId)!;
+          return { item, b, block: withdrawBlock(b, rules) };
+        })
+        .sort((x, y) => Number(!!x.block) - Number(!!y.block) || y.b.price - x.b.price),
+    [me.inventory, catalog.byId, rules],
+  );
+  const chosen = rows.filter((r) => picked.includes(r.item.id) && !r.block);
+  const total = Math.round(chosen.reduce((s, r) => s + r.b.price, 0) * 100) / 100;
+  const problem = withdrawProblem(chosen.map((r) => r.b), rules);
+
+  function toggle(id: number) {
+    setError(null);
+    setPicked((list) => {
+      if (list.includes(id)) return list.filter((x) => x !== id);
+      if (list.length >= MAX_WITHDRAW_ITEMS) {
+        toast(`За один вывод — до ${MAX_WITHDRAW_ITEMS} брейнротов`);
+        return list;
+      }
+      return [...list, id];
+    });
+    sfx.tap();
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (problem) {
+      setError(problem);
+      sfx.error();
+      return;
+    }
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) {
+      setError('Ник в Roblox: латиница, цифры и _ (3–20 символов)');
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await act<Withdrawal>('/api/withdrawals', { itemIds: chosen.map((c) => c.item.id), robloxNick: nick });
+      setMe(r.me);
+      queryClient.setQueryData(['withdrawal'], r.result);
+      void queryClient.invalidateQueries({ queryKey: ['withdrawals'] });
+      try {
+        localStorage.setItem(NICK_KEY, nick);
+      } catch {
+        // The nick just won't be remembered.
+      }
+      sfx.coin();
+      haptic('success');
+      toast('Заявка на вывод отправлена — подбираем время', 'success');
+    } catch (err) {
+      sfx.error();
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!rows.length) {
+    return <EmptyState icon="box" title="Выводить нечего" text="Брейнроты из инвентаря появятся здесь — открой кейс или выиграй в апгрейдере." />;
+  }
+
+  return (
+    <form className="form wd-form" onSubmit={submit} noValidate>
+      <p className="wd-rules">
+        <Icon name="info" size={16} />
+        <span>
+          Вывод — от <b>{rules.minItems} брейнротов</b> или на сумму от <b>{formatCoins(rules.minValue)} B</b>. Хлам дешевле {formatCoins(rules.minItemPrice)} B не выводится.
+        </span>
+      </p>
+      <div className="grid wd-grid">
+        {rows.map(({ item, b, block }) => {
+          const at = picked.indexOf(item.id);
+          return (
+            <BrainrotCard
+              key={item.id}
+              brainrot={b}
+              selected={at >= 0 && !block}
+              disabled={!!block || busy}
+              muted={!!block}
+              meta={block ?? undefined}
+              badge={at >= 0 && !block ? <Icon name="check" size={12} /> : undefined}
+              onClick={() => toggle(item.id)}
+            />
+          );
+        })}
+      </div>
+      <div className={cx('wd-total', !problem && chosen.length > 0 && 'is-ok')}>
+        <span>
+          Выбрано <b>{chosen.length}</b> на <b>{formatCoins(total)}</b> <Coin size={14} />
+        </span>
+        {chosen.length > 0 && (
+          <button type="button" className="link-btn" onClick={() => setPicked([])}>
+            Сбросить
+          </button>
+        )}
+      </div>
+      {chosen.length > 0 && problem && <p className="wd-problem">{problem}</p>}
+      <label className="field">
+        <span className="field__label">Твой ник в Roblox</span>
+        <span className={cx('field__control', error && 'has-error')}>
+          <input
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            value={nick}
+            placeholder="Nickname"
+            onChange={(e) => {
+              setNick(e.target.value.trim().slice(0, 20));
+              setError(null);
+            }}
+          />
+        </span>
+        {error && <span className="field__error">{error}</span>}
+      </label>
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !chosen.length}>
+        <Icon name="arrowUp" size={18} /> Отправить вывод
+      </button>
+      <p className="form__note">Брейнроты остаются в инвентаре с пометкой «НА ВЫВОДЕ» — их нельзя продать или поставить. Админ назначит время и бота для трейда, мы пришлём сообщение в бот.</p>
+    </form>
+  );
+}
+
+function WithdrawStatus({ w }: { w: Withdrawal }) {
+  const catalog = useCatalog();
+  const now = useNow(1000);
+  const [busy, setBusy] = useState(false);
+  const left = w.deadline ? Math.max(0, w.deadline - now) : 0;
+
+  async function cancel() {
+    setBusy(true);
+    try {
+      const r = await act<Withdrawal>(`/api/withdrawals/${w.id}/cancel`);
+      setMe(r.me);
+      refreshWithdrawals();
+      sfx.tap();
+      toast('Вывод отменён — брейнроты снова в инвентаре', 'success');
+      closeWithdraw();
+    } catch (e) {
+      toast(errorMessage(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={cx('wd-status', `is-${w.status}`)}>
+      <WithdrawSteps status={w.status} />
+      <div className="wd-status__card">
+        {w.status === 'pending' && (
+          <p>
+            <b>На подборе.</b> Админ назначит дату и бота для трейда — придёт сообщение в бот.
+          </p>
+        )}
+        {w.status === 'scheduled' && w.scheduledAt && (
+          <p>
+            <b>Назначено на {formatMsk(w.scheduledAt)}.</b> За 5 минут пришлём напоминание. Будь готов кинуть трейд на <code>{w.botNick}</code>.
+          </p>
+        )}
+        {w.status === 'trading' && (
+          <>
+            <p>
+              <b>Твоя очередь!</b> Кинь трейд в Roblox на ник:
+            </p>
+            <BotNick nick={w.botNick ?? ''} />
+            <p className="wd-status__timer">
+              <Icon name="clock" size={16} /> {Math.floor(left / 60_000)}:{String(Math.floor((left % 60_000) / 1000)).padStart(2, '0')}
+            </p>
+          </>
+        )}
+        {w.status === 'expired' && (
+          <p>
+            <b>Время на трейд вышло.</b> Брейнроты пока на выводе: админ назначит новое время или вернёт их в инвентарь.
+          </p>
+        )}
+      </div>
+      <ul className="wd-items">
+        {w.items.map((i) => {
+          const b = catalog.byId.get(i.brainrotId);
+          return (
+            <li key={i.brainrotId}>
+              {b && <BrainrotThumb brainrot={b} size={40} />}
+              <span className="wd-items__name">
+                {i.name}
+                {i.count > 1 && <small> ×{i.count}</small>}
+              </span>
+              <b>
+                {formatCoins(i.price * i.count)} <Coin size={12} />
+              </b>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="wd-status__sum">
+        Всего {formatCoins(w.value)} <Coin size={14} /> · ник <code>{w.robloxNick}</code>
+      </p>
+      {w.canCancel ? (
+        <button type="button" className="btn btn--ghost btn--block" disabled={busy} onClick={cancel}>
+          Отменить вывод — вернуть брейнротов
+        </button>
+      ) : (
+        <p className="form__note">После начала трейда отменить нельзя — заявку закроет админ: выведет или вернёт брейнротов. Вопросы — /paysupport в боте.</p>
+      )}
+    </div>
+  );
+}
+
+const STEPS = [
+  { id: 'pending', label: 'Подбор' },
+  { id: 'scheduled', label: 'Время' },
+  { id: 'trading', label: 'Трейд' },
+  { id: 'done', label: 'Готово' },
+] as const;
+
+function WithdrawSteps({ status }: { status: Withdrawal['status'] }) {
+  const at = status === 'expired' ? 2 : Math.max(0, STEPS.findIndex((s) => s.id === status));
+  return (
+    <ol className="wd-steps" aria-label={`Статус: ${WITHDRAW_STATUS_LABEL[status]}`}>
+      {STEPS.map((s, i) => (
+        <li key={s.id} className={cx(i < at && 'is-done', i === at && 'is-now', i === at && status === 'expired' && 'is-late')}>
+          <span>{i < at ? <Icon name="check" size={12} /> : i + 1}</span>
+          {s.label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function BotNick({ nick }: { nick: string }) {
+  return (
+    <button
+      type="button"
+      className="wd-bot"
+      onClick={() => {
+        void navigator.clipboard?.writeText(nick).then(() => toast('Ник скопирован', 'success'));
+      }}
+    >
+      <Icon name="bot" size={18} /> <b>{nick}</b> <Icon name="copy" size={14} />
+    </button>
+  );
+}
+
+/**
+ * Pops up when the withdrawal changes in a way the player must see right now: it's their turn (bot nick and a
+ * 5-minute timer), the time ran out, it was withdrawn or rejected. Each change is shown once.
+ */
+export function WithdrawalWatcher() {
+  const current = useCurrentWithdrawal();
+  const [shown, setShown] = useState<Withdrawal | null>(null);
+  const w = current.data ?? null;
+
+  useEffect(() => {
+    if (!w || !['trading', 'expired', 'done', 'rejected'].includes(w.status)) return;
+    const key = `${w.id}:${w.status}`;
+    let seen: string[] = [];
+    try {
+      seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[];
+    } catch {
+      seen = [];
+    }
+    // Finished requests older than a day aren't news any more.
+    if (seen.includes(key) || (w.status !== 'trading' && Date.now() - w.updatedAt > 86_400_000)) return;
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, key].slice(-20)));
+    } catch {
+      // Then it may show once more after a reload.
+    }
+    setShown(w);
+    if (w.status === 'done') sfx.bigWin();
+    else if (w.status === 'trading') sfx.whoosh();
+    else sfx.error();
+    haptic(w.status === 'done' ? 'success' : w.status === 'trading' ? 'tap' : 'error');
+    void queryClient.invalidateQueries({ queryKey: ['me'] });
+    void queryClient.invalidateQueries({ queryKey: ['withdrawals'] });
+  }, [w]);
+
+  const live = shown && w && w.id === shown.id ? w : shown;
+  const title = live ? { trading: '🔔 Твоя очередь!', expired: '⌛ Время вышло', done: '✅ Вывод выполнен', rejected: '❌ Вывод отклонён' }[live.status as 'trading'] ?? '' : '';
+  return (
+    <Sheet open={!!live} onClose={() => setShown(null)} title={title}>
+      {live && (
+        <div className={cx('wd-pop', `is-${live.status}`)}>
+          {live.status === 'trading' ? (
+            <WithdrawStatus w={live} />
+          ) : (
+            <>
+              <p>
+                {live.status === 'expired' && `За 5 минут трейд по выводу #${live.id} не состоялся. Брейнроты пока на выводе — админ назначит новое время или вернёт их.`}
+                {live.status === 'done' && `Вывод #${live.id} на ${formatCoins(live.value)} B выполнен — проверь Roblox!`}
+                {live.status === 'rejected' && `Вывод #${live.id} отклонён — брейнроты вернулись в инвентарь.${live.note ? ` Причина: ${live.note}` : ''}`}
+              </p>
+              <button type="button" className="btn btn--primary btn--block" onClick={() => setShown(null)}>
+                Понятно
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </Sheet>
+  );
+}

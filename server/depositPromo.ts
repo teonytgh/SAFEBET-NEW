@@ -20,11 +20,16 @@ export async function resolveDepositPromo(userId: number, input: unknown): Promi
   return { code: auto.code, percent: auto.percent, window: auto.windowIndex };
 }
 
-/** Marks the window's bonus as spent when the deposit is actually credited. */
-export async function spendDepositPromo(c: Queryable, userId: number, window: number, percent: number) {
-  await c.query(
+/**
+ * Claims the window's bonus when a deposit is actually credited. Several deposits may carry the same bonus
+ * (made before any was credited): only the first one to claim it gets it — false means pay without the bonus.
+ */
+export async function spendDepositPromo(c: Queryable, userId: number, window: number, percent: number): Promise<boolean> {
+  const { rows } = await c.query(
     `INSERT INTO auto_promo_uses (user_id, window_index, percent, status) VALUES ($1, $2, $3, 'used')
-     ON CONFLICT (user_id, window_index) DO UPDATE SET status = 'used'`,
+     ON CONFLICT (user_id, window_index) DO UPDATE SET status = 'used' WHERE auto_promo_uses.status <> 'used'
+     RETURNING 1`,
     [userId, window, percent],
   );
+  return rows.length > 0;
 }

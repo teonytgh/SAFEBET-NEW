@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
@@ -7,24 +7,22 @@ import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
 import { MediaBadge } from '../components/MediaBadge';
 import { PromoForm } from '../components/PromoForm';
-import { Sheet } from '../components/Sheet';
 import { TitleBadges } from '../components/TitleBadge';
+import { isOpenWithdrawal, useCurrentWithdrawal, type Withdrawal } from '../components/WithdrawSheet';
+import { WITHDRAW_STATUS_LABEL, formatMsk } from '../../shared/withdraw';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
-import type { InventoryItem } from '../components/InventoryGrid';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
-import { openSheet } from '../store/ui';
+import { openSheet, openWithdraw } from '../store/ui';
 
 const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', dice: 'Дайс', crash: 'Краш', battle: 'Батл' };
-const WD_LABEL: Record<string, string> = { pending: 'В обработке', done: 'Выполнен', rejected: 'Отклонён' };
 const time = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const until = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' });
-const NICK_KEY = 'ggbrainx:robloxNick';
 
 interface HistoryRow {
   id: number;
@@ -36,22 +34,11 @@ interface HistoryRow {
   at: number;
 }
 
-interface WithdrawalRow {
-  id: number;
-  brainrotId: string;
-  value: number;
-  status: string;
-  robloxNick: string;
-  note: string | null;
-  at: number;
-}
-
 export function Profile() {
   const me = useMe();
   const catalog = useCatalog();
   const { user } = me;
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [withdrawItem, setWithdrawItem] = useState<InventoryItem | null>(null);
   const [confirmSellAll, setConfirmSellAll] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -61,12 +48,17 @@ export function Profile() {
   }, []);
 
   const history = useQuery({ queryKey: ['history'], queryFn: () => api<HistoryRow[]>('/api/history'), enabled: historyOpen, staleTime: 0 });
-  const withdrawals = useQuery({ queryKey: ['withdrawals'], queryFn: () => api<WithdrawalRow[]>('/api/withdrawals') });
+  const withdrawals = useQuery({ queryKey: ['withdrawals'], queryFn: () => api<Withdrawal[]>('/api/withdrawals') });
+  const current = useCurrentWithdrawal();
+  const openWd = isOpenWithdrawal(current.data) ? current.data : null;
 
+  // Brainrots on the withdrawal go last; they can't be sold.
   const items = me.inventory
     .filter((i) => catalog.byId.has(i.brainrotId))
-    .sort((a, b) => catalog.byId.get(b.brainrotId)!.price - catalog.byId.get(a.brainrotId)!.price);
+    .sort((a, b) => Number(!!a.withdrawalId) - Number(!!b.withdrawalId) || catalog.byId.get(b.brainrotId)!.price - catalog.byId.get(a.brainrotId)!.price);
+  const sellable = items.filter((i) => !i.withdrawalId);
   const inventoryValue = items.reduce((s, i) => s + catalog.byId.get(i.brainrotId)!.price, 0);
+  const sellableValue = sellable.reduce((s, i) => s + catalog.byId.get(i.brainrotId)!.price, 0);
   const best = user.bestDrop ? catalog.byId.get(user.bestDrop) : null;
   const frozen = !!user.frozen;
   const display = user.username ? `@${user.username}` : user.name;
@@ -235,10 +227,10 @@ export function Profile() {
             </p>
           </div>
           <div className="panel__actions">
-            <button type="button" className="btn btn--ghost btn--sm" disabled={!items.length || frozen} onClick={() => setWithdrawItem(items[0] ?? null)}>
-              Вывод
+            <button type="button" className={cx('btn btn--sm', openWd ? 'btn--primary' : 'btn--ghost')} disabled={(!items.length && !openWd) || frozen} onClick={() => openWithdraw()}>
+              {openWd ? `Вывод · ${WITHDRAW_STATUS_LABEL[openWd.status]}` : 'Вывод'}
             </button>
-            <button type="button" className="btn btn--ghost btn--sm" disabled={!items.length || frozen || busy} onClick={() => setConfirmSellAll(true)}>
+            <button type="button" className="btn btn--ghost btn--sm" disabled={!sellable.length || frozen || busy} onClick={() => setConfirmSellAll(true)}>
               Продать всё
             </button>
           </div>
@@ -246,7 +238,7 @@ export function Profile() {
         {confirmSellAll && (
           <div className="confirm">
             <p>
-              Продать все {items.length} предметов за {formatCoins(inventoryValue)} B?
+              Продать {sellable.length} шт. за {formatCoins(sellableValue)} B?{sellable.length < items.length ? ' Брейнроты на выводе останутся.' : ''}
             </p>
             <div className="confirm__actions">
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => setConfirmSellAll(false)}>
@@ -273,6 +265,19 @@ export function Profile() {
           <div className="inv-grid">
             {items.map((item) => {
               const b = catalog.byId.get(item.brainrotId)!;
+              if (item.withdrawalId) {
+                // Locked: tapping it opens the withdrawal (status, «Отменить»).
+                return (
+                  <button key={item.id} type="button" className={cx('inv-card inv-card--locked', `tier-${tierOf(b.price)}`)} onClick={() => openWithdraw()}>
+                    <img src={b.image} alt="" loading="lazy" />
+                    <span className="inv-card__name">{b.name}</span>
+                    <span className="inv-card__price">
+                      {formatCoins(b.price)} <Coin size={13} />
+                    </span>
+                    <span className="inv-card__lock">НА ВЫВОДЕ</span>
+                  </button>
+                );
+              }
               return (
                 <div key={item.id} className={cx('inv-card', `tier-${tierOf(b.price)}`)}>
                   <img src={b.image} alt="" loading="lazy" />
@@ -283,7 +288,7 @@ export function Profile() {
                   <button type="button" className="btn btn--primary btn--sm btn--block" disabled={frozen || busy} onClick={() => sell({ itemIds: [item.id] })}>
                     Продать
                   </button>
-                  <button type="button" className="btn btn--ghost btn--sm btn--block" disabled={frozen} onClick={() => setWithdrawItem(item)}>
+                  <button type="button" className="btn btn--ghost btn--sm btn--block" disabled={frozen || !!openWd} onClick={() => openWithdraw(item.id)}>
                     Вывод
                   </button>
                 </div>
@@ -295,21 +300,27 @@ export function Profile() {
 
       {!!withdrawals.data?.length && (
         <div className="panel">
-          <h2 className="panel__title">Мои выводы</h2>
+          <h2 className="panel__title">История выводов</h2>
           <div className="history-list">
             {withdrawals.data.map((w) => {
-              const b = catalog.byId.get(w.brainrotId);
+              const b = w.items[0] ? catalog.byId.get(w.items[0].brainrotId) : undefined;
+              const pieces = w.items.reduce((s, i) => s + i.count, 0);
               return (
-                <div key={w.id} className={cx('history-row', `wd-${w.status}`)}>
+                <button key={w.id} type="button" className={cx('history-row', `wd-${w.status}`)} onClick={() => isOpenWithdrawal(w) && openWithdraw()}>
                   {b && <BrainrotThumb brainrot={b} size={38} />}
                   <span className="history-row__body">
                     <span className="history-row__game">
-                      #{w.id} · {w.robloxNick}
+                      #{w.id} · {time.format(w.createdAt)}
+                      {w.scheduledAt && w.status === 'scheduled' ? ` · на ${formatMsk(w.scheduledAt)}` : ''}
                     </span>
-                    <span className="history-row__what">{b?.name ?? w.brainrotId}</span>
+                    <span className="history-row__what">
+                      {w.items.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name)).join(', ')} · {pieces} шт. · {formatCoins(w.value)} B
+                    </span>
                   </span>
-                  <span className={cx('pill', w.status === 'done' && 'pill--green', w.status === 'rejected' && 'pill--red')}>{WD_LABEL[w.status] ?? w.status}</span>
-                </div>
+                  <span className={cx('pill', w.status === 'done' && 'pill--green', (w.status === 'rejected' || w.status === 'expired') && 'pill--red', isOpenWithdrawal(w) && 'pill--gold')}>
+                    {WITHDRAW_STATUS_LABEL[w.status]}
+                  </span>
+                </button>
               );
             })}
           </div>
@@ -322,91 +333,6 @@ export function Profile() {
         <PromoForm inline />
       </div>
 
-      <WithdrawSheet item={withdrawItem} items={items} onClose={() => setWithdrawItem(null)} onPick={setWithdrawItem} />
     </section>
-  );
-}
-
-function WithdrawSheet({ item, items, onClose, onPick }: { item: InventoryItem | null; items: InventoryItem[]; onClose: () => void; onPick: (i: InventoryItem) => void }) {
-  const catalog = useCatalog();
-  const [nick, setNick] = useState(() => {
-    try {
-      return localStorage.getItem(NICK_KEY) ?? '';
-    } catch {
-      return '';
-    }
-  });
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const b = item ? catalog.byId.get(item.brainrotId) : null;
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!item) return;
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) {
-      setError('Ник в Roblox: латиница, цифры и _ (3–20 символов)');
-      return;
-    }
-    setBusy(true);
-    try {
-      const r = await act('/api/inventory/withdraw', { itemId: item.id, robloxNick: nick });
-      setMe(r.me);
-      try {
-        localStorage.setItem(NICK_KEY, nick);
-      } catch {
-        // Nick just won't be remembered.
-      }
-      void queryClient.invalidateQueries({ queryKey: ['withdrawals'] });
-      sfx.coin();
-      toast('Заявка на вывод создана — админ скоро её обработает', 'success');
-      onClose();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Sheet open={!!item} onClose={onClose} title="Вывод в Roblox">
-      {item && b && (
-        <form className="form" onSubmit={submit} noValidate>
-          <div className="withdraw-pick">
-            {items.slice(0, 30).map((i) => {
-              const ib = catalog.byId.get(i.brainrotId)!;
-              return (
-                <button key={i.id} type="button" className={cx('withdraw-pick__item', i.id === item.id && 'is-on')} onClick={() => onPick(i)} aria-label={ib.name} aria-pressed={i.id === item.id}>
-                  <BrainrotThumb brainrot={ib} size={52} />
-                </button>
-              );
-            })}
-          </div>
-          <p className="withdraw-what">
-            {b.name} · {formatCoins(b.price)} <Coin size={14} />
-          </p>
-          <label className="field">
-            <span className="field__label">Твой ник в Roblox</span>
-            <span className={cx('field__control', error && 'has-error')}>
-              <input
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                value={nick}
-                placeholder="Nickname"
-                onChange={(e) => {
-                  setNick(e.target.value.trim().slice(0, 20));
-                  setError(null);
-                }}
-              />
-            </span>
-            {error && <span className="field__error">{error}</span>}
-          </label>
-          <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy}>
-            Отправить заявку
-          </button>
-          <p className="form__note">Предмет уходит из инвентаря в заявку. Если её отклонят — он вернётся.</p>
-        </form>
-      )}
-    </Sheet>
   );
 }

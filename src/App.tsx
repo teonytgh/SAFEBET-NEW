@@ -8,6 +8,7 @@ import { PromoSheet } from './components/PromoSheet';
 import { SettingsSheet } from './components/SettingsSheet';
 import { SideMenu, Sidebar } from './components/SideMenu';
 import { Toaster } from './components/Toaster';
+import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
 import { catalogQuery, meQuery, useMe } from './api/queries';
 import { useLiveUpdates } from './lib/live';
@@ -91,6 +92,8 @@ function Shell() {
       <PromoSheet />
       <SettingsSheet />
       <PlayerSheet />
+      <WithdrawSheet />
+      <WithdrawalWatcher />
       <Toaster />
     </>
   );

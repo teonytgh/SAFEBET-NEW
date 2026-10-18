@@ -1,12 +1,12 @@
 import { pickWeighted } from '../shared/cases';
 import { assertActive, type Viewer } from './auth';
-import { caseDropTable, rebalancing } from './catalog';
+import { caseDropTable, publicName, rebalancing } from './catalog';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins, giveItems, recordDrop, spendCoins } from './economy';
 import { siteUrl } from './env';
 import { bad, notFound } from './errors';
 import { botApi, escapeHtml } from './telegram';
-import { displayName, getUser } from './users';
+import { getUser } from './users';
 import { int, str, type Body } from './validate';
 
 /** Nobody joined within this time → the creator's case opens by itself. */
@@ -56,15 +56,8 @@ async function players(ids: (string | null)[]): Promise<Map<string, PlayerRow>> 
   return new Map(rows.map((r) => [String(r.id), r]));
 }
 
-const brief = (p: PlayerRow | undefined) =>
-  p
-    ? {
-        publicId: p.public_id,
-        username: p.username,
-        name: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.username || 'Игрок',
-        photoUrl: p.photo_url,
-      }
-    : null;
+/** An opponent as other players see them: the Telegram name, never the @username. */
+const brief = (p: PlayerRow | undefined) => (p ? { publicId: p.public_id, name: publicName(p), photoUrl: p.photo_url } : null);
 
 /** What clients see: public ids only, the winner as a side. */
 function view(b: BattleRow, people: Map<string, PlayerRow>, viewerId: number) {
@@ -163,9 +156,11 @@ export async function joinBattle(v: Viewer, idParam: string) {
     if (Date.now() - ms(b.created_at)! > BATTLE_WAIT_MS) throw bad('expired', 'Время ожидания батла вышло');
     const table = await caseDropTable(c, b.case_id);
     if (table?.losing) throw rebalancing();
-    if (!table || !table.items.length) {
+    // Gone, or re-priced since the battle was made (its chances follow the new price): the creator gets the
+    // stake back. Returned, not thrown, so the refund is committed.
+    if (!table || !table.items.length || table.price !== num(b.price)) {
       await refund(c, b);
-      throw bad('case_gone', 'Кейс этого батла больше недоступен — ставка возвращена создателю');
+      return { refunded: true as const, reason: table && table.items.length ? 'price' : 'gone' };
     }
     const price = num(b.price);
     await spendCoins(c, v.id, price);
@@ -216,10 +211,16 @@ export async function joinBattle(v: Viewer, idParam: string) {
     );
     return done[0]!;
   });
+  if ('refunded' in result) {
+    throw bad(
+      'case_changed',
+      result.reason === 'price' ? 'Цена кейса изменилась — батл отменён, ставка возвращена создателю' : 'Кейс этого батла больше недоступен — ставка возвращена создателю',
+    );
+  }
   const joiner = await getUser(v.id);
   await tell(
     num(result.creator_id),
-    `⚔️ ${escapeHtml(joiner ? displayName(joiner) : 'Игрок')} зашёл в твой батл #${result.id} («${escapeHtml(result.case_name)}») — смотри, кто победил!`,
+    `⚔️ ${escapeHtml(joiner ? publicName(joiner) : 'Игрок')} зашёл в твой батл #${result.id} («${escapeHtml(result.case_name)}») — смотри, кто победил!`,
   );
   return (await views([result], v.id))[0]!;
 }
@@ -256,7 +257,7 @@ export async function resolveStaleBattles(onlyId?: number) {
       const table = await caseDropTable(c, b.case_id);
       // Re-priced into a loss: wait for the healer; if the catalog can't fix it in 15 minutes, refund.
       if (table?.losing) return Date.now() - ms(b.created_at)! > LOSING_REFUND_MS ? { b: await refund(c, b), item: null } : null;
-      if (!table || !table.items.length) return { b: await refund(c, b), item: null };
+      if (!table || !table.items.length || table.price !== num(b.price)) return { b: await refund(c, b), item: null };
       const item = pickWeighted(table.items).brainrotId;
       const creatorId = num(b.creator_id);
       await giveItems(c, creatorId, item, `battle:${b.id}`);

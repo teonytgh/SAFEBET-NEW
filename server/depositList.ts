@@ -23,7 +23,7 @@ const effective = (r: ListedRow) => num(r.override ?? r.catalog_price);
 export async function depositCatalog(): Promise<Brainrot[]> {
   const rows = await q<ListedRow>(`SELECT ${COLUMNS} ${LISTED}`);
   return rows
-    .map((r) => ({ id: r.id, name: r.name, image: r.image, status: r.status, price: effective(r) }))
+    .map((r) => ({ id: r.id, name: r.name, image: r.image, status: r.status, price: effective(r), withdrawable: true }))
     .sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
 }
 

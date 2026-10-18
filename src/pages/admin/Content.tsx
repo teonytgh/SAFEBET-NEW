@@ -93,6 +93,7 @@ export function Catalog() {
                   {formatCoins(b.price)} <Coin size={12} />
                 </span>
                 {b.status !== 'active' && <span className={cx('pill', b.status === 'disabled' && 'pill--red')}>{STATUS_LABEL[b.status as 'hidden']}</span>}
+                {!b.withdrawable && <span className="pill">не выводится</span>}
               </span>
             </button>
           </li>
@@ -118,6 +119,7 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
   const [price, setPrice] = useState(String(current?.price ?? ''));
   const [image, setImage] = useState<string | null>(current?.image ?? null);
   const [status, setStatus] = useState<Exclude<BrainrotStatus, 'deleted'>>((current?.status as 'active') ?? 'active');
+  const [withdrawable, setWithdrawable] = useState(current?.withdrawable ?? true);
   const save = useAdminAction(
     (body: object) => (current ? adminApi(`/brainrots/${current.id}`, 'PATCH', body) : adminApi('/brainrots', 'POST', body)),
     { success: (r) => (current ? `Сохранено — изменения уже везде${healedText(r)}` : 'Брейнрот создан'), catalog: true },
@@ -127,7 +129,7 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
   function submit(e: FormEvent) {
     e.preventDefault();
     const value = price.replace(',', '.');
-    const body = current ? { name, price: value, image, status } : { name, price: value, image };
+    const body = current ? { name, price: value, image, status, withdrawable } : { name, price: value, image, withdrawable };
     save.mutate(body, { onSuccess: onDone });
   }
 
@@ -145,6 +147,13 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
           <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))} />
         </span>
       </Field>
+      <div className="arow">
+        <div>
+          <p className="arow__title">Можно выводить</p>
+          <p className="acard__text">{withdrawable ? 'Игроки могут вывести его в Roblox.' : 'Остаётся в каталоге и кейсах, но в заявку на вывод его не добавить.'}</p>
+        </div>
+        <Switch on={withdrawable} onChange={setWithdrawable} label="Можно выводить" />
+      </div>
       {current && (
         <>
           <Segmented label="Статус" value={status} onChange={setStatus} options={(['active', 'hidden', 'disabled'] as const).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />

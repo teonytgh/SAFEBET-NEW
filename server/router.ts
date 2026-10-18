@@ -15,6 +15,7 @@ import * as depositList from './depositList';
 import * as deposits from './itemDeposits';
 import * as referrals from './referrals';
 import * as stars from './stars';
+import * as withdrawals from './withdrawals';
 import { serveUpload } from './storage';
 import type { Body } from './validate';
 
@@ -43,10 +44,12 @@ const routes: Route[] = [
     handler: async () => ({ brainrots: await allBrainrots(), cases: await allCases(false), sections: await caseSections(), topDrop: await topDrop24h() }),
   },
   { method: 'GET', path: '/api/history', access: 'user', handler: ({ v }) => games.history(v) },
-  { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => games.myWithdrawals(v) },
+  { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => withdrawals.myWithdrawals(v) },
+  { method: 'POST', path: '/api/withdrawals', access: 'user', withMe: true, handler: ({ v, body }) => withdrawals.createWithdrawal(v, body) },
+  { method: 'GET', path: '/api/withdrawals/current', access: 'user', handler: ({ v }) => withdrawals.currentWithdrawal(v) },
+  { method: 'POST', path: '/api/withdrawals/:id/cancel', access: 'user', withMe: true, handler: ({ v, params }) => withdrawals.cancelWithdrawal(v, params.id!) },
   { method: 'POST', path: '/api/shop/buy', access: 'user', withMe: true, handler: ({ v, body }) => games.buy(v, body) },
   { method: 'POST', path: '/api/inventory/sell', access: 'user', withMe: true, handler: ({ v, body }) => games.sell(v, body) },
-  { method: 'POST', path: '/api/inventory/withdraw', access: 'user', withMe: true, handler: ({ v, body }) => games.withdraw(v, body) },
   { method: 'POST', path: '/api/upgrade', access: 'user', withMe: true, handler: ({ v, body }) => games.upgrade(v, body) },
   { method: 'POST', path: '/api/dice', access: 'user', withMe: true, handler: ({ v, body }) => games.dice(v, body) },
   { method: 'POST', path: '/api/case/open', access: 'user', withMe: true, handler: ({ v, body }) => games.openCase(v, body) },
@@ -118,8 +121,8 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/admin/sections', access: 'admin', handler: ({ v, body }) => admin.createSection(v, body) },
   { method: 'PATCH', path: '/api/admin/sections/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateSection(v, params.id!, body) },
   { method: 'DELETE', path: '/api/admin/sections/:id', access: 'admin', handler: ({ v, params }) => admin.deleteSection(v, params.id!) },
-  { method: 'GET', path: '/api/admin/withdrawals', access: 'admin', handler: ({ url }) => admin.withdrawals(url.searchParams.get('status')) },
-  { method: 'POST', path: '/api/admin/withdrawals/:id', access: 'admin', handler: ({ v, params, body }) => admin.processWithdrawal(v, params.id!, body) },
+  { method: 'GET', path: '/api/admin/withdrawals', access: 'admin', handler: ({ url }) => withdrawals.adminWithdrawals(url.searchParams.get('status')) },
+  { method: 'POST', path: '/api/admin/withdrawals/:id', access: 'admin', handler: ({ v, params, body }) => withdrawals.adminWithdrawalAction(v, params.id!, body) },
   { method: 'GET', path: '/api/admin/admins', access: 'admin', handler: () => admin.admins() },
   { method: 'POST', path: '/api/admin/admins', access: 'admin', handler: ({ v, body }) => admin.addAdmin(v, body) },
   { method: 'DELETE', path: '/api/admin/admins/:id', access: 'admin', handler: ({ v, params }) => admin.removeAdmin(v, params.id!) },

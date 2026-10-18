@@ -1331,3 +1331,49 @@
 .adlist__price .ainput.is-custom {
   border-color: var(--gold-line);
 }
+
+.awd__items {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.awd__items li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.awd__items li span {
+  flex: 1;
+  min-width: 0;
+}
+
+.awd__items small {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--gold);
+}
+
+.awd__plan {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  background: var(--bg-deep);
+}
+
+.awd--trading {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.agrid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}

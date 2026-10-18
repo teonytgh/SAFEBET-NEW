@@ -9,31 +9,38 @@ import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
 import { ms, num, one, q, tx } from './db';
 import { addCoins, giveItems, payOut, recordDrop, spendCoins, takeItem } from './economy';
-import { OWNER_IDS } from './env';
 import { assertFreeGate } from './freeGate';
 import { grantConsolation, nickTagOk, takeNickCase } from './bonuses';
 import { bindReferral, notifyBound, referrerByCode } from './referrals';
 import { bad, notFound } from './errors';
 import { afterResponse } from './live';
 import { getSettings } from './settings';
-import { escapeHtml, notify } from './telegram';
-import { displayName, getUser } from './users';
-import { ids, int, oneOf, str, type Body } from './validate';
+import { ids, int, money, oneOf, str, type Body } from './validate';
+
+/** Up to this many brainrots go into one upgrade, plus any coins from the balance. */
+export const MAX_UPGRADE_ITEMS = 5;
 
 export async function upgrade(v: Viewer, body: Body) {
   assertActive(v);
-  const itemId = int(body.itemId, 'вклад');
+  // `itemId` is the old single-item request.
+  const raw = body.itemIds ?? (body.itemId !== undefined ? [body.itemId] : []);
+  const itemIds = Array.isArray(raw) && raw.length === 0 ? [] : ids(raw, 'вклад', MAX_UPGRADE_ITEMS);
+  const coins = body.coins === undefined || body.coins === null || body.coins === 0 ? 0 : money(body.coins, 'монеты', 0.01, 100_000_000);
+  if (!itemIds.length && !coins) throw bad('invalid', 'Выбери брейнротов или добавь монеты');
   const targetId = str(body.targetId, 'цель', 1, 80);
   return tx(async (c) => {
-    const stake = await takeItem(c, v.id, itemId);
-    const { rows } = await c.query<{ id: string; name: string; price: string; image: string; status: 'active' }>(
-      `SELECT id, name, price, image, status FROM brainrots WHERE id = $1 AND status = 'active'`,
+    const stakes = [];
+    for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
+    if (coins) await spendCoins(c, v.id, coins);
+    const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0) + coins);
+    const { rows } = await c.query<{ id: string; name: string; price: string; image: string; status: 'active'; withdrawable: boolean }>(
+      `SELECT id, name, price, image, status, withdrawable FROM brainrots WHERE id = $1 AND status = 'active'`,
       [targetId],
     );
     const target = rows[0] ? toBrainrot(rows[0]) : null;
     if (!target) throw bad('no_target', 'Этот брейнрот сейчас недоступен');
-    if (target.price <= stake.price) throw bad('bad_target', 'Цель должна быть дороже вклада');
-    const chance = upgradeChance(stake.price, target.price);
+    if (target.price <= stakeValue) throw bad('bad_target', 'Цель должна быть дороже ставки');
+    const chance = upgradeChance(stakeValue, target.price);
     const { roll, win } = rollUpgrade(chance);
     const [itemId2] = win ? await giveItems(c, v.id, target.id, 'upgrade') : [null];
     await c.query('UPDATE users SET upgrades = upgrades + 1 WHERE id = $1', [v.id]);
@@ -41,13 +48,13 @@ export async function upgrade(v: Viewer, body: Body) {
       userId: v.id,
       game: 'upgrade',
       win,
-      stakeValue: stake.price,
+      stakeValue,
       brainrotId: win ? target.id : null,
-      meta: { chance, from: stake.brainrotId, to: target.id },
+      meta: { chance, from: stakes.map((x) => x.brainrotId), coins: coins || undefined, to: target.id },
     });
     // A big loss earns a free consolation spin (coins only).
-    const consolationId = win ? null : await grantConsolation(c, v.id, stake.price);
-    return { roll, win, chance, targetId: target.id, itemId: itemId2 ?? null, consolationId };
+    const consolationId = win ? null : await grantConsolation(c, v.id, stakeValue);
+    return { roll, win, chance, stakeValue, targetId: target.id, itemId: itemId2 ?? null, consolationId };
   });
 }
 
@@ -152,48 +159,16 @@ export async function sell(v: Viewer, body: Body) {
   return tx(async (c) => {
     const { rows } = await c.query<{ price: string }>(
       `DELETE FROM inventory i USING brainrots b
-       WHERE i.user_id = $1 AND b.id = i.brainrot_id ${all ? '' : 'AND i.id = ANY($2::bigint[])'}
+       WHERE i.user_id = $1 AND i.withdrawal_id IS NULL AND b.id = i.brainrot_id ${all ? '' : 'AND i.id = ANY($2::bigint[])'}
        RETURNING b.price`,
       all ? [v.id] : [v.id, itemIds],
     );
-    if (!rows.length) throw bad('no_item', 'Нечего продавать');
+    // Brainrots on a withdrawal are never sold, not even by «Продать всё».
+    if (!rows.length) throw bad('no_item', all ? 'Нечего продавать (брейнроты на выводе не продаются)' : 'Нечего продавать');
     const total = round2(rows.reduce((s, r) => s + num(r.price), 0));
     await addCoins(c, v.id, total);
     return { sold: rows.length, coins: total };
   });
-}
-
-export async function withdraw(v: Viewer, body: Body) {
-  assertActive(v);
-  const itemId = int(body.itemId, 'предмет');
-  const nick = str(body.robloxNick, 'ник в Roblox', 3, 20);
-  if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) throw bad('invalid', 'Ник в Roblox: латиница, цифры и _ (3–20 символов)');
-  const result = await tx(async (c) => {
-    const item = await takeItem(c, v.id, itemId);
-    const { rows } = await c.query<{ id: string }>(
-      `INSERT INTO withdrawals (user_id, brainrot_id, value, roblox_nick) VALUES ($1, $2, $3, $4) RETURNING id`,
-      [v.id, item.brainrotId, item.price, nick],
-    );
-    return { withdrawalId: num(rows[0]!.id), brainrotId: item.brainrotId, value: item.price };
-  });
-  await afterResponse(async () => {
-    const user = await getUser(v.id);
-    const who = user ? escapeHtml(displayName(user)) : String(v.id);
-    await Promise.all(
-      OWNER_IDS.map((id) =>
-        notify(id, `📦 Новая заявка на вывод #${result.withdrawalId}\n${who} → ${escapeHtml(result.brainrotId)} (${result.value} B), Roblox: <b>${escapeHtml(nick)}</b>`),
-      ),
-    );
-  });
-  return result;
-}
-
-export async function myWithdrawals(v: Viewer) {
-  const rows = await q<{ id: string; brainrot_id: string; value: string; status: string; roblox_nick: string; created_at: string; note: string | null }>(
-    'SELECT id, brainrot_id, value, status, roblox_nick, created_at, note FROM withdrawals WHERE user_id = $1 ORDER BY id DESC LIMIT 30',
-    [v.id],
-  );
-  return rows.map((r) => ({ id: num(r.id), brainrotId: r.brainrot_id, value: num(r.value), status: r.status, robloxNick: r.roblox_nick, note: r.note, at: ms(r.created_at) }));
 }
 
 export async function history(v: Viewer) {
@@ -283,10 +258,14 @@ export async function activatePromo(v: Viewer, body: Body) {
   return result.reward;
 }
 
+/**
+ * «Тест» deposits create coins out of nothing, and coins become real Roblox brainrots through withdrawals — so
+ * only admins can use them (to try the app), and only while the setting is on.
+ */
 export async function deposit(v: Viewer, body: Body) {
   assertActive(v);
   const settings = await getSettings();
-  if (!settings.demoDeposits) throw bad('deposits_off', 'Пополнение скоро будет доступно');
+  if (!settings.demoDeposits || !v.isAdmin) throw bad('deposits_off', 'Пополнение скоро будет доступно');
   const amount = int(body.amount, 'сумма', 10, 1_000_000);
   return tx(async (c) => {
     const { rows } = await c.query<{ percent: number }>(

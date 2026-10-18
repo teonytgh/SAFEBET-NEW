@@ -6,6 +6,8 @@ export interface Brainrot {
   price: number;
   image: string;
   status: BrainrotStatus;
+  /** Admins can keep a brainrot in the catalog but out of withdrawals. */
+  withdrawable: boolean;
 }
 
 export interface CaseItem {

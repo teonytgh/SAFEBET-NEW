@@ -19,17 +19,24 @@ export async function addCoins(c: Queryable, userId: number, amount: number) {
   touch(userId, 'me');
 }
 
-/** Removes an item the user owns; DELETE…RETURNING makes double-spending the same item impossible. */
+/**
+ * Removes an item the user owns; DELETE…RETURNING makes double-spending the same item impossible. Items on a
+ * withdrawal are locked (and a database trigger refuses to delete them anyway).
+ */
 export async function takeItem(c: Queryable, userId: number, itemId: number) {
   touch(userId, 'me');
   const { rows } = await c.query<{ brainrot_id: string; price: string }>(
     `DELETE FROM inventory i USING brainrots b
-     WHERE i.id = $1 AND i.user_id = $2 AND b.id = i.brainrot_id
+     WHERE i.id = $1 AND i.user_id = $2 AND i.withdrawal_id IS NULL AND b.id = i.brainrot_id
      RETURNING i.brainrot_id, b.price`,
     [itemId, userId],
   );
   const row = rows[0];
-  if (!row) throw bad('no_item', 'Этого предмета уже нет в инвентаре');
+  if (!row) {
+    const locked = await c.query('SELECT 1 FROM inventory WHERE id = $1 AND user_id = $2 AND withdrawal_id IS NOT NULL', [itemId, userId]);
+    if (locked.rows[0]) throw bad('on_withdrawal', 'Этот брейнрот на выводе — его нельзя поставить или продать');
+    throw bad('no_item', 'Этого предмета уже нет в инвентаре');
+  }
   return { brainrotId: row.brainrot_id, price: num(row.price) };
 }
 

@@ -1,5 +1,6 @@
 import { ms, num, one, q } from './db';
 import { notFound } from './errors';
+import { publicName } from './catalog';
 import { userTitles } from './me';
 import type { UserRow } from './users';
 
@@ -24,8 +25,8 @@ export async function publicProfile(publicId: string) {
   ]);
   return {
     publicId: user.public_id,
-    username: user.username,
-    name: [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Игрок',
+    // Other players never get the @username — only the name the player set in Telegram.
+    name: publicName(user),
     photoUrl: user.photo_url,
     media: user.media_platform,
     titles,

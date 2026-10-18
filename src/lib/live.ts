@@ -11,6 +11,7 @@ import { queryClient } from '../api/queries';
 const TOPIC_KEYS: Record<string, readonly unknown[]> = {
   me: ['me'],
   itemDeposit: ['itemDeposit'],
+  withdrawal: ['withdrawal'],
   battles: ['battles'],
   bonuses: ['bonuses'],
   catalog: ['catalog'],

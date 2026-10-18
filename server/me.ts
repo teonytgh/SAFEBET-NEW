@@ -38,7 +38,7 @@ export async function buildMe(v: Viewer) {
   await resolveStaleCrash(v.id);
   const [user, inventory, titles, bonus, crash, settings, best, keys, consolations] = await Promise.all([
     one<UserRow>('SELECT * FROM users WHERE id = $1', [v.id]),
-    q<{ id: string; brainrot_id: string }>('SELECT id, brainrot_id FROM inventory WHERE user_id = $1 ORDER BY id DESC', [v.id]),
+    q<{ id: string; brainrot_id: string; withdrawal_id: string | null }>('SELECT id, brainrot_id, withdrawal_id FROM inventory WHERE user_id = $1 ORDER BY id DESC', [v.id]),
     userTitles(v.id),
     one<{ status: string; percent: number }>('SELECT status, percent FROM auto_promo_uses WHERE user_id = $1 AND window_index = $2', [
       v.id,
@@ -84,7 +84,8 @@ export async function buildMe(v: Viewer) {
       },
       titles,
     },
-    inventory: inventory.map((i) => ({ id: num(i.id), brainrotId: i.brainrot_id })),
+    /** `withdrawalId`: the item is locked on that withdrawal («НА ВЫВОДЕ»). */
+    inventory: inventory.map((i) => ({ id: num(i.id), brainrotId: i.brainrot_id, withdrawalId: i.withdrawal_id === null ? null : num(i.withdrawal_id) })),
     /** Unopened consolation spins (from big upgrade losses). */
     consolations: consolations.map((c) => num(c.id)),
     promo: {
@@ -102,8 +103,10 @@ export async function buildMe(v: Viewer) {
           startedAt: ms(crash.started_at)!,
         }
       : null,
-    demoDeposits: settings.demoDeposits,
+    // Test top-ups mint coins: shown to admins only (the server refuses them for everyone else).
+    demoDeposits: settings.demoDeposits && v.isAdmin,
     starRate: settings.starRate,
+    withdrawRules: settings.withdrawRules,
     luckUntil: settings.luckUntil,
     caseKeys: Object.fromEntries(keys.map((k) => [k.case_id, k.count])) as Record<string, number>,
     maintenance: v.isAdmin ? settings.maintenance : { enabled: false, message: '' },

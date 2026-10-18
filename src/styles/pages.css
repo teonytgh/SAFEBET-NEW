@@ -3620,3 +3620,465 @@
   letter-spacing: 0;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Upgrader: coins from the balance, several brainrots in one stake ---------- */
+
+.up-coins {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--surface-1), var(--bg-deep));
+}
+
+.up-coins__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.up-coins__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-2);
+}
+
+.up-coins__value {
+  font: 800 16px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+
+.up-coins__value small {
+  font: 600 11px/1 var(--font-body);
+  color: var(--text-3);
+}
+
+/* A long bar with a glowing handle: drag it all the way for the maximum. */
+.up-coins__range {
+  --fill: 0%;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.up-coins__range:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.up-coins__range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--gold) 0 var(--fill), var(--surface-3) var(--fill) 100%);
+  box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.5);
+}
+
+.up-coins__range::-moz-range-track {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+}
+
+.up-coins__range::-moz-range-progress {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+}
+
+.up-coins__range::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 3px solid var(--bg-deep);
+  background: radial-gradient(circle at 35% 30%, oklch(0.97 0.08 90), var(--gold) 60%);
+  box-shadow: 0 0 0 2px var(--gold-line), 0 0 16px var(--gold-soft);
+  -webkit-appearance: none;
+  transition: transform 0.15s;
+}
+
+.up-coins__range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.up-coins__range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--bg-deep);
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold-line), 0 0 16px var(--gold-soft);
+}
+
+.up-coins__quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.up-pick-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* Several stake brainrots fan out like cards in a hand. */
+.slot__fan {
+  position: relative;
+  width: 78%;
+  height: 50%;
+}
+
+.slot__fan img {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 56%;
+  height: 100%;
+  object-fit: contain;
+  transform: translateX(calc(-50% + (var(--i) - (var(--n) - 1) / 2) * 22%)) rotate(calc((var(--i) - (var(--n) - 1) / 2) * 9deg));
+  transform-origin: 50% 120%;
+  filter: drop-shadow(0 6px 10px oklch(0.05 0.03 264 / 0.7));
+  animation: none;
+}
+
+.slot__coin {
+  display: grid;
+  place-items: center;
+  height: 50%;
+  filter: drop-shadow(0 0 16px var(--gold-soft));
+  animation: slot-float 3s ease-in-out infinite;
+}
+
+.slot--coins {
+  border-style: solid;
+  border-color: var(--gold-line);
+  background: radial-gradient(70% 55% at 50% 40%, var(--gold-soft), transparent 75%), var(--surface-1);
+}
+
+.slot__plus {
+  position: absolute;
+  top: 30px;
+  left: 8px;
+  padding: 3px 6px;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  font: 800 10px/1 var(--font-display);
+  color: var(--gold);
+}
+
+/* ---------- Inventory: brainrots on a withdrawal ---------- */
+
+.inv-card--locked {
+  position: relative;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  filter: saturate(0.55);
+}
+
+.inv-card--locked img {
+  opacity: 0.6;
+}
+
+.inv-card__lock {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 36px;
+  border-radius: var(--r-xs);
+  border: 1px dashed var(--gold-line);
+  background: var(--gold-soft);
+  font: 800 12px/1 var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+button.history-row {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.history-row.wd-scheduled,
+.history-row.wd-trading {
+  border-left-color: var(--accent);
+}
+
+.history-row.wd-expired {
+  border-left-color: var(--red);
+}
+
+.history-row.wd-cancelled {
+  border-left-color: var(--line-strong);
+  opacity: 0.75;
+}
+
+/* ---------- Withdrawal sheet ---------- */
+
+.wd-rules {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.wd-rules svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.wd-grid {
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.wd-grid .bcard__meta {
+  top: auto;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  padding: 4px 6px;
+  border-radius: var(--r-xs);
+  white-space: normal;
+  text-align: center;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.wd-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg-deep);
+  font-size: 14px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.wd-total span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wd-total.is-ok {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+}
+
+.wd-problem {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+.wd-status {
+  display: grid;
+  gap: 12px;
+}
+
+.wd-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.wd-steps li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.wd-steps li::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: calc(-50% + 16px);
+  right: calc(50% + 16px);
+  height: 2px;
+  background: var(--line-strong);
+}
+
+.wd-steps li:first-child::before {
+  display: none;
+}
+
+.wd-steps li span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: var(--bg-deep);
+  font: 800 12px/1 var(--font-display);
+}
+
+.wd-steps li.is-done {
+  color: var(--green);
+}
+
+.wd-steps li.is-done span {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.wd-steps li.is-done::before,
+.wd-steps li.is-now::before {
+  background: var(--green);
+}
+
+.wd-steps li.is-now {
+  color: var(--text);
+}
+
+.wd-steps li.is-now span {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+  animation: glow-pulse 1.6s ease-in-out infinite;
+}
+
+.wd-steps li.is-late span {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+.wd-status__card {
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.wd-status__card p {
+  margin: 0;
+}
+
+.wd-status.is-trading .wd-status__card {
+  border-color: var(--accent-line);
+  background: radial-gradient(90% 120% at 50% 0%, var(--accent-soft), transparent 70%), var(--surface-1);
+  text-align: center;
+}
+
+.wd-status.is-expired .wd-status__card {
+  border-color: var(--red-line);
+}
+
+.wd-bot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px auto 0;
+  padding: 10px 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--accent-line);
+  background: var(--bg-deep);
+  font: 800 18px/1 var(--font-display);
+  color: var(--text);
+}
+
+.wd-status__timer {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px !important;
+  font: 800 22px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.wd-items {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wd-items li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--r-xs);
+  background: var(--bg-deep);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wd-items__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.wd-items li b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  color: var(--gold);
+}
+
+.wd-status__sum {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.wd-pop {
+  display: grid;
+  gap: 14px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.wd-pop p {
+  margin: 0;
+}

@@ -127,7 +127,7 @@ export async function cancelItemDeposit(v: Viewer, idParam: string) {
 
 // ---------- Admin side (bot) ----------
 
-async function adminIds(): Promise<number[]> {
+export async function adminIds(): Promise<number[]> {
   const rows = await q<{ user_id: string }>('SELECT user_id FROM admins');
   return [...new Set([...OWNER_IDS, ...rows.map((r) => num(r.user_id))])];
 }
@@ -187,10 +187,15 @@ async function adminKeyboard(d: DepositRow, user: UserRow | undefined) {
   return { inline_keyboard: rows };
 }
 
-/** Persistent buttons under the admins' message field in the bot. */
+/** Labels of the admins' reply keyboard in the bot. */
 export const QUEUE_BUTTON = '📥 Очередь пополнений';
 export const PANEL_BUTTON = '🛠 Админ-панель';
-export const adminReplyKeyboard = () => ({ keyboard: [[{ text: QUEUE_BUTTON }], [{ text: PANEL_BUTTON }]], resize_keyboard: true, is_persistent: true });
+/** Persistent buttons under the admins' message field («📤 Очередь выводов» is handled in server/withdrawals.ts). */
+export const adminReplyKeyboard = () => ({
+  keyboard: [[{ text: QUEUE_BUTTON }, { text: '📤 Очередь выводов' }], [{ text: PANEL_BUTTON }]],
+  resize_keyboard: true,
+  is_persistent: true,
+});
 
 const QUEUE_LIMIT = 10;
 
@@ -271,11 +276,15 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
        WHERE id = $1 AND status IN ('searching', 'trading', 'expired') RETURNING *`,
       [id, adminId],
     );
-    const d = rows[0];
+    let d = rows[0];
     if (!d) return null;
+    // The promo bonus only if this window's bonus wasn't already paid on another deposit.
+    if (num(d.bonus) > 0) {
+      const bonusOk = d.bonus_percent > 0 && d.promo_window !== null && (await spendDepositPromo(c, num(d.user_id), num(d.promo_window), d.bonus_percent));
+      if (!bonusOk) d = (await c.query<DepositRow>('UPDATE item_deposits SET bonus = 0, bonus_percent = 0, credited = value WHERE id = $1 RETURNING *', [d.id])).rows[0]!;
+    }
     await addCoins(c, num(d.user_id), total(d));
     referrer = await referralDepositBonus(c, num(d.user_id), total(d));
-    if (d.bonus_percent > 0 && d.promo_window !== null) await spendDepositPromo(c, num(d.user_id), num(d.promo_window), d.bonus_percent);
     await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)', [
       adminId,
       'item_deposit_credit',

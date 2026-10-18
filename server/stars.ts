@@ -8,6 +8,7 @@ import { afterResponse } from './live';
 import { HttpError, bad, notFound } from './errors';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { PANEL_BUTTON, QUEUE_BUTTON, adminReplyKeyboard, handleDepositCallback, handleDepositReply, isAdmin, sendQueue } from './itemDeposits';
+import { WITHDRAW_QUEUE_BUTTON, handleWithdrawCallback, handleWithdrawReply, sendWithdrawQueue } from './withdrawals';
 import { getSettings } from './settings';
 import { botApi, escapeHtml, notify, safeEqual, webhookSecret } from './telegram';
 import { displayName, getUser, upsertTelegramUser } from './users';
@@ -83,7 +84,7 @@ interface TgUser {
 }
 
 interface Update {
-  callback_query?: { id: string; from: TgUser; data?: string };
+  callback_query?: { id: string; from: TgUser; data?: string; message?: { message_id: number; chat: { id: number } } };
   pre_checkout_query?: { id: string; from: TgUser; currency: string; total_amount: number; invoice_payload: string };
   message?: {
     from?: TgUser;
@@ -117,7 +118,10 @@ export async function handleWebhook(req: Request): Promise<Response> {
   }
   const origin = new URL(req.url).origin;
   if (update.pre_checkout_query) return reply(await preCheckout(update.pre_checkout_query));
-  if (update.callback_query) return reply(await handleDepositCallback(update.callback_query));
+  if (update.callback_query) {
+    const cq = update.callback_query;
+    return reply(await (cq.data?.startsWith('w:') ? handleWithdrawCallback(cq) : handleDepositCallback(cq)));
+  }
   const member = update.my_chat_member;
   if (member?.chat.type === 'private') {
     const blocked = member.new_chat_member.status === 'kicked';
@@ -129,7 +133,8 @@ export async function handleWebhook(req: Request): Promise<Response> {
   if (msg?.successful_payment && msg.from) return reply(await creditPayment(msg.from, msg.successful_payment, origin));
   if (msg?.text && msg.from && msg.chat.type === 'private') {
     if (msg.reply_to_message) {
-      const answered = await handleDepositReply({ from: msg.from, text: msg.text, reply_to_message: msg.reply_to_message });
+      const replied = { from: msg.from, text: msg.text, reply_to_message: msg.reply_to_message };
+      const answered = (await handleWithdrawReply(replied)) ?? (await handleDepositReply(replied));
       if (answered) return reply(answered);
     }
     return reply(await command(msg.from, msg.text, origin));
@@ -182,18 +187,19 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     const userId = num(o.user_id);
     // The order fixes the price; a charge for a different amount is credited at the current rate without the bonus.
     const exact = o.stars === sp.total_amount;
-    const total = exact ? num(o.coins) + num(o.bonus) : starsToCoins(sp.total_amount, (await getSettings()).starRate);
+    // The order's bonus only if this window's bonus wasn't already paid on another deposit.
+    const bonusOk = exact && o.bonus_percent > 0 && o.promo_window !== null ? await spendDepositPromo(c, userId, num(o.promo_window), o.bonus_percent) : false;
+    const total = exact ? num(o.coins) + (bonusOk ? num(o.bonus) : 0) : starsToCoins(sp.total_amount, (await getSettings()).starRate);
     const ins = await c.query(
       `INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited) VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (charge_id) DO NOTHING RETURNING 1`,
       [sp.telegram_payment_charge_id, o.id, userId, sp.total_amount, total],
     );
     if (!ins.rows.length) return { duplicate: true as const };
-    if (exact && o.bonus_percent > 0 && o.promo_window !== null) await spendDepositPromo(c, userId, num(o.promo_window), o.bonus_percent);
     await c.query(`UPDATE star_orders SET status = 'paid', paid_at = coalesce(paid_at, now()) WHERE id = $1`, [o.id]);
     await addCoins(c, userId, total);
     const referrer = await referralDepositBonus(c, userId, total);
-    return { userId, total, bonus: exact ? num(o.bonus) : 0, percent: exact ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id, referrer };
+    return { userId, total, bonus: bonusOk ? num(o.bonus) : 0, percent: bonusOk ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id, referrer };
   });
 
   if ('unknown' in credited) {
@@ -255,8 +261,9 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
     }
     return say('👋 Привет! Это <b>BrainZone</b> — кейсы, апгрейдер, краш и дайсы с брейнротами.\nЖми «Играть», чтобы открыть приложение.', true);
   }
-  if ((cmd === '/admin' || text === QUEUE_BUTTON || text === PANEL_BUTTON) && (await isAdmin(from.id))) {
+  if ((cmd === '/admin' || text === QUEUE_BUTTON || text === WITHDRAW_QUEUE_BUTTON || text === PANEL_BUTTON) && (await isAdmin(from.id))) {
     if (text === QUEUE_BUTTON) return say(await sendQueue(from.id));
+    if (text === WITHDRAW_QUEUE_BUTTON) return say(await sendWithdrawQueue(from.id));
     if (text === PANEL_BUTTON) {
       return {
         method: 'sendMessage',

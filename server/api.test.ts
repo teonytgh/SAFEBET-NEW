@@ -160,15 +160,20 @@ describe('auth', () => {
 });
 
 describe('economy and games', () => {
-  it('demo deposit applies the auto-promo bonus once', async () => {
+  it('test deposits mint coins, so only admins get them; the auto-promo bonus applies once', async () => {
+    expect((await call(ALICE, 'POST', '/api/deposit', { amount: 1000 })).data.error).toBe('deposits_off');
+    expect((await ok(ALICE, 'GET', '/api/me')).demoDeposits).toBe(false);
     const promo = currentPromo();
-    await ok(ALICE, 'POST', '/api/promo', { code: promo.code.toLowerCase() });
-    const r = await ok(ALICE, 'POST', '/api/deposit', { amount: 1000 });
+    await ok(OWNER, 'POST', '/api/promo', { code: promo.code.toLowerCase() });
+    const before = (await ok(OWNER, 'GET', '/api/me')).user.balance;
+    const r = await ok(OWNER, 'POST', '/api/deposit', { amount: 1000 });
     expect(r.result.bonus).toBe(Math.floor((1000 * promo.percent) / 100));
-    expect((await call(ALICE, 'POST', '/api/promo', { code: promo.code })).status).toBe(400);
-    const again = await ok(ALICE, 'POST', '/api/deposit', { amount: 1000 });
+    expect((await call(OWNER, 'POST', '/api/promo', { code: promo.code })).status).toBe(400);
+    const again = await ok(OWNER, 'POST', '/api/deposit', { amount: 1000 });
     expect(again.result.bonus).toBe(0);
-    expect(again.me.user.balance).toBe(2000 + r.result.bonus);
+    expect(again.me.user.balance).toBe(before + 2000 + r.result.bonus);
+    // Players get their test coins from an admin.
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(ALICE), type: 'coins', amount: 2000 + r.result.bonus });
   });
 
   it('upgrade at stake/target (45 / 87.4) wins Jolly Jolly Sahur for Garama on a low roll', async () => {
@@ -279,16 +284,24 @@ describe('economy and games', () => {
     expect(r.result.cashedAt).toBeLessThan(1.36);
   });
 
-  it('withdraw request can be rejected back into the inventory', async () => {
-    const item = await buy(ALICE, 'capitano-moby');
-    expect((await call(ALICE, 'POST', '/api/inventory/withdraw', { itemId: item, robloxNick: 'bad nick!' })).status).toBe(400);
-    const w = await ok(ALICE, 'POST', '/api/inventory/withdraw', { itemId: item, robloxNick: 'Alice_Rbx' });
-    expect(w.me.inventory.some((i: { id: number }) => i.id === item)).toBe(false);
-    const list = await ok(OWNER, 'GET', '/api/admin/withdrawals');
-    expect(list[0]).toMatchObject({ robloxNick: 'Alice_Rbx', brainrotId: 'capitano-moby' });
-    await ok(OWNER, 'POST', `/api/admin/withdrawals/${w.result.withdrawalId}`, { action: 'reject', note: 'тест' });
-    const me = await ok(ALICE, 'GET', '/api/me');
-    expect(me.inventory.some((i: { brainrotId: string }) => i.brainrotId === 'capitano-moby')).toBe(true);
+  it('upgrade takes up to 5 brainrots plus coins from the balance as one stake', async () => {
+    const a = await buy(ALICE, 'garama-and-madundung');
+    const b = await buy(ALICE, 'garama-and-madundung');
+    const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
+    expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], coins: before + 1, targetId: 'capitano-moby' })).data.error).toBe('no_money');
+    expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [1, 2, 3, 4, 5, 6], targetId: 'capitano-moby' })).data.error).toBe('invalid');
+    // 45 + 45 + 10 = 100 against 120.75.
+    fixRandom(0.1);
+    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], coins: 10, targetId: 'capitano-moby' });
+    expect(r.result).toMatchObject({ win: true, stakeValue: 100 });
+    expect(r.result.chance).toBeCloseTo(100 / 120.75, 6);
+    expect(r.me.user.balance).toBeCloseTo(before - 10, 2);
+    expect(r.me.inventory.some((i: { id: number }) => i.id === a || i.id === b)).toBe(false);
+    // Coins alone work too; a stake worth the target or more doesn't.
+    expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [], coins: 200, targetId: 'capitano-moby' })).data.error).toBe('bad_target');
+    fixRandom(0.99);
+    const coinsOnly = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [], coins: 20, targetId: 'capitano-moby' });
+    expect(coinsOnly.result).toMatchObject({ win: false, stakeValue: 20 });
   });
 });
 
@@ -504,6 +517,9 @@ describe('public profiles', () => {
     expect(p).toMatchObject({ publicId: cat.topDrop.playerId, stats: expect.any(Object), inventory: expect.any(Array) });
     expect(p).not.toHaveProperty('balance');
     expect(p).not.toHaveProperty('id');
+    // Other players see the Telegram name only, never the @username.
+    expect(p).not.toHaveProperty('username');
+    expect(cat.topDrop.player).not.toMatch(/^@/);
     expect((await call(BOB, 'GET', '/api/players/NOPE')).status).toBe(404);
     expect((await call(BOB, 'GET', '/api/players/ZZZZZZZZZZ')).status).toBe(404);
   });
@@ -626,24 +642,26 @@ describe('cases follow prices', () => {
 
   it('home page themes: create, rename, reorder, move cases, delete', async () => {
     type Section = { id: number; title: string; cases?: number };
+    // The owner's own themes come with the catalog snapshot; the test only adds and removes its own.
     const start = await ok(EVE, 'GET', '/api/catalog');
-    expect(start.sections.map((s: Section) => s.title)).toEqual(['Кейсы']);
-    const main = start.sections[0].id as number;
-    expect(start.cases.filter((c: { kind: string }) => c.kind === 'paid').every((c: { sectionId: number }) => c.sectionId === main)).toBe(true);
+    const titles = start.sections.map((s: Section) => s.title) as string[];
+    expect(titles[0]).toBe('Кейсы');
+    const known = new Set(start.sections.map((s: Section) => s.id));
+    expect(start.cases.filter((c: { kind: string }) => c.kind === 'paid').every((c: { sectionId: number }) => known.has(c.sectionId))).toBe(true);
     const { id } = await ok(OWNER, 'POST', '/api/admin/sections', { title: 'Хэллоуин' });
     await ok(OWNER, 'PATCH', '/api/admin/cases/hell', { sectionId: id });
     await ok(OWNER, 'PATCH', `/api/admin/sections/${id}`, { move: -1 });
     await ok(OWNER, 'PATCH', `/api/admin/sections/${id}`, { title: 'Хэллоуин 🎃' });
     const next = await ok(EVE, 'GET', '/api/catalog');
-    expect(next.sections.map((s: Section) => s.title)).toEqual(['Хэллоуин 🎃', 'Кейсы']);
+    expect(next.sections.map((s: Section) => s.title)).toEqual([...titles.slice(0, -1), 'Хэллоуин 🎃', titles[titles.length - 1]]);
     expect(next.cases.find((c: { id: string }) => c.id === 'hell').sectionId).toBe(id);
     expect(((await ok(OWNER, 'GET', '/api/admin/sections')) as Section[]).find((s) => s.id === id)!.cases).toBe(1);
     expect((await call(EVE, 'POST', '/api/admin/sections', { title: 'x' })).status).toBe(403);
     expect((await call(OWNER, 'POST', '/api/admin/sections', { title: '' })).data.error).toBe('invalid');
     await ok(OWNER, 'DELETE', `/api/admin/sections/${id}`);
     const after = await ok(EVE, 'GET', '/api/catalog');
-    expect(after.sections.map((s: Section) => s.title)).toEqual(['Кейсы']);
-    expect(after.cases.find((c: { id: string }) => c.id === 'hell').sectionId).toBe(main);
+    expect(after.sections.map((s: Section) => s.title)).toEqual(titles);
+    expect(after.cases.find((c: { id: string }) => c.id === 'hell').sectionId).toBe(after.sections[0].id);
     expect((await ok(OWNER, 'GET', '/api/admin/logs')).some((l: { action: string }) => l.action === 'section_create')).toBe(true);
   });
 
@@ -728,6 +746,154 @@ describe('brainrot deposits', () => {
     expect((await ok(FRANK, 'GET', '/api/item-deposits/current')).status).toBe('cancelled');
     const list = await ok(OWNER, 'GET', '/api/admin/item-deposits?status=closed');
     expect(list.map((x: { id: number }) => x.id)).toEqual(expect.arrayContaining([d.id, d2.id, depositId]));
+  });
+});
+
+describe('withdrawals', () => {
+  const GRACE = 1007;
+  let w1 = 0;
+  const nickOf = { robloxNick: 'Grace_Rbx' };
+  const inv = async () => (await ok(GRACE, 'GET', '/api/me')).inventory as { id: number; brainrotId: string; withdrawalId: number | null }[];
+  const row = async (id: number) => (await pool.query('SELECT * FROM withdrawals WHERE id = $1', [id])).rows[0];
+
+  beforeAll(async () => {
+    await ok(GRACE, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(GRACE), type: 'coins', amount: 5000 });
+  });
+
+  it('needs 100 B or 2 brainrots; junk and brainrots the admin closed never go out', async () => {
+    const one = await buy(GRACE, 'garama-and-madundung');
+    const err = (await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [one], ...nickOf })).data;
+    expect(err.error).toBe('withdraw_min');
+    expect(err.message).toContain('2 × Garama and Madundung');
+    expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [one], robloxNick: 'bad nick!' })).status).toBe(400);
+    // Junk below the admin's threshold.
+    await ok(OWNER, 'POST', '/api/admin/settings', { withdrawRules: { minValue: 100, minItems: 2, minItemPrice: 50 } });
+    const two = await buy(GRACE, 'garama-and-madundung');
+    expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [one, two], ...nickOf })).data.error).toBe('not_withdrawable');
+    await ok(OWNER, 'POST', '/api/admin/settings', { withdrawRules: { minValue: 100, minItems: 2, minItemPrice: 45 } });
+    // A brainrot the admin switched off for withdrawals (it stays in the catalog).
+    await ok(OWNER, 'PATCH', '/api/admin/brainrots/capitano-moby', { withdrawable: false });
+    const moby = await buy(GRACE, 'capitano-moby');
+    expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [moby], ...nickOf })).data.error).toBe('not_withdrawable');
+    expect((await ok(GRACE, 'GET', '/api/catalog')).brainrots.find((b: { id: string }) => b.id === 'capitano-moby')).toMatchObject({ withdrawable: false, status: 'active' });
+    await ok(OWNER, 'PATCH', '/api/admin/brainrots/capitano-moby', { withdrawable: true });
+  });
+
+  it('locks the brainrots «НА ВЫВОДЕ»: no selling, staking or second request; cancel brings them back', async () => {
+    const items = (await inv()).filter((i) => i.brainrotId === 'garama-and-madundung').map((i) => i.id);
+    botCalls.length = 0;
+    const r = await ok(GRACE, 'POST', '/api/withdrawals', { itemIds: items, ...nickOf });
+    w1 = r.result.id;
+    expect(r.result).toMatchObject({ status: 'pending', value: 90, canCancel: true, items: [{ brainrotId: 'garama-and-madundung', count: 2 }] });
+    expect(r.me.inventory.filter((i: { withdrawalId: number | null }) => i.withdrawalId === w1)).toHaveLength(2);
+    // Admins get the request with its buttons in the bot.
+    const announce = botCalls.find((c) => c.method === 'sendMessage' && c.params.chat_id === OWNER && String(c.params.text).includes(`Вывод #${w1}`));
+    expect(JSON.stringify(announce?.params.reply_markup)).toContain(`w:${w1}:t`);
+    // Locked everywhere.
+    expect((await call(GRACE, 'POST', '/api/inventory/sell', { itemIds: [items[0]] })).data.error).toBe('no_item');
+    const sold = await ok(GRACE, 'POST', '/api/inventory/sell', { all: true });
+    expect(sold.me.inventory.filter((i: { withdrawalId: number | null }) => i.withdrawalId === w1)).toHaveLength(2);
+    expect((await call(GRACE, 'POST', '/api/upgrade', { itemIds: [items[0]], targetId: 'meowl' })).data.error).toBe('on_withdrawal');
+    expect((await call(GRACE, 'POST', '/api/dice', { itemId: items[1], color: 'red' })).data.error).toBe('on_withdrawal');
+    expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: items, ...nickOf })).data.error).toBe('on_withdrawal');
+    // The database itself refuses to delete a locked item.
+    await expect(pool.query('DELETE FROM inventory WHERE id = $1', [items[0]])).rejects.toThrow(/on withdrawal/);
+    const cancelled = await ok(GRACE, 'POST', `/api/withdrawals/${w1}/cancel`);
+    expect(cancelled.result.status).toBe('cancelled');
+    expect(cancelled.me.inventory.filter((i: { id: number; withdrawalId: number | null }) => items.includes(i.id) && i.withdrawalId === null)).toHaveLength(2);
+  });
+
+  it('admin sets a date and a bot in the bot; reminder 5 min before; 5-minute trade window; timeout; «Выведено»', async () => {
+    const items = (await inv()).filter((i) => i.brainrotId === 'garama-and-madundung').map((i) => i.id);
+    const r = await ok(GRACE, 'POST', '/api/withdrawals', { itemIds: items, ...nickOf });
+    const id = r.result.id as number;
+    expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [items[0]], ...nickOf })).status).toBe(400);
+    // «📅 Указать дату» → quick time → bot.
+    expect((await tap(OWNER, `w:${id}:t`)).data.method).toBe('answerCallbackQuery');
+    expect(JSON.stringify(lastCall('sendMessage', OWNER)!.params.reply_markup)).toContain(`w:${id}:m:15`);
+    await tap(OWNER, `w:${id}:m:15`);
+    expect(await row(id)).toMatchObject({ status: 'pending', bot_nick: null });
+    await tap(OWNER, `w:${id}:b:GG_TradeBot`);
+    const scheduled = await row(id);
+    expect(scheduled).toMatchObject({ status: 'scheduled', bot_nick: 'GG_TradeBot' });
+    expect(new Date(scheduled.scheduled_at).getTime() - Date.now()).toBeGreaterThan(14 * 60_000);
+    expect(String(lastCall('sendMessage', GRACE)!.params.text)).toContain('назначен');
+    // A date typed in reply to the prompt (Moscow time).
+    await tap(OWNER, `w:${id}:c`);
+    const prompt = lastCall('sendMessage', OWNER)!;
+    expect(prompt.params.reply_markup).toMatchObject({ force_reply: true });
+    const reply = await hook({ update_id: 21, message: { message_id: 9, from: { id: OWNER, first_name: 'o' }, chat: { id: OWNER, type: 'private' }, text: 'завтра', reply_to_message: { text: prompt.params.text } } });
+    expect(reply.data.text).toContain('Не понял дату');
+    // 4 minutes ahead: the heads-up goes out at once, to the player and the admins.
+    await pool.query(`UPDATE withdrawals SET scheduled_at = now() + interval '4 minutes' WHERE id = $1`, [id]);
+    botCalls.length = 0;
+    await runTick();
+    expect(botCalls.some((c) => c.params.chat_id === GRACE && String(c.params.text).includes('Через 5 минут'))).toBe(true);
+    expect(botCalls.some((c) => c.params.chat_id === OWNER && String(c.params.text).includes('Через 5 минут'))).toBe(true);
+    await runTick();
+    expect(botCalls.filter((c) => c.params.chat_id === GRACE && String(c.params.text).includes('Через 5 минут'))).toHaveLength(1);
+    // The time comes: from that second (even before the tick opens the window) the player can't cancel.
+    await pool.query(`UPDATE withdrawals SET scheduled_at = now() - interval '1 second' WHERE id = $1`, [id]);
+    expect((await call(GRACE, 'POST', `/api/withdrawals/${id}/cancel`)).data.error).toBe('not_cancellable');
+    const cur = await ok(GRACE, 'GET', '/api/withdrawals/current');
+    expect(cur).toMatchObject({ id, status: 'trading', botNick: 'GG_TradeBot', canCancel: false });
+    expect(cur.deadline - Date.now()).toBeGreaterThan(4.5 * 60_000);
+    expect((await call(GRACE, 'POST', `/api/withdrawals/${id}/cancel`)).data.error).toBe('not_cancellable');
+    // Nobody pressed anything for 5 minutes.
+    await pool.query(`UPDATE withdrawals SET trade_deadline = now() - interval '1 second' WHERE id = $1`, [id]);
+    sent.length = 0;
+    await runTick();
+    expect((await ok(GRACE, 'GET', '/api/withdrawals/current')).status).toBe('expired');
+    expect(sent.some((m) => m.chatId === GRACE && m.html.includes('вышло'))).toBe(true);
+    // A new date after a window: the trade may have happened, so still no cancel for the player.
+    await tap(OWNER, `w:${id}:m:60`);
+    expect((await ok(GRACE, 'GET', '/api/withdrawals/current')).status).toBe('scheduled');
+    expect((await ok(GRACE, 'GET', '/api/withdrawals/current')).canCancel).toBe(false);
+    expect((await call(GRACE, 'POST', `/api/withdrawals/${id}/cancel`)).data.error).toBe('not_cancellable');
+    // The admin still closes it: «Выведено» takes the brainrots for good.
+    const withdrawnBefore = (await ok(GRACE, 'GET', '/api/me')).user.stats.withdrawn;
+    expect((await tap(OWNER, `w:${id}:d`)).data).toMatchObject({ text: 'Выведено' });
+    expect((await tap(OWNER2, `w:${id}:d`)).data).toMatchObject({ show_alert: true });
+    const after = await ok(GRACE, 'GET', '/api/me');
+    expect(after.inventory.some((i: { id: number }) => items.includes(i.id))).toBe(false);
+    expect(after.user.stats.withdrawn).toBe(withdrawnBefore + 90);
+    expect(String(lastCall('sendMessage', GRACE)!.params.text)).toContain('выполнен');
+    const history = await ok(GRACE, 'GET', '/api/withdrawals');
+    expect(history.map((h: { status: string }) => h.status).slice(0, 2)).toEqual(['done', 'cancelled']);
+    expect((await ok(OWNER, 'GET', '/api/admin/withdrawals?status=history')).some((h: { id: number }) => h.id === id)).toBe(true);
+  }, 20_000);
+
+  it('rejecting (bot or mini app) returns the brainrots; only admins press the buttons', async () => {
+    const a = await buy(GRACE, 'capitano-moby');
+    const r = await ok(GRACE, 'POST', '/api/withdrawals', { itemIds: [a], ...nickOf });
+    expect((await tap(GRACE, `w:${r.result.id}:d`)).data).toMatchObject({ show_alert: true, text: 'Только для админов' });
+    const list = await ok(OWNER, 'GET', '/api/admin/withdrawals?status=open');
+    expect(list.find((w: { id: number }) => w.id === r.result.id)).toMatchObject({ robloxNick: 'Grace_Rbx', user: { id: GRACE } });
+    await ok(OWNER, 'POST', `/api/admin/withdrawals/${r.result.id}`, { action: 'schedule', at: Date.now() + 3_600_000, botNick: 'GG_TradeBot' });
+    expect((await row(r.result.id)).status).toBe('scheduled');
+    await ok(OWNER, 'POST', `/api/admin/withdrawals/${r.result.id}`, { action: 'reject', note: 'нет бота' });
+    expect((await inv()).find((i) => i.id === a)).toMatchObject({ withdrawalId: null });
+    expect(sent.some((m) => m.chatId === GRACE && m.html.includes('нет бота'))).toBe(true);
+    expect((await call(OWNER, 'POST', `/api/admin/withdrawals/${r.result.id}`, { action: 'done' })).data.error).toBe('closed');
+  });
+});
+
+describe('deposit promo bonus', () => {
+  it('two deposits made with the same 2-hour code get the bonus once', async () => {
+    const HANK = 1008;
+    const code = currentPromo().code;
+    await ok(HANK, 'GET', '/api/me');
+    const a = await ok(HANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung', count: 2 }], robloxNick: 'Hank_1', promo: code });
+    expect(a.bonus).toBeGreaterThan(0);
+    // The first one ran out of time; a second one is made with the same code before anything is credited.
+    await pool.query(`UPDATE item_deposits SET status = 'expired' WHERE id = $1`, [a.id]);
+    const b = await ok(HANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung', count: 2 }], robloxNick: 'Hank_1', promo: code });
+    expect(b.bonus).toBeGreaterThan(0);
+    const before = (await ok(HANK, 'GET', '/api/me')).user.balance;
+    await ok(OWNER, 'POST', `/api/admin/item-deposits/${a.id}`, { action: 'credit' });
+    await ok(OWNER, 'POST', `/api/admin/item-deposits/${b.id}`, { action: 'credit' });
+    expect((await ok(HANK, 'GET', '/api/me')).user.balance).toBeCloseTo(before + a.value + a.bonus + b.value, 2);
   });
 });
 
@@ -866,6 +1032,18 @@ describe('battles', () => {
     expect(won).toEqual(expect.arrayContaining([b.rounds[0].creator, b.rounds[0].opponent]));
     expect((await call(FRANK, 'POST', `/api/battles/${b.id}/join`)).data.error).toBe('taken');
     expect(String(lastCall('sendMessage', EVE)!.params.text)).toContain('зашёл в твой батл');
+  });
+
+  it('a case re-priced since the battle was made refunds the creator instead of rolling', async () => {
+    const eve0 = (await ok(EVE, 'GET', '/api/me')).user.balance;
+    const created = await ok(EVE, 'POST', '/api/battles', { caseId: 'lavaka' });
+    await ok(OWNER, 'PATCH', '/api/admin/cases/lavaka', { price: 199 });
+    const frank0 = (await ok(FRANK, 'GET', '/api/me')).user.balance;
+    expect((await call(FRANK, 'POST', `/api/battles/${created.result.id}/join`)).data.error).toBe('case_changed');
+    expect((await ok(EVE, 'GET', '/api/me')).user.balance).toBeCloseTo(eve0, 2);
+    expect((await ok(FRANK, 'GET', '/api/me')).user.balance).toBeCloseTo(frank0, 2);
+    expect((await ok(EVE, 'GET', `/api/battles/${created.result.id}`)).status).toBe('cancelled');
+    await ok(OWNER, 'PATCH', '/api/admin/cases/lavaka', { price: 149 });
   });
 
   it('a tie rerolls until someone wins', async () => {

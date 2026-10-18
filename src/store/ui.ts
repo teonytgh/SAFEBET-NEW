@@ -7,9 +7,11 @@ interface UiState {
   sheet: SheetId | null;
   /** Public id of the player whose profile sheet is open. */
   player: string | null;
+  /** The withdrawal sheet; `preselect` is the inventory item it starts with. */
+  withdraw: { open: boolean; preselect: number | null };
 }
 
-const ui = createStore<UiState>({ menuOpen: false, sheet: null, player: null });
+const ui = createStore<UiState>({ menuOpen: false, sheet: null, player: null, withdraw: { open: false, preselect: null } });
 
 export const useUi = () => useStore(ui);
 
@@ -22,11 +24,19 @@ export function closeMenu() {
 }
 
 export function openSheet(sheet: SheetId) {
-  ui.set(() => ({ menuOpen: false, sheet, player: null }));
+  ui.set((s) => ({ ...s, menuOpen: false, sheet, player: null }));
 }
 
 export function openPlayer(publicId: string) {
-  ui.set(() => ({ menuOpen: false, sheet: null, player: publicId }));
+  ui.set((s) => ({ ...s, menuOpen: false, sheet: null, player: publicId }));
+}
+
+export function openWithdraw(preselect: number | null = null) {
+  ui.set((s) => ({ ...s, menuOpen: false, withdraw: { open: true, preselect } }));
+}
+
+export function closeWithdraw() {
+  ui.set((s) => (s.withdraw.open ? { ...s, withdraw: { open: false, preselect: null } } : s));
 }
 
 export function closePlayer() {

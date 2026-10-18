@@ -325,11 +325,15 @@
   inset: 0;
   z-index: 60;
   display: grid;
+  /* One column that never grows to the reel's full length. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 24px var(--gutter);
+  overflow: hidden;
   background:
     radial-gradient(70% 50% at 50% 45%, var(--overlay-glow), transparent 70%),
-    var(--overlay-bg);
+    linear-gradient(var(--overlay-bg), var(--overlay-bg)),
+    var(--bg-deep);
   animation: fade-in 0.25s ease-out;
 }
 
@@ -339,56 +343,14 @@
   }
 }
 
-.opening__intro .case-art {
-  width: min(78vw, 340px);
-  filter: drop-shadow(0 22px 34px oklch(0 0 0 / 0.8));
-  animation: case-shake 0.95s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-}
-
-.opening--intro .opening__intro {
-  animation: case-grow 1.1s var(--ease-out) both;
-}
-
-@keyframes case-shake {
-  0%,
-  100% {
-    transform: translateX(0) rotate(0);
-  }
-  15%,
-  45%,
-  75% {
-    transform: translateX(-6px) rotate(-3deg);
-  }
-  30%,
-  60%,
-  90% {
-    transform: translateX(6px) rotate(3deg);
-  }
-}
-
-@keyframes case-grow {
-  0% {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-  35% {
-    transform: scale(0.9);
-    opacity: 1;
-  }
-  85% {
-    transform: scale(1.15);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1.35);
-    opacity: 0;
-  }
-}
-
 .opening__stage {
+  --tease: var(--gold);
+  position: relative;
+  min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 26px;
+  gap: 22px;
   width: 100%;
   max-width: 560px;
 }
@@ -796,4 +758,644 @@
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ---------- Opening show: intro (the chest charges and bursts) ---------- */
+
+.opening__intro {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(86vw, 380px);
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+
+.opening__intro > * {
+  grid-area: 1 / 1;
+}
+
+/* Slow-turning light rays behind the chest. */
+.oi-rays {
+  width: 150%;
+  height: 150%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, oklch(0.9 0.12 85 / 0.22) 0 7deg, transparent 7deg 22deg);
+  -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 72%);
+  mask: radial-gradient(closest-side, #000 20%, transparent 72%);
+  animation: oi-rays var(--intro-ms) linear both;
+}
+
+@keyframes oi-rays {
+  from {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+    transform: rotate(70deg) scale(1.05);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(90deg) scale(1.4);
+  }
+}
+
+.oi-pedestal {
+  align-self: end;
+  width: 70%;
+  height: 16%;
+  margin-bottom: 8%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--gold-soft), transparent);
+  filter: blur(4px);
+  animation: oi-pedestal var(--intro-ms) ease-out both;
+}
+
+@keyframes oi-pedestal {
+  from {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  75% {
+    opacity: 1;
+    transform: scaleX(1.1);
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Comes in tilted, then shakes harder and harder and pops. */
+.oi-case {
+  width: 78%;
+  transform-style: preserve-3d;
+  animation: oi-case var(--intro-ms) cubic-bezier(0.3, 0.6, 0.4, 1) both;
+}
+
+.oi-case .case-art {
+  width: 100%;
+  filter: drop-shadow(0 22px 34px oklch(0 0 0 / 0.8)) drop-shadow(0 0 0 var(--gold));
+  animation: oi-charge var(--intro-ms) linear both;
+}
+
+@keyframes oi-case {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) translateY(30%) rotateX(35deg) scale(0.55);
+  }
+  22% {
+    opacity: 1;
+    transform: perspective(700px) translateY(0) rotateX(8deg) scale(0.95);
+  }
+  36% {
+    transform: perspective(700px) rotateX(0deg) rotateZ(-2deg) scale(1);
+  }
+  44% {
+    transform: perspective(700px) rotateZ(3deg) translateX(-4px) scale(1.01);
+  }
+  52% {
+    transform: perspective(700px) rotateZ(-4deg) translateX(6px) scale(1.02);
+  }
+  58% {
+    transform: perspective(700px) rotateZ(5deg) translateX(-7px) scale(1.04);
+  }
+  63% {
+    transform: perspective(700px) rotateZ(-6deg) translateX(8px) scale(1.05);
+  }
+  68% {
+    transform: perspective(700px) rotateZ(7deg) translateX(-9px) scale(1.07);
+  }
+  72% {
+    transform: perspective(700px) rotateZ(-8deg) translateX(9px) scale(1.09);
+  }
+  76% {
+    transform: perspective(700px) rotateZ(6deg) translateX(-6px) scale(1.12);
+  }
+  80% {
+    opacity: 1;
+    transform: perspective(700px) rotateZ(0deg) scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(700px) scale(1.9);
+  }
+}
+
+@keyframes oi-charge {
+  0%,
+  35% {
+    filter: drop-shadow(0 22px 34px oklch(0 0 0 / 0.8)) brightness(1);
+  }
+  78% {
+    filter: drop-shadow(0 0 26px var(--gold)) drop-shadow(0 0 60px var(--gold-soft)) brightness(1.35);
+  }
+  100% {
+    filter: drop-shadow(0 0 40px var(--gold)) brightness(2.4);
+  }
+}
+
+/* The shockwave and the white flash when the lid flies off (at 80 %). */
+.oi-ring {
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 24px var(--gold), inset 0 0 24px var(--gold);
+  opacity: 0;
+  animation: oi-ring var(--intro-ms) ease-out both;
+}
+
+@keyframes oi-ring {
+  0%,
+  79% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+.oi-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, #fff, oklch(0.95 0.08 85 / 0.6) 40%, transparent 75%);
+  opacity: 0;
+  pointer-events: none;
+  animation: oi-flash var(--intro-ms) ease-out both;
+}
+
+@keyframes oi-flash {
+  0%,
+  78% {
+    opacity: 0;
+  }
+  83% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.oi-burst {
+  position: relative;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  animation: oi-burst var(--intro-ms) step-end both;
+}
+
+@keyframes oi-burst {
+  0% {
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+}
+
+.oi-burst .fx-burst i {
+  animation-play-state: paused;
+}
+
+.opening--intro .oi-burst .fx-burst i {
+  animation-delay: calc(var(--intro-ms) * 0.8 + var(--delay));
+  animation-play-state: running;
+}
+
+.oi-name {
+  align-self: end;
+  margin: 0;
+  font: 800 18px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  animation: oi-name var(--intro-ms) ease-out both;
+}
+
+@keyframes oi-name {
+  0%,
+  15% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  30%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Opening show: the reel ---------- */
+
+.opening--spin,
+.opening--reveal {
+  background:
+    radial-gradient(60% 40% at 50% 48%, color-mix(in oklch, var(--gold) 16%, transparent), transparent 70%),
+    linear-gradient(var(--overlay-bg), var(--overlay-bg)),
+    var(--bg-deep);
+}
+
+.opening__title {
+  margin: 0;
+  font: 800 16px/1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  transition: color 0.3s;
+}
+
+.opening__stage.is-revealed .opening__title {
+  color: var(--tier);
+  text-shadow: 0 0 18px var(--tier);
+  animation: win-pop 0.45s var(--ease-out);
+}
+
+.reel--case {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  padding: 16px 0;
+  border-color: color-mix(in oklch, var(--tease) 40%, var(--line));
+  background:
+    linear-gradient(180deg, oklch(1 0 0 / 0.05), transparent 30%, transparent 70%, oklch(0 0 0 / 0.35)),
+    var(--reel-bg);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.08),
+    0 24px 60px -30px color-mix(in oklch, var(--tease) 70%, transparent);
+  transition: border-color 0.25s, box-shadow 0.25s;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* The fade at both ends lives on a fixed window around the track (the burst may leave the reel). */
+.reel__window {
+  overflow: hidden;
+  /* Its content (64 cards) must never widen the reel. */
+  contain: inline-size;
+  padding: 12px 0;
+  margin: -12px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.reel--case .reel__track > * {
+  flex: none;
+}
+
+/* A soft spotlight in the colour of the card under the marker. */
+.reel__glow {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 150px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--tease) 35%, transparent), transparent);
+  pointer-events: none;
+  transition: background 0.2s;
+}
+
+.reel--case .reel__marker {
+  width: 4px;
+  border-radius: 2px;
+  box-shadow: 0 0 10px var(--gold), 0 0 26px var(--gold-soft);
+}
+
+.reel--case .reel__marker::before,
+.reel--case .reel__marker::after {
+  border-width: 10px;
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+.reel__track.is-blur .reel__card img {
+  filter: blur(2.5px);
+}
+
+.reel__track.is-blur .reel__card span {
+  opacity: 0.4;
+}
+
+.reel__card.is-center {
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 0 0 1px var(--tier), 0 10px 26px -10px var(--tier);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.reel__card.is-won {
+  position: relative;
+  z-index: 3;
+  transform: scale(1.14);
+  border-color: var(--tier);
+  box-shadow:
+    0 0 0 2px var(--tier),
+    0 0 34px -2px var(--tier),
+    0 0 80px -10px var(--tier);
+  animation: won-pulse 0.9s ease-out;
+}
+
+@keyframes won-pulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.24);
+  }
+  100% {
+    transform: scale(1.14);
+  }
+}
+
+.reel__burst {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Beams in the rarity colour behind the winning card. */
+.reel__beams {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in oklch, var(--tier) 45%, transparent) 0 6deg, transparent 6deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 70%);
+  mask: radial-gradient(closest-side, #000 15%, transparent 70%);
+  transform: translate(-50%, -50%);
+  animation: beams var(--reveal-ms) ease-out both;
+  z-index: -1;
+}
+
+@keyframes beams {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(0) scale(0.3);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) rotate(40deg) scale(1.1);
+  }
+}
+
+.opening__flash {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--tier) 70%, white), transparent 70%);
+  pointer-events: none;
+  animation: reveal-flash 0.6s ease-out both;
+}
+
+@keyframes reveal-flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Big drops shake the screen a little. */
+.opening--reveal.is-big .reel--case {
+  animation: big-shake 0.5s 0.05s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes big-shake {
+  20%,
+  60% {
+    transform: translate(-6px, 2px);
+  }
+  40%,
+  80% {
+    transform: translate(6px, -2px);
+  }
+}
+
+/* ---------- Opening show: the win card ---------- */
+
+.win-card__rays {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in oklch, var(--tier) 30%, transparent) 0 8deg, transparent 8deg 24deg);
+  -webkit-mask: radial-gradient(closest-side, #000 10%, transparent 68%);
+  mask: radial-gradient(closest-side, #000 10%, transparent 68%);
+  transform: translate(-50%, -50%);
+  animation: win-rays 14s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes win-rays {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.win-card {
+  overflow: hidden;
+}
+
+.win-card__tier {
+  position: relative;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--tier-line);
+  background: oklch(0 0 0 / 0.3);
+  font: 800 10px/1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tier);
+  animation: art-in 0.5s 0.2s var(--ease-out) both;
+}
+
+/* The drop floats and sways in 3D. */
+.win-card__stage {
+  position: relative;
+  perspective: 600px;
+}
+
+.win-card__stage .win-card__art {
+  animation:
+    art-in 0.6s 0.1s var(--ease-out) both,
+    art-sway 4s 0.7s ease-in-out infinite;
+}
+
+@keyframes art-sway {
+  0%,
+  100% {
+    transform: rotateY(-14deg) translateY(0);
+  }
+  50% {
+    transform: rotateY(14deg) translateY(-8px);
+  }
+}
+
+/* ---------- Effects: sparks, confetti, twinkles ---------- */
+
+.fx-burst {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.fx-burst i {
+  position: absolute;
+  top: calc(var(--s) / -2);
+  left: calc(var(--s) / -2);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--tier, var(--gold)) 60%, transparent 70%);
+  box-shadow: 0 0 10px var(--tier, var(--gold));
+  opacity: 0;
+  animation: spark var(--dur) var(--delay) cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0) scale(1.2);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(var(--d)) scale(0.2);
+  }
+}
+
+.fx-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-confetti i {
+  --c: var(--tier-legendary);
+  position: absolute;
+  top: -4vh;
+  left: var(--x);
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--c);
+  animation: confetti var(--dur) var(--delay) cubic-bezier(0.25, 0.6, 0.5, 1) both;
+}
+
+.fx-confetti i:nth-child(6n + 1) {
+  --c: var(--tier-secret);
+}
+
+.fx-confetti i:nth-child(6n + 2) {
+  --c: var(--tier-epic);
+}
+
+.fx-confetti i:nth-child(6n + 3) {
+  --c: var(--tier-rare);
+}
+
+.fx-confetti i:nth-child(6n + 4) {
+  --c: var(--green);
+}
+
+.fx-confetti i:nth-child(6n + 5) {
+  --c: #fff;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+@keyframes confetti {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), 110vh) rotate(var(--r));
+  }
+}
+
+.fx-twinkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fx-twinkles i {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  background: var(--tier, var(--gold));
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 6px var(--tier, var(--gold)));
+  opacity: 0;
+  animation: twinkle 2.4s var(--delay) ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oi-case,
+  .oi-case .case-art,
+  .oi-rays,
+  .reel__beams,
+  .win-card__rays,
+  .win-card__stage .win-card__art,
+  .opening--reveal.is-big .reel--case {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .fx-confetti,
+  .fx-twinkles,
+  .fx-burst,
+  .oi-flash,
+  .opening__flash {
+    display: none;
+  }
 }

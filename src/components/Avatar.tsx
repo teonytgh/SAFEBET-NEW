@@ -3,7 +3,7 @@ import { cx } from '../lib/format';
 interface AvatarUser {
   photoUrl: string | null;
   name: string;
-  username: string | null;
+  username?: string | null;
 }
 
 export function Avatar({ user, size = 48, className }: { user: AvatarUser; size?: number; className?: string }) {

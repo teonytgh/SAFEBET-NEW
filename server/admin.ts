@@ -166,7 +166,7 @@ export async function take(admin: Viewer, body: Body) {
   return tx(async (c) => {
     if (coins) await c.query('UPDATE users SET balance = greatest(balance - $2, 0) WHERE id = $1', [uid, coins]);
     const removed = itemIds.length
-      ? (await c.query('DELETE FROM inventory WHERE user_id = $1 AND id = ANY($2::bigint[]) RETURNING id', [uid, itemIds])).rows.length
+      ? (await c.query('DELETE FROM inventory WHERE user_id = $1 AND id = ANY($2::bigint[]) AND withdrawal_id IS NULL RETURNING id', [uid, itemIds])).rows.length
       : 0;
     await log(c, admin, 'take', uid, { coins, items: removed });
     return { coins, items: removed };
@@ -385,6 +385,16 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await setSetting(c, 'free_case_gate', value);
       await log(c, admin, 'free_gate', null, value);
     }
+    if (body.withdrawRules && typeof body.withdrawRules === 'object') {
+      const r = body.withdrawRules as Body;
+      const value = {
+        minValue: money(r.minValue, 'минимальная сумма вывода', 0, 1_000_000),
+        minItems: int(r.minItems, 'минимум брейнротов', 1, 20),
+        minItemPrice: money(r.minItemPrice, 'порог хлама', 0, 1_000_000),
+      };
+      await setSetting(c, 'withdraw_rules', value);
+      await log(c, admin, 'withdraw_rules', null, value);
+    }
     if (Array.isArray(body.tradeBots)) {
       const bots = [...new Set(body.tradeBots.map((b) => robloxNick(b)))].slice(0, 10);
       await setSetting(c, 'trade_bots', bots);
@@ -425,7 +435,7 @@ export async function createBrainrot(admin: Viewer, body: Body) {
   let id = slugify(name);
   if (await one('SELECT 1 FROM brainrots WHERE id = $1', [id])) id = `${id}-${Date.now().toString(36)}`;
   await tx(async (c) => {
-    await c.query('INSERT INTO brainrots (id, name, price, image) VALUES ($1, $2, $3, $4)', [id, name, price, body.image]);
+    await c.query('INSERT INTO brainrots (id, name, price, image, withdrawable) VALUES ($1, $2, $3, $4, $5)', [id, name, price, body.image, body.withdrawable !== false]);
     await log(c, admin, 'brainrot_create', null, { id, name, price });
   });
   return { id };
@@ -447,6 +457,7 @@ export async function updateBrainrot(admin: Viewer, idParam: string, body: Body)
     add('image', body.image);
   }
   if (body.status !== undefined) add('status', oneOf(body.status, 'статус', ['active', 'hidden', 'disabled'] as const));
+  if (body.withdrawable !== undefined) add('withdrawable', bool(body.withdrawable));
   if (!sets.length) throw bad('invalid', 'Нечего менять');
   await tx(async (c) => {
     const { rows } = await c.query(`UPDATE brainrots SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 AND status <> 'deleted' RETURNING id`, params);
@@ -742,43 +753,6 @@ export async function deleteSection(admin: Viewer, idParam: string) {
     await log(c, admin, 'section_delete', null, { id });
     return { ok: true };
   });
-}
-
-// ---------- Withdrawals ----------
-
-export async function withdrawals(status: string | null) {
-  const st = status && ['pending', 'done', 'rejected'].includes(status) ? status : 'pending';
-  const rows = await q<UserRow & { wid: string; brainrot_id: string; value: string; roblox_nick: string; status: string; w_created: string; note: string | null }>(
-    `SELECT u.*, w.id AS wid, w.brainrot_id, w.value, w.roblox_nick, w.status, w.created_at AS w_created, w.note
-     FROM withdrawals w JOIN users u ON u.id = w.user_id WHERE w.status = $1 ORDER BY w.id ${st === 'pending' ? 'ASC' : 'DESC'} LIMIT 200`,
-    [st],
-  );
-  return rows.map((r) => ({ id: num(r.wid), brainrotId: r.brainrot_id, value: num(r.value), robloxNick: r.roblox_nick, status: r.status, at: ms(r.w_created), note: r.note, user: userBrief(r) }));
-}
-
-export async function processWithdrawal(admin: Viewer, idParam: string, body: Body) {
-  const id = int(idParam, 'ID');
-  const action = oneOf(body.action, 'действие', ['done', 'reject'] as const);
-  const note = optStr(body.note, 'комментарий', 200);
-  const w = await tx(async (c) => {
-    const { rows } = await c.query<{ user_id: string; brainrot_id: string; value: string; status: string }>('SELECT * FROM withdrawals WHERE id = $1 FOR UPDATE', [id]);
-    const row = rows[0];
-    if (!row) throw notFound('Заявка не найдена');
-    if (row.status !== 'pending') throw bad('processed', 'Заявка уже обработана');
-    const uid = num(row.user_id);
-    await c.query(`UPDATE withdrawals SET status = $2, note = $3, processed_by = $4, processed_at = now() WHERE id = $1`, [id, action === 'done' ? 'done' : 'rejected', note, admin.id]);
-    if (action === 'done') await c.query('UPDATE users SET withdrawn_value = withdrawn_value + $2 WHERE id = $1', [uid, row.value]);
-    else await giveItems(c, uid, row.brainrot_id, 'refund');
-    await log(c, admin, `withdraw_${action}`, uid, { withdrawalId: id, note });
-    return row;
-  });
-  const notified = await notify(
-    num(w.user_id),
-    action === 'done'
-      ? `✅ Вывод #${id} выполнен. Проверь Roblox!${note ? `\n${escapeHtml(note)}` : ''}`
-      : `↩️ Вывод #${id} отклонён, предмет вернулся в инвентарь.${note ? `\nПричина: ${escapeHtml(note)}` : ''}`,
-  );
-  return { ok: true, notified };
 }
 
 // ---------- Admins ----------

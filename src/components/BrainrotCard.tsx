@@ -10,10 +10,12 @@ interface Props {
   disabled?: boolean;
   muted?: boolean;
   meta?: ReactNode;
+  /** A corner mark, e.g. the pick order «1…5» or «НА ВЫВОДЕ». */
+  badge?: ReactNode;
   onClick?: () => void;
 }
 
-export function BrainrotCard({ brainrot, selected, disabled, muted, meta, onClick }: Props) {
+export function BrainrotCard({ brainrot, selected, disabled, muted, meta, badge, onClick }: Props) {
   const tier = tierOf(brainrot.price);
   return (
     <button
@@ -33,6 +35,7 @@ export function BrainrotCard({ brainrot, selected, disabled, muted, meta, onClic
       </span>
       <span className="visually-hidden">{TIER_LABEL[tier]}</span>
       {meta && <span className="bcard__meta">{meta}</span>}
+      {badge && <span className="bcard__badge">{badge}</span>}
     </button>
   );
 }

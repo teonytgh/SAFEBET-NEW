@@ -25,7 +25,8 @@ export function PlayerSheet() {
     staleTime: 20_000,
   });
   const p = profile.data;
-  const display = p ? (p.username ? `@${p.username}` : p.name) : '';
+  // Only the Telegram name: other players never see the @username.
+  const display = p?.name ?? '';
   const best = p?.bestDrop ? catalog.byId.get(p.bestDrop.brainrotId) : null;
   const items = (p?.inventory ?? []).flatMap((i) => {
     const b = catalog.byId.get(i.brainrotId);

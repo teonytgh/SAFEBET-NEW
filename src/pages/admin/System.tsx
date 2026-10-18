@@ -7,8 +7,10 @@ import { useCatalog } from '../../api/queries';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { toast } from '../../store/toast';
 import type * as StarsApi from '../../../server/stars';
+import type * as WithdrawApi from '../../../server/withdrawals';
+import { OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, formatMsk } from '../../../shared/withdraw';
 import { useNow } from '../../lib/useNow';
-import { Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, notifiedText, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
+import { Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
 
 // ---------- Maintenance ----------
 
@@ -209,76 +211,166 @@ export function Luck() {
 
 // ---------- Withdrawals ----------
 
-type WithdrawalRow = Data<typeof AdminApi.withdrawals>[number];
+type WithdrawalRow = Data<typeof WithdrawApi.adminWithdrawals>[number];
+
+const toLocalInput = (ms: number) => {
+  const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000);
+  return d.toISOString().slice(0, 16);
+};
 
 export function Withdrawals() {
-  const catalog = useCatalog();
-  const [status, setStatus] = useState<'pending' | 'done' | 'rejected'>('pending');
-  const list = useAdminQuery<WithdrawalRow[]>(['withdrawals', status], `/withdrawals?status=${status}`);
-  const [notes, setNotes] = useState<Record<number, string>>({});
-  const process = useAdminAction(
-    ({ id, action }: { id: number; action: 'done' | 'reject' }) => adminApi<{ notified: boolean }>(`/withdrawals/${id}`, 'POST', { action, note: notes[id] ?? '' }),
-    { success: (r) => `Готово — ${notifiedText(r.notified)}` },
-  );
-
+  const [tab, setTab] = useState<'open' | 'history'>('open');
+  const list = useAdminQuery<WithdrawalRow[]>(['withdrawals', tab], `/withdrawals?status=${tab}`);
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
   return (
-    <Card title="Выводы">
-      <Segmented
-        label="Статус"
-        value={status}
-        onChange={setStatus}
-        options={[
-          { value: 'pending', label: 'В очереди' },
-          { value: 'done', label: 'Выполнены' },
-          { value: 'rejected', label: 'Отклонены' },
-        ]}
-      />
-      {list.isPending && <Empty>Загружаем…</Empty>}
-      {list.data?.length === 0 && <Empty>{status === 'pending' ? 'Очередь пуста 🎉' : 'Здесь пока пусто.'}</Empty>}
-      <ul className="alist">
-        {(list.data ?? []).map((w) => {
-          const b = catalog.byId.get(w.brainrotId);
+    <>
+      <Card title="Выводы">
+        <p className="acard__text">
+          Новые заявки приходят и в бот. Там же кнопки «📅 Указать дату», «✅ Выведено», «❌ Отклонено», «💬 Связаться». За 5 минут до времени бот напомнит игроку и
+          админам, в назначенное время у игрока 5 минут на трейд.
+        </p>
+        <Segmented
+          label="Заявки"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'open', label: 'Открытые' },
+            { value: 'history', label: 'История' },
+          ]}
+        />
+        {list.isPending && <Empty>Загружаем…</Empty>}
+        {list.data?.length === 0 && <Empty>{tab === 'open' ? 'Открытых выводов нет 🎉' : 'Здесь пока пусто.'}</Empty>}
+        <ul className="alist">
+          {(list.data ?? []).map((w) => (
+            <WithdrawalCard key={w.id} w={w} bots={settings.data?.tradeBots ?? []} />
+          ))}
+        </ul>
+      </Card>
+      {settings.data && <WithdrawRulesCard rules={settings.data.withdrawRules} />}
+    </>
+  );
+}
+
+function WithdrawalCard({ w, bots }: { w: WithdrawalRow; bots: string[] }) {
+  const catalog = useCatalog();
+  const open = OPEN_WITHDRAW_STATUSES.includes(w.status);
+  const [at, setAt] = useState(() => toLocalInput(w.scheduledAt ?? Date.now() + 15 * 60_000));
+  const [bot, setBot] = useState(w.botNick ?? bots[0] ?? '');
+  const [note, setNote] = useState('');
+  const act = useAdminAction((body: object) => adminApi(`/withdrawals/${w.id}`, 'POST', body), { success: 'Готово' });
+  const atMs = new Date(at).getTime();
+  return (
+    <li className={cx('alist__row awd', `awd--${w.status}`)}>
+      <UserLine user={w.user} extra={<span className={cx('pill', w.status === 'done' && 'pill--green', (w.status === 'rejected' || w.status === 'expired') && 'pill--red', open && w.status !== 'expired' && 'pill--gold')}>#{w.id} · {WITHDRAW_STATUS_LABEL[w.status]}</span>} />
+      <ul className="awd__items">
+        {w.items.map((i) => {
+          const b = catalog.byId.get(i.brainrotId);
           return (
-            <li key={w.id} className="alist__row awd">
-              <UserLine user={w.user} extra={<span className="pill">#{w.id}</span>} />
-              <div className="awd__item">
-                {b && <BrainrotThumb brainrot={b} size={44} />}
-                <span>
-                  <strong>{b?.name ?? w.brainrotId}</strong>
-                  <small>
-                    {formatCoins(w.value)} <Coin size={11} /> · {formatWhen(w.at)}
-                  </small>
-                </span>
-              </div>
-              <button
-                type="button"
-                className="awd__nick"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(w.robloxNick).then(() => toast('Ник скопирован', 'success'));
-                }}
-              >
-                Roblox: <strong>{w.robloxNick}</strong> <Icon name="copy" size={14} />
-              </button>
-              {w.note && <p className="alist__meta">Комментарий: {w.note}</p>}
-              {status === 'pending' && (
-                <>
-                  <span className="ainput">
-                    <input value={notes[w.id] ?? ''} maxLength={200} placeholder="Комментарий игроку (необязательно)" onChange={(e) => setNotes((n) => ({ ...n, [w.id]: e.target.value }))} />
-                  </span>
-                  <div className="abuttons">
-                    <button type="button" className="btn btn--green btn--sm" disabled={process.isPending} onClick={() => process.mutate({ id: w.id, action: 'done' })}>
-                      Выполнено
-                    </button>
-                    <ConfirmButton className="btn btn--ghost btn--sm" disabled={process.isPending} onConfirm={() => process.mutate({ id: w.id, action: 'reject' })} confirmText="Вернуть предмет?">
-                      Отклонить
-                    </ConfirmButton>
-                  </div>
-                </>
-              )}
+            <li key={i.brainrotId}>
+              {b && <BrainrotThumb brainrot={b} size={36} />}
+              <span>
+                {i.name}
+                {i.count > 1 && <b> ×{i.count}</b>}
+              </span>
+              <small>
+                {formatCoins(i.price * i.count)} <Coin size={10} />
+              </small>
             </li>
           );
         })}
       </ul>
+      <p className="alist__meta">
+        Сумма <b>{formatCoins(w.value)} B</b> · создана {formatWhen(w.createdAt)}
+        {w.scheduledAt ? ` · время ${formatMsk(w.scheduledAt)}` : ''}
+        {w.botNick ? ` · бот ${w.botNick}` : ''}
+        {w.note ? ` · ${w.note}` : ''}
+      </p>
+      <button
+        type="button"
+        className="awd__nick"
+        onClick={() => {
+          void navigator.clipboard?.writeText(w.robloxNick).then(() => toast('Ник скопирован', 'success'));
+        }}
+      >
+        Roblox игрока: <strong>{w.robloxNick}</strong> <Icon name="copy" size={14} />
+      </button>
+      {open && (
+        <>
+          {w.status !== 'trading' && (
+            <div className="awd__plan">
+              <Field label="Дата и время" hint={Number.isFinite(atMs) ? `= ${formatMsk(atMs)}` : undefined}>
+                <span className="ainput">
+                  <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
+                </span>
+              </Field>
+              <Field label="Ник бота">
+                <span className="ainput">
+                  <input list={`bots-${w.id}`} value={bot} maxLength={20} placeholder="RobloxBot" onChange={(e) => setBot(e.target.value.trim())} />
+                  <datalist id={`bots-${w.id}`}>
+                    {bots.map((b) => (
+                      <option key={b} value={b} />
+                    ))}
+                  </datalist>
+                </span>
+              </Field>
+              <button type="button" className="btn btn--primary btn--sm btn--block" disabled={act.isPending || !Number.isFinite(atMs) || !bot} onClick={() => act.mutate({ action: 'schedule', at: atMs, botNick: bot })}>
+                <Icon name="clock" size={16} /> Назначить вывод
+              </button>
+            </div>
+          )}
+          <span className="ainput">
+            <input value={note} maxLength={200} placeholder="Причина отказа (необязательно)" onChange={(e) => setNote(e.target.value)} />
+          </span>
+          <div className="abuttons">
+            <button type="button" className="btn btn--green btn--sm" disabled={act.isPending} onClick={() => act.mutate({ action: 'done' })}>
+              ✅ Выведено
+            </button>
+            <ConfirmButton className="btn btn--ghost btn--sm" disabled={act.isPending} onConfirm={() => act.mutate({ action: 'reject', note })} confirmText="Вернуть брейнротов?">
+              ❌ Отклонить
+            </ConfirmButton>
+          </div>
+        </>
+      )}
+    </li>
+  );
+}
+
+function WithdrawRulesCard({ rules }: { rules: SettingsData['withdrawRules'] }) {
+  const [minValue, setMinValue] = useState(String(rules.minValue));
+  const [minItems, setMinItems] = useState(String(rules.minItems));
+  const [minItemPrice, setMinItemPrice] = useState(String(rules.minItemPrice));
+  const save = useAdminAction((body: object) => adminApi('/settings', 'POST', body), { success: 'Правила вывода сохранены' });
+  return (
+    <Card title="Правила вывода">
+      <p className="acard__text">
+        Заявка проходит, если сумма не меньше минимума <b>или</b> в ней не меньше N брейнротов. Брейнроты дешевле порога («хлам») не выводятся. Отдельного брейнрота
+        можно запретить выводить в «Каталоге» (переключатель «Можно выводить»).
+      </p>
+      <div className="agrid3">
+        <Field label="Сумма от, B">
+          <span className="ainput">
+            <input inputMode="decimal" value={minValue} onChange={(e) => setMinValue(e.target.value)} />
+          </span>
+        </Field>
+        <Field label="Или брейнротов от">
+          <span className="ainput">
+            <input inputMode="numeric" value={minItems} onChange={(e) => setMinItems(e.target.value)} />
+          </span>
+        </Field>
+        <Field label="Хлам дешевле, B">
+          <span className="ainput">
+            <input inputMode="decimal" value={minItemPrice} onChange={(e) => setMinItemPrice(e.target.value)} />
+          </span>
+        </Field>
+      </div>
+      <button
+        type="button"
+        className="btn btn--primary btn--block"
+        disabled={save.isPending}
+        onClick={() => save.mutate({ withdrawRules: { minValue: minValue.replace(',', '.'), minItems: Number(minItems), minItemPrice: minItemPrice.replace(',', '.') } })}
+      >
+        Сохранить правила
+      </button>
     </Card>
   );
 }
@@ -319,6 +411,7 @@ const ACTION: Record<string, string> = {
   case_delete: 'удалил кейс',
   withdraw_done: 'выполнил вывод',
   withdraw_reject: 'отклонил вывод',
+  withdraw_rules: 'изменил правила вывода',
   admin_add: 'выдал админку',
   admin_remove: 'снял админку',
 };

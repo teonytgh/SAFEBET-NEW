@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Brainrot } from '../../shared/types';
 import { cx } from '../lib/format';
 import { buildReel } from '../lib/reel';
-import { sfx } from '../lib/sound';
 import { tierOf } from '../lib/tier';
+import { useReelSpin } from '../lib/useReelSpin';
 
 const REEL_LENGTH = 48;
 const WIN_INDEX = 40;
-const CARD = 112;
+const STEP = 112;
 
 interface Props {
   pool: { brainrot: Brainrot; weight: number }[];
@@ -24,56 +24,30 @@ interface Props {
 export function SpinReel({ pool, won, durationMs, mystery, ticks = true, onLanded }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const [target, setTarget] = useState(0);
+  const marker = useRef<HTMLSpanElement>(null);
   const [landed, setLanded] = useState(false);
-  const items = useMemo(() => {
-    return buildReel(pool, REEL_LENGTH, WIN_INDEX, won);
-  }, [won, pool]);
-  const jitter = useMemo(() => (Math.random() - 0.5) * (CARD - 34), []);
-  const landedRef = useRef(onLanded);
-  landedRef.current = onLanded;
+  const items = useMemo(() => buildReel(pool, REEL_LENGTH, WIN_INDEX, won), [won, pool]);
 
-  useLayoutEffect(() => {
-    const width = viewport.current?.clientWidth ?? 0;
-    setTarget(-(WIN_INDEX * CARD + CARD / 2 - width / 2 + jitter));
-  }, [jitter]);
-
-  useEffect(() => {
-    if (!target) return;
-    let frame = 0;
-    let last = -1;
-    const width = viewport.current?.clientWidth ?? 0;
-    const loop = () => {
-      if (ticks && track.current) {
-        const x = new DOMMatrixReadOnly(getComputedStyle(track.current).transform).m41;
-        const index = Math.floor((-x + width / 2) / CARD);
-        if (index !== last) {
-          if (last !== -1) sfx.tick();
-          last = index;
-        }
-      }
-      frame = requestAnimationFrame(loop);
-    };
-    frame = requestAnimationFrame(loop);
-    const done = setTimeout(() => {
+  useReelSpin({
+    viewport,
+    track,
+    stage: viewport,
+    marker,
+    winIndex: WIN_INDEX,
+    step: STEP,
+    durationMs,
+    running: true,
+    ticks,
+    onLanded: () => {
       setLanded(true);
-      landedRef.current?.();
-    }, durationMs + 80);
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(done);
-    };
-  }, [target, durationMs, ticks]);
-
-  const style: CSSProperties = {
-    transform: `translateX(${target}px)`,
-    transition: target ? `transform ${durationMs}ms cubic-bezier(0.08, 0.7, 0.12, 1)` : 'none',
-  };
+      onLanded?.();
+    },
+  });
 
   return (
     <div className="reel reel--battle" ref={viewport}>
-      <span className="reel__marker" aria-hidden="true" />
-      <div className="reel__track" ref={track} style={style}>
+      <span className="reel__marker" ref={marker} aria-hidden="true" />
+      <div className="reel__track" ref={track}>
         {items.map((b, i) => {
           const reveal = landed && i === WIN_INDEX;
           if (mystery && !reveal) {
@@ -84,7 +58,7 @@ export function SpinReel({ pool, won, durationMs, mystery, ticks = true, onLande
             );
           }
           return (
-            <div key={i} className={cx('reel__card', `tier-${tierOf(b.price)}`, reveal && 'is-won', reveal && mystery && 'is-flipped')}>
+            <div key={i} data-tier={tierOf(b.price)} className={cx('reel__card', `tier-${tierOf(b.price)}`, reveal && 'is-won', reveal && mystery && 'is-flipped')}>
               <img src={b.image} alt="" />
               <span>{b.name}</span>
             </div>

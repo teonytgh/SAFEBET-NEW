@@ -10,18 +10,26 @@ interface BrainrotRow {
   price: string;
   image: string;
   status: BrainrotStatus;
+  withdrawable: boolean;
 }
 
-export const toBrainrot = (r: BrainrotRow): Brainrot => ({ id: r.id, name: r.name, price: num(r.price), image: r.image, status: r.status });
+export const toBrainrot = (r: BrainrotRow): Brainrot => ({
+  id: r.id,
+  name: r.name,
+  price: num(r.price),
+  image: r.image,
+  status: r.status,
+  withdrawable: r.withdrawable !== false,
+});
 
 export async function allBrainrots(db?: Queryable): Promise<Brainrot[]> {
-  const sql = 'SELECT id, name, price, image, status FROM brainrots ORDER BY price, name';
+  const sql = 'SELECT id, name, price, image, status, withdrawable FROM brainrots ORDER BY price, name';
   const rows = db ? (await db.query<BrainrotRow>(sql)).rows : await q<BrainrotRow>(sql);
   return rows.map(toBrainrot);
 }
 
 export async function activeBrainrots(db: Queryable): Promise<Brainrot[]> {
-  const { rows } = await db.query<BrainrotRow>(`SELECT id, name, price, image, status FROM brainrots WHERE status = 'active'`);
+  const { rows } = await db.query<BrainrotRow>(`SELECT id, name, price, image, status, withdrawable FROM brainrots WHERE status = 'active'`);
   return rows.map(toBrainrot);
 }
 
@@ -133,17 +141,21 @@ export async function caseDropTable(c: Queryable, caseId: string) {
   return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, mystery: kase.mystery, items: droppable, priceOf, losing };
 }
 
+/** The best drop of the last day. The player is shown by the name they set in Telegram, never by @username. */
 export async function topDrop24h() {
-  const rows = await q<{ brainrot_id: string; username: string | null; first_name: string; public_id: string; created_at: string }>(
-    `SELECT d.brainrot_id, u.username, u.first_name, u.public_id, d.created_at FROM drops d
+  const rows = await q<{ brainrot_id: string; first_name: string; last_name: string | null; public_id: string; created_at: string }>(
+    `SELECT d.brainrot_id, u.first_name, u.last_name, u.public_id, d.created_at FROM drops d
      JOIN brainrots b ON b.id = d.brainrot_id JOIN users u ON u.id = d.user_id
      WHERE d.result = 'win' AND d.created_at > now() - interval '24 hours'
      ORDER BY b.price DESC, d.created_at DESC LIMIT 1`,
   );
   const r = rows[0];
   return r
-    ? { brainrotId: r.brainrot_id, player: r.username ? `@${r.username}` : r.first_name || 'Игрок', playerId: r.public_id, at: new Date(r.created_at).getTime() }
+    ? { brainrotId: r.brainrot_id, player: publicName(r), playerId: r.public_id, at: new Date(r.created_at).getTime() }
     : null;
 }
+
+/** What other players see: first + last name from Telegram (the @username stays private). */
+export const publicName = (u: { first_name: string; last_name: string | null }) => [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || 'Игрок';
 
 export const rebalancing = () => bad('case_rebalancing', 'Кейс обновляется под новые цены — загляни через минуту');

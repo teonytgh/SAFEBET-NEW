@@ -1647,3 +1647,44 @@
   font: 800 14px/1 var(--font-display);
   color: var(--text);
 }
+
+/* ---------- Small chips, pick order badges, inventory sort ---------- */
+
+.chip--sm {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.bcard__badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
+  box-shadow: 0 4px 12px -4px var(--accent-glow);
+  font: 800 12px/1 var(--font-display);
+  color: var(--on-accent);
+  animation: badge-pop 0.25s var(--ease-out);
+}
+
+@keyframes badge-pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+.bcard.is-muted .bcard__meta {
+  color: var(--text-3);
+}
+
+.inv-sort {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 10px;
+}

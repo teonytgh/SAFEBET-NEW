@@ -61,6 +61,19 @@ big new feature → `technical-specification` first; before claiming done → `v
   battles nobody joined within 5 minutes (`server/battles.ts`) and sends bot notifications
   (`server/notifications.ts`: x2 luck broadcast, free-case-ready reminders, 3-day comeback; quiet hours
   23–09 MSK). Promo photos in `public/promo/` are rendered by `scripts/gen_promo.mjs`.
+- Withdrawals (`server/withdrawals.ts`, rules in `shared/withdraw.ts`): one open request per player with several
+  brainrots; it passes with ≥ `minValue` B OR ≥ `minItems` brainrots (settings `withdraw_rules`, default 100 B / 2);
+  brainrots cheaper than `minItemPrice` (junk, default 45) or with `brainrots.withdrawable = false` never go out.
+  The items stay in the inventory locked by `inventory.withdrawal_id` («НА ВЫВОДЕ»): `takeItem`, sell, admin take skip
+  them and the `inventory_withdraw_guard` trigger refuses to delete a locked row until its request is `done`.
+  Statuses pending → scheduled (admin: date + bot nick) → trading (5 min) → done/rejected; trading timeout → expired
+  (admin reschedules or closes). The player cancels only before the first trade window (dupe guard). Bot buttons
+  `w:<id>:<t|m|c|p|b|n|d|r|u>`, admins' «📤 Очередь выводов»; the tick sends the 5-minute heads-up, opens and expires
+  windows (`advanceWithdrawals`).
+- Upgrader stake: up to 5 brainrots plus coins from the balance (`POST /api/upgrade { itemIds, coins, targetId }`).
+- Other players see a player by the Telegram first/last name only (`publicName`): top drop, public profile, battles.
+- Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
+  effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones).
 - Deposit brainrots and their prices come from the admin list (`deposit_items`, `server/depositList.ts`);
   the player picker keeps the original grid design (the owner asked to keep it).
 - Free case gate (`server/freeGate.ts`): subscription to the channel in settings `free_case_gate`

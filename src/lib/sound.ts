@@ -122,6 +122,53 @@ export const sfx = {
   },
   cashout: () => [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.12, vol: 0.04, delay: i * 0.05 })),
   error: () => tone({ freq: 200, type: 'square', dur: 0.12, vol: 0.05 }),
+  /** The case gathering power before it bursts open: a rising hum and a swelling hiss. */
+  charge: (seconds: number) => {
+    tone({ freq: 110, to: 440, type: 'sawtooth', dur: seconds, vol: 0.035 });
+    tone({ freq: 220, to: 880, type: 'sine', dur: seconds, vol: 0.05 });
+    burst({ dur: seconds, vol: 0.06, from: 300, to: 5000, type: 'bandpass' });
+  },
+  /** The lid flies open: a deep thump, a bright crack and a shimmer. */
+  burstOpen: () => {
+    tone({ freq: 90, to: 38, type: 'sine', dur: 0.5, vol: 0.28 });
+    burst({ dur: 0.5, vol: 0.22, from: 5000, to: 400, type: 'lowpass' });
+    [1568, 2093, 2637].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.4, vol: 0.035, delay: 0.05 + i * 0.05 }));
+  },
+  /**
+   * A reel card passing the marker: a short woody click. `speed` 0…1 brightens it while the reel flies and
+   * lets it get heavier as it slows down.
+   */
+  reelTick: (speed: number) => {
+    const now = performance.now();
+    if (now - lastTick < 34) return;
+    lastTick = now;
+    const ac = audio();
+    if (!ac) return;
+    const v = Math.max(0, Math.min(1, speed));
+    tone({ freq: 900 + v * 900, to: 500 + v * 400, type: 'triangle', dur: 0.03, vol: 0.05 - v * 0.02 });
+    burst({ dur: 0.025, vol: 0.05, from: 4000, to: 1500, type: 'highpass' });
+  },
+  /** The drop is revealed: the dearer, the grander. */
+  reveal: (tier: 'common' | 'rare' | 'epic' | 'legendary' | 'secret') => {
+    const chords: Record<string, number[]> = {
+      common: [523, 659],
+      rare: [523, 659, 784],
+      epic: [587, 740, 880, 1175],
+      legendary: [523, 659, 784, 1047, 1319],
+      secret: [440, 554, 659, 880, 1109, 1319],
+    };
+    const notes = chords[tier]!;
+    tone({ freq: 150, to: 60, type: 'sine', dur: 0.25, vol: 0.18 });
+    notes.forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.5, vol: 0.075, delay: 0.04 + i * 0.06 }));
+    if (tier === 'legendary' || tier === 'secret') {
+      burst({ dur: 0.9, vol: 0.08, from: 6000, to: 2000, type: 'highpass', delay: 0.1 });
+      [2093, 2637, 3136].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.6, vol: 0.03, delay: 0.45 + i * 0.09 }));
+    }
+  },
+  /** A few random tinkles (sparkles around a rare drop). */
+  sparkle: () => {
+    for (let i = 0; i < 4; i++) tone({ freq: 2200 + Math.random() * 1800, type: 'sine', dur: 0.12, vol: 0.025, delay: i * 0.07 + Math.random() * 0.04 });
+  },
 };
 
 /** Rocket engine hum whose pitch follows the multiplier. */

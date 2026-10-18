@@ -1,5 +1,6 @@
 import { one, type Queryable } from './db';
 import { DEFAULT_STAR_RATE, STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
+import { DEFAULT_WITHDRAW_RULES, type WithdrawRules } from '../shared/withdraw';
 
 export interface Maintenance {
   enabled: boolean;
@@ -17,7 +18,9 @@ export interface Settings {
   tradeBots: string[];
   /** Free case conditions: subscription to this channel (null = none) and a share before every opening. */
   freeGate: FreeGate;
+  withdrawRules: WithdrawRules;
 }
+
 
 export interface FreeGate {
   channel: string | null;
@@ -26,7 +29,7 @@ export interface FreeGate {
 
 export const DEFAULT_FREE_GATE: FreeGate = { channel: '@brainzonechannel', share: true };
 
-export type SettingKey = 'maintenance' | 'demo_deposits' | 'stars' | 'luck' | 'trade_bots' | 'free_case_gate' | 'ref_settled_until';
+export type SettingKey = 'maintenance' | 'demo_deposits' | 'stars' | 'luck' | 'trade_bots' | 'free_case_gate' | 'ref_settled_until' | 'withdraw_rules';
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
   const sql = `SELECT (SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
@@ -34,7 +37,8 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
             (SELECT value FROM settings WHERE key = 'stars') AS stars,
             (SELECT value FROM settings WHERE key = 'luck') AS luck,
             (SELECT value FROM settings WHERE key = 'trade_bots') AS bots,
-            (SELECT value FROM settings WHERE key = 'free_case_gate') AS gate`;
+            (SELECT value FROM settings WHERE key = 'free_case_gate') AS gate,
+            (SELECT value FROM settings WHERE key = 'withdraw_rules') AS withdraw`;
   type Row = {
     maintenance: Maintenance | null;
     demo: { enabled: boolean } | null;
@@ -42,6 +46,7 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
     luck: { until?: unknown } | null;
     bots: unknown;
     gate: { channel?: unknown; share?: unknown } | null;
+    withdraw: Partial<Record<keyof WithdrawRules, unknown>> | null;
   };
   const row = db ? (await db.query<Row>(sql)).rows[0] : await one<Row>(sql);
   const rate = Number(row?.stars?.rate);
@@ -55,7 +60,16 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
     freeGate: row?.gate
       ? { channel: typeof row.gate.channel === 'string' && row.gate.channel ? row.gate.channel : null, share: row.gate.share !== false }
       : DEFAULT_FREE_GATE,
+    withdrawRules: withdrawRulesOf(row?.withdraw ?? null),
   };
+}
+
+function withdrawRulesOf(v: Partial<Record<keyof WithdrawRules, unknown>> | null): WithdrawRules {
+  const pick = (k: keyof WithdrawRules) => {
+    const n = Number(v?.[k]);
+    return Number.isFinite(n) && n >= 0 ? n : DEFAULT_WITHDRAW_RULES[k];
+  };
+  return { minValue: pick('minValue'), minItems: Math.round(pick('minItems')), minItemPrice: pick('minItemPrice') };
 }
 
 /** The x2 luck multiplier for case drops right now. */
