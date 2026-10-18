@@ -15,6 +15,7 @@ import { assertActive, type Viewer } from './auth';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { siteUrl } from './env';
 import { HttpError, bad, notFound } from './errors';
+import { addCoins, giveItems, takeItem } from './economy';
 import { adminIds, isAdmin } from './itemDeposits';
 import { afterResponse, touch } from './live';
 import { getSettings, setSetting } from './settings';
@@ -143,6 +144,55 @@ export async function createWithdrawal(v: Viewer, body: Body) {
   return view(row);
 }
 
+/**
+ * «Размен»: brainrots that aren't in stock (and aren't junk) become in-stock ones of no greater total value; the
+ * difference goes to the balance. Everything at catalog prices, in one transaction.
+ */
+export async function exchangeItems(v: Viewer, body: Body) {
+  assertActive(v);
+  const itemIds = ids(body.itemIds, 'предметы', MAX_WITHDRAW_ITEMS);
+  if (!Array.isArray(body.take) || !body.take.length) throw bad('invalid', 'Выбери, на что разменять');
+  const want = new Map<string, number>();
+  for (const raw of body.take as Body[]) {
+    const id = typeof raw?.brainrotId === 'string' ? raw.brainrotId : '';
+    want.set(id, (want.get(id) ?? 0) + int(raw?.count, 'количество', 1, MAX_WITHDRAW_ITEMS));
+  }
+  const pieces = [...want.values()].reduce((a, b) => a + b, 0);
+  if (pieces > MAX_WITHDRAW_ITEMS) throw bad('too_many', `За один размен — не больше ${MAX_WITHDRAW_ITEMS} брейнротов`);
+  const result = await tx(async (c) => {
+    const { withdrawRules } = await getSettings(c);
+    const given: { brainrotId: string; price: number }[] = [];
+    for (const id of itemIds) {
+      const item = await takeItem(c, v.id, id);
+      if (item.price < withdrawRules.minItemPrice) throw bad('junk', 'Хлам не размениваем — его можно продать');
+      given.push(item);
+    }
+    const value = round2(given.reduce((s, g) => s + g.price, 0));
+    const { rows: stock } = await c.query<{ id: string; name: string; price: string }>(
+      `SELECT id, name, price FROM brainrots WHERE id = ANY($1::text[]) AND status = 'active' AND withdrawable AND price >= $2`,
+      [[...want.keys()], withdrawRules.minItemPrice],
+    );
+    if (stock.length !== want.size) throw bad('not_in_stock', 'Этих брейнротов сейчас нет в наличии');
+    const taken = stock.map((b) => ({ brainrotId: b.id, name: b.name, count: want.get(b.id)!, price: num(b.price) }));
+    const total = round2(taken.reduce((s, t) => s + t.price * t.count, 0));
+    if (total > value + 0.001) throw bad('exchange_too_much', 'Это дороже твоих брейнротов — убери что-нибудь');
+    const change = round2(value - total);
+    const newIds: number[] = [];
+    for (const t of taken) newIds.push(...(await giveItems(c, v.id, t.brainrotId, 'exchange', t.count)));
+    await addCoins(c, v.id, change);
+    await c.query('INSERT INTO item_exchanges (user_id, given, taken, value, change) VALUES ($1, $2::jsonb, $3::jsonb, $4, $5)', [
+      v.id,
+      JSON.stringify(given),
+      JSON.stringify(taken),
+      value,
+      change,
+    ]);
+    return { itemIds: newIds, value, total, change, taken };
+  });
+  touch(v.id, 'me');
+  return result;
+}
+
 /** The latest request (open or just finished), with due reminders, windows and timeouts applied. */
 export async function currentWithdrawal(v: Viewer) {
   await advanceWithdrawals({ userId: v.id });
@@ -188,20 +238,39 @@ async function unlock(c: Queryable, withdrawalId: number | string) {
 
 type Outcome = { ok: true; row: WithdrawalRow } | { ok: false; reason: string };
 
-/** Sets the time and/or the receiving bot; with both the request is «scheduled». */
+/** The bot an admin picked goes first in the list: it's the default for the next requests. */
+async function rememberBot(nick: string) {
+  await tx(async (c) => {
+    const { tradeBots } = await getSettings(c);
+    if (tradeBots[0] !== nick) await setSetting(c, 'trade_bots', [nick, ...tradeBots.filter((b) => b !== nick)].slice(0, 10));
+  });
+}
+
+/**
+ * Sets the time and/or the receiving bot; with both the request is «scheduled». A time without a bot takes the
+ * default one (the last used). A time that has already come opens the trade window right away.
+ */
 async function schedule(id: number, adminId: number, change: { at?: number; botNick?: string }): Promise<Outcome> {
+  const fallback = change.at !== undefined ? ((await getSettings()).tradeBots[0] ?? null) : null;
   const row = await one<WithdrawalRow>(
     `UPDATE withdrawals SET
        scheduled_at = COALESCE($2, scheduled_at),
-       bot_nick = COALESCE($3, bot_nick),
+       bot_nick = COALESCE($3, bot_nick, $5),
        reminded_at = CASE WHEN $2::timestamptz IS NULL THEN reminded_at ELSE NULL END,
-       status = CASE WHEN COALESCE($2, scheduled_at) IS NOT NULL AND COALESCE($3, bot_nick) IS NOT NULL THEN 'scheduled' ELSE status END,
+       status = CASE WHEN COALESCE($2, scheduled_at) IS NOT NULL AND COALESCE($3, bot_nick, $5) IS NOT NULL THEN 'scheduled' ELSE status END,
        processed_by = $4, updated_at = now()
      WHERE id = $1 AND status IN ('pending', 'scheduled', 'expired') RETURNING *`,
-    [id, change.at === undefined ? null : new Date(change.at).toISOString(), change.botNick ?? null, adminId],
+    [id, change.at === undefined ? null : new Date(change.at).toISOString(), change.botNick ?? null, adminId, fallback],
   );
   if (!row) return { ok: false, reason: 'Заявку уже нельзя перенести (идёт трейд или она закрыта)' };
+  if (change.botNick) await rememberBot(change.botNick);
   touch(num(row.user_id), 'withdrawal');
+  if (row.status === 'scheduled' && ms(row.scheduled_at)! <= Date.now() + 1000) {
+    // «⚡ Сейчас»: straight to the trade window (the player gets «твоя очередь» instead of a schedule).
+    await advanceWithdrawals({ userId: num(row.user_id) });
+    const now = await one<WithdrawalRow>('SELECT * FROM withdrawals WHERE id = $1', [id]);
+    return { ok: true, row: now ?? row };
+  }
   if (row.status === 'scheduled') {
     await afterResponse(() =>
       botApi('sendMessage', {
@@ -341,7 +410,7 @@ async function openWindow(w: WithdrawalRow) {
     reply_markup: playButton(),
   });
   // A fresh message with everything for the trade, on top of the admins' chats.
-  const [text, keyboard] = [await adminText(w, user, '🔔 <b>Сейчас вывод — игрок кидает трейд</b>'), adminKeyboard(w, user)];
+  const [text, keyboard] = [await adminText(w, user, '🔔 <b>Сейчас вывод — игрок кидает трейд</b>'), await adminKeyboard(w, user)];
   const sent = await Promise.all(
     (await adminIds()).map(async (chatId) => {
       const m = await botApi<{ message_id: number }>('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', reply_markup: keyboard, disable_web_page_preview: true });
@@ -374,7 +443,7 @@ function statusLine(w: WithdrawalRow): string {
   const at = w.scheduled_at ? formatMsk(ms(w.scheduled_at)!) : null;
   switch (w.status) {
     case 'pending':
-      return at ? `⏳ время ${at} — выбери ник бота` : w.bot_nick ? `⏳ бот <code>${escapeHtml(w.bot_nick)}</code> — укажи дату` : '⏳ на подборе — укажи дату';
+      return at ? `⏳ время ${at} — выбери бота` : '⏳ на подборе — нажми время ниже';
     case 'scheduled':
       return `📅 ${at}, бот <code>${escapeHtml(w.bot_nick ?? '')}</code>`;
     case 'trading':
@@ -403,13 +472,14 @@ async function adminText(w: WithdrawalRow, user: UserRow | undefined, header?: s
   ].join('\n');
 }
 
-function adminKeyboard(w: WithdrawalRow, user: UserRow | undefined) {
+/** Time buttons right under the request: one tap schedules it with the default bot. */
+async function adminKeyboard(w: WithdrawalRow, user: UserRow | undefined) {
   const rows: { text: string; callback_data?: string; url?: string }[][] = [];
   if (w.status === 'pending' || w.status === 'scheduled' || w.status === 'expired') {
-    rows.push([
-      { text: w.status === 'pending' ? '📅 Указать дату вывода' : '📅 Изменить дату', callback_data: `w:${w.id}:t` },
-      ...(w.bot_nick || w.scheduled_at ? [{ text: '🤖 Бот', callback_data: `w:${w.id}:p` }] : []),
-    ]);
+    const quick = QUICK_MINUTES.map((min) => ({ text: min === 0 ? '⚡ Сейчас' : minutesShort(min), callback_data: `w:${w.id}:m:${min}` }));
+    rows.push(quick.slice(0, 3), [...quick.slice(3), { text: '✍️ Своя дата', callback_data: `w:${w.id}:c` }]);
+    const bot = w.bot_nick ?? (await getSettings()).tradeBots[0] ?? null;
+    rows.push([{ text: bot ? `🤖 Бот: ${bot} · сменить` : '🤖 Выбрать бота', callback_data: `w:${w.id}:p` }]);
   }
   if (w.status === 'scheduled' || w.status === 'trading' || w.status === 'expired') {
     rows.push([
@@ -424,7 +494,7 @@ function adminKeyboard(w: WithdrawalRow, user: UserRow | undefined) {
 }
 
 async function announce(w: WithdrawalRow, user: UserRow) {
-  const [text, keyboard] = [await adminText(w, user, '🆕 Новая заявка на вывод'), adminKeyboard(w, user)];
+  const [text, keyboard] = [await adminText(w, user, '🆕 Новая заявка на вывод'), await adminKeyboard(w, user)];
   const sent = await Promise.all(
     (await adminIds()).map(async (chatId) => {
       const m = await botApi<{ message_id: number }>('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', reply_markup: keyboard, disable_web_page_preview: true });
@@ -437,7 +507,7 @@ async function announce(w: WithdrawalRow, user: UserRow) {
 
 async function refreshAdminMessages(w: WithdrawalRow) {
   const user = await getUser(num(w.user_id));
-  const [text, keyboard] = [await adminText(w, user), adminKeyboard(w, user)];
+  const [text, keyboard] = [await adminText(w, user), await adminKeyboard(w, user)];
   await Promise.all(
     w.admin_messages.map((m) =>
       botApi('editMessageText', { chat_id: m.chatId, message_id: m.messageId, text, parse_mode: 'HTML', reply_markup: keyboard, disable_web_page_preview: true }),
@@ -458,7 +528,7 @@ export async function sendWithdrawQueue(chatId: number): Promise<string> {
       chat_id: chatId,
       text: await adminText(w, user),
       parse_mode: 'HTML',
-      reply_markup: adminKeyboard(w, user),
+      reply_markup: await adminKeyboard(w, user),
       disable_web_page_preview: true,
     });
     if (!m) continue;
@@ -468,8 +538,10 @@ export async function sendWithdrawQueue(chatId: number): Promise<string> {
   return `📤 Открытых выводов: ${rows.length > QUEUE_LIMIT ? `больше ${QUEUE_LIMIT}` : rows.length} — заявки выше, кнопки под каждой.`;
 }
 
-const QUICK_MINUTES = [5, 15, 30, 60, 180];
-const minutesLabel = (m: number) => (m < 60 ? `через ${m} мин` : `через ${m / 60} ч`);
+/** 0 = «⚡ Сейчас»: the trade window opens at once. */
+const QUICK_MINUTES = [0, 5, 15, 30, 60];
+const minutesLabel = (m: number) => (m === 0 ? 'сейчас' : m < 60 ? `через ${m} мин` : `через ${m / 60} ч`);
+const minutesShort = (m: number) => (m < 60 ? `${m} мин` : `${m / 60} ч`);
 const DATE_PROMPT = /Дата вывода #(\d+)/;
 const NICK_PROMPT = /Ник бота для вывода #(\d+)/;
 
@@ -563,10 +635,9 @@ export async function handleWithdrawCallback(cq: CallbackQuery): Promise<BotRepl
   const row = outcome.row;
   await afterResponse(async () => {
     await refreshAdminMessages(row);
-    // After a time, the next step is the bot — the picker replaces the time buttons in place.
-    if (action === 'm' && here) {
-      const text = row.status === 'scheduled' ? `✅ Вывод #${id}: ${formatMsk(ms(row.scheduled_at)!)}. Бот — можно сменить:` : `✅ Время вывода #${id}: ${formatMsk(ms(row.scheduled_at)!)}. Теперь ник бота:`;
-      await botApi('editMessageText', { ...here, text, reply_markup: await botPicker(id, row.bot_nick) });
+    // A time and no bot saved yet: ask for one (the request message keeps its buttons).
+    if (action === 'm' && row.status !== 'scheduled' && row.status !== 'trading') {
+      await botApi('sendMessage', { chat_id: cq.from.id, text: `🤖 Время вывода #${id}: ${formatMsk(ms(row.scheduled_at)!)}. Теперь ник бота:`, reply_markup: await botPicker(id, null) });
     } else if (action === 'b' && here) {
       const text = row.status === 'scheduled' ? `✅ Вывод #${id} назначен: ${formatMsk(ms(row.scheduled_at)!)}, бот ${row.bot_nick}.` : `✅ Бот ${row.bot_nick}. Теперь нажми «📅 Указать дату вывода» под заявкой.`;
       await botApi('editMessageText', { ...here, text });

@@ -49,4 +49,23 @@
   --stripe-white: oklch(0.97 0.01 264 / 0.85);
   --brand-line: none;
   --tg-color: #0b1020;
+
+  /* «Тыквенная ночь» (Halloween game): its own night palette */
+  --pk-night-top: oklch(0.2 0.09 300);
+  --pk-night-mid: oklch(0.14 0.07 295);
+  --pk-night-bottom: oklch(0.09 0.04 290);
+  --pk-hill: oklch(0.08 0.03 300);
+  --pk-orange: oklch(0.74 0.18 55);
+  --pk-orange-deep: oklch(0.58 0.17 45);
+  --pk-orange-dark: oklch(0.42 0.13 40);
+  --pk-glow: oklch(0.88 0.16 85);
+  --pk-glow-soft: oklch(0.8 0.17 65 / 0.45);
+  --pk-stem: oklch(0.45 0.08 120);
+  --pk-leaf: oklch(0.66 0.16 140);
+  --pk-slime: oklch(0.86 0.21 140);
+  --pk-purple: oklch(0.62 0.2 305);
+  --pk-moon: oklch(0.95 0.06 95);
+  --pk-ghost: oklch(0.97 0.02 260);
+  --pk-ghost-shade: oklch(0.8 0.05 270);
+  --pk-ink: oklch(0.13 0.04 300);
 }

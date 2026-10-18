@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_WITHDRAW_RULES, parseMskDate, withdrawBlock, withdrawProblem } from './withdraw';
+import { DEFAULT_WITHDRAW_RULES, exchangeOffers, inStock, parseMskDate, withdrawBlock, withdrawProblem } from './withdraw';
 
 const G = { name: 'Garama and Madundung', price: 45, withdrawable: true };
 
@@ -33,5 +33,39 @@ describe('admin dates (Moscow time)', () => {
     expect(parseMskDate('31.02 10:00', now)).toBeNull();
     expect(parseMskDate('25:00', now)).toBeNull();
     expect(parseMskDate('18.12 10:00', now)).toBeNull();
+  });
+});
+
+describe('exchange into brainrots in stock', () => {
+  const stock = [
+    { id: 'strawberry-elephant', price: 41600 },
+    { id: 'dragon-cannelloni', price: 840 },
+    { id: 'garama', price: 45 },
+  ];
+  it('2 × 55 B → 2 Garama + 20 B change', () => {
+    const [best] = exchangeOffers(110, stock);
+    expect(best).toEqual({ take: [{ brainrotId: 'garama', count: 2 }], total: 90, change: 20 });
+  });
+  it('1000 B → Dragon + Garamas closest, then one kind each', () => {
+    const offers = exchangeOffers(1000, stock);
+    expect(offers[0]).toEqual({ take: [{ brainrotId: 'dragon-cannelloni', count: 1 }, { brainrotId: 'garama', count: 3 }], total: 975, change: 25 });
+    expect(offers).toContainEqual({ take: [{ brainrotId: 'dragon-cannelloni', count: 1 }], total: 840, change: 160 });
+    // Within the 20-piece limit.
+    expect(offers).toContainEqual({ take: [{ brainrotId: 'garama', count: 20 }], total: 900, change: 100 });
+  });
+  it('nothing fits below the cheapest one', () => {
+    expect(exchangeOffers(40, stock)).toEqual([]);
+  });
+  it('in stock = active, switched on, not junk', () => {
+    const list = inStock(
+      [
+        { id: 'a', price: 45, withdrawable: true, status: 'active' },
+        { id: 'b', price: 40, withdrawable: true, status: 'active' },
+        { id: 'c', price: 900, withdrawable: false, status: 'active' },
+        { id: 'd', price: 900, withdrawable: true, status: 'hidden' },
+      ],
+      DEFAULT_WITHDRAW_RULES,
+    );
+    expect(list.map((b) => b.id)).toEqual(['a']);
   });
 });

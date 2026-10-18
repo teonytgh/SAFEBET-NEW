@@ -82,6 +82,15 @@ dd {
   padding: 16px var(--gutter) calc(40px + env(safe-area-inset-bottom));
 }
 
+/*
+ * A page laid out as a grid gets one column that never grows past the screen because of a long label or a wide
+ * row (a page's own column rules still win: :where() adds no specificity).
+ */
+:where(.page > section, .page > div) {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
 .page-title {
   font: 800 26px/1.1 var(--font-display);
   text-transform: uppercase;

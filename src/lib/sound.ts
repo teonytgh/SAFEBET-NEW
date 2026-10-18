@@ -165,6 +165,50 @@ export const sfx = {
       [2093, 2637, 3136].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.6, vol: 0.03, delay: 0.45 + i * 0.09 }));
     }
   },
+  /** The stake is sucked into the ring. */
+  absorb: () => {
+    burst({ dur: 0.5, vol: 0.1, from: 3200, to: 300, type: 'bandpass' });
+    tone({ freq: 660, to: 165, type: 'sine', dur: 0.5, vol: 0.06 });
+  },
+  /** Glass (or a pumpkin shell) cracking: a sharp snap and a few splinters. */
+  crack: () => {
+    burst({ dur: 0.12, vol: 0.3, from: 7000, to: 1200, type: 'highpass' });
+    tone({ freq: 140, to: 50, type: 'sine', dur: 0.3, vol: 0.18 });
+    for (let i = 0; i < 3; i++) burst({ dur: 0.05, vol: 0.08, from: 6000, to: 2500, type: 'highpass', delay: 0.06 + i * 0.05 + Math.random() * 0.03 });
+  },
+  /** A safe pick: a chime that climbs with each step (`step` 0, 1, 2…). */
+  chime: (step: number) => {
+    const f = 523 * 2 ** (Math.min(step, 14) / 12) * 1.5;
+    tone({ freq: f, type: 'triangle', dur: 0.28, vol: 0.08 });
+    tone({ freq: f * 1.5, type: 'sine', dur: 0.4, vol: 0.04, delay: 0.05 });
+    burst({ dur: 0.08, vol: 0.06, from: 2500, to: 700, type: 'bandpass' });
+  },
+  /** A ghost: a wobbling, falling «woooo» with a breath of wind. */
+  ghost: () => {
+    const ac = audio();
+    if (!ac) return;
+    const t = ac.currentTime;
+    const osc = ac.createOscillator();
+    const lfo = ac.createOscillator();
+    const depth = ac.createGain();
+    const gain = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(620, t);
+    osc.frequency.exponentialRampToValueAtTime(180, t + 1.1);
+    lfo.frequency.value = 7;
+    depth.gain.value = 26;
+    lfo.connect(depth).connect(osc.frequency);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.11, t + 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t);
+    lfo.start(t);
+    osc.stop(t + 1.25);
+    lfo.stop(t + 1.25);
+    burst({ dur: 1.1, vol: 0.07, from: 900, to: 200, type: 'bandpass' });
+    tone({ freq: 70, to: 40, type: 'sine', dur: 0.6, vol: 0.2 });
+  },
   /** A few random tinkles (sparkles around a rare drop). */
   sparkle: () => {
     for (let i = 0; i < 4; i++) tone({ freq: 2200 + Math.random() * 1800, type: 'sine', dur: 0.12, vol: 0.025, delay: i * 0.07 + Math.random() * 0.04 });

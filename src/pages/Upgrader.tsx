@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { ConsolationSheet } from '../components/ConsolationSheet';
+import { Confetti, Crack } from '../components/Fx';
 import { Icon } from '../components/Icon';
 import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
 import { Shop } from '../components/Shop';
@@ -33,6 +34,18 @@ interface Result {
   win: boolean;
   target: Brainrot;
   chance: number;
+  /** What was on the table (shown burnt in the slot after a loss). */
+  stake: Stake;
+  key: number;
+}
+
+/** Stake pictures flying from the «Ставишь» slot into the middle of the ring. */
+interface Fly {
+  key: number;
+  images: string[];
+  coins: boolean;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
 }
 
 interface UpgradeResponse {
@@ -67,7 +80,10 @@ export function Upgrader() {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [consolation, setConsolation] = useState<number | null>(null);
+  const [spinChance, setSpinChance] = useState<number | null>(null);
+  const [fly, setFly] = useState<Fly | null>(null);
   const ring = useRef<UpgradeRingHandle>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const unapplied = useRef<Me | null>(null);
 
   useEffect(
@@ -96,7 +112,8 @@ export function Upgrader() {
   const stake: Stake | null = locked ?? (pickedItems.length || coinsUsed > 0 ? { items: pickedItems.map((p) => p.b), coins: coinsUsed, value: cents(itemsValue + coinsUsed) } : null);
   const stakeValue = stake?.value ?? 0;
   const liveChance = stake && target && target.price > stakeValue && !locked ? upgradeChance(stakeValue, target.price) : null;
-  const ringChance = liveChance ?? (result && !stake ? result.chance : null);
+  // While the needle turns the arc keeps the chance that is being played.
+  const ringChance = liveChance ?? spinChance ?? (result && !stake ? result.chance : null);
   const multiplier = stake && target && target.price > stakeValue ? target.price / stakeValue : null;
   const targets = stake ? upgradeTargets(stakeValue, catalog.active) : catalog.active.slice(1);
 
@@ -181,6 +198,8 @@ export function Upgrader() {
     const cfg = fast ? SPIN.fast : SPIN.normal;
     haptic('tap');
     sfx.whoosh();
+    launch(snapshot);
+    setSpinChance(chance);
     setLocked(snapshot);
     setPicked([]);
     setCoins(0);
@@ -189,17 +208,46 @@ export function Upgrader() {
     unapplied.current = null;
     setMe(response.me);
     setLocked(null);
-    setResult({ win, target, chance });
+    setSpinChance(null);
+    setResult({ win, target, chance, stake: snapshot, key: Date.now() });
     if (win) {
       if (tierOf(target.price) === 'secret' || tierOf(target.price) === 'legendary') sfx.bigWin();
       else sfx.win();
-    } else sfx.lose();
+    } else {
+      sfx.lose();
+      sfx.crack();
+    }
     haptic(win ? 'success' : 'error');
     // Let the loss sink in for a moment, then offer the consolation spin.
     const consolationId = response.result.consolationId;
     if (!win && consolationId) setTimeout(() => setConsolation(consolationId), 900);
   }
 
+  /** Sends the stake pictures flying into the ring. */
+  function launch(snapshot: Stake) {
+    const box = stage.current;
+    const slot = box?.querySelector('.up-pair .slot');
+    const core = box?.querySelector('.uring');
+    if (!box || !slot || !core) return;
+    // The button sits below the ring on a phone: bring the ring back into view for the spin.
+    const top = box.getBoundingClientRect().top;
+    if (top < 56) window.scrollBy({ top: top - 72, behavior: 'smooth' });
+    const b = box.getBoundingClientRect();
+    const s = slot.getBoundingClientRect();
+    const c = core.getBoundingClientRect();
+    setFly({
+      key: Date.now(),
+      images: snapshot.items.slice(0, 5).map((i) => i.image),
+      coins: snapshot.coins > 0,
+      from: { x: s.left + s.width / 2 - b.left, y: s.top + s.height / 2 - b.top },
+      to: { x: c.left + c.width / 2 - b.left, y: c.top + c.height / 2 - b.top },
+    });
+    setTimeout(() => sfx.absorb(), 380);
+    setTimeout(() => setFly(null), 1100);
+  }
+
+  const won = result?.win ? result : null;
+  const big = !!won && (tierOf(won.target.price) === 'secret' || tierOf(won.target.price) === 'legendary' || won.target.price / won.stake.value >= 5);
   const hint = frozen
     ? 'Аккаунт заморожен — играть нельзя'
     : !stake
@@ -220,22 +268,60 @@ export function Upgrader() {
         <FastToggle on={fast} onChange={setFast} disabled={busy} />
       </div>
 
-      <div className={cx('up-stage', result && (result.win ? 'is-win' : 'is-lose'), spinning && 'is-spinning')}>
+      <div className={cx('up-stage', result && (result.win ? 'is-win' : 'is-lose'), spinning && 'is-spinning')} ref={stage}>
         <UpgradeRing ref={ring} chance={ringChance} multiplier={multiplier} result={result ? (result.win ? 'win' : 'lose') : null} />
+        {won && (
+          <span key={won.key} className="up-float" aria-hidden="true">
+            +{formatCoins(cents(won.target.price - won.stake.value))} <Coin size={18} />
+          </span>
+        )}
+        {fly && (
+          <span
+            key={fly.key}
+            className="up-fly"
+            aria-hidden="true"
+            style={{ '--fx': `${fly.from.x}px`, '--fy': `${fly.from.y}px`, '--tx': `${fly.to.x}px`, '--ty': `${fly.to.y}px` } as CSSProperties}
+          >
+            {fly.images.map((src, i) => (
+              <img key={i} src={src} alt="" style={{ '--i': i } as CSSProperties} />
+            ))}
+            {fly.coins && (
+              <span className="up-fly__coin" style={{ '--i': fly.images.length } as CSSProperties}>
+                <Coin size={34} />
+              </span>
+            )}
+          </span>
+        )}
         <div className="up-pair">
-          <StakeSlot stake={stake} active={tab === 'mine'} onClick={() => setTab('mine')} onClear={!busy && stake ? clearStake : undefined} />
+          <StakeSlot
+            stake={stake ?? (result && !result.win ? result.stake : null)}
+            burnt={!stake && !!result && !result.win}
+            hidden={!!fly}
+            active={tab === 'mine'}
+            onClick={() => setTab('mine')}
+            onClear={!busy && stake ? clearStake : undefined}
+          />
           <span className="up-pair__arrow" aria-hidden="true">
             <i />
             <i />
             <i />
           </span>
-          <Slot label="Получишь" brainrot={result?.win && !stake ? result.target : target} empty="Цель" emptyIcon="plus" active={tab === 'targets'} onClick={() => setTab('targets')} onClear={!busy && target ? () => setTargetId(null) : undefined} />
+          <Slot
+            label="Получишь"
+            brainrot={result?.win && !stake ? result.target : target}
+            won={!!won && !stake}
+            empty="Цель"
+            emptyIcon="plus"
+            active={tab === 'targets'}
+            onClick={() => setTab('targets')}
+            onClear={!busy && target ? () => setTargetId(null) : undefined}
+          />
         </div>
         {stake && target && multiplier !== null && !result && (
           <dl className="up-summary">
             <div>
               <dt>Шанс</dt>
-              <dd className="is-green">{formatChance(liveChance ?? 0)}</dd>
+              <dd className="is-green">{formatChance(liveChance ?? spinChance ?? 0)}</dd>
             </div>
             <div>
               <dt>Множитель</dt>
@@ -250,7 +336,13 @@ export function Upgrader() {
           </dl>
         )}
         <p className={cx('result-line', result && (result.win ? 'is-win' : 'is-lose'))} role="status">
-          {result ? (result.win ? `Выигрыш! ${result.target.name} в инвентаре` : 'Проигрыш — ставка сгорела') : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро, 1.6 с' : 'обычно, 4.5 с'}`}
+          {result
+            ? result.win
+              ? `Выигрыш! ${result.target.name} в инвентаре`
+              : 'Проигрыш — ставка сгорела'
+            : spinning
+              ? `Крутим… шанс ${formatChance(spinChance ?? 0)}`
+              : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро, 1.6 с' : 'обычно, 4.5 с'}`}
         </p>
       </div>
 
@@ -346,18 +438,35 @@ export function Upgrader() {
         ))}
       {tab === 'shop' && <Shop onBought={() => setTab('mine')} />}
       <ConsolationSheet id={consolation} onClose={() => setConsolation(null)} />
+      {big && won && <Confetti key={won.key} count={56} />}
     </section>
   );
 }
 
 /** «Ставишь»: one brainrot as a card; several as a fan with their total; coins as a chip on top. */
-function StakeSlot({ stake, active, onClick, onClear }: { stake: Stake | null; active: boolean; onClick: () => void; onClear?: () => void }) {
+interface StakeSlotProps {
+  stake: Stake | null;
+  /** The stake that was just lost: greyed out under cracked glass. */
+  burnt: boolean;
+  /** Its pictures are flying into the ring right now. */
+  hidden: boolean;
+  active: boolean;
+  onClick: () => void;
+  onClear?: () => void;
+}
+
+function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlotProps) {
   const top = stake?.items.reduce<Brainrot | null>((best, b) => (!best || b.price > best.price ? b : best), null) ?? null;
   const many = (stake?.items.length ?? 0) > 1;
   return (
     <div className="slot-wrap">
-      <span className="slot-wrap__label">Ставишь</span>
-      <button type="button" className={cx('slot', stake && 'slot--filled', top && `tier-${tierOf(top.price)}`, !top && stake && 'slot--coins', active && 'is-active')} onClick={onClick}>
+      <span className="slot-wrap__label">{burnt ? 'Сгорело' : 'Ставишь'}</span>
+      <button
+        type="button"
+        className={cx('slot', stake && 'slot--filled', top && `tier-${tierOf(top.price)}`, !top && stake && 'slot--coins', active && 'is-active', burnt && 'is-burnt', hidden && 'is-launched')}
+        onClick={onClick}
+      >
+        {burnt && <Crack className="slot__crack" seed={Math.round((stake?.value ?? 1) * 7)} />}
         {stake ? (
           <>
             {top && !many && <span className="slot__tier">{TIER_LABEL[tierOf(top.price)]}</span>}
@@ -402,6 +511,8 @@ function StakeSlot({ stake, active, onClick, onClear }: { stake: Stake | null; a
 interface SlotProps {
   label: string;
   brainrot: Brainrot | null;
+  /** Just won: the card pops and shines. */
+  won?: boolean;
   empty: string;
   emptyIcon: 'arrowDown' | 'plus';
   active: boolean;
@@ -409,11 +520,11 @@ interface SlotProps {
   onClear?: () => void;
 }
 
-function Slot({ label, brainrot, empty, emptyIcon, active, onClick, onClear }: SlotProps) {
+function Slot({ label, brainrot, won, empty, emptyIcon, active, onClick, onClear }: SlotProps) {
   return (
     <div className="slot-wrap">
-      <span className="slot-wrap__label">{label}</span>
-      <button type="button" className={cx('slot', brainrot && `slot--filled tier-${tierOf(brainrot.price)}`, active && 'is-active')} onClick={onClick}>
+      <span className="slot-wrap__label">{won ? 'Твоё!' : label}</span>
+      <button type="button" className={cx('slot', brainrot && `slot--filled tier-${tierOf(brainrot.price)}`, active && 'is-active', won && 'is-won')} onClick={onClick}>
         {brainrot ? (
           <>
             <span className="slot__tier">{TIER_LABEL[tierOf(brainrot.price)]}</span>

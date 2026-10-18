@@ -140,7 +140,7 @@
 
 .promo__stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--panel-deep);
@@ -205,7 +205,7 @@
 
 .promo__actions {
   display: grid;
-  grid-template-columns: 1fr 1.35fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   gap: 10px;
   margin-top: 16px;
 }
@@ -217,7 +217,7 @@
 
 .games {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -584,6 +584,359 @@
   color: var(--gold);
   background: var(--gold-soft);
   border: 1px solid var(--gold-line);
+}
+
+/* ---------- Upgrader effects ---------- */
+
+/* Registered so the win arc glides to a new chance instead of jumping. */
+@property --chance {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+.uring {
+  transition: --chance 0.45s var(--ease-out);
+}
+
+.uring.is-win .uring__arc {
+  filter: drop-shadow(0 0 18px var(--green-glow)) brightness(1.15);
+}
+
+.uring.is-lose .uring__arc {
+  filter: saturate(0.45) brightness(0.75);
+  transition: filter 0.6s;
+}
+
+/* A comet behind the needle; its tail grows with the speed (--trail, set every frame). */
+.uring__trail {
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from calc(var(--needle, 0deg) - var(--trail, 0deg)),
+    transparent 0deg,
+    oklch(0.9 0.14 85 / 0.25) calc(var(--trail, 0deg) * 0.55),
+    oklch(0.98 0.08 95 / 0.95) var(--trail, 0deg),
+    transparent calc(var(--trail, 0deg) + 0.5deg)
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 75%, #000 98%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 72%, #000 75%, #000 98%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+
+.uring.is-spinning .uring__trail {
+  opacity: 1;
+}
+
+/* Embers falling off the needle tip while it turns. */
+.uring__spark {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 28%, var(--gold) 52%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.uring.is-spinning .uring__spark {
+  opacity: 1;
+  animation: uring-flicker 0.16s steps(2) infinite;
+}
+
+.uring__spark::before,
+.uring__spark::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 6px var(--gold);
+  opacity: 0;
+}
+
+.uring.is-spinning .uring__spark::before,
+.uring.is-spinning .uring__spark::after {
+  animation: uring-ember 0.34s linear infinite;
+}
+
+.uring.is-spinning .uring__spark::after {
+  animation-delay: 0.17s;
+  animation-duration: 0.4s;
+}
+
+@keyframes uring-flicker {
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+@keyframes uring-ember {
+  from {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-26px, 8px) scale(0.3);
+  }
+}
+
+/* The ring «swallows» the stake when it arrives. */
+.up-stage.is-spinning .uring__core {
+  animation: uring-gulp 0.55s 0.42s var(--ease-out);
+}
+
+@keyframes uring-gulp {
+  40% {
+    transform: scale(1.09);
+    box-shadow: 0 0 0 2px var(--accent-line), 0 0 40px -4px var(--accent-glow);
+  }
+}
+
+.uring__fx {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.uring__fx--win {
+  --tier: var(--green);
+}
+
+.uring__fx--lose {
+  --tier: var(--red);
+}
+
+.uring__fx .fx-burst {
+  top: 50%;
+  left: 50%;
+}
+
+.uring__flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--tier), transparent 72%);
+  opacity: 0;
+  animation: uring-flash 0.75s ease-out both;
+}
+
+@keyframes uring-flash {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+.uring__crack {
+  position: absolute;
+  top: 21%;
+  left: 21%;
+  width: 58%;
+  height: 58%;
+  border-radius: 50%;
+}
+
+/* Glass shards instead of round sparks. */
+.fx-burst--shards i {
+  width: calc(var(--s) * 1.5);
+  border-radius: 1px;
+  clip-path: polygon(50% 0, 100% 100%, 0 70%);
+  background: linear-gradient(135deg, oklch(0.95 0.03 20), var(--red));
+  box-shadow: none;
+}
+
+.fx-crack {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.fx-crack path {
+  fill: none;
+  stroke: oklch(0.97 0.02 20 / 0.9);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 2px var(--red));
+  animation: crack-draw 0.38s calc(var(--i) * 28ms) cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.fx-crack circle {
+  fill: oklch(1 0 0 / 0.1);
+  stroke: oklch(0.97 0.02 20 / 0.75);
+  stroke-width: 0.7;
+}
+
+@keyframes crack-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Stake pictures flying from the slot into the ring. */
+.up-fly {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.up-fly img,
+.up-fly__coin {
+  position: absolute;
+  top: var(--fy);
+  left: var(--fx);
+  width: 62px;
+  height: 62px;
+  margin: -31px 0 0 -31px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px var(--accent-glow));
+  animation: up-fly 0.72s calc(var(--i) * 60ms) cubic-bezier(0.55, 0, 0.7, 0.4) both;
+}
+
+.up-fly__coin {
+  display: grid;
+  place-items: center;
+}
+
+@keyframes up-fly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(calc((var(--tx) - var(--fx)) * 0.4), calc((var(--ty) - var(--fy)) * 0.4 - 56px)) scale(1.08) rotate(-14deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--tx) - var(--fx)), calc(var(--ty) - var(--fy))) scale(0.12) rotate(220deg);
+  }
+}
+
+.slot.is-launched > * {
+  opacity: 0;
+}
+
+.up-stage.is-spinning .slot-wrap:first-child .slot > * {
+  opacity: 0.35;
+  transition: opacity 0.4s;
+}
+
+/* The lost stake: drained of colour under cracked glass. */
+.slot.is-burnt {
+  border-color: var(--red-line);
+  animation: slot-burn 0.5s ease-out;
+}
+
+.slot.is-burnt > :not(.slot__crack) {
+  filter: grayscale(0.9) brightness(0.6);
+  animation: none;
+}
+
+.slot__crack {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes slot-burn {
+  0% {
+    box-shadow: 0 0 0 3px var(--red-line), 0 0 30px var(--red-glow);
+  }
+}
+
+/* The prize card pops and a shine runs across it. */
+.slot.is-won {
+  border-color: var(--green-line);
+  box-shadow: 0 0 0 2px var(--green-line), 0 0 30px -6px var(--green-glow);
+  animation: slot-won 0.7s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.slot.is-won::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, oklch(1 0 0 / 0.45) 48%, transparent 66%);
+  transform: translateX(-120%);
+  animation: slot-shine 1.1s 0.25s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes slot-won {
+  0% {
+    transform: scale(0.82);
+  }
+}
+
+@keyframes slot-shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+.up-float {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--green-line);
+  background: oklch(0.16 0.04 160 / 0.82);
+  box-shadow: 0 10px 30px -10px var(--green-glow);
+  font: 800 24px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+  text-shadow: 0 0 18px var(--green-glow), 0 2px 0 oklch(0 0 0 / 0.4);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: up-float 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes up-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 110px) scale(0.5);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.15);
+  }
+  28% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -10px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -34px) scale(0.95);
+  }
 }
 
 .up-pair {
@@ -1729,7 +2082,7 @@
 
 .title-card__meta {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   width: 100%;
   margin: 4px 0;
@@ -1781,6 +2134,8 @@
 /* ---------- Profile page ---------- */
 .profile-page {
   display: grid;
+  /* A long label or name never widens the page past the screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -1945,6 +2300,7 @@
 
 .panel__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -1952,6 +2308,7 @@
 
 .panel__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -1983,7 +2340,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 10px;
   margin: 0;
 }
@@ -3863,10 +4220,9 @@ button.history-row {
 }
 
 .wd-grid .bcard__meta {
-  top: auto;
-  right: 4px;
-  bottom: 4px;
-  left: 4px;
+  position: static;
+  align-self: stretch;
+  margin-top: 6px;
   padding: 4px 6px;
   border-radius: var(--r-xs);
   white-space: normal;
@@ -4081,4 +4437,245 @@ button.history-row {
 
 .wd-pop p {
   margin: 0;
+}
+
+/* ---------- Withdrawal: in stock and exchange ---------- */
+
+.wd-stock {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--green-line);
+  background: linear-gradient(180deg, var(--green-soft), transparent 80%), var(--bg-deep);
+}
+
+.wd-stock__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.wd-stock__list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.wd-stock__item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--tier-line);
+  background: var(--surface-1);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.wd-stock__item img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.wd-stock__item span {
+  display: grid;
+  line-height: 1.15;
+}
+
+.wd-stock__item small {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 800 11px/1 var(--font-display);
+  color: var(--gold);
+}
+
+.wd-stock__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.wd-swap {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--gold-line);
+  background: linear-gradient(180deg, var(--gold-soft), transparent 70%), var(--surface-1);
+  animation: card-in 0.3s var(--ease-out);
+}
+
+.wd-swap__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.wd-swap__title svg {
+  flex: none;
+  color: var(--gold);
+}
+
+.wd-swap__text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.wd-swap__offers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.wd-offer {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg-deep);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.wd-offer.is-on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.wd-offer__take {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.wd-offer__piece {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+}
+
+.wd-offer__piece img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.wd-offer__piece b {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 2px 4px;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  font: 800 9px/1 var(--font-display);
+  color: var(--ink-on-bright);
+}
+
+.wd-offer small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.wd-swap__steppers {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wd-swap__steppers li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--r-xs);
+  background: var(--bg-deep);
+}
+
+.wd-swap__name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wd-swap__name small {
+  font: 700 11px/1.2 var(--font-display);
+  color: var(--gold);
+}
+
+.wd-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wd-stepper button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font: 800 18px/1 var(--font-display);
+  color: var(--text);
+}
+
+.wd-stepper button:disabled {
+  opacity: 0.35;
+}
+
+.wd-stepper b {
+  min-width: 22px;
+  text-align: center;
+  font: 800 15px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.wd-swap__sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.wd-swap__sum b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  color: var(--gold);
 }

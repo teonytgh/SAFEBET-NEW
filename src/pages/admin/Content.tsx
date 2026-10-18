@@ -93,7 +93,7 @@ export function Catalog() {
                   {formatCoins(b.price)} <Coin size={12} />
                 </span>
                 {b.status !== 'active' && <span className={cx('pill', b.status === 'disabled' && 'pill--red')}>{STATUS_LABEL[b.status as 'hidden']}</span>}
-                {!b.withdrawable && <span className="pill">не выводится</span>}
+                {b.withdrawable && <span className="pill pill--green">в наличии</span>}
               </span>
             </button>
           </li>
@@ -149,10 +149,12 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
       </Field>
       <div className="arow">
         <div>
-          <p className="arow__title">Можно выводить</p>
-          <p className="acard__text">{withdrawable ? 'Игроки могут вывести его в Roblox.' : 'Остаётся в каталоге и кейсах, но в заявку на вывод его не добавить.'}</p>
+          <p className="arow__title">В наличии для вывода</p>
+          <p className="acard__text">
+            {withdrawable ? 'Игроки выводят его в Roblox и получают его при размене.' : 'Остаётся в каталоге и кейсах; для вывода игрок разменяет его на брейнротов из наличия.'}
+          </p>
         </div>
-        <Switch on={withdrawable} onChange={setWithdrawable} label="Можно выводить" />
+        <Switch on={withdrawable} onChange={setWithdrawable} label="В наличии для вывода" />
       </div>
       {current && (
         <>

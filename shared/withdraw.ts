@@ -52,6 +52,72 @@ export function withdrawProblem(selected: readonly { name: string; price: number
   return `Вывод — от ${rules.minItems} брейнротов${example} или на сумму от ${fmt(rules.minValue)} B`;
 }
 
+// ---------- Exchange («размен») into brainrots that are in stock ----------
+
+/** In stock = the admins can hand it out: active, switched on for withdrawals and not junk. Dearest first. */
+export function inStock<T extends { price: number; withdrawable: boolean; status?: string }>(catalog: readonly T[], rules: WithdrawRules): T[] {
+  return catalog.filter((b) => (b.status ?? 'active') === 'active' && b.withdrawable && b.price >= rules.minItemPrice).sort((a, b) => b.price - a.price);
+}
+
+/** A brainrot that isn't in stock can be exchanged when it isn't junk. */
+export const exchangeable = (b: { price: number; status?: string }, rules: WithdrawRules) => b.status !== 'deleted' && b.price >= rules.minItemPrice;
+
+export interface ExchangeOffer {
+  take: { brainrotId: string; count: number }[];
+  total: number;
+  change: number;
+}
+
+const cents = (x: number) => Math.round(x * 100) / 100;
+
+function offer(value: number, take: Map<string, number>, priceOf: Map<string, number>): ExchangeOffer {
+  const list = [...take].filter(([, n]) => n > 0).map(([brainrotId, count]) => ({ brainrotId, count }));
+  const total = cents(list.reduce((s, t) => s + priceOf.get(t.brainrotId)! * t.count, 0));
+  return { take: list, total, change: cents(value - total) };
+}
+
+/** Dearest first, as many as fit, within the piece limit. */
+function greedy(value: number, stock: readonly { id: string; price: number }[], pieces: number, start = new Map<string, number>()) {
+  const take = new Map(start);
+  let left = value - [...take].reduce((s, [id, n]) => s + stock.find((b) => b.id === id)!.price * n, 0);
+  let room = pieces - [...take.values()].reduce((a, b) => a + b, 0);
+  for (const b of stock) {
+    const n = Math.min(Math.floor((left + 1e-9) / b.price), room);
+    if (n <= 0) continue;
+    take.set(b.id, (take.get(b.id) ?? 0) + n);
+    left -= n * b.price;
+    room -= n;
+  }
+  return take;
+}
+
+/**
+ * Ready-made exchange offers for brainrots worth `value`: the closest fit (least change) first, then one kind
+ * each — e.g. 1000 B → «Dragon Cannelloni + 3 Garama, сдача 25», «Dragon Cannelloni, сдача 160», «20 Garama…».
+ * `stock` is `inStock(...)`; the change goes to the balance.
+ */
+export function exchangeOffers(value: number, stock: readonly { id: string; price: number }[], pieces = MAX_WITHDRAW_ITEMS): ExchangeOffer[] {
+  const fits = stock.filter((b) => b.price <= value + 1e-9);
+  if (!fits.length) return [];
+  const priceOf = new Map(stock.map((b) => [b.id, b.price]));
+  const candidates: ExchangeOffer[] = [];
+  // Closest fit: start from each kind, fill the rest greedily, keep the least change.
+  for (const first of fits) candidates.push(offer(value, greedy(value, fits, pieces, new Map([[first.id, 1]])), priceOf));
+  candidates.sort((a, b) => a.change - b.change || a.take.reduce((s, t) => s + t.count, 0) - b.take.reduce((s, t) => s + t.count, 0));
+  const out: ExchangeOffer[] = [candidates[0]!];
+  for (const b of fits) {
+    const n = Math.min(Math.floor((value + 1e-9) / b.price), pieces);
+    out.push(offer(value, new Map([[b.id, n]]), priceOf));
+  }
+  const seen = new Set<string>();
+  return out.filter((o) => {
+    const key = o.take.map((t) => `${t.brainrotId}×${t.count}`).join(',');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const MSK_OFFSET_MS = 3 * 60 * 60 * 1000;
 
 /**

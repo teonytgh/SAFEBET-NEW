@@ -2,6 +2,7 @@ import * as admin from './admin';
 import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, caseSections, topDrop24h } from './catalog';
 import { cashOutCrash, startCrash, waitCrash } from './crash';
+import { cashOutPumpkins, currentPumpkins, pickPumpkin, startPumpkins } from './pumpkins';
 import { env } from './env';
 import { HttpError, forbidden } from './errors';
 import * as bonuses from './bonuses';
@@ -47,6 +48,7 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => withdrawals.myWithdrawals(v) },
   { method: 'POST', path: '/api/withdrawals', access: 'user', withMe: true, handler: ({ v, body }) => withdrawals.createWithdrawal(v, body) },
   { method: 'GET', path: '/api/withdrawals/current', access: 'user', handler: ({ v }) => withdrawals.currentWithdrawal(v) },
+  { method: 'POST', path: '/api/withdrawals/exchange', access: 'user', withMe: true, handler: ({ v, body }) => withdrawals.exchangeItems(v, body) },
   { method: 'POST', path: '/api/withdrawals/:id/cancel', access: 'user', withMe: true, handler: ({ v, params }) => withdrawals.cancelWithdrawal(v, params.id!) },
   { method: 'POST', path: '/api/shop/buy', access: 'user', withMe: true, handler: ({ v, body }) => games.buy(v, body) },
   { method: 'POST', path: '/api/inventory/sell', access: 'user', withMe: true, handler: ({ v, body }) => games.sell(v, body) },
@@ -56,6 +58,10 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/crash/start', access: 'user', withMe: true, handler: ({ v, body }) => startCrash(v, body) },
   { method: 'POST', path: '/api/crash/wait', access: 'user', withMe: true, handler: ({ v, body }) => waitCrash(v, body) },
   { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
+  { method: 'GET', path: '/api/pumpkins', access: 'user', handler: ({ v }) => currentPumpkins(v) },
+  { method: 'POST', path: '/api/pumpkins/start', access: 'user', withMe: true, handler: ({ v, body }) => startPumpkins(v, body) },
+  { method: 'POST', path: '/api/pumpkins/pick', access: 'user', withMe: true, handler: ({ v, body }) => pickPumpkin(v, body) },
+  { method: 'POST', path: '/api/pumpkins/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutPumpkins(v, body) },
   { method: 'POST', path: '/api/promo', access: 'user', withMe: true, handler: ({ v, body }) => games.activatePromo(v, body) },
   { method: 'POST', path: '/api/deposit', access: 'user', withMe: true, handler: ({ v, body }) => games.deposit(v, body) },
   { method: 'POST', path: '/api/stars/invoice', access: 'user', handler: ({ v, body }) => stars.createInvoice(v, body) },

@@ -234,7 +234,7 @@ export function Withdrawals() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'open', label: 'Открытые' },
+            { value: 'open', label: tab === 'open' && list.data ? `Открытые · ${list.data.length}` : 'Открытые' },
             { value: 'history', label: 'История' },
           ]}
         />
@@ -298,6 +298,19 @@ function WithdrawalCard({ w, bots }: { w: WithdrawalRow; bots: string[] }) {
         <>
           {w.status !== 'trading' && (
             <div className="awd__plan">
+              <div className="awd__quick" role="group" aria-label="Быстро назначить">
+                {[0, 15, 30, 60].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className="chip chip--sm"
+                    disabled={act.isPending || (!bot && !bots.length)}
+                    onClick={() => act.mutate({ action: 'schedule', at: Date.now() + m * 60_000, botNick: bot || undefined })}
+                  >
+                    {m === 0 ? '⚡ Сейчас' : m < 60 ? `+${m} мин` : '+1 ч'}
+                  </button>
+                ))}
+              </div>
               <Field label="Дата и время" hint={Number.isFinite(atMs) ? `= ${formatMsk(atMs)}` : undefined}>
                 <span className="ainput">
                   <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
@@ -343,8 +356,8 @@ function WithdrawRulesCard({ rules }: { rules: SettingsData['withdrawRules'] }) 
   return (
     <Card title="Правила вывода">
       <p className="acard__text">
-        Заявка проходит, если сумма не меньше минимума <b>или</b> в ней не меньше N брейнротов. Брейнроты дешевле порога («хлам») не выводятся. Отдельного брейнрота
-        можно запретить выводить в «Каталоге» (переключатель «Можно выводить»).
+        Заявка проходит, если сумма не меньше минимума <b>или</b> в ней не меньше N брейнротов. Выводятся только брейнроты «в наличии» (переключатель в «Каталоге»);
+        остальных от порога хлама игрок разменивает на них со сдачей монетами. Хлам дешевле порога не выводится и не размениваются.
       </p>
       <div className="agrid3">
         <Field label="Сумма от, B">

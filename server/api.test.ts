@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { NetlifyDB } from '@netlify/database-dev';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,7 @@ import { settleRevShare } from './referrals';
 import { verifyLiveTicket } from './live';
 import { weekIndex, weekStart } from '../shared/bonuses';
 import { currentPromo } from '../shared/promo';
+import { pumpkinCommit, pumpkinMultiplier } from '../shared/pumpkins';
 
 const TOKEN = '777000:TEST-TOKEN';
 const OWNER = 7263901569;
@@ -283,6 +284,66 @@ describe('economy and games', () => {
     expect(r.result.cashedAt).toBeGreaterThan(1.28);
     expect(r.result.cashedAt).toBeLessThan(1.36);
   });
+
+  it('pumpkins: safe picks raise the multiplier, cash-out pays a brainrot plus change, the board is provably fair', async () => {
+    await ok(ALICE, 'GET', '/api/me');
+    await pool.query('UPDATE users SET balance = balance + 500 WHERE id = $1', [ALICE]);
+    const a = await buy(ALICE, 'garama-and-madundung');
+    const b = await buy(ALICE, 'garama-and-madundung');
+    expect((await call(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [a], ghosts: 25 })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [1, 2, 3, 4, 5, 6], ghosts: 3 })).data.error).toBe('invalid');
+    const s = await ok(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [a, b], ghosts: 3 });
+    const roundId = s.result.roundId;
+    expect(s.result).toMatchObject({ status: 'active', ghosts: 3, stakeValue: 90, picks: [], multiplier: 1, next: pumpkinMultiplier(3, 1) });
+    // The ghosts and the seed stay secret while the round runs.
+    expect(s.result.cells).toBeUndefined();
+    expect(s.result.seed).toBeUndefined();
+    expect(s.me.inventory.some((i: { id: number }) => i.id === a || i.id === b)).toBe(false);
+    const extra = await buy(ALICE, 'garama-and-madundung');
+    expect((await call(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [extra], ghosts: 3 })).data.error).toBe('active_round');
+    expect((await call(ALICE, 'POST', '/api/pumpkins/cashout', { roundId })).data.error).toBe('no_picks');
+    expect((await ok(ALICE, 'GET', '/api/pumpkins')).round).toMatchObject({ roundId, status: 'active' });
+
+    const ghosts: number[] = (await pool.query('SELECT cells FROM pumpkin_rounds WHERE id = $1', [roundId])).rows[0].cells;
+    const safe = Array.from({ length: 25 }, (_, i) => i).filter((i) => !ghosts.includes(i));
+    let r = await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[0] });
+    expect(r.result.multiplier).toBe(1.09);
+    expect((await call(ALICE, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[0] })).data.error).toBe('picked');
+    expect((await call(BOB, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[1] })).status).toBe(404);
+    await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[1] });
+    r = await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[2] });
+    // 25·24·23 / (22·21·20) × 0.96 = 1.4337…
+    expect(r.result).toMatchObject({ multiplier: 1.43, picks: safe.slice(0, 3) });
+    const balance = r.me.user.balance;
+    const c = await ok(ALICE, 'POST', '/api/pumpkins/cashout', { roundId });
+    expect(c.result.status).toBe('cashed');
+    expect(c.result.cells).toEqual(ghosts);
+    expect(createHash('sha256').update(pumpkinCommit(ghosts, c.result.seed)).digest('hex')).toBe(s.result.hash);
+    // 90 × 1.43 = 128.70: the dearest brainrot that fits plus the change.
+    const won = c.result.payout;
+    const price = Number((await pool.query('SELECT price FROM brainrots WHERE id = $1', [won.brainrotId])).rows[0].price);
+    expect(price + won.coins).toBeCloseTo(128.7, 2);
+    expect(c.me.user.balance).toBeCloseTo(balance + won.coins, 2);
+    expect(c.me.inventory.some((i: { id: number }) => i.id === won.itemId)).toBe(true);
+    expect((await call(ALICE, 'POST', '/api/pumpkins/cashout', { roundId })).data.error).toBe('round_over');
+    const drop = (await pool.query(`SELECT result, stake_value, payout_value FROM drops WHERE user_id = $1 AND game = 'pumpkins' ORDER BY id DESC LIMIT 1`, [ALICE])).rows[0];
+    expect(drop).toMatchObject({ result: 'win', payout_value: '128.70' });
+    expect(Number(drop.stake_value)).toBe(90);
+
+    // 24 ghosts: the one safe pumpkin pays x24 by itself; a ghost burns the stake.
+    const s2 = await ok(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [extra], ghosts: 24 });
+    const cells2: number[] = (await pool.query('SELECT cells FROM pumpkin_rounds WHERE id = $1', [s2.result.roundId])).rows[0].cells;
+    const lucky = Array.from({ length: 25 }, (_, i) => i).find((i) => !cells2.includes(i))!;
+    const auto = await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId: s2.result.roundId, cell: lucky });
+    expect(auto.result).toMatchObject({ status: 'cashed', multiplier: 24 });
+    const last = await buy(ALICE, 'garama-and-madundung');
+    const s3 = await ok(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [last], ghosts: 5 });
+    const ghost = (await pool.query('SELECT cells FROM pumpkin_rounds WHERE id = $1', [s3.result.roundId])).rows[0].cells[0];
+    const lost = await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId: s3.result.roundId, cell: ghost });
+    expect(lost.result).toMatchObject({ status: 'lost', payout: null });
+    expect(lost.result.cells).toHaveLength(5);
+    expect((await ok(ALICE, 'GET', '/api/pumpkins')).round).toBeNull();
+  }, 20_000);
 
   it('upgrade takes up to 5 brainrots plus coins from the balance as one stake', async () => {
     const a = await buy(ALICE, 'garama-and-madundung');
@@ -772,12 +833,15 @@ describe('withdrawals', () => {
     const two = await buy(GRACE, 'garama-and-madundung');
     expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [one, two], ...nickOf })).data.error).toBe('not_withdrawable');
     await ok(OWNER, 'POST', '/api/admin/settings', { withdrawRules: { minValue: 100, minItems: 2, minItemPrice: 45 } });
-    // A brainrot the admin switched off for withdrawals (it stays in the catalog).
-    await ok(OWNER, 'PATCH', '/api/admin/brainrots/capitano-moby', { withdrawable: false });
+    // Only brainrots in stock go out; the admin switches one off (it stays in the catalog).
     const moby = await buy(GRACE, 'capitano-moby');
     expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [moby], ...nickOf })).data.error).toBe('not_withdrawable');
-    expect((await ok(GRACE, 'GET', '/api/catalog')).brainrots.find((b: { id: string }) => b.id === 'capitano-moby')).toMatchObject({ withdrawable: false, status: 'active' });
-    await ok(OWNER, 'PATCH', '/api/admin/brainrots/capitano-moby', { withdrawable: true });
+    await ok(OWNER, 'PATCH', '/api/admin/brainrots/dragon-cannelloni', { withdrawable: false });
+    const dragon = await buy(GRACE, 'dragon-cannelloni');
+    expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [dragon], ...nickOf })).data.error).toBe('not_withdrawable');
+    expect((await ok(GRACE, 'GET', '/api/catalog')).brainrots.find((b: { id: string }) => b.id === 'dragon-cannelloni')).toMatchObject({ withdrawable: false, status: 'active' });
+    await ok(OWNER, 'PATCH', '/api/admin/brainrots/dragon-cannelloni', { withdrawable: true });
+    await ok(GRACE, 'POST', '/api/inventory/sell', { itemIds: [moby, dragon] });
   });
 
   it('locks the brainrots «НА ВЫВОДЕ»: no selling, staking or second request; cancel brings them back', async () => {
@@ -789,10 +853,12 @@ describe('withdrawals', () => {
     expect(r.me.inventory.filter((i: { withdrawalId: number | null }) => i.withdrawalId === w1)).toHaveLength(2);
     // Admins get the request with its buttons in the bot.
     const announce = botCalls.find((c) => c.method === 'sendMessage' && c.params.chat_id === OWNER && String(c.params.text).includes(`Вывод #${w1}`));
-    expect(JSON.stringify(announce?.params.reply_markup)).toContain(`w:${w1}:t`);
+    expect(JSON.stringify(announce?.params.reply_markup)).toContain(`w:${w1}:m:0`);
     // Locked everywhere.
     expect((await call(GRACE, 'POST', '/api/inventory/sell', { itemIds: [items[0]] })).data.error).toBe('no_item');
+    await buy(GRACE, 'bupin-bani');
     const sold = await ok(GRACE, 'POST', '/api/inventory/sell', { all: true });
+    expect(sold.result.sold).toBe(1);
     expect(sold.me.inventory.filter((i: { withdrawalId: number | null }) => i.withdrawalId === w1)).toHaveLength(2);
     expect((await call(GRACE, 'POST', '/api/upgrade', { itemIds: [items[0]], targetId: 'meowl' })).data.error).toBe('on_withdrawal');
     expect((await call(GRACE, 'POST', '/api/dice', { itemId: items[1], color: 'red' })).data.error).toBe('on_withdrawal');
@@ -809,14 +875,17 @@ describe('withdrawals', () => {
     const r = await ok(GRACE, 'POST', '/api/withdrawals', { itemIds: items, ...nickOf });
     const id = r.result.id as number;
     expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [items[0]], ...nickOf })).status).toBe(400);
-    // «📅 Указать дату» → quick time → bot.
-    expect((await tap(OWNER, `w:${id}:t`)).data.method).toBe('answerCallbackQuery');
-    expect(JSON.stringify(lastCall('sendMessage', OWNER)!.params.reply_markup)).toContain(`w:${id}:m:15`);
+    // The time buttons are right under the request; one tap schedules it with the default (last used) bot.
+    const announced = [...botCalls].reverse().find((c) => c.method === 'sendMessage' && c.params.chat_id === OWNER && String(c.params.text).includes(`Вывод #${id}`));
+    expect(JSON.stringify(announced?.params.reply_markup)).toContain(`w:${id}:m:15`);
+    const defaultBot = (await ok(OWNER, 'GET', '/api/admin/settings')).tradeBots[0];
     await tap(OWNER, `w:${id}:m:15`);
-    expect(await row(id)).toMatchObject({ status: 'pending', bot_nick: null });
+    expect(await row(id)).toMatchObject({ status: 'scheduled', bot_nick: defaultBot });
+    // Another bot: it becomes the default for the next requests.
     await tap(OWNER, `w:${id}:b:GG_TradeBot`);
     const scheduled = await row(id);
     expect(scheduled).toMatchObject({ status: 'scheduled', bot_nick: 'GG_TradeBot' });
+    expect((await ok(OWNER, 'GET', '/api/admin/settings')).tradeBots[0]).toBe('GG_TradeBot');
     expect(new Date(scheduled.scheduled_at).getTime() - Date.now()).toBeGreaterThan(14 * 60_000);
     expect(String(lastCall('sendMessage', GRACE)!.params.text)).toContain('назначен');
     // A date typed in reply to the prompt (Moscow time).
@@ -865,17 +934,47 @@ describe('withdrawals', () => {
   }, 20_000);
 
   it('rejecting (bot or mini app) returns the brainrots; only admins press the buttons', async () => {
-    const a = await buy(GRACE, 'capitano-moby');
+    const a = await buy(GRACE, 'dragon-cannelloni');
     const r = await ok(GRACE, 'POST', '/api/withdrawals', { itemIds: [a], ...nickOf });
     expect((await tap(GRACE, `w:${r.result.id}:d`)).data).toMatchObject({ show_alert: true, text: 'Только для админов' });
     const list = await ok(OWNER, 'GET', '/api/admin/withdrawals?status=open');
     expect(list.find((w: { id: number }) => w.id === r.result.id)).toMatchObject({ robloxNick: 'Grace_Rbx', user: { id: GRACE } });
     await ok(OWNER, 'POST', `/api/admin/withdrawals/${r.result.id}`, { action: 'schedule', at: Date.now() + 3_600_000, botNick: 'GG_TradeBot' });
     expect((await row(r.result.id)).status).toBe('scheduled');
+    // «⚡ Сейчас»: the trade window opens at once and the player is told it's their turn.
+    botCalls.length = 0;
+    await tap(OWNER, `w:${r.result.id}:m:0`);
+    expect((await row(r.result.id)).status).toBe('trading');
+    expect(botCalls.some((c) => c.params.chat_id === GRACE && String(c.params.text).includes('Твоя очередь'))).toBe(true);
     await ok(OWNER, 'POST', `/api/admin/withdrawals/${r.result.id}`, { action: 'reject', note: 'нет бота' });
     expect((await inv()).find((i) => i.id === a)).toMatchObject({ withdrawalId: null });
     expect(sent.some((m) => m.chatId === GRACE && m.html.includes('нет бота'))).toBe(true);
     expect((await call(OWNER, 'POST', `/api/admin/withdrawals/${r.result.id}`, { action: 'done' })).data.error).toBe('closed');
+    await ok(GRACE, 'POST', '/api/inventory/sell', { itemIds: [a] });
+  });
+
+  it('brainrots not in stock are exchanged into ones that are, with the change paid to the balance', async () => {
+    const a = await buy(GRACE, 'bupin-bani');
+    const b = await buy(GRACE, 'bupin-bani');
+    expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [a, b], ...nickOf })).data.error).toBe('not_withdrawable');
+    const swap = (take: unknown, itemIds = [a, b]) => call(GRACE, 'POST', '/api/withdrawals/exchange', { itemIds, take }).then((x) => x.data.error);
+    expect(await swap([{ brainrotId: 'garama-and-madundung', count: 3 }])).toBe('exchange_too_much');
+    expect(await swap([{ brainrotId: 'capitano-moby', count: 1 }])).toBe('not_in_stock');
+    expect((await inv()).filter((i) => i.id === a || i.id === b)).toHaveLength(2);
+    const before = (await ok(GRACE, 'GET', '/api/me')).user.balance;
+    // 2 × 55 = 110 → 2 Garama (90) + 20 B change.
+    const r = await ok(GRACE, 'POST', '/api/withdrawals/exchange', { itemIds: [a, b], take: [{ brainrotId: 'garama-and-madundung', count: 2 }] });
+    expect(r.result).toMatchObject({ value: 110, total: 90, change: 20 });
+    expect(r.me.user.balance).toBeCloseTo(before + 20, 2);
+    const now = r.me.inventory as { id: number; brainrotId: string }[];
+    expect(now.some((i) => i.id === a || i.id === b)).toBe(false);
+    expect(now.filter((i) => r.result.itemIds.includes(i.id)).map((i) => i.brainrotId)).toEqual(['garama-and-madundung', 'garama-and-madundung']);
+    expect((await pool.query('SELECT value, change FROM item_exchanges WHERE user_id = $1', [GRACE])).rows).toEqual([{ value: '110.00', change: '20.00' }]);
+    // Now it goes out; brainrots on a withdrawal can't be exchanged.
+    const w = await ok(GRACE, 'POST', '/api/withdrawals', { itemIds: r.result.itemIds, ...nickOf });
+    expect(w.result.status).toBe('pending');
+    expect(await swap([{ brainrotId: 'garama-and-madundung', count: 1 }], [r.result.itemIds[0]])).toBe('on_withdrawal');
+    await ok(GRACE, 'POST', `/api/withdrawals/${w.result.id}/cancel`);
   });
 });
 

@@ -23,6 +23,7 @@ import { Faq } from './pages/Faq';
 import { Referrals } from './pages/Referrals';
 import { ComingSoon } from './pages/ComingSoon';
 import { Crash } from './pages/Crash';
+import { Pumpkins } from './pages/Pumpkins';
 import { Dice } from './pages/Dice';
 import { Home } from './pages/Home';
 import { Profile } from './pages/Profile';
@@ -39,6 +40,8 @@ function Page({ route }: { route: RouteState }) {
       return <Dice />;
     case 'crash':
       return <Crash />;
+    case 'pumpkins':
+      return <Pumpkins />;
     case 'profile':
       return <Profile />;
     case 'case':

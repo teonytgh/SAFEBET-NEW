@@ -71,6 +71,13 @@ big new feature → `technical-specification` first; before claiming done → `v
   `w:<id>:<t|m|c|p|b|n|d|r|u>`, admins' «📤 Очередь выводов»; the tick sends the 5-minute heads-up, opens and expires
   windows (`advanceWithdrawals`).
 - Upgrader stake: up to 5 brainrots plus coins from the balance (`POST /api/upgrade { itemIds, coins, targetId }`).
+  Its effects (stake fly-in, needle trail/sparks, win burst, lose cracks) live in `UpgradeRing.tsx` / `Upgrader.tsx`.
+- Only brainrots «в наличии» (`brainrots.withdrawable`) go out. Others from `minItemPrice` up are exchanged in the
+  withdraw sheet (`POST /api/withdrawals/exchange`, `exchangeOffers` in `shared/withdraw.ts`): catalog value → in-stock
+  brainrots + change in coins (`item_exchanges`).
+- «Тыквенная ночь» (`#/pumpkins`, `server/pumpkins.ts`, `shared/pumpkins.ts`, `pumpkin_rounds`): mines-like 5×5, up to
+  5 brainrots, RTP 0.96, cap x1000, payout via `payoutFor`; ghost cells + seed stay server-side until the round ends
+  (sha256 commit shown first). Not a house game for cashback/RevShare. Night palette tokens `--pk-*`.
 - Other players see a player by the Telegram first/last name only (`publicName`): top drop, public profile, battles.
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones).

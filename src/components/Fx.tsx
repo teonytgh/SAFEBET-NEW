@@ -91,3 +91,37 @@ export function CountUp({ to, ms = 700, format }: { to: number; ms?: number; for
   }, [to, ms]);
   return <>{format(Math.round(value * 100) / 100)}</>;
 }
+
+/**
+ * Cracked glass: jagged lines from the centre that draw themselves (a lost upgrade, a broken stake).
+ * `seed` keeps the same pattern for the same thing.
+ */
+export function Crack({ seed = 1, className }: { seed?: number; className?: string }) {
+  const paths = useMemo(() => {
+    let x = seed * 9301 + 49297;
+    const r = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+    return Array.from({ length: 7 }, (_, i) => {
+      const a0 = (Math.PI * 2 * i) / 7 + r() * 0.6;
+      let px = 50;
+      let py = 50;
+      let d = `M50 50`;
+      let a = a0;
+      for (let k = 0; k < 4; k++) {
+        const len = 9 + r() * 9;
+        a += (r() - 0.5) * 0.9;
+        px += Math.cos(a) * len;
+        py += Math.sin(a) * len;
+        d += ` L${px.toFixed(1)} ${py.toFixed(1)}`;
+      }
+      return d;
+    });
+  }, [seed]);
+  return (
+    <svg className={cx('fx-crack', className)} viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="none">
+      <circle cx="50" cy="50" r="6" />
+      {paths.map((d, i) => (
+        <path key={i} d={d} pathLength={1} style={{ '--i': i } as CSSProperties} />
+      ))}
+    </svg>
+  );
+}

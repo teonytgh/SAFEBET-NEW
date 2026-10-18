@@ -10,7 +10,8 @@ import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
 
-const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean }[] = [
+const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; fresh?: boolean }[] = [
+  { route: 'pumpkins', title: 'Тыквенная ночь', text: 'Открывай тыквы, забирай множитель и не разбуди призрака', icon: 'pumpkin', art: '/brainrots/spooky-and-pumpky.webp', tone: 'pumpkin', fresh: true },
   { route: 'upgrader', title: 'Апгрейдер', text: 'Прокачай брейнрота до дорогого', icon: 'gauge', art: '/brainrots/capitano-moby.webp', tone: 'blue' },
   { route: 'crash', title: 'Краш', text: 'Забери до взрыва ракеты', icon: 'rocket', art: '/brainrots/dragon-cannelloni.webp', tone: 'red' },
   { route: 'dice', title: 'Колор дайс', text: 'Угадай цвет — x2 и x3', icon: 'dice', art: '/brainrots/rubiko-and-kubiko.webp', tone: 'gold' },
@@ -189,6 +190,7 @@ export function Home() {
               <span className="game-card__title">{g.title}</span>
               <span className="game-card__text">{g.text}</span>
               {g.soon && <span className="game-card__soon">скоро</span>}
+              {g.fresh && <span className="game-card__new">новинка</span>}
             </a>
           ))}
         </div>
