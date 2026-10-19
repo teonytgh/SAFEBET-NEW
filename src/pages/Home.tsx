@@ -1,18 +1,21 @@
 import { useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
+import { NightSky } from '../components/HalloweenArt';
 import { Icon, type IconName } from '../components/Icon';
 import { useCatalog, useMe } from '../api/queries';
 import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref, type RouteName } from '../lib/router';
+import { timeLeft } from '../lib/halloween';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
 
 /** `event`: the Halloween event card — shown only while it runs, with the time left. */
 const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean }[] = [
-  { route: 'halloween', title: 'Ночной забег', text: 'Хэллоуин-ивент: скачки брейнротов по кладбищу — ставь на бегуна и смотри гонку', icon: 'pumpkin', art: '/brainrots/headless-horseman.webp', tone: 'pumpkin', event: true },
+  { route: 'halloween', title: 'Ночной забег', text: 'Скачки брейнротов по кладбищу', icon: 'pumpkin', art: '/brainrots/headless-horseman.webp', tone: 'pumpkin', event: true },
+  { route: 'trick', title: 'Сладость или гадость', text: 'Стучи в двери — собирай множитель', icon: 'pumpkin', art: '/brainrots/la-casa-boo.webp', tone: 'pumpkin', event: true },
   { route: 'upgrader', title: 'Апгрейдер', text: 'Прокачай брейнрота до дорогого', icon: 'gauge', art: '/brainrots/capitano-moby.webp', tone: 'blue' },
   { route: 'crash', title: 'Краш', text: 'Забери до взрыва ракеты', icon: 'rocket', art: '/brainrots/dragon-cannelloni.webp', tone: 'red' },
   { route: 'dice', title: 'Колор дайс', text: 'Угадай цвет — x2 и x3', icon: 'dice', art: '/brainrots/rubiko-and-kubiko.webp', tone: 'gold' },
@@ -51,9 +54,35 @@ export function Home() {
   }
 
   const luckLeft = me.luckUntil ? me.luckUntil - now : 0;
+  const halloweenLeft = me.halloween ? me.halloween.endsAt - now : 0;
 
   return (
     <div className="home">
+      {halloweenLeft > 0 && (
+        <section className="pk-scene hw-hero" aria-labelledby="hw-hero-title">
+          <NightSky />
+          <div className="hw-hero__body">
+            <span className="hw-hero__kicker">
+              <Icon name="pumpkin" size={14} /> Хэллоуин на BrainZone
+            </span>
+            <h2 id="hw-hero-title" className="hw-hero__title">
+              Страшно выгодная ночь
+            </h2>
+            <p className="hw-hero__time">
+              до конца <b>{timeLeft(halloweenLeft)}</b>
+            </p>
+            <div className="hw-hero__actions">
+              <a className="btn btn--primary btn--sm" href={routeHref('halloween')}>
+                Ночной забег
+              </a>
+              <a className="btn btn--ghost btn--sm" href={routeHref('trick')}>
+                Сладость или гадость
+              </a>
+            </div>
+          </div>
+          <img className="hw-hero__art" src="/brainrots/spooky-and-pumpky.webp" alt="" />
+        </section>
+      )}
       {luckLeft > 0 && (
         <div className="luck-banner" role="status">
           <img src="/luck-clover.webp" alt="" />
@@ -191,7 +220,7 @@ export function Home() {
               <span className="game-card__title">{g.title}</span>
               <span className="game-card__text">{g.text}</span>
               {g.soon && <span className="game-card__soon">скоро</span>}
-              {g.event && me.halloween && <span className="game-card__new">ивент · ещё {Math.max(1, Math.ceil((me.halloween.endsAt - now) / 86_400_000))} д</span>}
+              {g.event && me.halloween && <span className="game-card__new">ещё {Math.max(1, Math.ceil((me.halloween.endsAt - now) / 86_400_000))} д</span>}
             </a>
           ))}
         </div>

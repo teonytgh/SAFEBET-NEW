@@ -220,6 +220,15 @@ export const sfx = {
     tone({ freq: go ? 1046 : 523, type: 'square', dur: go ? 0.35 : 0.16, vol: 0.05 });
     if (go) burst({ dur: 0.3, vol: 0.08, from: 500, to: 3000, type: 'bandpass' });
   },
+  /** Knock-knock on a wooden door. */
+  knock: () => {
+    [0, 0.17].forEach((d) => {
+      tone({ freq: 180, to: 90, type: 'sine', dur: 0.09, vol: 0.16, delay: d });
+      burst({ dur: 0.05, vol: 0.09, from: 1600, to: 500, type: 'lowpass', delay: d });
+    });
+  },
+  /** A door creaking open. */
+  creak: () => tone({ freq: 240, to: 520, type: 'sawtooth', dur: 0.35, vol: 0.025 }),
   /** A camera flash at the finish line. */
   flash: () => {
     burst({ dur: 0.18, vol: 0.12, from: 8000, to: 3000, type: 'highpass' });

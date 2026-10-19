@@ -49,6 +49,7 @@
   --stripe-white: oklch(0.97 0.01 264 / 0.85);
   --brand-line: none;
   --tg-color: #0b1020;
+  --font-spooky: var(--font-display);
 
   /* «Тыквенная ночь» (Halloween game): its own night palette */
   --pk-night-top: oklch(0.2 0.09 300);

@@ -16,6 +16,7 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'dice', label: 'Дайсы', icon: 'dice' },
   { route: 'crash', label: 'Краш', icon: 'rocket' },
   { route: 'halloween', label: 'Ночной забег', icon: 'pumpkin', event: true },
+  { route: 'trick', label: 'Сладость или гадость', icon: 'pumpkin', event: true },
   { route: 'quests', label: 'Квесты', icon: 'quests', soon: true },
   { route: 'giveaways', label: 'Розыгрыши', icon: 'trophy', soon: true },
   { route: 'faq', label: 'FAQ', icon: 'help' },

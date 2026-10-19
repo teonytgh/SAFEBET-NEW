@@ -1,7 +1,11 @@
 # BrainZone — notes for Claude
 
 ## Palette
-- Current palette: soft red / blue / white («tricolor») in `src/styles/tokens.css`.
+- Current skin: **Halloween** — `<html data-palette="halloween">` in `index.html` (`theme-color` #120b1b):
+  tokens in `src/styles/palette-halloween.css`, decor in `src/styles/halloween-theme.css` (cobwebs, witch hat on the
+  logo, dripping titles in Rubik Wet Paint via `--font-spooky`, slime under big buttons) and the fixed night layer
+  `SpookyLayer` (`src/components/HalloweenArt.tsx`). To end it: remove the attribute and set `theme-color` back to
+  #070e1b — the soft red / blue / white («tricolor») palette in `src/styles/tokens.css` comes back as is.
 - The previous palette is kept verbatim in `src/styles/palette-classic.css`. The owner may ask to bring it
   back at any time: add `data-palette="classic"` to `<html>` in `index.html` (and set the
   `theme-color` meta back to `#0b1020`). Nothing else needs to change.
@@ -75,6 +79,10 @@ big new feature → `technical-specification` first; before claiming done → `v
 - Only brainrots «в наличии» (`brainrots.withdrawable`) go out. Others from `minItemPrice` up are exchanged in the
   withdraw sheet (`POST /api/withdrawals/exchange`, `exchangeOffers` in `shared/withdraw.ts`): catalog value → in-stock
   brainrots + change in coins (`item_exchanges`).
+- Halloween event «Сладость или гадость» (`#/trick`, `server/trick.ts`, rules in `shared/trick.ts`, key table
+  `trick_seeds`): a route of 1–5 knocks over 5 houses (treat chance 80/60/40/20/8 %), multiplier 0.95 / product of
+  chances, routes above x1000 refused, one trick burns the stake; doors come from sha256("trick:" + key). Same
+  `halloween` setting as the race; both are temporary event games.
 - Halloween event «Ночной забег» (`#/halloween`, `server/halloween.ts`, rules in `shared/halloween.ts`, settings
   `halloween` {enabled, endsAt}, admin «Ивенты»): a race of 6 Halloween brainrots; bet up to 5 brainrots + coins on one
   runner «Победит» / «В тройке» at odds = 95 % of the fair price; lineup and finish order come from the player's

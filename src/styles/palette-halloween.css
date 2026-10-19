@@ -1,0 +1,72 @@
+/*
+ * «Halloween» palette — the whole app as a spooky night: purple-black graveyard, pumpkin-orange accent, spectral
+ * purple instead of blue, blood red, slime green, bone-white text. On while <html data-palette="halloween">
+ * (index.html); remove the attribute to get the soft red/blue/white palette back. Decor: halloween-theme.css.
+ */
+:root[data-palette='halloween'] {
+  /* Surfaces: night over the graveyard, elevation by lightness */
+  --bg: oklch(0.14 0.036 300);
+  --bg-deep: oklch(0.11 0.03 300);
+  --bg-glass: oklch(0.13 0.036 300 / 0.86);
+  --surface-1: oklch(0.185 0.042 300);
+  --surface-2: oklch(0.225 0.048 300);
+  --surface-3: oklch(0.27 0.054 300);
+  --line: oklch(0.85 0.07 300 / 0.13);
+  --line-strong: oklch(0.85 0.09 300 / 0.27);
+  --scrim: oklch(0.07 0.03 300 / 0.76);
+
+  /* Text: bone white */
+  --text: oklch(0.96 0.018 85);
+  --text-2: oklch(0.85 0.03 300);
+  --text-3: oklch(0.7 0.045 300);
+  --ink-on-bright: oklch(0.18 0.045 300);
+  --on-accent: oklch(0.985 0.012 85);
+
+  /* «Blue» is spectral purple, «red» is blood */
+  --blue: oklch(0.76 0.13 305);
+  --blue-strong: oklch(0.58 0.2 305);
+  --blue-soft: oklch(0.6 0.2 305 / 0.17);
+  --blue-line: oklch(0.7 0.16 305 / 0.45);
+  --blue-glow: oklch(0.58 0.2 305 / 0.5);
+  --red: oklch(0.66 0.2 25);
+  --red-strong: oklch(0.56 0.21 25);
+  --red-soft: oklch(0.6 0.21 25 / 0.16);
+  --red-line: oklch(0.64 0.2 25 / 0.45);
+  --red-glow: oklch(0.56 0.21 25 / 0.5);
+
+  /* Pumpkin orange on every button, switch, selected tab and the menu */
+  --accent: oklch(0.72 0.17 52);
+  --accent-top: oklch(0.74 0.17 58);
+  --accent-strong: oklch(0.6 0.18 44);
+  --accent-soft: oklch(0.7 0.17 52 / 0.17);
+  --accent-line: oklch(0.74 0.17 55 / 0.55);
+  --accent-glow: oklch(0.66 0.19 48 / 0.55);
+
+  /* Scenes */
+  --btn-primary-top: oklch(0.74 0.17 58);
+  --panel-deep: oklch(0.11 0.03 300 / 0.94);
+  --stage-glow: oklch(0.38 0.14 305 / 0.5);
+  --stage-top: oklch(0.19 0.06 300);
+  --stage-bottom: oklch(0.1 0.03 300);
+  --overlay-glow: oklch(0.3 0.12 305 / 0.75);
+  --overlay-bg: oklch(0.07 0.03 300 / 0.96);
+  --reel-bg: oklch(0.12 0.035 300 / 0.9);
+  --stripe-white: oklch(0.96 0.02 85 / 0.85);
+  --brand-line: linear-gradient(90deg, transparent, var(--accent) 20%, var(--pk-glow) 50%, var(--blue) 80%, transparent);
+  /* Telegram header/background accept hex only */
+  --tg-color: #120b1b;
+
+  /* Signals: slime green, candle gold */
+  --green: oklch(0.84 0.2 140);
+  --green-strong: oklch(0.76 0.2 140);
+  --green-soft: oklch(0.76 0.2 140 / 0.15);
+  --green-line: oklch(0.76 0.2 140 / 0.45);
+  --green-glow: oklch(0.76 0.2 140 / 0.5);
+  --gold: oklch(0.86 0.15 82);
+  --gold-deep: oklch(0.76 0.16 66);
+  --gold-soft: oklch(0.8 0.15 78 / 0.15);
+  --gold-line: oklch(0.8 0.15 78 / 0.5);
+
+  /* Titles drip like fresh paint */
+  --font-spooky: 'Rubik Wet Paint', var(--font-display);
+}

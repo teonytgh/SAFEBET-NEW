@@ -135,3 +135,35 @@ export function NightSky() {
     </>
   );
 }
+
+/** Is the Halloween skin on (`<html data-palette="halloween">`)? */
+export const halloweenSkin = () => typeof document !== 'undefined' && document.documentElement.dataset.palette === 'halloween';
+
+/**
+ * The whole-app night behind the pages while the Halloween skin is on: moon, stars, bats, drifting spirits,
+ * a graveyard on the horizon and fog. Fixed, behind everything, never catches a tap.
+ */
+export function SpookyLayer() {
+  if (!halloweenSkin()) return null;
+  return (
+    <div className="spooky" aria-hidden="true">
+      <PumpkinDefs />
+      <span className="spooky__stars" />
+      <span className="spooky__moon" />
+      <span className="pk-bats spooky__bats">
+        <Bat />
+        <Bat />
+        <Bat />
+      </span>
+      <GhostArt className="spooky__wisp spooky__wisp--1" />
+      <GhostArt className="spooky__wisp spooky__wisp--2" />
+      <svg className="spooky__graves" viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice">
+        <path d="M0 78c40-10 80-12 120-6 30 4 60 3 90-2 50-8 120-6 190 6V100H0z" />
+        <path d="M262 74V40h6v-8l5-10 5 10v8h6v34zM292 74V48h5l4-8 4 8h5v26zM240 74V52l6-8 6 8v22z" />
+        <path d="M34 80v-12a7 7 0 0 1 14 0v12zM70 79v-9h-4v-4h4v-4h4v4h4v4h-4v9zM118 77v-10a6 6 0 0 1 12 0v10zM344 80v-11a6 6 0 0 1 12 0v11zM372 80v-8h-3v-3h3v-3h3v3h3v3h-3v8z" />
+        <path d="M186 74c2-12 1-22-3-30l-8-5 9 2-2-10 5 9 5-8-3 11c3 9 4 19 3 31z" />
+      </svg>
+      <span className="spooky__fog" />
+    </div>
+  );
+}

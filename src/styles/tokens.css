@@ -100,6 +100,8 @@
   /* Type */
   --font-display: 'Unbounded Variable', 'Arial Black', system-ui, sans-serif;
   --font-body: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Page titles; the Halloween palette swaps it for a dripping one. */
+  --font-spooky: var(--font-display);
 
   /* Shape & space */
   --r-xs: 8px;

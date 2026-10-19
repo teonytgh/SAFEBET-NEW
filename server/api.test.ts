@@ -14,6 +14,7 @@ import { verifyLiveTicket } from './live';
 import { weekIndex, weekStart } from '../shared/bonuses';
 import { currentPromo } from '../shared/promo';
 import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../shared/halloween';
+import { knocksFromDigest, trickMessage } from '../shared/trick';
 
 const TOKEN = '777000:TEST-TOKEN';
 const OWNER = 7263901569;
@@ -347,6 +348,49 @@ describe('economy and games', () => {
     expect((await call(ALICE, 'POST', '/api/admin/settings', { halloween: { enabled: true, endsAt: Date.now() + 1000 } })).status).toBe(403);
     await ok(OWNER, 'POST', '/api/admin/settings', { halloween: { enabled: true, endsAt: Date.now() + 86_400_000 } });
     expect((await ok(ALICE, 'GET', '/api/me')).halloween.endsAt).toBeGreaterThan(Date.now());
+  }, 20_000);
+
+  it('Сладость или гадость: the night follows the pre-committed key and pays the route multiplier on treats all the way', async () => {
+    await pool.query(`INSERT INTO settings (key, value) VALUES ('halloween', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [
+      JSON.stringify({ enabled: true, endsAt: Date.now() + 86_400_000 }),
+    ]);
+    await ok(ALICE, 'GET', '/api/me');
+    await pool.query('UPDATE users SET balance = balance + 1000 WHERE id = $1', [ALICE]);
+    const s = await ok(ALICE, 'GET', '/api/trick');
+    expect(s.event.active).toBe(true);
+    expect(s.nextHash).toMatch(/^[0-9a-f]{64}$/);
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: [], coins: 10 })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny', 'mall'], coins: 10 })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['castle', 'castle', 'castle'], coins: 10 })).data.error).toBe('too_scary');
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny'] })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny'], coins: 0.5 })).data.error).toBe('stake_too_small');
+
+    const a = await buy(ALICE, 'garama-and-madundung');
+    const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
+    const route = ['granny', 'farm', 'haunted'];
+    const r = await ok(ALICE, 'POST', '/api/trick/walk', { route, itemIds: [a], coins: 5 });
+    const d = r.result;
+    expect(d.stakeValue).toBe(50);
+    expect(d.multiplier).toBe(4.94);
+    expect(d.hash).toBe(s.nextHash);
+    expect(createHash('sha256').update(d.seed).digest('hex')).toBe(d.hash);
+    expect(d.knocks).toEqual(knocksFromDigest(route, createHash('sha256').update(trickMessage(d.seed)).digest('hex')));
+    expect(d.won).toBe(d.knocks.length === 3 && d.knocks.every(Boolean));
+    expect(d.payout.value).toBeCloseTo(d.won ? Math.floor(50 * 4.94 * 100) / 100 : 0, 2);
+    expect(r.me.inventory.some((i: { id: number }) => i.id === a)).toBe(false);
+    expect(r.me.user.balance).toBeCloseTo(before - 5 + d.payout.coins, 2);
+    expect(d.nextHash).not.toBe(d.hash);
+    const s2 = await ok(ALICE, 'GET', '/api/trick');
+    expect(s2.nextHash).toBe(d.nextHash);
+    expect(s2.mine[0]).toMatchObject({ route, won: d.won, multiplier: 4.94, stakeValue: 50 });
+    // The race keeps its own key: a night out doesn't change the next race.
+    const race = await ok(ALICE, 'GET', '/api/halloween');
+    await ok(ALICE, 'POST', '/api/trick/walk', { route: ['granny'], coins: 10 });
+    expect((await ok(ALICE, 'GET', '/api/halloween')).nextHash).toBe(race.nextHash);
+
+    await pool.query(`UPDATE settings SET value = $1::jsonb WHERE key = 'halloween'`, [JSON.stringify({ enabled: false, endsAt: Date.now() + 86_400_000 })]);
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny'], coins: 10 })).data.error).toBe('event_over');
+    await pool.query(`UPDATE settings SET value = $1::jsonb WHERE key = 'halloween'`, [JSON.stringify({ enabled: true, endsAt: Date.now() + 86_400_000 })]);
   }, 20_000);
 
   it('upgrade takes up to 5 brainrots plus coins from the balance as one stake', async () => {

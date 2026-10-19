@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { SpookyLayer } from './components/HalloweenArt';
 import { useEffect } from 'react';
 import { DepositSheet } from './components/DepositSheet';
 import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnlyScreen } from './components/GateScreen';
@@ -24,6 +25,7 @@ import { Referrals } from './pages/Referrals';
 import { ComingSoon } from './pages/ComingSoon';
 import { Crash } from './pages/Crash';
 import { Halloween } from './pages/Halloween';
+import { Trick } from './pages/Trick';
 import { Dice } from './pages/Dice';
 import { Home } from './pages/Home';
 import { Profile } from './pages/Profile';
@@ -42,6 +44,8 @@ function Page({ route }: { route: RouteState }) {
       return <Crash />;
     case 'halloween':
       return <Halloween />;
+    case 'trick':
+      return <Trick />;
     case 'profile':
       return <Profile />;
     case 'case':
@@ -83,6 +87,7 @@ function Shell() {
 
   return (
     <>
+      <SpookyLayer />
       <Header />
       <div className="shell">
         {mode === 'pc' && <Sidebar />}

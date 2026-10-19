@@ -27,6 +27,7 @@ import {
   type RaceResult,
 } from '../../shared/halloween';
 import { cx, formatCoins } from '../lib/format';
+import { sha256Hex as sha256, sleep, timeLeft } from '../lib/halloween';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
@@ -37,21 +38,7 @@ const STATE_KEY = ['halloween'] as const;
 const COIN_CHIPS = [10, 50, 100, 500];
 const MEDALS = ['🥇', '🥈', '🥉'];
 const SHOUTS = ['рвётся вперёд!', 'вырывается в лидеры!', 'обходит всех по краю!', 'на первом месте!', 'не сдаётся!'];
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const odds = (x: number) => `x${x.toFixed(2)}`;
-
-async function sha256(text: string) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-/** «13 д 04:12:55» */
-function timeLeft(ms: number) {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const d = Math.floor(total / 86400);
-  const clock = [Math.floor((total % 86400) / 3600), Math.floor((total % 3600) / 60), total % 60].map((n) => String(n).padStart(2, '0')).join(':');
-  return d ? `${d} д ${clock}` : clock;
-}
 
 type Phase = 'pick' | 'countdown' | 'running' | 'done';
 
