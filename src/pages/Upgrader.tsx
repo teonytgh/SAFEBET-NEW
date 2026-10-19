@@ -43,7 +43,6 @@ interface Result {
 interface Fly {
   key: number;
   images: string[];
-  coins: boolean;
   from: { x: number; y: number };
   to: { x: number; y: number };
 }
@@ -59,10 +58,9 @@ interface UpgradeResponse {
   consolationId: number | null;
 }
 
-/** What is on the table: brainrots plus coins from the balance. */
+/** What is on the table: up to 5 brainrots (no coins). */
 interface Stake {
   items: Brainrot[];
-  coins: number;
   value: number;
 }
 
@@ -72,7 +70,6 @@ export function Upgrader() {
   const me = useMe();
   const catalog = useCatalog();
   const [picked, setPicked] = useState<number[]>([]);
-  const [coins, setCoins] = useState(0);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [fast, setFast] = useState(false);
   const [tab, setTab] = useState<Tab>('mine');
@@ -105,11 +102,7 @@ export function Upgrader() {
   });
   const itemsValue = cents(pickedItems.reduce((s, p) => s + p.b.price, 0));
   const target = targetId ? catalog.byId.get(targetId) ?? null : null;
-  const balance = me.user.balance;
-  // Coins can top the stake up to just under the target (a sure win isn't an upgrade).
-  const maxCoins = Math.max(0, cents(Math.min(balance, target ? target.price - itemsValue - 0.01 : balance)));
-  const coinsUsed = Math.min(coins, maxCoins);
-  const stake: Stake | null = locked ?? (pickedItems.length || coinsUsed > 0 ? { items: pickedItems.map((p) => p.b), coins: coinsUsed, value: cents(itemsValue + coinsUsed) } : null);
+  const stake: Stake | null = locked ?? (pickedItems.length ? { items: pickedItems.map((p) => p.b), value: itemsValue } : null);
   const stakeValue = stake?.value ?? 0;
   const liveChance = stake && target && target.price > stakeValue && !locked ? upgradeChance(stakeValue, target.price) : null;
   // While the needle turns the arc keeps the chance that is being played.
@@ -138,7 +131,7 @@ export function Upgrader() {
     }
     sfx.tap();
     setPicked((list) => [...list.filter((id) => pickedItems.some((p) => p.item.id === id)), item.id]);
-    retarget(itemsValue + price + coinsUsed);
+    retarget(itemsValue + price);
   }
 
   function pickTarget(b: Brainrot) {
@@ -151,7 +144,7 @@ export function Upgrader() {
   function quickPick(mult: number) {
     if (busy) return;
     if (!stake) {
-      toast('Сначала выбери предметы или добавь монеты');
+      toast('Сначала выбери брейнротов в ставку');
       setTab('mine');
       return;
     }
@@ -165,18 +158,9 @@ export function Upgrader() {
     setResult(null);
   }
 
-  function setCoinsTo(value: number) {
-    const next = Math.max(0, cents(Math.min(value, maxCoins)));
-    if (next !== coinsUsed) sfx.tick();
-    setCoins(next);
-    setResult(null);
-    if (!target) retarget(itemsValue + next);
-  }
-
   function clearStake() {
     sfx.tap();
     setPicked([]);
-    setCoins(0);
   }
 
   async function start() {
@@ -185,7 +169,7 @@ export function Upgrader() {
     setPending(true);
     let response;
     try {
-      response = await act<UpgradeResponse>('/api/upgrade', { itemIds: pickedItems.map((p) => p.item.id), coins: snapshot.coins, targetId: target.id });
+      response = await act<UpgradeResponse>('/api/upgrade', { itemIds: pickedItems.map((p) => p.item.id), targetId: target.id });
     } catch (e) {
       sfx.error();
       toast(errorMessage(e), 'error');
@@ -202,7 +186,6 @@ export function Upgrader() {
     setSpinChance(chance);
     setLocked(snapshot);
     setPicked([]);
-    setCoins(0);
     setResult(null);
     await ring.current?.spin(pointerAngle(roll, chance), cfg.ms, cfg.turns);
     unapplied.current = null;
@@ -238,7 +221,6 @@ export function Upgrader() {
     setFly({
       key: Date.now(),
       images: snapshot.items.slice(0, 5).map((i) => i.image),
-      coins: snapshot.coins > 0,
       from: { x: s.left + s.width / 2 - b.left, y: s.top + s.height / 2 - b.top },
       to: { x: c.left + c.width / 2 - b.left, y: c.top + c.height / 2 - b.top },
     });
@@ -251,13 +233,12 @@ export function Upgrader() {
   const hint = frozen
     ? 'Аккаунт заморожен — играть нельзя'
     : !stake
-      ? 'Выбери до 5 брейнротов и/или добавь монеты'
+      ? 'Выбери до 5 брейнротов в ставку'
       : !target
         ? 'Выбери, во что прокачать'
         : target.price <= stakeValue
           ? 'Цель должна быть дороже ставки'
           : null;
-  const fill = maxCoins > 0 ? (coinsUsed / maxCoins) * 100 : 0;
 
   return (
     <section className="game upgrader" aria-labelledby="upgrader-title">
@@ -285,11 +266,6 @@ export function Upgrader() {
             {fly.images.map((src, i) => (
               <img key={i} src={src} alt="" style={{ '--i': i } as CSSProperties} />
             ))}
-            {fly.coins && (
-              <span className="up-fly__coin" style={{ '--i': fly.images.length } as CSSProperties}>
-                <Coin size={34} />
-              </span>
-            )}
           </span>
         )}
         <div className="up-pair">
@@ -344,36 +320,6 @@ export function Upgrader() {
               ? `Крутим… шанс ${formatChance(spinChance ?? 0)}`
               : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро, 1.6 с' : 'обычно, 4.5 с'}`}
         </p>
-      </div>
-
-      <div className="up-coins">
-        <div className="up-coins__head">
-          <span className="up-coins__label">
-            <Coin size={16} /> Монеты с баланса
-          </span>
-          <span className="up-coins__value">
-            +{formatCoins(coinsUsed)} <small>из {formatCoins(maxCoins)}</small>
-          </span>
-        </div>
-        <input
-          className="up-coins__range"
-          type="range"
-          min={0}
-          max={Math.max(maxCoins, 0.01)}
-          step={maxCoins >= 100 ? 1 : 0.01}
-          value={coinsUsed}
-          disabled={busy || maxCoins <= 0}
-          aria-label="Сколько монет добавить к ставке"
-          style={{ '--fill': `${fill}%` } as CSSProperties}
-          onChange={(e) => setCoinsTo(Number(e.target.value))}
-        />
-        <div className="up-coins__quick" role="group" aria-label="Быстрый выбор монет">
-          {[0, 0.25, 0.5, 1].map((f) => (
-            <button key={f} type="button" className={cx('chip chip--sm', maxCoins > 0 && Math.abs(coinsUsed - cents(maxCoins * f)) < 0.01 && 'is-active')} disabled={busy || maxCoins <= 0} onClick={() => setCoinsTo(maxCoins * f)}>
-              {f === 0 ? '0' : f === 1 ? 'Макс' : `${f * 100}%`}
-            </button>
-          ))}
-        </div>
       </div>
 
       <div className="up-quick" role="group" aria-label="Во сколько раз дороже цель">
@@ -443,7 +389,7 @@ export function Upgrader() {
   );
 }
 
-/** «Ставишь»: one brainrot as a card; several as a fan with their total; coins as a chip on top. */
+/** «Ставишь»: one brainrot as a card; several as a fan with their total. */
 interface StakeSlotProps {
   stake: Stake | null;
   /** The stake that was just lost: greyed out under cracked glass. */
@@ -463,34 +409,27 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
       <span className="slot-wrap__label">{burnt ? 'Сгорело' : 'Ставишь'}</span>
       <button
         type="button"
-        className={cx('slot', stake && 'slot--filled', top && `tier-${tierOf(top.price)}`, !top && stake && 'slot--coins', active && 'is-active', burnt && 'is-burnt', hidden && 'is-launched')}
+        className={cx('slot', stake && 'slot--filled', top && `tier-${tierOf(top.price)}`, active && 'is-active', burnt && 'is-burnt', hidden && 'is-launched')}
         onClick={onClick}
       >
         {burnt && <Crack className="slot__crack" seed={Math.round((stake?.value ?? 1) * 7)} />}
-        {stake ? (
+        {stake && top ? (
           <>
-            {top && !many && <span className="slot__tier">{TIER_LABEL[tierOf(top.price)]}</span>}
+            {!many && <span className="slot__tier">{TIER_LABEL[tierOf(top.price)]}</span>}
             {many && <span className="slot__tier">{stake.items.length} предм.</span>}
-            {top ? (
-              many ? (
-                <span className="slot__fan" aria-hidden="true">
-                  {stake.items.slice(0, 5).map((b, i) => (
-                    <img key={i} src={b.image} alt="" style={{ '--i': i, '--n': Math.min(stake.items.length, 5) } as CSSProperties} />
-                  ))}
-                </span>
-              ) : (
-                <img src={top.image} alt="" />
-              )
-            ) : (
-              <span className="slot__coin" aria-hidden="true">
-                <Coin size={46} />
+            {many ? (
+              <span className="slot__fan" aria-hidden="true">
+                {stake.items.slice(0, 5).map((b, i) => (
+                  <img key={i} src={b.image} alt="" style={{ '--i': i, '--n': Math.min(stake.items.length, 5) } as CSSProperties} />
+                ))}
               </span>
+            ) : (
+              <img src={top.image} alt="" />
             )}
-            <span className="slot__name">{many ? `${stake.items.length} ${stake.items.length < 5 ? 'брейнрота' : 'брейнротов'}${stake.coins ? ' + монеты' : ''}` : top ? top.name : 'Монеты'}</span>
+            <span className="slot__name">{many ? `${stake.items.length} ${stake.items.length < 5 ? 'брейнрота' : 'брейнротов'}` : top.name}</span>
             <span className="slot__price">
               <Coin size={14} /> {formatCoins(stake.value)}
             </span>
-            {top && stake.coins > 0 && <span className="slot__plus">+{formatCoins(stake.coins)} B</span>}
           </>
         ) : (
           <>

@@ -74,15 +74,27 @@ big new feature → `technical-specification` first; before claiming done → `v
   (admin reschedules or closes). The player cancels only before the first trade window (dupe guard). Bot buttons
   `w:<id>:<t|m|c|p|b|n|d|r|u>`, admins' «📤 Очередь выводов»; the tick sends the 5-minute heads-up, opens and expires
   windows (`advanceWithdrawals`).
-- Upgrader stake: up to 5 brainrots plus coins from the balance (`POST /api/upgrade { itemIds, coins, targetId }`).
+- Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`.
+- Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`).
   Its effects (stake fly-in, needle trail/sparks, win burst, lose cracks) live in `UpgradeRing.tsx` / `Upgrader.tsx`.
+  Halloween skin: a Blender-rendered stone circle with a cauldron (`public/upgrader/plate.webp`) and a wand needle
+  (`wand.webp`) from `scripts/blender/upgrader_plate.py`; shown only with `data-palette="halloween"`.
+- Haunted Fuse (`#/fuse`, menu «FUSE», `server/fuse.ts`, rules in `shared/fuse.ts`, key table `fuse_seeds`): 2–4
+  brainrots in, one random brainrot out — 82 % cheaper than the stake, 15 % x1–x1.5, 3 % x1.5–x2, never above x2,
+  average 88 % (weights solved per stake from the catalog). The page shows only what can really drop («Может выпасть
+  X–Y»): the owner asked for unreachable prizes as decoration — that would mislead players, so it isn't done. A stake
+  nothing in the catalog is worth is refused (`stake_too_big`). The house is a voxel model from
+  `scripts/blender/haunted_fuse.py` rendered in layers (`public/fuse/*.webp` + `src/lib/fuse-layout.json`); the fuse
+  animation is CSS over them (`src/styles/fuse.css`). Not in `HOUSE_GAMES`. Blender 5.2 needs installing per session.
 - Only brainrots «в наличии» (`brainrots.withdrawable`) go out. Others from `minItemPrice` up are exchanged in the
   withdraw sheet (`POST /api/withdrawals/exchange`, `exchangeOffers` in `shared/withdraw.ts`): catalog value → in-stock
   brainrots + change in coins (`item_exchanges`).
+- «Хеллоуин-ивент» (`#/event`, `HalloweenEvent.tsx`): one menu item / home card for all event games; the games link
+  back to it.
 - Halloween event «Сладость или гадость» (`#/trick`, `server/trick.ts`, rules in `shared/trick.ts`, key table
-  `trick_seeds`): a route of 1–5 knocks over 5 houses (treat chance 80/60/40/20/8 %), multiplier 0.95 / product of
-  chances, routes above x1000 refused, one trick burns the stake; doors come from sha256("trick:" + key). Same
-  `halloween` setting as the race; both are temporary event games.
+  `trick_seeds`): a route of 1–5 knocks over 5 houses (treat chance 80/60/40/20/10 %), multiplier 0.95 / product of
+  chances, routes above **x20** refused (a 5-house x309 night paid an elephant once), one trick burns the stake;
+  doors come from sha256("trick:" + key). Same `halloween` setting as the race; both are temporary event games.
 - Halloween event «Ночной забег» (`#/halloween`, `server/halloween.ts`, rules in `shared/halloween.ts`, settings
   `halloween` {enabled, endsAt}, admin «Ивенты»): a race of 6 Halloween brainrots; bet up to 5 brainrots + coins on one
   runner «Победит» / «В тройке» at odds = 95 % of the fair price; lineup and finish order come from the player's
@@ -99,16 +111,19 @@ big new feature → `technical-specification` first; before claiming done → `v
 - Bot buttons deep-link with `?open=<route>/<param>` (Telegram owns the URL hash).
 - Referrals (`server/referrals.ts`, rules in `shared/bonuses.ts`): code + link `t.me/brainzonebot?start=r-<code>`
   (code changeable once a day; old codes stay the owner's in `ref_code_history`), partner code in «Бонус-код»,
-  players' own promo codes (paid up front, only after a real deposit). RevShare 15–35 % (level by friends with a
-  deposit) of the net house result on referrals' cases and battles after binding (`drops.payout_value`), one
-  set-based settlement on Saturdays 15:00 MSK by the tick; a losing week is carried in `users.ref_carry`.
-  A friend's first deposit ≥ 10 B gives the referrer +5 B. The free case share message
-  carries the sharer's referral link.
+  players' own promo codes (paid up front, only after a real deposit). RevShare 5 / 7 / 10 / 12 / 15 % (levels at
+  0 / 10 / 30 / 100 / 250 active friends = first deposit ≥ 10 B) of the net house result on referrals' cases and
+  battles after binding (`drops.payout_value`) — a share of their losses, never of deposits; one set-based settlement
+  on Saturdays 15:00 MSK by the tick; a losing week is carried in `users.ref_carry`. No coins for a friend's deposit
+  (the old +5 B is gone; the owner found the programme too generous). The free case share message carries the
+  sharer's referral link.
 - Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader and dice have no
   house edge and crash at high multipliers would turn a loss rebate into profit. Keep it that way.
 - «Бонусы» (`server/bonuses.ts`): bonus cases `kind='bonus'` — `referral` (a key for both sides right on
   binding — the owner's explicit choice, don't move it back to the deposit) and `nick` (name ends with «BrainZone», getChat on every open, 12 h);
-  weekly 5 % cashback on net loss; consolation spin (coins 1–30) after losing an upgrade with stake ≥ 300, once a day.
+  weekly 3 % cashback on net loss (cases, battles), collected on Fridays (MSK) only — every finished week not collected
+  yet, up to 4 back (`not_friday` otherwise); consolation spin (coins 1–30) after losing an upgrade with stake ≥ 300,
+  once a day.
 - Every button/tab/switch press gets a soft click + haptic (`src/lib/feedback.ts`); crash reaches x2 in 8 s.
 - GitHub Pages is not an option: the app needs the server (DB, payments, webhook). Production is Cloudflare + Supabase
   (Netlify's free credits ran out).

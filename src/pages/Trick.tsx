@@ -30,6 +30,7 @@ import {
   type TrickState,
 } from '../../shared/trick';
 import { cx, formatChance, formatCoins } from '../lib/format';
+import { routeHref } from '../lib/router';
 import { sha256Hex, sleep, timeLeft } from '../lib/halloween';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -38,7 +39,6 @@ import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 
 const STATE_KEY = ['trick'] as const;
-const COIN_CHIPS = [10, 50, 100, 500];
 const MEDALS = ['🥇', '🥈', '🥉'];
 const mult = (x: number) => `x${x.toFixed(2)}`;
 const NO_DOORS = Object.fromEntries(HOUSE_IDS.map((h) => [h, 'shut'])) as Record<HouseId, DoorState>;
@@ -53,7 +53,6 @@ export function Trick() {
   const state = useQuery({ queryKey: STATE_KEY, queryFn: () => api<TrickState>('/api/trick'), staleTime: 30_000 });
   const [route, setRoute] = useState<HouseId[]>(['granny', 'farm']);
   const [picked, setPicked] = useState<number[]>([]);
-  const [coinsText, setCoinsText] = useState('10');
   const [fast, setFast] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [pending, setPending] = useState(false);
@@ -104,9 +103,7 @@ export function Trick() {
     return item && b ? [{ item, b }] : [];
   });
   const itemsValue = round2(pickedItems.reduce((s, p) => s + p.b.price, 0));
-  const coinsRaw = Number(coinsText.replace(',', '.'));
-  const coins = Number.isFinite(coinsRaw) && coinsRaw > 0 ? Math.floor(coinsRaw * 100) / 100 : 0;
-  const stakeValue = round2(itemsValue + coins);
+  const stakeValue = itemsValue;
   const multiplier = routeMultiplier(route);
   const chance = routeChance(route);
   const routeIssue = routeProblem(route);
@@ -119,10 +116,8 @@ export function Trick() {
         : routeIssue === 'too_scary'
           ? `Слишком страшный маршрут — больше x${MAX_TRICK_MULT}`
           : stakeValue < MIN_TRICK_STAKE
-            ? 'Поставь брейнротов или монеты'
-            : coins > me.user.balance
-              ? 'Не хватает монет на балансе'
-              : null;
+            ? 'Выбери брейнротов в ставку'
+            : null;
 
   function addStop(id: HouseId) {
     if (busy) return;
@@ -130,6 +125,11 @@ export function Trick() {
     if (route.length >= MAX_STOPS) {
       sfx.error();
       toast(`За ночь — до ${MAX_STOPS} стуков. Убери дом из маршрута`);
+      return;
+    }
+    if (routeMultiplier([...route, id]) > MAX_TRICK_MULT) {
+      sfx.error();
+      toast(`Маршрут дороже x${MAX_TRICK_MULT} не принимается — выбери дом попроще`);
       return;
     }
     sfx.tap();
@@ -158,11 +158,6 @@ export function Trick() {
     setPicked((list) => [...list.filter((id) => pickedItems.some((p) => p.item.id === id)), item.id]);
   }
 
-  function setCoins(value: number) {
-    sfx.tick();
-    setCoinsText(String(Math.max(0, Math.floor(value * 100) / 100)));
-  }
-
   /** Back home: doors shut, the bucket empty, ready for the next night. */
   function reset() {
     setPhase('plan');
@@ -179,7 +174,7 @@ export function Trick() {
     setPending(true);
     let r: { result: TrickResult; me: Me };
     try {
-      r = await act<TrickResult>('/api/trick/walk', { route, itemIds: pickedItems.map((p) => p.item.id), coins });
+      r = await act<TrickResult>('/api/trick/walk', { route, itemIds: pickedItems.map((p) => p.item.id) });
     } catch (e) {
       sfx.error();
       toast(errorMessage(e), 'error');
@@ -263,6 +258,9 @@ export function Trick() {
   return (
     <section className="game trick" aria-labelledby="trick-title">
       <PumpkinDefs />
+      <a className="hw-back" href={routeHref('event')}>
+        <Icon name="chevronLeft" size={16} /> Хеллоуин-ивент
+      </a>
       <div className="pk-head">
         <h1 id="trick-title" className="page-title">
           Сладость или гадость
@@ -389,29 +387,6 @@ export function Trick() {
           <Icon name="chevronDown" size={18} />
         </button>
 
-        <div className="hw-coins">
-          <label className="hw-coins__field">
-            <Coin size={16} />
-            <input inputMode="decimal" aria-label="Монеты в ставку" value={coinsText} disabled={busy || !active} onChange={(e) => setCoinsText(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))} />
-          </label>
-          <div className="hw-coins__chips" role="group" aria-label="Быстрый выбор монет">
-            <button type="button" className="chip chip--sm" disabled={busy || !active} onClick={() => setCoins(0)}>
-              0
-            </button>
-            {COIN_CHIPS.map((c) => (
-              <button key={c} type="button" className={cx('chip chip--sm', coins === c && 'is-active')} disabled={busy || !active} onClick={() => setCoins(c)}>
-                {c}
-              </button>
-            ))}
-            <button type="button" className="chip chip--sm" disabled={busy || !active} onClick={() => setCoins(coins * 2)}>
-              x2
-            </button>
-            <button type="button" className="chip chip--sm" disabled={busy || !active} onClick={() => setCoins(me.user.balance)}>
-              Макс
-            </button>
-          </div>
-        </div>
-
         {phase === 'done' ? (
           <button type="button" className="btn btn--primary btn--lg btn--block hw-drop" onClick={reset}>
             <Icon name="reset" size={20} /> Новая ночь
@@ -427,15 +402,14 @@ export function Trick() {
                 <Icon name="pumpkin" size={20} /> Стучать · {formatCoins(stakeValue)} → {formatCoins(Math.floor(stakeValue * multiplier * 100) / 100)} B
               </>
             ) : (
-              'Сладость или гадость?'
+              problem ?? 'Сладость или гадость?'
             )}
           </button>
         )}
-        {problem && active && phase === 'plan' && <p className="hint">{problem}</p>}
         <p className="hint hint--left">
           Выбери, в какие двери стучать и в каком порядке (до {MAX_STOPS}, можно в один дом несколько раз). Чем страшнее дом, тем реже там сладости и тем выше
-          множитель; множители маршрута перемножаются. Гадость за любой дверью — ставка сгорает. Сладости до конца — самый дорогой брейнрот, который влезает в ставку ×
-          множитель, и сдача монетами.
+          множитель; множители маршрута перемножаются (до x{MAX_TRICK_MULT}). Ставка — только брейнроты. Гадость за любой дверью — ставка сгорает. Сладости до
+          конца — самый дорогой брейнрот, который влезает в ставку × множитель, и сдача монетами.
         </p>
       </div>
 

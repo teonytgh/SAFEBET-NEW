@@ -111,7 +111,7 @@ export function Bonuses() {
         <span className="binvite__copy">
           <span className="bnc__kicker">Рефералы</span>
           <b>Приглашай друзей</b>
-          <small>До {TOP_REVSHARE}% от их игры, кейс вам обоим и +5 B за первое пополнение друга</small>
+          <small>До {TOP_REVSHARE}% от их проигрыша в кейсах и батлах (по субботам) и кейс вам обоим</small>
         </span>
         {art('los-amigos') && <img className="binvite__art" src={art('los-amigos')} alt="" />}
         <Icon name="chevronRight" size={22} className="binvite__go" />
@@ -208,28 +208,35 @@ function Cashback({ data, art }: { data: Summary['cashback'] | undefined; art: s
     }
   }
 
-  const days = data ? Math.max(0, Math.ceil((data.weekEndsAt - now) / 86_400_000)) : 0;
+  const percent = data?.percent ?? 3;
+  const today = !!data?.today;
+  // This week's cashback is collected on the first Friday after it ends.
+  const thisWeekDay = data ? data.weekEndsAt + 4 * 86_400_000 : 0;
+  const date = (at: number) => new Date(at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
   return (
     <article className="bnc bnc--cash">
       {art && <img className="bnc__art bnc__art--cash" src={art} alt="" />}
       <div className="bnc__copy">
-        <p className="bnc__kicker">Кэшбэк {data?.percent ?? 5}%</p>
+        <p className="bnc__kicker">Кэшбэк {percent}%</p>
         <h2 className="bnc__title">Возвращаем часть проигрыша</h2>
-        <p className="bnc__text">Каждую неделю — {data?.percent ?? 5}% от того, что ушло в минус на платных кейсах и батлах. Неделя — с понедельника по воскресенье (МСК).</p>
+        <p className="bnc__text">
+          {percent}% от того, что ушло в минус на платных кейсах и батлах за неделю (пн–вс, МСК). Забрать можно <b>только по пятницам</b> — сразу за все прошлые недели.
+        </p>
       </div>
       <div className="bcash">
         <div className="bcash__now">
-          <span>За прошлую неделю</span>
+          <span>{today ? 'Можно забрать сегодня' : 'Ждёт пятницы'}</span>
           <strong>
             {formatCoins(available)} <Coin size={20} />
           </strong>
         </div>
-        <button type="button" className="btn btn--green" onClick={() => void claim()} disabled={busy || available <= 0}>
-          {data?.claimed ? 'Получено' : 'Забрать'}
+        <button type="button" className="btn btn--green" onClick={() => void claim()} disabled={busy || !today || available <= 0}>
+          {today ? 'Забрать' : data ? `В пятницу, ${date(data.nextDayAt)}` : 'В пятницу'}
         </button>
       </div>
       <p className="bcash__next">
-        Копится сейчас: <b>{formatCoins(data?.accruing ?? 0)} B</b> · станет доступно через {days} дн.
+        Копится за эту неделю: <b>{formatCoins(data?.accruing ?? 0)} B</b>
+        {data && now < thisWeekDay ? ` · заберёшь ${date(thisWeekDay)}` : ''}
       </p>
     </article>
   );

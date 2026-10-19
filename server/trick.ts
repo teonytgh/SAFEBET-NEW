@@ -19,10 +19,10 @@ import {
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, publicName } from './catalog';
 import { ms, num, q, tx, type Queryable } from './db';
-import { payOut, recordDrop, spendCoins, takeItem } from './economy';
+import { payOut, recordDrop, takeItem } from './economy';
 import { bad } from './errors';
 import { getSettings } from './settings';
-import { ids, money, oneOf, type Body } from './validate';
+import { ids, oneOf, type Body } from './validate';
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -90,18 +90,17 @@ export async function walkNight(v: Viewer, body: Body): Promise<TrickResult> {
   const problem = routeProblem(route);
   if (problem === 'empty' || problem === 'too_long') throw bad('invalid', `Маршрут — от 1 до ${MAX_STOPS} домов`);
   if (problem === 'too_scary') throw bad('too_scary', `Слишком страшный маршрут — больше x${MAX_TRICK_MULT}`);
+  if (body.coins) throw bad('items_only', 'Ставка — только брейнроты');
   const raw = body.itemIds ?? [];
-  const itemIds = Array.isArray(raw) && raw.length === 0 ? [] : ids(raw, 'брейнроты', MAX_TRICK_ITEMS);
-  const coins = body.coins === undefined || body.coins === null || body.coins === 0 ? 0 : money(body.coins, 'монеты', 0.01, 100_000_000);
-  if (!itemIds.length && !coins) throw bad('invalid', 'Поставь брейнротов или монеты');
+  if (Array.isArray(raw) && raw.length === 0) throw bad('invalid', 'Поставь брейнротов');
+  const itemIds = ids(raw, 'брейнроты', MAX_TRICK_ITEMS);
   const settings = await getSettings();
   if (!halloweenActive(settings.halloween)) throw bad('event_over', 'Хэллоуин-ивент закончился');
   return tx(async (c) => {
     const key = await seedRow(c, v.id, true);
     const stakes = [];
     for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
-    if (coins) await spendCoins(c, v.id, coins);
-    const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0) + coins);
+    const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0));
     if (stakeValue < MIN_TRICK_STAKE) throw bad('stake_too_small', `Ставка — от ${MIN_TRICK_STAKE} B`);
     const multiplier = routeMultiplier(route);
     const knocks = knocksFromDigest(route, sha256(trickMessage(key.seed)));
@@ -118,7 +117,7 @@ export async function walkNight(v: Viewer, body: Body): Promise<TrickResult> {
       brainrotId: payout.brainrot?.id ?? null,
       coins: payout.coins,
       payoutValue: payout.value,
-      meta: { route, knocks: knocks.length, multiplier, hash: key.hash, seed: key.seed, from: stakes.map((x) => x.brainrotId), coins: coins || undefined },
+      meta: { route, knocks: knocks.length, multiplier, hash: key.hash, seed: key.seed, from: stakes.map((x) => x.brainrotId) },
     });
     return {
       route,

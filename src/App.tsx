@@ -27,6 +27,8 @@ import { Crash } from './pages/Crash';
 import { Halloween } from './pages/Halloween';
 import { Trick } from './pages/Trick';
 import { Dice } from './pages/Dice';
+import { Fuse } from './pages/Fuse';
+import { HalloweenEvent } from './pages/HalloweenEvent';
 import { Home } from './pages/Home';
 import { Profile } from './pages/Profile';
 import { Upgrader } from './pages/Upgrader';
@@ -42,6 +44,10 @@ function Page({ route }: { route: RouteState }) {
       return <Dice />;
     case 'crash':
       return <Crash />;
+    case 'event':
+      return <HalloweenEvent />;
+    case 'fuse':
+      return <Fuse />;
     case 'halloween':
       return <Halloween />;
     case 'trick':

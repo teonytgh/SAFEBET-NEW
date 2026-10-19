@@ -1,0 +1,663 @@
+/*
+ * Haunted Fuse: the Blender-rendered house in layers (body with the lava mouth, the garage door that slides inside
+ * the mouth, teeth and frame over it, the eye glow) and the fuse played on top of it with CSS only.
+ * Positions come from the render (src/lib/fuse-layout.json) as --mx/--my (mouth), --px/--py (slime pad),
+ * --cx/--cy (chimney top) and --lift (how far the door slides up), all in % of the picture.
+ */
+
+.fuse {
+  min-width: 0;
+}
+
+.fuse-title {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fuse-title__new {
+  justify-self: start;
+  padding: 4px 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--pk-ink);
+  font: 800 9px/1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fuse-lead {
+  margin: 6px 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* ---------- The scene ---------- */
+
+.fuse-scene {
+  padding: 10px 10px 0;
+}
+
+.fuse-house {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 460px);
+  aspect-ratio: 1;
+  margin: -6px auto -4%;
+}
+
+.fuse-house > img,
+.fuse-house__door {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fuse-house__body {
+  z-index: 1;
+  filter: drop-shadow(0 18px 24px oklch(0 0 0 / 0.55));
+}
+
+/* The lava's breath: a glow over the mouth that swells while the house eats. */
+.fuse-house__lava {
+  position: absolute;
+  z-index: 2;
+  top: var(--my);
+  left: var(--mx);
+  width: 46%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, oklch(0.78 0.2 48 / 0.7), oklch(0.6 0.22 30 / 0.25) 60%, transparent);
+  mix-blend-mode: screen;
+  opacity: 0.25;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.35s, transform 0.35s;
+  animation: fuse-lava 2.6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.fuse-house__door {
+  z-index: 3;
+  overflow: hidden;
+}
+
+.fuse-house__door img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: translateY(0);
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.fuse-house__mouth {
+  z-index: 4;
+}
+
+.fuse-house__eyes {
+  z-index: 5;
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  filter: drop-shadow(0 0 6px oklch(0.8 0.17 60));
+  animation: fuse-eyes 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Smoke from the chimney: lazy puffs at rest, a burst while chewing. */
+.fuse-smoke {
+  position: absolute;
+  z-index: 0;
+  top: var(--cy);
+  left: var(--cx);
+  width: 0;
+  height: 0;
+}
+
+.fuse-smoke i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, oklch(0.78 0.04 300 / 0.75), oklch(0.5 0.05 300 / 0.35) 60%, transparent 72%);
+  opacity: 0;
+  animation: fuse-smoke 4.2s ease-out infinite;
+}
+
+.fuse-smoke i:nth-child(2) {
+  animation-delay: -1.4s;
+}
+
+.fuse-smoke i:nth-child(3) {
+  animation-delay: -2.8s;
+}
+
+/* The set flies from the slime pad into the mouth, shrinking and spinning. */
+.fuse-feed img {
+  --sx: calc(var(--px) + (var(--i) - (var(--n) - 1) / 2) * 13%);
+  position: absolute;
+  z-index: 3;
+  top: var(--py);
+  left: var(--sx);
+  width: 17%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px oklch(0.8 0.18 60 / 0.8));
+  transform: translate(-50%, -60%);
+  animation: fuse-feed 0.62s calc(var(--i) * 140ms) cubic-bezier(0.5, 0, 0.75, 0.35) both;
+}
+
+/* The drop: out of the mouth, up and onto the slime pad. */
+.fuse-drop {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--py) - 10%);
+  left: var(--px);
+  width: 30%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  animation: fuse-drop 0.8s cubic-bezier(0.25, 0.9, 0.35, 1.2) both;
+}
+
+.fuse-drop img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 16px oklch(0.85 0.12 300 / 0.7)) drop-shadow(0 10px 12px oklch(0 0 0 / 0.6));
+}
+
+.fuse-drop.is-profit img {
+  filter: drop-shadow(0 0 20px oklch(0.85 0.2 140 / 0.9)) drop-shadow(0 10px 12px oklch(0 0 0 / 0.6));
+}
+
+.fuse-drop__rays {
+  position: absolute;
+  inset: -40%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(oklch(0.9 0.12 80 / 0.35) 0 9deg, transparent 9deg 24deg);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 75%);
+  mask: radial-gradient(closest-side, #000 30%, transparent 75%);
+  animation: fuse-rays 6s linear infinite;
+}
+
+.fuse-drop.is-profit .fuse-drop__rays {
+  background: repeating-conic-gradient(oklch(0.88 0.2 140 / 0.4) 0 9deg, transparent 9deg 24deg);
+}
+
+.fuse-status {
+  position: absolute;
+  z-index: 7;
+  top: 10px;
+  left: 50%;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid oklch(0.7 0.12 305 / 0.28);
+  background: oklch(0.1 0.05 300 / 0.66);
+  color: var(--pk-glow);
+  font: 800 12px/1.3 var(--font-display);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+}
+
+.fuse-status span {
+  display: inline-block;
+  animation: rc-shout 0.35s var(--ease-out);
+}
+
+/* ---------- The fuse, step by step ---------- */
+
+.fuse-scene.is-open .fuse-house__door img,
+.fuse-scene.is-feed .fuse-house__door img,
+.fuse-scene.is-spit .fuse-house__door img {
+  transform: translateY(var(--lift));
+}
+
+.fuse-scene.is-spit .fuse-house__door img {
+  transition-duration: 0.22s;
+}
+
+.fuse-scene.is-chew .fuse-house__door img {
+  transition: transform 0.16s cubic-bezier(0.7, 0, 0.9, 0.4);
+}
+
+.fuse-scene.is-open .fuse-house__lava,
+.fuse-scene.is-feed .fuse-house__lava {
+  opacity: 0.9;
+  transform: translate(-50%, -50%) scale(1.15);
+}
+
+.fuse-scene.is-spit .fuse-house__lava {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.6);
+}
+
+.fuse-scene.is-open .fuse-house__eyes,
+.fuse-scene.is-feed .fuse-house__eyes {
+  opacity: 1;
+  animation: none;
+}
+
+.fuse-scene.is-chew .fuse-house__eyes {
+  animation: fuse-flicker 0.32s steps(2) infinite;
+}
+
+.fuse-scene.is-spit .fuse-house__eyes {
+  opacity: 1;
+  filter: drop-shadow(0 0 14px oklch(0.9 0.17 70)) brightness(1.6);
+  animation: none;
+}
+
+.fuse-scene.is-chew .fuse-house {
+  animation: fuse-shake 0.42s ease-in-out 3;
+}
+
+.fuse-scene.is-chew .fuse-smoke i {
+  animation-duration: 1.3s;
+  background: radial-gradient(circle at 40% 35%, oklch(0.86 0.16 140 / 0.8), oklch(0.6 0.16 300 / 0.4) 60%, transparent 72%);
+}
+
+.fuse-scene.is-spit,
+.fuse-scene.is-done.is-profit {
+  border-color: oklch(0.8 0.16 70 / 0.55);
+}
+
+.fuse-scene.is-done.is-profit {
+  box-shadow: 0 0 0 1px oklch(0.85 0.2 140 / 0.35), 0 24px 60px -24px oklch(0.75 0.2 140 / 0.6);
+}
+
+@keyframes fuse-lava {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@keyframes fuse-eyes {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes fuse-flicker {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes fuse-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  15% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(14px, -70px) scale(1.8);
+  }
+}
+
+@keyframes fuse-feed {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -90%) scale(1.05) rotate(-8deg);
+  }
+  100% {
+    top: var(--my);
+    left: var(--mx);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.15) rotate(220deg);
+  }
+}
+
+@keyframes fuse-drop {
+  0% {
+    top: var(--my);
+    left: var(--mx);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.15);
+  }
+  20% {
+    opacity: 1;
+  }
+  55% {
+    top: calc(var(--py) - 30%);
+    transform: translate(-50%, -50%) scale(1.15) rotate(-6deg);
+  }
+  100% {
+    top: calc(var(--py) - 10%);
+    left: var(--px);
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes fuse-rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes fuse-shake {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  25% {
+    transform: translate(-1.2%, 0.4%) rotate(-1.2deg);
+  }
+  50% {
+    transform: translate(1%, -0.6%) rotate(0.8deg);
+  }
+  75% {
+    transform: translate(-0.6%, 0.3%) rotate(-0.5deg);
+  }
+}
+
+/* ---------- The stake ---------- */
+
+.fuse-stake {
+  margin-top: 12px;
+}
+
+.fuse-stake__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font: 800 12px/1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.fuse-stake__head b {
+  font-size: 15px;
+  color: var(--text-3);
+}
+
+.fuse-stake__head b.is-ready {
+  color: var(--green);
+}
+
+.fuse-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fuse-slot {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 4px;
+  border-radius: var(--r-md);
+  border: 1.5px dashed oklch(0.62 0.12 305 / 0.45);
+  background: oklch(0.12 0.04 300 / 0.6);
+  color: var(--text-3);
+  font: 800 22px/1 var(--font-display);
+}
+
+.fuse-slot.is-filled {
+  border-style: solid;
+  border-color: var(--green-line);
+  background: radial-gradient(70% 70% at 50% 35%, var(--green-soft), oklch(0.12 0.04 300 / 0.6));
+  animation: fuse-slot-in 0.28s var(--ease-out);
+}
+
+.fuse-slot.is-filled small {
+  font: 800 10px/1 var(--font-display);
+  color: var(--text-2);
+}
+
+.fuse-slot:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+@keyframes fuse-slot-in {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+
+.fuse-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.fuse-auto {
+  border-color: oklch(0.62 0.16 305 / 0.6);
+  background: linear-gradient(180deg, oklch(0.5 0.17 305 / 0.55), oklch(0.36 0.14 305 / 0.55));
+  color: var(--text);
+}
+
+.fuse-clear {
+  padding: 0;
+}
+
+.fuse-sum {
+  display: grid;
+  gap: 1px;
+  margin: 12px 0 0;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+}
+
+.fuse-sum > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-1);
+}
+
+.fuse-sum dt {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.fuse-sum dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font: 800 15px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.fuse-sum dd.is-green {
+  color: var(--green);
+}
+
+.fuse-go {
+  margin-top: 12px;
+}
+
+/* ---------- Rules ---------- */
+
+.fuse-steps {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 14px;
+  list-style: none;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+}
+
+.fuse-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fuse-steps b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: oklch(0.45 0.16 305 / 0.5);
+  color: var(--text);
+  font: 800 13px/1 var(--font-display);
+}
+
+.fuse-steps span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.fuse-steps strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* ---------- «Твой дроп» ---------- */
+
+.fuse-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 6px 4px 4px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.fuse-card__rays {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  width: 320px;
+  height: 320px;
+  margin-left: -160px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(oklch(0.62 0.17 305 / 0.28) 0 10deg, transparent 10deg 26deg);
+  -webkit-mask: radial-gradient(closest-side, #000 25%, transparent 72%);
+  mask: radial-gradient(closest-side, #000 25%, transparent 72%);
+  animation: fuse-rays 12s linear infinite;
+  pointer-events: none;
+}
+
+.fuse-card.is-profit .fuse-card__rays {
+  background: repeating-conic-gradient(oklch(0.8 0.2 140 / 0.3) 0 10deg, transparent 10deg 26deg);
+}
+
+.fuse-card__img {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 18px oklch(0 0 0 / 0.6));
+  animation: fuse-card-in 0.5s cubic-bezier(0.25, 0.9, 0.35, 1.25) both;
+}
+
+.fuse-card__name {
+  position: relative;
+  margin: 0;
+  font: 800 20px/1.15 var(--font-display);
+}
+
+.fuse-card__price {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 800 32px/1 var(--font-display);
+  color: var(--pk-glow);
+}
+
+.fuse-card__chips {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.fuse-card__x.is-up {
+  color: var(--green);
+  border-color: var(--green-line);
+}
+
+.fuse-card__x.is-down {
+  color: var(--red);
+}
+
+.fuse-card__actions {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.fuse-card > .btn--block {
+  position: relative;
+}
+
+@keyframes fuse-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-10deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fuse-house__lava,
+  .fuse-house__eyes,
+  .fuse-smoke i,
+  .fuse-drop__rays,
+  .fuse-card__rays,
+  .fuse-scene.is-chew .fuse-house,
+  .fuse-scene.is-chew .fuse-house__eyes {
+    animation: none;
+  }
+}
+
+/* The scene's own moon stays clear of the roof. */
+.fuse-scene .pk-moon {
+  left: auto;
+  right: 7%;
+  margin-left: 0;
+}

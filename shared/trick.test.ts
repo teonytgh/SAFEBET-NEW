@@ -5,11 +5,11 @@ import { HOUSES, HOUSE_IDS, MAX_TRICK_MULT, TRICK_RTP, houseMultiplier, knocksFr
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 describe('Сладость или гадость', () => {
-  it('scarier houses pay more, and a full route pays 95 % of its fair price', () => {
+  it('scarier houses pay more, and a full route pays 95 % of its fair price, at most x20', () => {
     const singles = HOUSE_IDS.map(houseMultiplier);
     expect(singles).toEqual([...singles].sort((a, b) => a - b));
     expect(houseMultiplier('granny')).toBe(1.18);
-    expect(houseMultiplier('castle')).toBe(11.87);
+    expect(houseMultiplier('castle')).toBe(9.5);
     expect(routeMultiplier(['granny', 'farm', 'haunted'])).toBe(4.94);
     for (const a of HOUSE_IDS) {
       for (const b of HOUSE_IDS) {
@@ -24,9 +24,13 @@ describe('Сладость или гадость', () => {
     expect(routeProblem([])).toBe('empty');
     expect(routeProblem(['granny', 'granny', 'granny', 'granny', 'granny', 'granny'])).toBe('too_long');
     expect(routeProblem(['granny', 'mall'])).toBe('unknown');
-    expect(routeProblem(['castle', 'castle', 'castle'])).toBe('too_scary');
-    expect(routeMultiplier(['castle', 'castle', 'castle'])).toBeGreaterThan(MAX_TRICK_MULT);
-    expect(routeProblem(['castle', 'castle'])).toBeNull();
+    expect(MAX_TRICK_MULT).toBe(20);
+    // The night that paid x309 (all five houses) is not on offer any more.
+    expect(routeProblem(['granny', 'farm', 'haunted', 'crypt', 'castle'])).toBe('too_scary');
+    expect(routeProblem(['castle', 'castle'])).toBe('too_scary');
+    expect(routeProblem(['castle', 'farm'])).toBeNull();
+    expect(routeProblem(['haunted', 'haunted', 'haunted'])).toBeNull();
+    for (const a of HOUSE_IDS) for (const b of HOUSE_IDS) if (!routeProblem([a, b])) expect(routeMultiplier([a, b])).toBeLessThanOrEqual(MAX_TRICK_MULT);
   });
 
   it('stops at the first trick and follows each house chance', () => {

@@ -8,7 +8,7 @@ import { Tabs } from '../components/Tabs';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { referralFriends, referralSummary, userPromos } from '../../server/referrals';
-import { REF_DEPOSIT_BONUS, REF_DEPOSIT_MIN, REF_LEVELS } from '../../shared/bonuses';
+import { REF_DEPOSIT_MIN, REF_LEVELS } from '../../shared/bonuses';
 import { round2 } from '../../shared/money';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
@@ -98,7 +98,8 @@ function Level({ s }: { s: Summary }) {
           )}
         </p>
         <p className="refs-level__hint">
-          Получаешь {s.percent}% от прибыли проекта на кейсах и батлах друзей, реферальный кейс за каждого друга и +{REF_DEPOSIT_BONUS} B за его первое пополнение от {REF_DEPOSIT_MIN} B.
+          Получаешь {s.percent}% от проигрыша приглашённых игроков в кейсах и батлах (не от их пополнений) — начисление каждую субботу в 15:00 МСК — и
+          реферальный кейс за каждого друга. Уровень растёт с числом активных друзей: тех, кто пополнил баланс от {REF_DEPOSIT_MIN} B.
         </p>
       </div>
     </div>
@@ -237,7 +238,7 @@ function Stats({ s }: { s: Summary }) {
           <li key={l.level} className={cx('refs-levels__item', l.level === s.level && 'is-current', l.level < s.level && 'is-done')}>
             <span className="refs-levels__n">{l.level}</span>
             <b>{l.percent}%</b>
-            <small>{l.from ? `от ${l.from} с пополнением` : 'сразу'}</small>
+            <small>{l.from ? `от ${l.from} активных` : 'сразу'}</small>
           </li>
         ))}
       </ol>

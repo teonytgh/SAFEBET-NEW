@@ -1,13 +1,16 @@
 import { pickWeighted } from '../shared/cases';
 import {
   CASHBACK_PERCENT,
+  CASHBACK_WEEKS_BACK,
   CONSOLATION_COOLDOWN_MS,
   CONSOLATION_MIN_STAKE,
   CONSOLATION_PRIZES,
   HOUSE_GAMES,
   NICK_CASE_COOLDOWN_MS,
   NICK_TAG,
+  cashbackDayStart,
   hasNickTag,
+  isCashbackDay,
   weekIndex,
   weekStart,
 } from '../shared/bonuses';
@@ -19,6 +22,8 @@ import { addCoins } from './economy';
 import { bad, notFound } from './errors';
 import { BotRefusal, botCall } from './telegram';
 import { int } from './validate';
+
+const MSK_MS = 3 * 3_600_000;
 
 /** The «Бонусы» section: nick case, weekly cashback, consolation spins and a summary for the page. */
 
@@ -51,46 +56,67 @@ export async function takeNickCase(c: Queryable, userId: number, tagged: boolean
 
 // ---------- Cashback ----------
 
-/** Net loss on paid cases and battles in a week (positive = the player lost). */
-async function weekLoss(userId: number, week: number): Promise<number> {
-  const r = await one<{ loss: string }>(
-    `SELECT coalesce(sum(stake_value - payout_value), 0) AS loss FROM drops
-     WHERE user_id = $1 AND game = ANY($4::text[]) AND payout_value IS NOT NULL AND stake_value > 0 AND created_at >= $2 AND created_at < $3`,
-    [userId, new Date(weekStart(week)), new Date(weekStart(week + 1)), HOUSE_GAMES],
+/** Net loss on paid cases and battles per week (positive = the player lost), from week `from` on. */
+async function weekLosses(userId: number, from: number): Promise<Map<number, number>> {
+  const rows = await q<{ week: number; loss: string }>(
+    `SELECT floor((floor((extract(epoch FROM created_at) * 1000 + $4) / 86400000) + 3) / 7)::int AS week, sum(stake_value - payout_value) AS loss
+     FROM drops
+     WHERE user_id = $1 AND game = ANY($3::text[]) AND payout_value IS NOT NULL AND stake_value > 0 AND created_at >= $2
+     GROUP BY 1`,
+    [userId, new Date(weekStart(from)), HOUSE_GAMES, MSK_MS],
   );
-  return Math.max(0, num(r?.loss));
+  return new Map(rows.map((r) => [Number(r.week), Math.max(0, num(r.loss))]));
 }
 
 const cashbackOf = (loss: number) => round2((loss * CASHBACK_PERCENT) / 100);
 
-/** Last week's cashback can be claimed during this week; this week's keeps growing until Monday. */
+/** Finished weeks not collected yet (up to CASHBACK_WEEKS_BACK back) and what each of them gives. */
+async function uncollected(userId: number, now: number) {
+  const week = weekIndex(now);
+  const from = week - CASHBACK_WEEKS_BACK;
+  const [losses, claims] = await Promise.all([
+    weekLosses(userId, from),
+    q<{ week: number }>('SELECT week FROM cashback_claims WHERE user_id = $1 AND week >= $2', [userId, from]),
+  ]);
+  const claimed = new Set(claims.map((c) => Number(c.week)));
+  const weeks: { week: number; amount: number }[] = [];
+  for (let w = from; w < week; w++) {
+    const amount = cashbackOf(losses.get(w) ?? 0);
+    if (amount > 0 && !claimed.has(w)) weeks.push({ week: w, amount });
+  }
+  return { weeks, accruing: cashbackOf(losses.get(week) ?? 0) };
+}
+
+/** Finished weeks are collected on Fridays; this week's cashback keeps growing until Sunday. */
 export async function cashbackState(userId: number) {
   const now = Date.now();
-  const week = weekIndex(now);
-  const [lastLoss, thisLoss, claimed] = await Promise.all([
-    weekLoss(userId, week - 1),
-    weekLoss(userId, week),
-    one('SELECT 1 FROM cashback_claims WHERE user_id = $1 AND week = $2', [userId, week - 1]),
-  ]);
+  const { weeks, accruing } = await uncollected(userId, now);
   return {
     percent: CASHBACK_PERCENT,
-    available: claimed ? 0 : cashbackOf(lastLoss),
-    claimed: !!claimed,
-    accruing: cashbackOf(thisLoss),
-    weekEndsAt: weekStart(week + 1),
+    available: round2(weeks.reduce((s, w) => s + w.amount, 0)),
+    accruing,
+    today: isCashbackDay(now),
+    nextDayAt: cashbackDayStart(now),
+    weekEndsAt: weekStart(weekIndex(now) + 1),
   };
 }
 
 export async function claimCashback(v: Viewer) {
   assertActive(v);
-  const week = weekIndex(Date.now()) - 1;
-  const amount = cashbackOf(await weekLoss(v.id, week));
-  if (amount <= 0) throw bad('empty', 'За прошлую неделю кэшбэка нет');
+  const now = Date.now();
+  if (!isCashbackDay(now)) throw bad('not_friday', 'Кэшбэк выдаётся по пятницам', { nextAt: cashbackDayStart(now) });
+  const { weeks } = await uncollected(v.id, now);
+  if (!weeks.length) throw bad('empty', 'Кэшбэка пока нет — он копится с проигрышей в кейсах и батлах');
   return tx(async (c) => {
-    const { rows } = await c.query('INSERT INTO cashback_claims (user_id, week, amount) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1', [v.id, week, amount]);
-    if (!rows[0]) throw bad('claimed', 'Кэшбэк за прошлую неделю уже получен');
-    await addCoins(c, v.id, amount);
-    return { amount };
+    let amount = 0;
+    for (const w of weeks) {
+      // One row per week: a second tap (or a second device) can't collect the same week twice.
+      const { rows } = await c.query('INSERT INTO cashback_claims (user_id, week, amount) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1', [v.id, w.week, w.amount]);
+      if (rows[0]) amount += w.amount;
+    }
+    if (amount <= 0) throw bad('claimed', 'Кэшбэк уже получен');
+    await addCoins(c, v.id, round2(amount));
+    return { amount: round2(amount) };
   });
 }
 

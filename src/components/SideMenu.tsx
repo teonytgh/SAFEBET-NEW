@@ -9,14 +9,17 @@ import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
 
 /** `event`: shown only while that event runs (the Halloween one). */
-export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; event?: boolean }[] = [
+/** The games that live inside the «Хеллоуин-ивент» section (its menu item stays lit on their pages). */
+const EVENT_GAMES: RouteName[] = ['halloween', 'trick'];
+
+export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; event?: boolean; fresh?: boolean }[] = [
   { route: 'home', label: 'Главная', icon: 'home' },
   { route: 'upgrader', label: 'Апгрейдер', icon: 'gauge' },
   { route: 'battle', label: 'Батлы', icon: 'shield' },
   { route: 'dice', label: 'Дайсы', icon: 'dice' },
   { route: 'crash', label: 'Краш', icon: 'rocket' },
-  { route: 'halloween', label: 'Ночной забег', icon: 'pumpkin', event: true },
-  { route: 'trick', label: 'Сладость или гадость', icon: 'pumpkin', event: true },
+  { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
+  { route: 'event', label: 'Хеллоуин-ивент', icon: 'pumpkin', event: true },
   { route: 'quests', label: 'Квесты', icon: 'quests', soon: true },
   { route: 'giveaways', label: 'Розыгрыши', icon: 'trophy', soon: true },
   { route: 'faq', label: 'FAQ', icon: 'help' },
@@ -79,11 +82,12 @@ function MenuContent() {
         <ul className="nav">
           {NAV.filter((item) => !item.event || me.halloween).map((item) => (
             <li key={item.route}>
-              <a href={routeHref(item.route)} className="nav__link" aria-current={route.name === item.route ? 'page' : undefined} onClick={closeMenu}>
+              <a href={routeHref(item.route)} className="nav__link" aria-current={route.name === item.route || (item.route === 'event' && EVENT_GAMES.includes(route.name)) ? 'page' : undefined} onClick={closeMenu}>
                 <Icon name={item.icon} className="nav__icon" />
                 <span>{item.label}</span>
                 {item.soon && <span className="nav__soon">скоро</span>}
                 {item.event && <span className="nav__soon nav__event">ивент</span>}
+                {item.fresh && <span className="nav__soon nav__event">new</span>}
               </a>
             </li>
           ))}

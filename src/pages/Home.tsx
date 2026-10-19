@@ -13,9 +13,9 @@ import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
 
 /** `event`: the Halloween event card — shown only while it runs, with the time left. */
-const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean }[] = [
-  { route: 'halloween', title: 'Ночной забег', text: 'Скачки брейнротов по кладбищу', icon: 'pumpkin', art: '/brainrots/headless-horseman.webp', tone: 'pumpkin', event: true },
-  { route: 'trick', title: 'Сладость или гадость', text: 'Стучи в двери — собирай множитель', icon: 'pumpkin', art: '/brainrots/la-casa-boo.webp', tone: 'pumpkin', event: true },
+const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean; fresh?: boolean }[] = [
+  { route: 'event', title: 'Хеллоуин-ивент', text: 'Ночной забег и «Сладость или гадость»', icon: 'pumpkin', art: '/brainrots/la-casa-boo.webp', tone: 'pumpkin', event: true },
+  { route: 'fuse', title: 'Haunted Fuse', text: '2–4 брейнрота → один случайный', icon: 'fuse', art: '/fuse/card.webp', tone: 'pumpkin', fresh: true },
   { route: 'upgrader', title: 'Апгрейдер', text: 'Прокачай брейнрота до дорогого', icon: 'gauge', art: '/brainrots/capitano-moby.webp', tone: 'blue' },
   { route: 'crash', title: 'Краш', text: 'Забери до взрыва ракеты', icon: 'rocket', art: '/brainrots/dragon-cannelloni.webp', tone: 'red' },
   { route: 'dice', title: 'Колор дайс', text: 'Угадай цвет — x2 и x3', icon: 'dice', art: '/brainrots/rubiko-and-kubiko.webp', tone: 'gold' },
@@ -72,11 +72,8 @@ export function Home() {
               до конца <b>{timeLeft(halloweenLeft)}</b>
             </p>
             <div className="hw-hero__actions">
-              <a className="btn btn--primary btn--sm" href={routeHref('halloween')}>
-                Ночной забег
-              </a>
-              <a className="btn btn--ghost btn--sm" href={routeHref('trick')}>
-                Сладость или гадость
+              <a className="btn btn--primary btn--sm" href={routeHref('event')}>
+                Открыть ивент <Icon name="chevronRight" size={16} />
               </a>
             </div>
           </div>
@@ -221,6 +218,7 @@ export function Home() {
               <span className="game-card__text">{g.text}</span>
               {g.soon && <span className="game-card__soon">скоро</span>}
               {g.event && me.halloween && <span className="game-card__new">ещё {Math.max(1, Math.ceil((me.halloween.endsAt - now) / 86_400_000))} д</span>}
+              {g.fresh && <span className="game-card__new">new</span>}
             </a>
           ))}
         </div>

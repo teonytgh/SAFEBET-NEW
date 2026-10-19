@@ -3,7 +3,8 @@ import { floor2 } from './money';
 /**
  * «Сладость или гадость» (trick or treat): the player plans a night route of 1–5 knocks along a haunted street.
  * Every house gives a treat with its own chance (the scarier, the rarer); one trick ends the night and burns the
- * stake. A route that gets a treat at every door pays 95 % of its fair price: 0.95 / (product of the chances).
+ * stake. A route that gets a treat at every door pays 95 % of its fair price: 0.95 / (product of the chances),
+ * at most x20. The stake is brainrots only.
  *
  * The knocks come from the player's pre-committed key (its sha256 is shown first): door k opens with a treat
  * when the k-th 32-bit number of sha256("trick:" + key) is below that house's chance.
@@ -13,7 +14,7 @@ export const HOUSES = [
   { id: 'farm', name: 'Тыквенная ферма', chance: 0.6, monster: 'Пугало' },
   { id: 'haunted', name: 'Дом с привидениями', chance: 0.4, monster: 'Призрак' },
   { id: 'crypt', name: 'Склеп вампира', chance: 0.2, monster: 'Вампир' },
-  { id: 'castle', name: 'Замок ведьмы', chance: 0.08, monster: 'Ведьма' },
+  { id: 'castle', name: 'Замок ведьмы', chance: 0.1, monster: 'Ведьма' },
 ] as const;
 
 export type HouseId = (typeof HOUSES)[number]['id'];
@@ -21,8 +22,8 @@ export const HOUSE_IDS = HOUSES.map((h) => h.id) as HouseId[];
 
 export const TRICK_RTP = 0.95;
 export const MAX_STOPS = 5;
-/** A route paying more than this is too scary to offer. */
-export const MAX_TRICK_MULT = 1000;
+/** A route paying more than this is too scary to offer (a 0.3 % shot at x309 once paid an elephant for 500 B). */
+export const MAX_TRICK_MULT = 20;
 export const MAX_TRICK_ITEMS = 5;
 export const MIN_TRICK_STAKE = 1;
 

@@ -2,7 +2,7 @@ import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../shared/star
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx } from './db';
 import { addCoins } from './economy';
-import { bindReferral, notifyBound, notifyDepositBonus, recordClick, referralDepositBonus, referrerByCode, type BindResult } from './referrals';
+import { bindReferral, markActiveReferral, notifyActiveFriend, notifyBound, recordClick, referrerByCode, type BindResult } from './referrals';
 import { OWNER_IDS } from './env';
 import { afterResponse } from './live';
 import { HttpError, bad, notFound } from './errors';
@@ -198,7 +198,7 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     if (!ins.rows.length) return { duplicate: true as const };
     await c.query(`UPDATE star_orders SET status = 'paid', paid_at = coalesce(paid_at, now()) WHERE id = $1`, [o.id]);
     await addCoins(c, userId, total);
-    const referrer = await referralDepositBonus(c, userId, total);
+    const referrer = await markActiveReferral(c, userId, total);
     return { userId, total, bonus: bonusOk ? num(o.bonus) : 0, percent: bonusOk ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id, referrer };
   });
 
@@ -208,7 +208,7 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
   }
   if ('duplicate' in credited) return null;
   const bonusTo = credited.referrer;
-  if (bonusTo !== null) await afterResponse(() => notifyDepositBonus(bonusTo));
+  if (bonusTo !== null) await afterResponse(() => notifyActiveFriend(bonusTo));
   if (credited.mismatch) {
     await alertOwners(`⚠️ Нестандартная оплата счёта #${m[1]}: ${sp.total_amount} ⭐ от ID ${from.id}, зачислено ${fmt(credited.total)} B`);
   }

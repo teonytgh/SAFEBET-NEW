@@ -5,7 +5,7 @@ import { depositPrices } from './depositList';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins } from './economy';
 import { afterResponse, touch } from './live';
-import { notifyDepositBonus, referralDepositBonus } from './referrals';
+import { markActiveReferral, notifyActiveFriend } from './referrals';
 import { OWNER_IDS, isOwnerId, siteUrl } from './env';
 import { HttpError, bad } from './errors';
 import { getSettings, setSetting } from './settings';
@@ -284,7 +284,7 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
       if (!bonusOk) d = (await c.query<DepositRow>('UPDATE item_deposits SET bonus = 0, bonus_percent = 0, credited = value WHERE id = $1 RETURNING *', [d.id])).rows[0]!;
     }
     await addCoins(c, num(d.user_id), total(d));
-    referrer = await referralDepositBonus(c, num(d.user_id), total(d));
+    referrer = await markActiveReferral(c, num(d.user_id), total(d));
     await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)', [
       adminId,
       'item_deposit_credit',
@@ -297,7 +297,7 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
   touch(num(row.user_id), 'itemDeposit', 'me');
   const bonusTo = referrer as number | null;
   await afterResponse(async () => {
-    if (bonusTo !== null) await notifyDepositBonus(bonusTo);
+    if (bonusTo !== null) await notifyActiveFriend(bonusTo);
     await botApi('sendMessage', {
       chat_id: num(row.user_id),
       parse_mode: 'HTML',

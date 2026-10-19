@@ -2,6 +2,7 @@ import * as admin from './admin';
 import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, caseSections, topDrop24h } from './catalog';
 import { cashOutCrash, startCrash, waitCrash } from './crash';
+import { fuseState, runFuse } from './fuse';
 import { halloweenState, runRace } from './halloween';
 import { trickState, walkNight } from './trick';
 import { env } from './env';
@@ -61,6 +62,8 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
   { method: 'GET', path: '/api/halloween', access: 'user', handler: ({ v }) => halloweenState(v) },
   { method: 'POST', path: '/api/halloween/race', access: 'user', withMe: true, handler: ({ v, body }) => runRace(v, body) },
+  { method: 'GET', path: '/api/fuse', access: 'user', handler: ({ v }) => fuseState(v) },
+  { method: 'POST', path: '/api/fuse', access: 'user', withMe: true, handler: ({ v, body }) => runFuse(v, body) },
   { method: 'GET', path: '/api/trick', access: 'user', handler: ({ v }) => trickState(v) },
   { method: 'POST', path: '/api/trick/walk', access: 'user', withMe: true, handler: ({ v, body }) => walkNight(v, body) },
   { method: 'POST', path: '/api/promo', access: 'user', withMe: true, handler: ({ v, body }) => games.activatePromo(v, body) },

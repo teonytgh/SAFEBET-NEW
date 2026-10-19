@@ -11,10 +11,11 @@ import { runTick } from './tick';
 import { healCases } from './caseHealth';
 import { settleRevShare } from './referrals';
 import { verifyLiveTicket } from './live';
-import { weekIndex, weekStart } from '../shared/bonuses';
+import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared/bonuses';
 import { currentPromo } from '../shared/promo';
 import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../shared/halloween';
 import { knocksFromDigest, trickMessage } from '../shared/trick';
+import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 
 const TOKEN = '777000:TEST-TOKEN';
 const OWNER = 7263901569;
@@ -300,17 +301,18 @@ describe('economy and games', () => {
     expect(again.nextHash).toBe(s.nextHash);
     expect(again.lineup).toEqual(s.lineup);
     expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win' })).data.error).toBe('invalid');
-    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 6, bet: 'win', coins: 10 })).data.error).toBe('invalid');
-    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'place', coins: 10 })).data.error).toBe('invalid');
-    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', coins: 0.5 })).data.error).toBe('stake_too_small');
-    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', coins: 10, runner: 'nobody' })).data.error).toBe('lineup_changed');
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 6, bet: 'win', itemIds: [1] })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'place', itemIds: [1] })).data.error).toBe('invalid');
+    // Brainrots only: coins are no stake any more.
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', coins: 10 })).data.error).toBe('items_only');
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', itemIds: [1], runner: 'nobody' })).data.error).toBe('lineup_changed');
 
     const a = await buy(ALICE, 'garama-and-madundung');
     const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
     const pick = 2;
-    const r = await ok(ALICE, 'POST', '/api/halloween/race', { pick, bet: 'win', itemIds: [a], coins: 5, runner: s.lineup.runners[pick].id });
+    const r = await ok(ALICE, 'POST', '/api/halloween/race', { pick, bet: 'win', itemIds: [a], runner: s.lineup.runners[pick].id });
     const d = r.result;
-    expect(d.stakeValue).toBe(50);
+    expect(d.stakeValue).toBe(45);
     // The key was fixed before the race: its hash was shown, and the lineup and the finish order follow from it.
     expect(d.hash).toBe(s.nextHash);
     expect(createHash('sha256').update(d.seed).digest('hex')).toBe(d.hash);
@@ -318,30 +320,30 @@ describe('economy and games', () => {
     expect(d.order).toEqual(finishOrder(d.lineup.strength, createHash('sha256').update(resultMessage(d.seed)).digest('hex')));
     expect(d.odds).toBe(s.lineup.runners[pick].win);
     expect(d.won).toBe(d.order[0] === pick);
-    expect(d.payout.value).toBeCloseTo(d.won ? Math.floor(50 * d.odds * 100) / 100 : 0, 2);
+    expect(d.payout.value).toBeCloseTo(d.won ? Math.floor(45 * d.odds * 100) / 100 : 0, 2);
     expect(d.nextHash).not.toBe(d.hash);
     expect(r.me.inventory.some((i: { id: number }) => i.id === a)).toBe(false);
-    expect(r.me.user.balance).toBeCloseTo(before - 5 + d.payout.coins, 2);
+    expect(r.me.user.balance).toBeCloseTo(before + d.payout.coins, 2);
     expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', itemIds: [a] })).data.error).toBe('no_item');
 
     const s2 = await ok(ALICE, 'GET', '/api/halloween');
     expect(s2.nextHash).toBe(d.nextHash);
     expect(s2.lineup).toEqual(d.next);
-    expect(s2.mine[0]).toMatchObject({ runner: d.lineup.runners[pick].id, bet: 'win', odds: d.odds, won: d.won, stakeValue: 50 });
+    expect(s2.mine[0]).toMatchObject({ runner: d.lineup.runners[pick].id, bet: 'win', odds: d.odds, won: d.won, stakeValue: 45 });
     const drop = (await pool.query(`SELECT result, stake_value, payout_value FROM drops WHERE user_id = $1 AND game = 'halloween' ORDER BY id DESC LIMIT 1`, [ALICE])).rows[0];
     expect(drop.result).toBe(d.won ? 'win' : 'lose');
     expect(Number(drop.payout_value)).toBeCloseTo(d.payout.value, 2);
 
     // «В тройке» pays when the runner finishes in the first three.
     const pick2 = s2.lineup.runners.findIndex((x: { top3: number | null }) => x.top3 !== null);
-    const t = await ok(ALICE, 'POST', '/api/halloween/race', { pick: pick2, bet: 'top3', coins: 20 });
+    const t = await ok(ALICE, 'POST', '/api/halloween/race', { pick: pick2, bet: 'top3', itemIds: [await buy(ALICE, 'garama-and-madundung')] });
     expect(t.result.won).toBe(t.result.order.indexOf(pick2) < 3);
     expect(t.result.odds).toBe(s2.lineup.runners[pick2].top3);
 
     // After the end nothing is taken and the event disappears; an admin can bring it back.
     await event(Date.now() - 1000);
     const balance = (await ok(ALICE, 'GET', '/api/me')).user.balance;
-    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', coins: 10 })).data.error).toBe('event_over');
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', itemIds: [1] })).data.error).toBe('event_over');
     const after = await ok(ALICE, 'GET', '/api/me');
     expect(after.user.balance).toBe(balance);
     expect(after.halloween).toBeNull();
@@ -359,58 +361,94 @@ describe('economy and games', () => {
     const s = await ok(ALICE, 'GET', '/api/trick');
     expect(s.event.active).toBe(true);
     expect(s.nextHash).toMatch(/^[0-9a-f]{64}$/);
-    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: [], coins: 10 })).data.error).toBe('invalid');
-    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny', 'mall'], coins: 10 })).data.error).toBe('invalid');
-    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['castle', 'castle', 'castle'], coins: 10 })).data.error).toBe('too_scary');
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: [], itemIds: [1] })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny', 'mall'], itemIds: [1] })).data.error).toBe('invalid');
+    // The five-house night that once paid x309 is refused: routes stop at x20.
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny', 'farm', 'haunted', 'crypt', 'castle'], itemIds: [1] })).data.error).toBe('too_scary');
     expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny'] })).data.error).toBe('invalid');
-    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny'], coins: 0.5 })).data.error).toBe('stake_too_small');
+    // Brainrots only: coins are no stake any more.
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny'], coins: 10 })).data.error).toBe('items_only');
 
     const a = await buy(ALICE, 'garama-and-madundung');
     const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
     const route = ['granny', 'farm', 'haunted'];
-    const r = await ok(ALICE, 'POST', '/api/trick/walk', { route, itemIds: [a], coins: 5 });
+    const r = await ok(ALICE, 'POST', '/api/trick/walk', { route, itemIds: [a] });
     const d = r.result;
-    expect(d.stakeValue).toBe(50);
+    expect(d.stakeValue).toBe(45);
     expect(d.multiplier).toBe(4.94);
     expect(d.hash).toBe(s.nextHash);
     expect(createHash('sha256').update(d.seed).digest('hex')).toBe(d.hash);
     expect(d.knocks).toEqual(knocksFromDigest(route, createHash('sha256').update(trickMessage(d.seed)).digest('hex')));
     expect(d.won).toBe(d.knocks.length === 3 && d.knocks.every(Boolean));
-    expect(d.payout.value).toBeCloseTo(d.won ? Math.floor(50 * 4.94 * 100) / 100 : 0, 2);
+    expect(d.payout.value).toBeCloseTo(d.won ? Math.floor(45 * 4.94 * 100) / 100 : 0, 2);
     expect(r.me.inventory.some((i: { id: number }) => i.id === a)).toBe(false);
-    expect(r.me.user.balance).toBeCloseTo(before - 5 + d.payout.coins, 2);
+    expect(r.me.user.balance).toBeCloseTo(before + d.payout.coins, 2);
     expect(d.nextHash).not.toBe(d.hash);
     const s2 = await ok(ALICE, 'GET', '/api/trick');
     expect(s2.nextHash).toBe(d.nextHash);
-    expect(s2.mine[0]).toMatchObject({ route, won: d.won, multiplier: 4.94, stakeValue: 50 });
+    expect(s2.mine[0]).toMatchObject({ route, won: d.won, multiplier: 4.94, stakeValue: 45 });
     // The race keeps its own key: a night out doesn't change the next race.
     const race = await ok(ALICE, 'GET', '/api/halloween');
-    await ok(ALICE, 'POST', '/api/trick/walk', { route: ['granny'], coins: 10 });
+    await ok(ALICE, 'POST', '/api/trick/walk', { route: ['granny'], itemIds: [await buy(ALICE, 'garama-and-madundung')] });
     expect((await ok(ALICE, 'GET', '/api/halloween')).nextHash).toBe(race.nextHash);
 
     await pool.query(`UPDATE settings SET value = $1::jsonb WHERE key = 'halloween'`, [JSON.stringify({ enabled: false, endsAt: Date.now() + 86_400_000 })]);
-    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny'], coins: 10 })).data.error).toBe('event_over');
+    expect((await call(ALICE, 'POST', '/api/trick/walk', { route: ['granny'], itemIds: [1] })).data.error).toBe('event_over');
     await pool.query(`UPDATE settings SET value = $1::jsonb WHERE key = 'halloween'`, [JSON.stringify({ enabled: true, endsAt: Date.now() + 86_400_000 })]);
   }, 20_000);
 
-  it('upgrade takes up to 5 brainrots plus coins from the balance as one stake', async () => {
+  it('Haunted Fuse: 2–4 brainrots in, one random brainrot out, picked by the pre-committed key', async () => {
+    const s = await ok(ALICE, 'GET', '/api/fuse');
+    expect(s.nextHash).toMatch(/^[0-9a-f]{64}$/);
+    expect((await ok(ALICE, 'GET', '/api/fuse')).nextHash).toBe(s.nextHash);
+    const a = await buy(ALICE, 'garama-and-madundung');
+    const b = await buy(ALICE, 'garama-and-madundung');
+    expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: [a] })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: [1, 2, 3, 4, 5] })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: [a, b], coins: 10 })).data.error).toBe('items_only');
+
+    const r = await ok(ALICE, 'POST', '/api/fuse', { itemIds: [a, b] });
+    const d = r.result;
+    expect(d.stakeValue).toBe(90);
+    expect(d.hash).toBe(s.nextHash);
+    expect(createHash('sha256').update(d.seed).digest('hex')).toBe(d.hash);
+    const catalog = (await pool.query(`SELECT id, price::float AS price FROM brainrots WHERE status = 'active'`)).rows;
+    const table = fuseTable(90, catalog)!;
+    const expected = pickFuse(table, createHash('sha256').update(fuseMessage(d.seed)).digest('hex'));
+    expect(d.brainrotId).toBe(expected.id);
+    expect(d.value).toBe(expected.price);
+    expect(d.value).toBeLessThanOrEqual(180);
+    expect(r.me.inventory.some((i: { id: number }) => i.id === a || i.id === b)).toBe(false);
+    expect(r.me.inventory.some((i: { id: number; brainrotId: string }) => i.id === d.itemId && i.brainrotId === d.brainrotId)).toBe(true);
+    const s2 = await ok(ALICE, 'GET', '/api/fuse');
+    expect(s2.nextHash).toBe(d.nextHash);
+    expect(s2.mine[0]).toMatchObject({ brainrotId: d.brainrotId, stakeValue: 90, value: d.value, from: ['garama-and-madundung', 'garama-and-madundung'] });
+    const drop = (await pool.query(`SELECT result, payout_value FROM drops WHERE user_id = $1 AND game = 'fuse' ORDER BY id DESC LIMIT 1`, [ALICE])).rows[0];
+    expect(Number(drop.payout_value)).toBe(d.value);
+
+    // Nothing in the catalog is worth a set of the two dearest brainrots: refused, and nothing is taken.
+    const dearest = (await pool.query(`SELECT id FROM brainrots WHERE status = 'active' ORDER BY price DESC LIMIT 1`)).rows[0].id;
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(ALICE), type: 'brainrot', brainrotId: dearest, amount: 2 });
+    const two = (await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { brainrotId: string }) => i.brainrotId === dearest).slice(0, 2).map((i: { id: number }) => i.id);
+    expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: two })).data.error).toBe('stake_too_big');
+    expect((await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { brainrotId: string }) => i.brainrotId === dearest)).toHaveLength(2);
+    await pool.query('DELETE FROM inventory WHERE user_id = $1 AND brainrot_id = $2', [ALICE, dearest]);
+  });
+
+  it('upgrade takes up to 5 brainrots as one stake, and brainrots only', async () => {
     const a = await buy(ALICE, 'garama-and-madundung');
     const b = await buy(ALICE, 'garama-and-madundung');
     const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
-    expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], coins: before + 1, targetId: 'capitano-moby' })).data.error).toBe('no_money');
+    expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], coins: 10, targetId: 'capitano-moby' })).data.error).toBe('items_only');
+    expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [], targetId: 'capitano-moby' })).data.error).toBe('invalid');
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [1, 2, 3, 4, 5, 6], targetId: 'capitano-moby' })).data.error).toBe('invalid');
-    // 45 + 45 + 10 = 100 against 120.75.
+    // 45 + 45 = 90 against 120.75.
     fixRandom(0.1);
-    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], coins: 10, targetId: 'capitano-moby' });
-    expect(r.result).toMatchObject({ win: true, stakeValue: 100 });
-    expect(r.result.chance).toBeCloseTo(100 / 120.75, 6);
-    expect(r.me.user.balance).toBeCloseTo(before - 10, 2);
+    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: 'capitano-moby' });
+    expect(r.result).toMatchObject({ win: true, stakeValue: 90 });
+    expect(r.result.chance).toBeCloseTo(90 / 120.75, 6);
+    expect(r.me.user.balance).toBeCloseTo(before, 2);
     expect(r.me.inventory.some((i: { id: number }) => i.id === a || i.id === b)).toBe(false);
-    // Coins alone work too; a stake worth the target or more doesn't.
-    expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [], coins: 200, targetId: 'capitano-moby' })).data.error).toBe('bad_target');
-    fixRandom(0.99);
-    const coinsOnly = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [], coins: 20, targetId: 'capitano-moby' });
-    expect(coinsOnly.result).toMatchObject({ win: false, stakeValue: 20 });
   });
 });
 
@@ -1235,7 +1273,7 @@ describe('referrals and bonuses', () => {
     const mine = await ok(FRANK, 'GET', '/api/referrals');
     firstCode = mine.code;
     expect(mine.link).toBe(`https://t.me/brainzonebot?start=r-${mine.code}`);
-    expect(mine).toMatchObject({ invited: 0, active: 0, percent: 15, level: 1 });
+    expect(mine).toMatchObject({ invited: 0, active: 0, percent: 5, level: 1 });
     botCalls.length = 0;
     const r = await start(NEW1, `/start r-${mine.code}`);
     expect(r.data.text).toContain('реферальный кейс');
@@ -1286,11 +1324,11 @@ describe('referrals and bonuses', () => {
     expect(await refBalance(FRANK)).toBeCloseTo(before, 2);
     expect(await refCarry(FRANK)).toBeCloseTo(-200, 2);
 
-    // Next week the friends lose 500: 15% of what's left after the carried 200.
+    // Next week the friends lose 1100: 5% of what's left after the carried 200.
     await settledFrom(Date.now());
     await new Promise((r) => setTimeout(r, 5));
-    await addDrop(NEW1, 'case', 300, 0);
-    await addDrop(NEW2, 'battle', 200, 0);
+    await addDrop(NEW1, 'case', 600, 0);
+    await addDrop(NEW2, 'battle', 500, 0);
     expect((await ok(FRANK, 'GET', '/api/referrals')).pending).toBeCloseTo(45, 2);
     await settleRevShare(Date.now() + 8 * 24 * 3600_000);
     expect(await refBalance(FRANK)).toBeCloseTo(before + 45, 2);
@@ -1298,8 +1336,8 @@ describe('referrals and bonuses', () => {
     // Split between the friends who lost, in proportion.
     const split = await pool.query(`SELECT referral_id, amount FROM ref_payouts WHERE referrer_id = $1 AND kind = 'revshare' ORDER BY referral_id`, [FRANK]);
     expect(split.rows.map((r) => [Number(r.referral_id), Number(r.amount)])).toEqual([
-      [NEW1, 27],
-      [NEW2, 18],
+      [NEW1, 24.55],
+      [NEW2, 20.45],
     ]);
     // Paid once only.
     await settleRevShare(Date.now() + 8 * 24 * 3600_000);
@@ -1310,17 +1348,19 @@ describe('referrals and bonuses', () => {
     expect((await call(FRANK, 'POST', '/api/referrals/transfer')).data.error).toBe('empty');
   });
 
-  it('the first real deposit of a friend brings the referrer +5, once', async () => {
+  it('the first real deposit of a friend makes them active for the level, without paying coins for it', async () => {
     const d = await ok(NEW2, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung' }], robloxNick: 'New_Two' });
     const before = await refBalance(FRANK);
     botCalls.length = 0;
     await ok(OWNER, 'POST', `/api/admin/item-deposits/${d.id}`, { action: 'credit' });
-    expect(await refBalance(FRANK)).toBeCloseTo(before + 5, 2);
-    expect(botCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === FRANK && String(c.params.text).includes('пополнил'))).toBe(true);
+    expect(await refBalance(FRANK)).toBeCloseTo(before, 2);
+    expect(botCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === FRANK && String(c.params.text).includes('активный'))).toBe(true);
     expect((await ok(FRANK, 'GET', '/api/referrals')).active).toBe(1);
+    botCalls.length = 0;
     const d2 = await ok(NEW2, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung' }], robloxNick: 'New_Two' });
     await ok(OWNER, 'POST', `/api/admin/item-deposits/${d2.id}`, { action: 'credit' });
-    expect(await refBalance(FRANK)).toBeCloseTo(before + 5, 2); // once
+    expect(botCalls.some((c) => c.params.chat_id === FRANK && String(c.params.text).includes('активный'))).toBe(false); // once
+    expect((await pool.query(`SELECT count(*)::int AS n FROM ref_payouts WHERE referrer_id = $1 AND kind = 'deposit_bonus'`, [FRANK])).rows[0].n).toBe(0);
   });
 
   it('players create their own promo codes (after a real deposit, paid up front, refunded on delete); activators become referrals', { timeout: 30_000 }, async () => {
@@ -1362,18 +1402,38 @@ describe('referrals and bonuses', () => {
     expect(b.nick.readyAt).toBeGreaterThan(Date.now() + 11 * 3600_000);
   });
 
-  it("weekly cashback: 5% of last week's net loss on cases and battles, claimed once", async () => {
-    const lastWeek = weekStart(weekIndex(Date.now()) - 1) + 3600_000;
-    await addDrop(CAROL, 'case', 300, 100, lastWeek);
-    await addDrop(CAROL, 'battle', 100, 0, lastWeek);
-    await addDrop(CAROL, 'upgrade', 1000, 0, lastWeek); // no house edge: no cashback
-    await addDrop(CAROL, 'crash', 1000, 0, lastWeek);
-    const b = await ok(CAROL, 'GET', '/api/bonuses');
-    expect(b.cashback).toMatchObject({ percent: 5, available: 15, claimed: false });
-    const before = (await ok(CAROL, 'GET', '/api/me')).user.balance;
-    const r = await ok(CAROL, 'POST', '/api/bonuses/cashback');
-    expect(r.me.user.balance).toBeCloseTo(before + 15, 2);
-    expect((await call(CAROL, 'POST', '/api/bonuses/cashback')).data.error).toBe('claimed');
+  it('weekly cashback: 3% of the net loss on cases and battles, collected on Fridays only', async () => {
+    const CASHY = 1090;
+    await ok(CASHY, 'GET', '/api/me');
+    const friday = cashbackDayStart(Date.now()) + 12 * 3600_000;
+    const week = weekIndex(friday);
+    const at = (w: number) => weekStart(w) + 3600_000;
+    await addDrop(CASHY, 'case', 300, 100, at(week - 1));
+    await addDrop(CASHY, 'battle', 100, 0, at(week - 1));
+    await addDrop(CASHY, 'upgrade', 1000, 0, at(week - 1)); // no house edge: no cashback
+    await addDrop(CASHY, 'crash', 1000, 0, at(week - 1));
+    await addDrop(CASHY, 'case', 200, 0, at(week - 3)); // an older week nobody collected
+    await addDrop(CASHY, 'case', 5000, 0, at(week - 6)); // too old
+    await addDrop(CASHY, 'case', 100, 0, at(week)); // this week: still growing
+    const clock = vi.spyOn(Date, 'now');
+    try {
+      clock.mockReturnValue(friday - 86_400_000);
+      const thursday = await ok(CASHY, 'GET', '/api/bonuses');
+      expect(thursday.cashback).toMatchObject({ percent: 3, available: 15, accruing: 3, today: false });
+      expect(isCashbackDay(friday - 86_400_000)).toBe(false);
+      expect((await call(CASHY, 'POST', '/api/bonuses/cashback')).data.error).toBe('not_friday');
+
+      clock.mockReturnValue(friday);
+      expect((await ok(CASHY, 'GET', '/api/bonuses')).cashback).toMatchObject({ available: 15, today: true });
+      const before = (await ok(CASHY, 'GET', '/api/me')).user.balance;
+      const r = await ok(CASHY, 'POST', '/api/bonuses/cashback');
+      expect(r.result.amount).toBe(15);
+      expect(r.me.user.balance).toBeCloseTo(before + 15, 2);
+      expect((await call(CASHY, 'POST', '/api/bonuses/cashback')).data.error).toBe('empty');
+      expect((await ok(CASHY, 'GET', '/api/bonuses')).cashback).toMatchObject({ available: 0, accruing: 3 });
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('losing an upgrade with a stake of 300+ gives a consolation spin worth 1–30 coins, once a day', { timeout: 30_000 }, async () => {

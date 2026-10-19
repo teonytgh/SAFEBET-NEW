@@ -356,6 +356,134 @@
   margin-left: 0;
 }
 
+/* «Хеллоуин-ивент»: the section that holds every event game. */
+.hw-event-page .hw-hero {
+  margin-top: 10px;
+}
+
+.hw-games {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .hw-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hw-game {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  grid-template-areas: 'badge art' 'title art' 'text art' 'go art';
+  align-content: start;
+  gap: 6px 10px;
+  min-width: 0;
+  padding: 16px;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  border: 1px solid oklch(0.62 0.16 305 / 0.4);
+  background:
+    radial-gradient(60% 70% at 100% 30%, oklch(0.74 0.18 55 / 0.22), transparent 70%),
+    linear-gradient(160deg, var(--pk-night-top), var(--pk-night-bottom));
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.2s var(--ease-out, ease), border-color 0.2s;
+}
+
+.hw-game:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  .hw-game:hover {
+    border-color: var(--pk-orange);
+  }
+}
+
+.hw-game__art {
+  grid-area: art;
+  align-self: center;
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 18px var(--pk-glow-soft)) drop-shadow(0 10px 14px oklch(0 0 0 / 0.6));
+}
+
+.hw-game__badge {
+  grid-area: badge;
+  justify-self: start;
+  padding: 4px 8px;
+  border-radius: var(--r-pill);
+  background: oklch(0.74 0.18 55 / 0.18);
+  color: var(--pk-glow);
+  font: 800 10px/1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hw-game__title {
+  grid-area: title;
+  font: 400 22px/1.05 var(--font-spooky);
+  text-shadow: 0 0 18px var(--accent-glow);
+}
+
+.hw-game__text {
+  grid-area: text;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.hw-game__go {
+  grid-area: go;
+  justify-self: start;
+  margin-top: 4px;
+}
+
+.hw-rules {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  list-style: none;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+}
+
+.hw-rules li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.hw-rules svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--pk-glow);
+}
+
+.hw-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-3);
+  text-decoration: none;
+}
+
+.hw-back:active {
+  color: var(--pk-glow);
+}
+
 .game-card__new {
   position: absolute;
   top: 14px;
@@ -512,53 +640,6 @@
 
 .hw-stake__thumbs > * + * {
   margin-left: -12px;
-}
-
-.hw-coins {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin: 10px 0 12px;
-}
-
-.hw-coins__field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 14px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line-strong);
-  background: var(--bg-deep);
-}
-
-.hw-coins__field input {
-  flex: 1;
-  width: 0;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: 800 18px/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  outline: none;
-}
-
-.hw-coins__field:focus-within {
-  border-color: var(--accent-line);
-}
-
-.hw-coins__chips {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.hw-coins__chips .chip {
-  min-width: 0;
-  padding: 0 2px;
-  font-family: var(--font-display);
-  font-size: clamp(10px, 3vw, 12px);
 }
 
 .hw-fair {
@@ -1106,8 +1187,8 @@
 .rc-card {
   position: relative;
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  grid-template-areas: 'img name odds' 'img form odds';
+  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-areas: 'img name' 'img form' 'odds odds';
   align-items: center;
   column-gap: 6px;
   row-gap: 5px;
@@ -1188,9 +1269,12 @@
 
 .rc-card__odds {
   grid-area: odds;
-  display: grid;
-  justify-items: end;
-  gap: 3px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
 }
 
 .rc-card__odds b {
@@ -1246,6 +1330,132 @@
 
 .rc-bet.is-active small {
   color: var(--pk-glow);
+}
+
+.rc-bet__what {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-2);
+}
+
+/* The three steps of a bet: runner → bet → brainrots. */
+.rc-how {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-how li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  transition: border-color 0.25s, color 0.25s, background 0.25s;
+}
+
+.rc-how b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: oklch(0.3 0.02 300);
+  font: 800 11px/1 var(--font-display);
+  color: var(--text-2);
+}
+
+.rc-how li.is-now {
+  border-color: var(--pk-orange);
+  color: var(--text);
+  background: linear-gradient(135deg, oklch(0.74 0.18 55 / 0.16), var(--surface-1) 75%);
+}
+
+.rc-how li.is-now b {
+  background: var(--pk-orange);
+  color: var(--pk-ink);
+}
+
+.rc-how li.is-done {
+  color: var(--text-2);
+}
+
+.rc-how li.is-done b {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.rc-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 14px 0 8px;
+  font: 800 14px/1.2 var(--font-display);
+}
+
+.hw-panel > .rc-label:first-child {
+  margin-top: 0;
+}
+
+.rc-label > b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pk-orange);
+  color: var(--pk-ink);
+  font-size: 12px;
+}
+
+.rc-label small {
+  flex-basis: 100%;
+  font-family: var(--font-body, inherit);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.rc-card__odds b small {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.rc-deal {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px dashed oklch(0.74 0.18 55 / 0.45);
+  background: oklch(0.74 0.18 55 / 0.08);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.rc-deal b {
+  color: var(--text);
+}
+
+.rc-deal .is-gold {
+  color: var(--pk-glow);
+}
+
+.hw-panel .hw-drop {
+  margin-top: 12px;
 }
 
 @keyframes rc-shout {

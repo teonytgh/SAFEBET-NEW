@@ -27,6 +27,7 @@ import {
   type RaceResult,
 } from '../../shared/halloween';
 import { cx, formatCoins } from '../lib/format';
+import { routeHref } from '../lib/router';
 import { sha256Hex as sha256, sleep, timeLeft } from '../lib/halloween';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -35,10 +36,11 @@ import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 
 const STATE_KEY = ['halloween'] as const;
-const COIN_CHIPS = [10, 50, 100, 500];
 const MEDALS = ['🥇', '🥈', '🥉'];
 const SHOUTS = ['рвётся вперёд!', 'вырывается в лидеры!', 'обходит всех по краю!', 'на первом месте!', 'не сдаётся!'];
 const odds = (x: number) => `x${x.toFixed(2)}`;
+/** What a bet means, in plain words. */
+const BET_HINT: Record<RaceBet, string> = { win: 'придёт первым', top3: 'придёт 1-м, 2-м или 3-м' };
 
 type Phase = 'pick' | 'countdown' | 'running' | 'done';
 
@@ -50,7 +52,6 @@ export function Halloween() {
   const [pick, setPick] = useState<number | null>(null);
   const [bet, setBet] = useState<RaceBet>('win');
   const [picked, setPicked] = useState<number[]>([]);
-  const [coinsText, setCoinsText] = useState('10');
   const [fast, setFast] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [pending, setPending] = useState(false);
@@ -104,9 +105,11 @@ export function Halloween() {
     return item && b ? [{ item, b }] : [];
   });
   const itemsValue = round2(pickedItems.reduce((s, p) => s + p.b.price, 0));
-  const coinsRaw = Number(coinsText.replace(',', '.'));
-  const coins = Number.isFinite(coinsRaw) && coinsRaw > 0 ? Math.floor(coinsRaw * 100) / 100 : 0;
-  const stakeValue = round2(itemsValue + coins);
+  const stakeValue = itemsValue;
+  const winValue = betOdds ? Math.floor(stakeValue * betOdds * 100) / 100 : 0;
+  // The three steps of a bet, for the guide above the cards.
+  const steps = [!!runner, !!runner && betOdds !== null, stakeValue >= MIN_RACE_STAKE];
+  const stepNow = steps.indexOf(false);
   const problem = !active
     ? 'Ивент закончился'
     : frozen
@@ -116,10 +119,8 @@ export function Halloween() {
         : betOdds === null
           ? 'На этого бегуна «В тройке» не принимается — он почти наверняка там'
           : stakeValue < MIN_RACE_STAKE
-            ? 'Поставь брейнротов или монеты'
-            : coins > me.user.balance
-              ? 'Не хватает монет на балансе'
-              : null;
+            ? 'Выбери брейнротов в ставку'
+            : null;
 
   function choose(i: number) {
     if (busy) return;
@@ -148,11 +149,6 @@ export function Halloween() {
     setPicked((list) => [...list.filter((id) => pickedItems.some((p) => p.item.id === id)), item.id]);
   }
 
-  function setCoins(value: number) {
-    sfx.tick();
-    setCoinsText(String(Math.max(0, Math.floor(value * 100) / 100)));
-  }
-
   /** Back to the start line with the next lineup. */
   function nextRace() {
     sfx.tap();
@@ -167,7 +163,7 @@ export function Halloween() {
     setPending(true);
     let r: { result: RaceResult; me: Me };
     try {
-      r = await act<RaceResult>('/api/halloween/race', { pick, bet, runner: lineup.runners[pick]!.id, itemIds: pickedItems.map((p) => p.item.id), coins });
+      r = await act<RaceResult>('/api/halloween/race', { pick, bet, runner: lineup.runners[pick]!.id, itemIds: pickedItems.map((p) => p.item.id) });
     } catch (e) {
       sfx.error();
       toast(errorMessage(e), 'error');
@@ -247,6 +243,9 @@ export function Halloween() {
   return (
     <section className="game halloween" aria-labelledby="halloween-title">
       <PumpkinDefs />
+      <a className="hw-back" href={routeHref('event')}>
+        <Icon name="chevronLeft" size={16} /> Хеллоуин-ивент
+      </a>
       <div className="pk-head">
         <h1 id="halloween-title" className="page-title">
           Ночной забег
@@ -326,35 +325,66 @@ export function Halloween() {
         )}
       </div>
 
-      {lineup && phase === 'pick' && (
-        <div className="rc-cards" role="radiogroup" aria-label="Бегуны забега">
-          {lineup.runners.map((x, i) => (
-            <button key={`${x.id}-${i}`} type="button" role="radio" aria-checked={pick === i} className={cx('rc-card', pick === i && 'is-active')} onClick={() => choose(i)} disabled={busy}>
-              <span className="rc-card__no">{i + 1}</span>
-              <img src={`/brainrots/${x.id}.webp`} alt="" />
-              <span className="rc-card__name">{runnerName(x.id)}</span>
-              <span className="rc-card__form" title={`Форма ${Math.round(x.form * 100)}%`}>
-                <i style={{ width: `${Math.round(x.form * 100)}%` }} />
-              </span>
-              <span className="rc-card__odds">
-                <b>{x.win ? odds(x.win) : '—'}</b>
-                <small>тройка {x.top3 ? odds(x.top3) : '—'}</small>
-              </span>
-            </button>
+      {phase === 'pick' && (
+        <ol className="rc-how" aria-label="Как сделать ставку">
+          {['Бегун', 'На что ставишь', 'Брейнроты'].map((label, k) => (
+            <li key={label} className={cx(steps[k] && 'is-done', stepNow === k && 'is-now')}>
+              <b>{steps[k] ? <Icon name="check" size={12} /> : k + 1}</b>
+              {label}
+            </li>
           ))}
-        </div>
+        </ol>
+      )}
+
+      {lineup && phase === 'pick' && (
+        <>
+          <h2 className="rc-label">
+            <b>1</b> Выбери бегуна
+            <small>Полоска — форма: сильный чаще побеждает, но платит меньше</small>
+          </h2>
+          <div className="rc-cards" role="radiogroup" aria-label="Бегуны забега">
+            {lineup.runners.map((x, i) => (
+              <button key={`${x.id}-${i}`} type="button" role="radio" aria-checked={pick === i} className={cx('rc-card', pick === i && 'is-active')} onClick={() => choose(i)} disabled={busy}>
+                <span className="rc-card__no">{i + 1}</span>
+                <img src={`/brainrots/${x.id}.webp`} alt="" />
+                <span className="rc-card__name">{runnerName(x.id)}</span>
+                <span className="rc-card__form" title={`Форма ${Math.round(x.form * 100)}%`}>
+                  <i style={{ width: `${Math.round(x.form * 100)}%` }} />
+                </span>
+                <span className="rc-card__odds">
+                  <b>
+                    <small>победа</small> {x.win ? odds(x.win) : '—'}
+                  </b>
+                  <small>тройка {x.top3 ? odds(x.top3) : '—'}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
       )}
 
       <div className="bet-panel hw-panel">
+        {phase === 'pick' && (
+          <h2 className="rc-label">
+            <b>2</b> На что ставишь
+          </h2>
+        )}
         <div className="rc-bets" role="radiogroup" aria-label="На что ставка">
           {(['win', 'top3'] as const).map((b) => (
             <button key={b} type="button" role="radio" aria-checked={bet === b} className={cx('rc-bet', bet === b && 'is-active')} disabled={busy} onClick={() => chooseBet(b)}>
               <b>{BET_LABEL[b]}</b>
-              <small>{runner ? (runner[b] ? odds(runner[b]!) : 'не принимается') : b === 'win' ? 'первым на финише' : 'в первой тройке'}</small>
+              <span className="rc-bet__what">{runner ? `${runnerName(runner.id)} ${BET_HINT[b]}` : `бегун ${BET_HINT[b]}`}</span>
+              <small>{runner ? (runner[b] ? `коэффициент ${odds(runner[b]!)}` : 'не принимается') : b === 'win' ? 'коэффициент выше' : 'коэффициент ниже, шанс выше'}</small>
             </button>
           ))}
         </div>
 
+        {phase === 'pick' && (
+          <h2 className="rc-label">
+            <b>3</b> Брейнроты в ставку
+            <small>Ставка — только брейнроты, до {MAX_RACE_ITEMS} штук</small>
+          </h2>
+        )}
         <button type="button" className="select select--wide hw-stake" onClick={() => setSheet(true)} disabled={busy || !active}>
           {pickedItems.length ? (
             <>
@@ -369,39 +399,16 @@ export function Halloween() {
               </span>
             </>
           ) : (
-            <span className="select__text">Брейнроты в ставку (до {MAX_RACE_ITEMS})</span>
+            <span className="select__text">Выбрать брейнротов</span>
           )}
           <Icon name="chevronDown" size={18} />
         </button>
 
-        <div className="hw-coins">
-          <label className="hw-coins__field">
-            <Coin size={16} />
-            <input
-              inputMode="decimal"
-              aria-label="Монеты в ставку"
-              value={coinsText}
-              disabled={busy || !active}
-              onChange={(e) => setCoinsText(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))}
-            />
-          </label>
-          <div className="hw-coins__chips" role="group" aria-label="Быстрый выбор монет">
-            <button type="button" className="chip chip--sm" disabled={busy || !active} onClick={() => setCoins(0)}>
-              0
-            </button>
-            {COIN_CHIPS.map((c) => (
-              <button key={c} type="button" className={cx('chip chip--sm', coins === c && 'is-active')} disabled={busy || !active} onClick={() => setCoins(c)}>
-                {c}
-              </button>
-            ))}
-            <button type="button" className="chip chip--sm" disabled={busy || !active} onClick={() => setCoins(coins * 2)}>
-              x2
-            </button>
-            <button type="button" className="chip chip--sm" disabled={busy || !active} onClick={() => setCoins(me.user.balance)}>
-              Макс
-            </button>
-          </div>
-        </div>
+        {phase === 'pick' && runner && betOdds && stakeValue >= MIN_RACE_STAKE && (
+          <p className="rc-deal">
+            Если <b>{runnerName(runner.id)}</b> {BET_HINT[bet]} — получишь <b className="is-gold">{formatCoins(winValue)} B</b> брейнротом и сдачей. Иначе ставка сгорит.
+          </p>
+        )}
 
         {phase === 'done' ? (
           <button type="button" className="btn btn--primary btn--lg btn--block hw-drop" onClick={nextRace}>
@@ -413,19 +420,19 @@ export function Halloween() {
               'Забег идёт…'
             ) : pending ? (
               'Секунду…'
-            ) : runner && betOdds ? (
+            ) : !problem && betOdds ? (
               <>
-                <Icon name="pumpkin" size={20} /> На старт · {formatCoins(stakeValue)} → {formatCoins(Math.floor(stakeValue * betOdds * 100) / 100)} B
+                <Icon name="pumpkin" size={20} /> На старт · {formatCoins(stakeValue)} → {formatCoins(winValue)} B
               </>
             ) : (
-              'Выбери бегуна'
+              problem ?? 'На старт'
             )}
           </button>
         )}
-        {problem && active && phase === 'pick' && runner && <p className="hint">{problem}</p>}
         <p className="hint hint--left">
-          Перед забегом видно форму и коэффициенты всех шести. «Победит» — твой бегун первым на финише, «В тройке» — в первой тройке (коэффициент ниже). Выигрыш — самый
-          дорогой брейнрот, который влезает в ставку × коэффициент, и сдача монетами.
+          Шесть брейнротов бегут по кладбищу, победителя заранее не знает никто — порядок финиша зашит в ключ, хэш которого виден до старта. «Победит» платит, только
+          если твой бегун первый; «В тройке» — если он 1-й, 2-й или 3-й (коэффициент ниже). Выигрыш — самый дорогой брейнрот, который влезает в ставку × коэффициент, и
+          сдача монетами.
         </p>
       </div>
 

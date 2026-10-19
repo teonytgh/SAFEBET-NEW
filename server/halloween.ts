@@ -19,10 +19,10 @@ import {
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, publicName } from './catalog';
 import { ms, num, q, tx, type Queryable } from './db';
-import { payOut, recordDrop, spendCoins, takeItem } from './economy';
+import { payOut, recordDrop, takeItem } from './economy';
 import { bad } from './errors';
 import { getSettings } from './settings';
-import { ids, int, money, oneOf, type Body } from './validate';
+import { ids, int, oneOf, type Body } from './validate';
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const lineupOf = (seed: string) => lineupFromDigest(sha256(lineupMessage(seed)));
@@ -90,15 +90,15 @@ export async function halloweenState(v: Viewer): Promise<HalloweenState> {
   };
 }
 
-/** One race: the stake (brainrots and/or coins) on one runner; it pays the odds shown on the card if the bet comes in. */
+/** One race: the stake (brainrots only) on one runner; it pays the odds shown on the card if the bet comes in. */
 export async function runRace(v: Viewer, body: Body): Promise<RaceResult> {
   assertActive(v);
   const pick = int(body.pick, 'бегун', 0, RACE_SIZE - 1);
   const bet = oneOf<RaceBet>(body.bet, 'ставка', RACE_BETS);
+  if (body.coins) throw bad('items_only', 'Ставка — только брейнроты');
   const raw = body.itemIds ?? [];
-  const itemIds = Array.isArray(raw) && raw.length === 0 ? [] : ids(raw, 'брейнроты', MAX_RACE_ITEMS);
-  const coins = body.coins === undefined || body.coins === null || body.coins === 0 ? 0 : money(body.coins, 'монеты', 0.01, 100_000_000);
-  if (!itemIds.length && !coins) throw bad('invalid', 'Поставь брейнротов или монеты');
+  if (Array.isArray(raw) && raw.length === 0) throw bad('invalid', 'Поставь брейнротов');
+  const itemIds = ids(raw, 'брейнроты', MAX_RACE_ITEMS);
   const settings = await getSettings();
   if (!halloweenActive(settings.halloween)) throw bad('event_over', 'Хэллоуин-ивент закончился');
   return tx(async (c) => {
@@ -110,8 +110,7 @@ export async function runRace(v: Viewer, body: Body): Promise<RaceResult> {
     if (odds === null) throw bad('no_odds', 'На это ставка не принимается — выбери «Победит»');
     const stakes = [];
     for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
-    if (coins) await spendCoins(c, v.id, coins);
-    const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0) + coins);
+    const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0));
     if (stakeValue < MIN_RACE_STAKE) throw bad('stake_too_small', `Ставка — от ${MIN_RACE_STAKE} B`);
     const order = finishOrder(lineup.strength, sha256(resultMessage(key.seed)));
     const won = betWins(bet, order.indexOf(pick));
@@ -135,7 +134,6 @@ export async function runRace(v: Viewer, body: Body): Promise<RaceResult> {
         hash: key.hash,
         seed: key.seed,
         from: stakes.map((x) => x.brainrotId),
-        coins: coins || undefined,
       },
     });
     return {

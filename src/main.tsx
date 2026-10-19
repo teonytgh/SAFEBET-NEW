@@ -14,6 +14,7 @@ import './styles/pages.css';
 import './styles/cases.css';
 import './styles/halloween.css';
 import './styles/trick.css';
+import './styles/fuse.css';
 import './styles/halloween-theme.css';
 import './styles/admin.css';
 import './styles/desktop.css';

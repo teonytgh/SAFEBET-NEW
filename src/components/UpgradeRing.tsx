@@ -106,6 +106,8 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
 
   return (
     <div className={cx('uring', chance === null && 'is-empty', result && `is-${result}`)} style={style} ref={root}>
+      {/* The Halloween skin: a Blender-rendered stone circle and a wand for the needle (hidden in other palettes). */}
+      <img className="uring__plate" src="/upgrader/plate.webp" alt="" aria-hidden="true" />
       <span className="uring__halo" aria-hidden="true" />
       <span className="uring__bezel" aria-hidden="true" />
       <span className="uring__arc" aria-hidden="true" />
@@ -123,6 +125,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       </span>
       <div className="uring__needle" ref={needle} aria-hidden="true">
         <span />
+        <img className="uring__wand" src="/upgrader/wand.webp" alt="" />
         <i className="uring__spark" />
       </div>
       {result && (

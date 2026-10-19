@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { HOUSE_GAMES, REF_CODE_COOLDOWN_MS, REF_DEPOSIT_BONUS, REF_DEPOSIT_MIN, REF_LEVELS, lastPayoutMoment, nextPayoutMoment, refLevel } from '../shared/bonuses';
+import { HOUSE_GAMES, REF_CODE_COOLDOWN_MS, REF_DEPOSIT_MIN, REF_LEVELS, lastPayoutMoment, nextPayoutMoment, refLevel } from '../shared/bonuses';
 import { round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
@@ -114,33 +114,31 @@ export async function notifyBound(referrerId: number, userId: number) {
   await botApi('sendMessage', {
     chat_id: referrerId,
     parse_mode: 'HTML',
-    text: `🎉 По твоей ссылке пришёл ${escapeHtml(u ? displayName(u) : 'новый друг')}!\nТебе и другу — по реферальному кейсу. Когда он пополнит баланс от ${REF_DEPOSIT_MIN} B — тебе ещё +${REF_DEPOSIT_BONUS} B, а с его игры капает RevShare.`,
+    text: `🎉 По твоей ссылке пришёл ${escapeHtml(u ? displayName(u) : 'новый друг')}!\nТебе и другу — по реферальному кейсу. С его игры в кейсах и батлах тебе капает RevShare — каждую субботу.`,
   });
 }
 
 /**
- * The friend's first real deposit of at least REF_DEPOSIT_MIN: the referrer gets +REF_DEPOSIT_BONUS and the
- * friend starts counting towards the RevShare level. Returns the referrer to notify after the transaction
- * (see notifyDepositBonus).
+ * The friend's first real deposit of at least REF_DEPOSIT_MIN makes them active: they start counting towards
+ * the referrer's RevShare level (no coins for the deposit itself). Returns the referrer to notify after the
+ * transaction (see notifyActiveFriend).
  */
-export async function referralDepositBonus(c: Queryable, userId: number, amount: number): Promise<number | null> {
+export async function markActiveReferral(c: Queryable, userId: number, amount: number): Promise<number | null> {
   if (amount < REF_DEPOSIT_MIN) return null;
   const { rows } = await c.query<{ referred_by: string }>(
     'UPDATE users SET ref_bonus_paid = true WHERE id = $1 AND referred_by IS NOT NULL AND NOT ref_bonus_paid RETURNING referred_by',
     [userId],
   );
-  if (!rows[0]) return null;
-  const referrer = num(rows[0].referred_by);
-  await c.query('UPDATE users SET ref_balance = ref_balance + $2 WHERE id = $1', [referrer, REF_DEPOSIT_BONUS]);
-  await c.query(`INSERT INTO ref_payouts (referrer_id, referral_id, kind, amount) VALUES ($1, $2, 'deposit_bonus', $3)`, [referrer, userId, REF_DEPOSIT_BONUS]);
-  return referrer;
+  return rows[0] ? num(rows[0].referred_by) : null;
 }
 
-export async function notifyDepositBonus(referrerId: number) {
+export async function notifyActiveFriend(referrerId: number) {
+  const r = await one<{ active: string }>('SELECT count(*) AS active FROM users WHERE referred_by = $1 AND ref_bonus_paid', [referrerId]);
+  const level = refLevel(num(r?.active));
   await botApi('sendMessage', {
     chat_id: referrerId,
     parse_mode: 'HTML',
-    text: `💸 Твой друг пополнил баланс — тебе <b>+${REF_DEPOSIT_BONUS} B</b> на реферальный баланс!`,
+    text: `💸 Твой друг сделал первое пополнение — он теперь активный. Твой RevShare: <b>${level.percent}%</b> от проигрыша друзей в кейсах и батлах, начисляется по субботам.`,
   });
 }
 

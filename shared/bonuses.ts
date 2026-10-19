@@ -1,12 +1,16 @@
 /** Rules of the referral programme and the bonus section, shared by the server and the UI. */
 
-/** RevShare levels by the number of active friends: those whose first real deposit reached REF_DEPOSIT_MIN. */
+/**
+ * RevShare: a share of what the house wins on the referred players' cases and battles (their net loss — not their
+ * deposits), paid on Saturdays. The level grows with the number of active friends: those whose first real
+ * deposit reached REF_DEPOSIT_MIN (so fake accounts don't count).
+ */
 export const REF_LEVELS = [
-  { level: 1, from: 0, percent: 15 },
-  { level: 2, from: 25, percent: 20 },
-  { level: 3, from: 75, percent: 25 },
-  { level: 4, from: 200, percent: 30 },
-  { level: 5, from: 500, percent: 35 },
+  { level: 1, from: 0, percent: 5 },
+  { level: 2, from: 10, percent: 7 },
+  { level: 3, from: 30, percent: 10 },
+  { level: 4, from: 100, percent: 12 },
+  { level: 5, from: 250, percent: 15 },
 ] as const;
 
 export function refLevel(active: number) {
@@ -16,8 +20,7 @@ export function refLevel(active: number) {
   return { ...current, next };
 }
 
-/** Paid to the referrer once, when the friend's first deposit is at least REF_DEPOSIT_MIN coins. */
-export const REF_DEPOSIT_BONUS = 5;
+/** A friend becomes active (counts towards the level) with a first real deposit of at least this many coins. */
 export const REF_DEPOSIT_MIN = 10;
 
 /** A personal referral code can be changed once a day; old codes keep pointing at their owner. */
@@ -38,8 +41,10 @@ export function hasNickTag(first: string, last?: string | null): boolean {
   return name.toLowerCase().endsWith(NICK_TAG.toLowerCase());
 }
 
-/** Weekly cashback: this share of last week's net loss on paid cases and battles. */
-export const CASHBACK_PERCENT = 5;
+/** Weekly cashback: this share of a week's net loss on paid cases and battles, handed out on Fridays. */
+export const CASHBACK_PERCENT = 3;
+/** On a Friday the player collects every finished week they haven't collected yet, up to this many back. */
+export const CASHBACK_WEEKS_BACK = 4;
 
 /** Losing an upgrade with a stake of at least this much gives a consolation spin, at most once a day. */
 export const CONSOLATION_MIN_STAKE = 300;
@@ -81,3 +86,12 @@ export function lastPayoutMoment(ms: number): number {
 }
 
 export const nextPayoutMoment = (ms: number) => lastPayoutMoment(ms) + 7 * DAY;
+
+/** Cashback is collected on Fridays (Moscow time) only. */
+export const isCashbackDay = (ms: number) => new Date(ms + MSK).getUTCDay() === 5;
+
+/** The Friday (00:00 MSK) when cashback can be collected next: today's when it is Friday already. */
+export function cashbackDayStart(ms: number): number {
+  const friday = weekStart(weekIndex(ms)) + 4 * DAY;
+  return ms < friday + DAY ? friday : friday + 7 * DAY;
+}

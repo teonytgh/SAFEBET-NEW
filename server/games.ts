@@ -15,24 +15,23 @@ import { bindReferral, notifyBound, referrerByCode } from './referrals';
 import { bad, notFound } from './errors';
 import { afterResponse } from './live';
 import { getSettings } from './settings';
-import { ids, int, money, oneOf, str, type Body } from './validate';
+import { ids, int, oneOf, str, type Body } from './validate';
 
-/** Up to this many brainrots go into one upgrade, plus any coins from the balance. */
+/** Up to this many brainrots go into one upgrade (brainrots only, no coins). */
 export const MAX_UPGRADE_ITEMS = 5;
 
 export async function upgrade(v: Viewer, body: Body) {
   assertActive(v);
   // `itemId` is the old single-item request.
+  if (body.coins) throw bad('items_only', 'Ставка — только брейнроты');
   const raw = body.itemIds ?? (body.itemId !== undefined ? [body.itemId] : []);
-  const itemIds = Array.isArray(raw) && raw.length === 0 ? [] : ids(raw, 'вклад', MAX_UPGRADE_ITEMS);
-  const coins = body.coins === undefined || body.coins === null || body.coins === 0 ? 0 : money(body.coins, 'монеты', 0.01, 100_000_000);
-  if (!itemIds.length && !coins) throw bad('invalid', 'Выбери брейнротов или добавь монеты');
+  if (Array.isArray(raw) && raw.length === 0) throw bad('invalid', 'Выбери брейнротов');
+  const itemIds = ids(raw, 'вклад', MAX_UPGRADE_ITEMS);
   const targetId = str(body.targetId, 'цель', 1, 80);
   return tx(async (c) => {
     const stakes = [];
     for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
-    if (coins) await spendCoins(c, v.id, coins);
-    const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0) + coins);
+    const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0));
     const { rows } = await c.query<{ id: string; name: string; price: string; image: string; status: 'active'; withdrawable: boolean }>(
       `SELECT id, name, price, image, status, withdrawable FROM brainrots WHERE id = $1 AND status = 'active'`,
       [targetId],
@@ -50,7 +49,7 @@ export async function upgrade(v: Viewer, body: Body) {
       win,
       stakeValue,
       brainrotId: win ? target.id : null,
-      meta: { chance, from: stakes.map((x) => x.brainrotId), coins: coins || undefined, to: target.id },
+      meta: { chance, from: stakes.map((x) => x.brainrotId), to: target.id },
     });
     // A big loss earns a free consolation spin (coins only).
     const consolationId = win ? null : await grantConsolation(c, v.id, stakeValue);
