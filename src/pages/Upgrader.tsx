@@ -5,21 +5,20 @@ import { ConsolationSheet } from '../components/ConsolationSheet';
 import { Confetti, Crack } from '../components/Fx';
 import { Icon } from '../components/Icon';
 import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
-import { Shop } from '../components/Shop';
 import { Tabs } from '../components/Tabs';
 import { FastToggle } from '../components/Toggle';
 import { UpgradeRing, type UpgradeRingHandle } from '../components/UpgradeRing';
 import { errorMessage } from '../api/client';
 import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { Brainrot } from '../../shared/types';
-import { pointerAngle, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, pointerAngle, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
 import { cx, formatChance, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { TIER_LABEL, tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 
-type Tab = 'mine' | 'targets' | 'shop';
+type Tab = 'mine' | 'targets';
 
 const QUICK = [1.5, 2, 3, 5, 10];
 /** Same limit as the server. */
@@ -104,15 +103,16 @@ export function Upgrader() {
   const target = targetId ? catalog.byId.get(targetId) ?? null : null;
   const stake: Stake | null = locked ?? (pickedItems.length ? { items: pickedItems.map((p) => p.b), value: itemsValue } : null);
   const stakeValue = stake?.value ?? 0;
-  const liveChance = stake && target && target.price > stakeValue && !locked ? upgradeChance(stakeValue, target.price) : null;
+  const tooEasy = !!stake && !!target && target.price > stakeValue && upgradeChance(stakeValue, target.price) > MAX_UPGRADE_CHANCE;
+  const liveChance = stake && target && target.price > stakeValue && !locked && !tooEasy ? upgradeChance(stakeValue, target.price) : null;
   // While the needle turns the arc keeps the chance that is being played.
   const ringChance = liveChance ?? spinChance ?? (result && !stake ? result.chance : null);
   const multiplier = stake && target && target.price > stakeValue ? target.price / stakeValue : null;
   const targets = stake ? upgradeTargets(stakeValue, catalog.active) : catalog.active.slice(1);
 
-  /** After the stake changes: keep a target that still makes sense, else take the x2 one. */
+  /** After the stake changes: keep a target that still makes sense (at most a 75 % chance), else take the x2 one. */
   function retarget(value: number) {
-    if (value > 0 && (!target || target.price <= value)) setTargetId(targetForMultiplier(value, 2, catalog.active)?.id ?? null);
+    if (value > 0 && (!target || upgradeChance(value, target.price) > MAX_UPGRADE_CHANCE)) setTargetId(targetForMultiplier(value, 2, catalog.active)?.id ?? null);
   }
 
   function togglePick(item: InventoryItem) {
@@ -238,7 +238,9 @@ export function Upgrader() {
         ? 'Выбери, во что прокачать'
         : target.price <= stakeValue
           ? 'Цель должна быть дороже ставки'
-          : null;
+          : tooEasy
+            ? `Шанс больше ${MAX_UPGRADE_CHANCE * 100}% — выбери цель дороже`
+            : null;
 
   return (
     <section className="game upgrader" aria-labelledby="upgrader-title">
@@ -348,7 +350,6 @@ export function Upgrader() {
         options={[
           { value: 'mine', label: `Мои предметы${pickedItems.length ? ` · ${pickedItems.length}/${MAX_ITEMS}` : ''}` },
           { value: 'targets', label: 'Цели' },
-          { value: 'shop', label: 'Магазин' },
         ]}
       />
 
@@ -362,7 +363,7 @@ export function Upgrader() {
               </button>
             )}
           </p>
-          <InventoryGrid items={items} selected={pickedItems.map((p) => p.item.id)} disabled={busy} onPick={togglePick} onOpenShop={() => setTab('shop')} sortable />
+          <InventoryGrid items={items} selected={pickedItems.map((p) => p.item.id)} disabled={busy} onPick={togglePick} sortable />
         </>
       )}
       {tab === 'targets' &&
@@ -382,7 +383,6 @@ export function Upgrader() {
         ) : (
           <p className="hint">Дороже твоей ставки брейнротов нет — апгрейдить некуда.</p>
         ))}
-      {tab === 'shop' && <Shop onBought={() => setTab('mine')} />}
       <ConsolationSheet id={consolation} onClose={() => setConsolation(null)} />
       {big && won && <Confetti key={won.key} count={56} />}
     </section>

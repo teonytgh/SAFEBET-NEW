@@ -445,3 +445,157 @@ body:has(.pk-scene) .spooky__moon {
     box-shadow: 0 0 40px 10px oklch(0.85 0.2 140 / 0.45);
   }
 }
+
+/* ---------- Spiders (Spiders.tsx): one on a thread, two crawling along the edges; a tap scares them off ---------- */
+
+.spiders {
+  position: fixed;
+  z-index: 15;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.spider {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.spider__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 3px oklch(0.05 0.02 300 / 0.6));
+}
+
+.spider__legs path {
+  fill: none;
+  stroke: oklch(0.16 0.02 300);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.spider__body {
+  fill: oklch(0.17 0.025 300);
+}
+
+.spider__mark {
+  fill: var(--accent);
+  opacity: 0.85;
+}
+
+.spider__eye {
+  fill: oklch(0.8 0.17 60);
+}
+
+.spider__eye--small {
+  fill: oklch(0.7 0.18 30);
+}
+
+.spider__legs {
+  transform-origin: 0 0;
+  transform-box: view-box;
+}
+
+/* Two leg sets stepping in turn while it walks; a lazy twitch while it hangs. */
+.spider.is-walking .spider__legs--a {
+  animation: spider-step 0.18s ease-in-out infinite alternate;
+}
+.spider.is-walking .spider__legs--b {
+  animation: spider-step 0.18s ease-in-out infinite alternate-reverse;
+}
+@keyframes spider-step {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+/* A crawler: the outer box moves (inline transform), the art turns to face the way it goes. */
+.crawler {
+  left: 0;
+  top: 0;
+  transform: translate(-60px, -60px);
+  will-change: transform;
+}
+.crawler .spider__art {
+  transform: rotate(var(--turn, 180deg));
+  transition: transform 0.22s ease-out;
+}
+
+/* The dangler hangs from under the top bar on a silk thread. */
+.dangler {
+  position: absolute;
+  left: var(--x);
+  top: 0;
+  width: 32px;
+  transform-origin: 16px 0;
+  animation: dangle-sway 3.6s ease-in-out infinite alternate;
+}
+.dangler__thread {
+  position: absolute;
+  left: 15.5px;
+  top: 0;
+  width: 1px;
+  height: var(--depth);
+  background: linear-gradient(oklch(0.92 0.02 280 / 0.15), oklch(0.92 0.02 280 / 0.55));
+  transform-origin: top;
+  transform: scaleY(0);
+  transition: transform 4s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.dangler__spider {
+  left: 0;
+  top: -40px;
+  transform: translateY(0);
+  transition: transform 4s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.dangler__spider .spider__art {
+  transform: rotate(180deg);
+}
+.dangler.is-down .dangler__thread {
+  transform: scaleY(1);
+}
+.dangler.is-down .dangler__spider {
+  transform: translateY(calc(var(--depth) + 40px - 6px));
+}
+.dangler.is-down .spider__legs--a {
+  animation: spider-twitch 2.6s ease-in-out infinite;
+}
+.dangler.is-up .dangler__thread,
+.dangler.is-up .dangler__spider {
+  transition-duration: 2.6s;
+}
+.dangler.is-flee .dangler__thread,
+.dangler.is-flee .dangler__spider {
+  transition-duration: 0.35s;
+  transition-timing-function: ease-in;
+}
+@keyframes dangle-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes spider-twitch {
+  0%,
+  80%,
+  100% {
+    transform: rotate(0);
+  }
+  85% {
+    transform: rotate(-8deg);
+  }
+  90% {
+    transform: rotate(6deg);
+  }
+}

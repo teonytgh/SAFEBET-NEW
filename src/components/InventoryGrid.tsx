@@ -30,7 +30,8 @@ interface Props {
   selected?: readonly number[];
   disabled?: boolean;
   onPick: (item: InventoryItem) => void;
-  onOpenShop: () => void;
+  /** The empty state offers the shop; without it, the cases. */
+  onOpenShop?: () => void;
   meta?: (item: InventoryItem) => ReactNode;
   /** Sort chips above the grid. */
   sortable?: boolean;
@@ -46,11 +47,17 @@ export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, 
       <EmptyState
         icon="box"
         title="Инвентарь пуст"
-        text="Открой кейс или купи брейнрота в магазине — и сразу в игру."
+        text={onOpenShop ? 'Открой кейс или купи брейнрота в магазине — и сразу в игру.' : 'Открой кейс — брейнроты из него сразу появятся здесь.'}
         action={
-          <button type="button" className="btn btn--primary" onClick={onOpenShop}>
-            Открыть магазин
-          </button>
+          onOpenShop ? (
+            <button type="button" className="btn btn--primary" onClick={onOpenShop}>
+              Открыть магазин
+            </button>
+          ) : (
+            <a className="btn btn--primary" href="#/">
+              К кейсам
+            </a>
+          )
         }
       />
     );

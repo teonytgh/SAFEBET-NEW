@@ -219,6 +219,37 @@
   padding: 6px 2px;
 }
 
+/* A long balance squeezes the logo: the wordmark shrinks first, then only the BZ mark stays. */
+.topbar__logo {
+  container-type: inline-size;
+}
+
+@container (max-width: 185px) {
+  .topbar__logo .logo {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .topbar__logo .brand-mark {
+    height: 18px;
+  }
+}
+
+@container (max-width: 132px) {
+  .topbar__logo .logo {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+}
+
+@container (max-width: 118px) {
+  .topbar__logo .logo__name {
+    display: none;
+  }
+  .topbar__logo .brand-mark {
+    height: 22px;
+  }
+}
+
 .logo {
   display: inline-flex;
   align-items: center;
@@ -230,6 +261,20 @@
 
 .logo__zone {
   color: var(--blue);
+}
+
+.brand-mark {
+  flex: none;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 6px oklch(0.6 0.2 25 / 0.35)) drop-shadow(0 0 6px oklch(0.6 0.2 260 / 0.35));
+}
+
+.coin {
+  flex: none;
+  object-fit: contain;
+  vertical-align: middle;
+  user-select: none;
 }
 
 .balance-chip {
@@ -274,8 +319,7 @@
     font-size: 13px;
   }
 
-  .logo svg {
-    width: 18px;
+  .logo .brand-mark {
     height: 18px;
   }
 

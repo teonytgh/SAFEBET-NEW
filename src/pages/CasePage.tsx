@@ -35,7 +35,8 @@ function readMode(): OpenMode {
 
 interface Opening {
   won: Brainrot;
-  itemId: number;
+  /** null for a coin prize: it went straight to the balance. */
+  itemId: number | null;
   me: Me;
   key: number;
 }
@@ -87,7 +88,7 @@ export function CasePage({ id }: { id: string }) {
     if (busy || !kase) return;
     setBusy(true);
     try {
-      const r = await act<{ brainrotId: string; itemId: number }>('/api/case/open', { caseId: kase.id, useKey });
+      const r = await act<{ brainrotId: string; itemId: number | null; coins: number }>('/api/case/open', { caseId: kase.id, useKey });
       const won = catalog.byId.get(r.result.brainrotId);
       if (!won) throw new Error('unknown item');
       sfx.open();

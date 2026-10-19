@@ -181,12 +181,15 @@ export function BrainrotPicker({
   onChange,
   label = 'Брейнрот',
   includeHidden = true,
+  coins = false,
   exclude,
 }: {
   value: string | null;
   onChange: (id: string) => void;
   label?: string;
   includeHidden?: boolean;
+  /** Also list coin prizes (only cases take them). */
+  coins?: boolean;
   /** Ids to leave out (e.g. already in the list being edited). */
   exclude?: ReadonlySet<string>;
 }) {
@@ -195,7 +198,7 @@ export function BrainrotPicker({
   const [q, setQ] = useState('');
   const selected = value ? catalog.byId.get(value) : null;
   const list = catalog.brainrots
-    .filter((b) => b.status !== 'deleted' && (includeHidden || b.status === 'active') && !exclude?.has(b.id))
+    .filter((b) => b.status !== 'deleted' && (includeHidden || b.status === 'active') && (coins || b.kind !== 'coins') && !exclude?.has(b.id))
     .filter((b) => !q || b.name.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="afield">
@@ -281,8 +284,8 @@ function stageCanvas(bitmap: ImageBitmap, size = 480): HTMLCanvasElement {
   return out;
 }
 
-async function fileToDataUrl(file: File, max = 512, stage = false): Promise<string> {
-  if (file.type === 'image/gif') {
+async function fileToDataUrl(file: File, max = 512, stage = false, photo = false): Promise<string> {
+  if (file.type === 'image/gif' && !photo) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
@@ -301,18 +304,33 @@ async function fileToDataUrl(file: File, max = 512, stage = false): Promise<stri
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   }
+  // Bot photos go as JPEG: Telegram's sendPhoto does not take WebP by URL.
+  if (photo) return canvas.toDataURL('image/jpeg', 0.88);
   const webp = canvas.toDataURL('image/webp', 0.86);
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png');
 }
 
-export function ImageInput({ value, onChange, label = 'Картинка', stage }: { value: string | null; onChange: (url: string) => void; label?: string; stage?: boolean }) {
+export function ImageInput({
+  value,
+  onChange,
+  label = 'Картинка',
+  stage,
+  photo,
+}: {
+  value: string | null;
+  onChange: (url: string | null) => void;
+  label?: string;
+  stage?: boolean;
+  /** A photo for a bot message: up to 1280 px, JPEG, removable. */
+  photo?: boolean;
+}) {
   const id = useId();
   const [busy, setBusy] = useState(false);
   async function pick(file: File | undefined) {
     if (!file) return;
     setBusy(true);
     try {
-      const dataUrl = await fileToDataUrl(file, 512, stage);
+      const dataUrl = await fileToDataUrl(file, photo ? 1280 : 512, stage, photo);
       const { url } = await adminApi<{ url: string }>('/upload', 'POST', { dataUrl });
       onChange(url);
       toast('Картинка загружена', 'success');
@@ -326,10 +344,15 @@ export function ImageInput({ value, onChange, label = 'Картинка', stage 
     <div className="afield">
       <span className="afield__label">{label}</span>
       <div className="aimage">
-        <span className="aimage__preview">{value ? <img src={value} alt="" /> : <Icon name="sparkle" size={26} />}</span>
+        <span className={cx('aimage__preview', photo && 'aimage__preview--photo')}>{value ? <img src={value} alt="" /> : <Icon name="sparkle" size={26} />}</span>
         <label className="btn btn--ghost btn--sm" htmlFor={id}>
           {busy ? 'Загружаем…' : value ? 'Заменить' : 'Загрузить'}
         </label>
+        {photo && value && (
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => onChange(null)}>
+            Убрать
+          </button>
+        )}
         <input id={id} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={busy} onChange={(e) => void pick(e.target.files?.[0])} />
       </div>
     </div>

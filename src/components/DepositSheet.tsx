@@ -6,15 +6,15 @@ import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { Tabs } from './Tabs';
 import { api, errorMessage } from '../api/client';
-import { act, queryClient, setMe, useMe } from '../api/queries';
+import { queryClient, useMe } from '../api/queries';
 import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../../shared/stars';
 import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic, openInvoice } from '../lib/telegram';
 import { toast } from '../store/toast';
-import { closeSheet, openSheet, useUi } from '../store/ui';
+import { closeSheet, useUi } from '../store/ui';
 
-type Tab = 'stars' | 'brainrots' | 'demo';
+type Tab = 'stars' | 'brainrots';
 
 interface Invoice {
   orderId: number;
@@ -38,7 +38,6 @@ type Phase = { kind: 'form' } | { kind: 'confirming'; orderId: number; external:
 
 export function DepositSheet() {
   const { sheet } = useUi();
-  const me = useMe();
   const open = sheet === 'deposit';
   const [tab, setTab] = useState<Tab>('stars');
   const [phase, setPhase] = useState<Phase>({ kind: 'form' });
@@ -82,13 +81,10 @@ export function DepositSheet() {
             options={[
               { value: 'stars', label: 'Звёзды' },
               { value: 'brainrots', label: 'Брейнроты' },
-              ...(me.demoDeposits ? [{ value: 'demo' as const, label: 'Тест' }] : []),
             ]}
           />
           {tab === 'brainrots' ? (
             <BrainrotDeposit onClose={closeSheet} />
-          ) : tab === 'demo' && me.demoDeposits ? (
-            <DemoForm />
           ) : (
             <StarsForm onInvoice={(orderId, external) => setPhase({ kind: 'confirming', orderId, external })} />
           )}
@@ -315,102 +311,4 @@ function Success({ order }: { order: OrderStatus }) {
   );
 }
 
-const PRESETS = [100, 500, 1000, 5000];
-const MIN = 10;
-const MAX = 1_000_000;
 
-function DemoForm() {
-  const me = useMe();
-  const [amount, setAmount] = useState('500');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const bonus = me.promo.bonus?.status === 'active' ? me.promo.bonus : null;
-  const value = Number(amount);
-  const valid = Number.isInteger(value) && value >= MIN && value <= MAX;
-  const extra = bonus && valid ? Math.floor((value * bonus.percent) / 100) : 0;
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!valid) {
-      setError(`Сумма от ${formatCoins(MIN)} до ${formatCoins(MAX)}`);
-      return;
-    }
-    setBusy(true);
-    try {
-      const r = await act<{ amount: number; bonus: number }>('/api/deposit', { amount: value });
-      setMe(r.me);
-      sfx.coin();
-      haptic('success');
-      toast(`Зачислено ${formatCoins(r.result.amount + r.result.bonus)} B`, 'success');
-      closeSheet();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="form" onSubmit={submit} noValidate>
-      <div className="presets" role="group" aria-label="Быстрый выбор суммы">
-        {PRESETS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            className={cx('chip', String(p) === amount && 'is-active')}
-            onClick={() => {
-              setAmount(String(p));
-              setError(null);
-            }}
-          >
-            <Coin size={14} /> {formatCoins(p)}
-          </button>
-        ))}
-      </div>
-
-      <label className="field">
-        <span className="field__label">Сумма</span>
-        <span className={cx('field__control', error && 'has-error')}>
-          <Coin size={20} />
-          <input
-            inputMode="numeric"
-            autoComplete="off"
-            value={amount}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'deposit-error' : undefined}
-            onChange={(e) => {
-              setAmount(e.target.value.replace(/\D/g, '').slice(0, 7));
-              setError(null);
-            }}
-          />
-        </span>
-        {error && (
-          <span id="deposit-error" className="field__error">
-            {error}
-          </span>
-        )}
-      </label>
-
-      {bonus ? (
-        <div className="promo-note promo-note--on">
-          <Icon name="tag" size={18} />
-          <span>
-            Авто-промокод: +{bonus.percent}% → <b>+{formatCoins(extra)}</b>
-          </span>
-        </div>
-      ) : (
-        <button type="button" className="promo-note" onClick={() => openSheet('promo')}>
-          <Icon name="tag" size={18} />
-          <span>Есть промокод? Активируй и получи до +15%</span>
-          <Icon name="chevronRight" size={18} />
-        </button>
-      )}
-
-      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen}>
-        Пополнить {valid ? formatCoins(value + extra) : ''} <Coin size={18} />
-      </button>
-      <p className="form__note">Тестовый режим для проверки: монеты зачисляются бесплатно. Выключается в админке → Тех. работы.</p>
-    </form>
-  );
-}

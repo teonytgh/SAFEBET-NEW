@@ -154,9 +154,6 @@ export function Home() {
         </dl>
 
         <div className="promo__actions">
-          <button type="button" className="btn btn--ghost" onClick={() => openSheet('promo')} disabled={!!promo.bonus}>
-            <Icon name="tag" size={18} /> Промокод
-          </button>
           <button type="button" className="btn btn--primary" onClick={() => openSheet('deposit')}>
             <Coin size={18} /> Пополнить
           </button>

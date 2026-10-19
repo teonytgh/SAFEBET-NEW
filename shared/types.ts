@@ -8,6 +8,8 @@ export interface Brainrot {
   status: BrainrotStatus;
   /** Admins can keep a brainrot in the catalog but out of withdrawals. */
   withdrawable: boolean;
+  /** 'coins': a coin prize — drops from cases like a brainrot, but its price goes straight to the balance. */
+  kind: 'brainrot' | 'coins';
 }
 
 export interface CaseItem {

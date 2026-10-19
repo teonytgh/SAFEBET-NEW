@@ -105,7 +105,7 @@ export function Bonuses() {
         />
       </div>
 
-      <Cashback data={s?.cashback} art={art('fortunu-and-cashuru')} />
+      <Cashback data={s?.cashback} art={art('arco-dragon')} />
 
       <a className="binvite" href={routeHref('referrals')}>
         <span className="binvite__copy">

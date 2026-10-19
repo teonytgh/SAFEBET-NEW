@@ -15,7 +15,6 @@ import { round2 } from '../../shared/money';
 import type { Brainrot } from '../../shared/types';
 import layout from '../lib/fuse-layout.json';
 import { cx, formatCoins } from '../lib/format';
-import { routeHref } from '../lib/router';
 import { sha256Hex, sleep } from '../lib/halloween';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -24,17 +23,35 @@ import { toast } from '../store/toast';
 
 const STATE_KEY = ['fuse'] as const;
 const pt = (p: number[]) => ({ x: `${p[0]}%`, y: `${p[1]}%` });
-const MOUTH_CLIP = `polygon(${layout.mouth.map((p) => `${p[0]}% ${p[1]}%`).join(', ')})`;
+const poly = (points: number[][]) => `polygon(${points.map((p) => `${p[0]}% ${p[1]}%`).join(', ')})`;
+const MOUTH_CLIP = poly(layout.mouth);
+/** The tongue shows inside the mouth and anywhere in front of (below) the lower lip, never over the walls. */
+const [MTL, MTR, MBR, MBL] = layout.mouth as [number[], number[], number[], number[]];
+const TONGUE_CLIP = poly([MTL, MTR, MBR, [100, MBR[1]!], [100, 100], [0, 100], [0, MBL[1]!], MBL]);
+/** Each eye window: its outline (for the clip) and its box (where the lid wipes down to blink). */
+const EYES = layout.eyePolys.map((points, i) => {
+  const xs = points.map((p) => p[0]!);
+  const ys = points.map((p) => p[1]!);
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+  return {
+    clip: poly(points),
+    // Pupils dilate and roll around their own window, not the middle of the picture.
+    center: { '--ex': `${layout.eyes[i]![0]}%`, '--ey': `${layout.eyes[i]![1]}%` } as CSSProperties,
+    lid: { left: `${x0}%`, top: `${y0}%`, width: `${Math.max(...xs) - x0}%`, height: `${Math.max(...ys) - y0}%` } as CSSProperties,
+  };
+});
 /** How far the door slides up to open the mouth fully, in % of the picture. */
 const DOOR_LIFT = Math.max(...layout.mouth.map((p) => p[1]!)) - Math.min(...layout.mouth.map((p) => p[1]!));
 
-type Phase = 'idle' | 'open' | 'feed' | 'chew' | 'spit' | 'done';
+type Phase = 'idle' | 'open' | 'grab' | 'feed' | 'gulp' | 'chew' | 'spit' | 'done';
 
 const STATUS: Partial<Record<Phase, string>> = {
-  open: 'Запускаю фьюз…',
-  feed: 'Дом глотает набор…',
-  chew: 'Считаю дроп…',
-  spit: 'Дроп!',
+  open: 'Дом раскрывает пасть…',
+  grab: 'Язык тянется к набору…',
+  feed: 'Глотает…',
+  gulp: 'Ам!',
+  chew: 'Переваривает набор…',
+  spit: 'Тьфу! Дроп!',
 };
 
 export function Fuse() {
@@ -46,9 +63,13 @@ export function Fuse() {
   const [pending, setPending] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [feeding, setFeeding] = useState<{ key: number; images: string[] } | null>(null);
+  const [tongue, setTongue] = useState(false);
+  const [poked, setPoked] = useState(false);
+  const lastPoke = useRef(0);
   const [drop, setDrop] = useState<{ result: FuseResult; key: number; from: Brainrot[] } | null>(null);
   const [sheet, setSheet] = useState(false);
   const [selling, setSelling] = useState(false);
+  const [pace, setPace] = useState(1);
   const [verified, setVerified] = useState<boolean | null>(null);
   const scene = useRef<HTMLDivElement>(null);
   const unapplied = useRef<Me | null>(null);
@@ -159,6 +180,8 @@ export function Fuse() {
     }
     const res = r.result;
     unapplied.current = r.me;
+    // The set stays on the slime pad (now as the plate being eaten) while the stake slots empty.
+    setFeeding({ key: Date.now(), images: from.map((b) => b.image) });
     setPending(false);
     setPicked([]);
     setVerified(null);
@@ -168,27 +191,42 @@ export function Fuse() {
     if (top < 56 || top > window.innerHeight * 0.4) window.scrollBy({ top: top - 72, behavior: 'smooth' });
 
     const pace = fast ? 0.45 : 1;
+    setPace(pace);
     haptic('tap');
+    // The jaw opens, the eyes lock on the set…
     setPhase('open');
     sfx.creak();
-    await sleep(520 * pace);
+    await sleep(460 * pace);
+    // …the tongue shoots out under it…
+    setPhase('grab');
+    setTongue(true);
+    sfx.slurp();
+    await sleep(440 * pace);
+    // …and drags it in.
     setPhase('feed');
-    setFeeding({ key: Date.now(), images: from.map((b) => b.image) });
-    sfx.whoosh();
-    for (let k = 0; k < from.length; k++) setTimeout(() => sfx.absorb(), (380 + k * 140) * pace);
-    await sleep((640 + from.length * 140) * pace);
-    setPhase('chew');
+    setTongue(false);
+    for (let k = 0; k < from.length; k++) setTimeout(() => sfx.absorb(), (180 + k * 90) * pace);
+    await sleep((480 + from.length * 90) * pace);
+    // Gulp: the jaw slams and the whole house swallows.
+    setPhase('gulp');
     setFeeding(null);
-    sfx.knock();
+    sfx.gulp();
     haptic('error');
+    await sleep(620 * pace);
+    setPhase('chew');
+    sfx.knock();
     setTimeout(() => sfx.ghost(), 260 * pace);
     await sleep(1300 * pace);
+    // Spit: the tongue throws the drop out onto the pad.
     setPhase('spit');
+    setTongue(true);
+    sfx.slurp();
     sfx.flash();
     const won = catalog.byId.get(res.brainrotId);
     const rare = !!won && ['legendary', 'secret'].includes(tierOf(won.price));
     setDrop({ result: res, key: Date.now(), from });
     await sleep(380 * pace);
+    setTongue(false);
     if (res.value >= res.stakeValue) {
       if (res.multiplier >= 1.5 || rare) sfx.bigWin();
       else sfx.win();
@@ -206,6 +244,16 @@ export function Fuse() {
       old ? { ...old, mine: [{ from: from.map((b) => b.id), brainrotId: res.brainrotId, stakeValue: res.stakeValue, value: res.value, at: Date.now() }, ...old.mine].slice(0, 12) } : old,
     );
     if (res.value > res.stakeValue) void queryClient.invalidateQueries({ queryKey: STATE_KEY });
+  }
+
+  /** Poke the house while it rests: it growls, its eyes flare and it shudders. */
+  function poke() {
+    if (busy || Date.now() - lastPoke.current < 900) return;
+    lastPoke.current = Date.now();
+    sfx.growl();
+    haptic('tap');
+    setPoked(true);
+    setTimeout(() => setPoked(false), 650);
   }
 
   async function sell() {
@@ -237,6 +285,8 @@ export function Fuse() {
   const mine = state.data?.mine ?? [];
   const top = state.data?.top ?? [];
   const slots = Array.from({ length: MAX_FUSE_ITEMS }, (_, k) => pickedItems[k] ?? null);
+  // What sits on the slime pad: the set being eaten, or the one being picked (the house stares at it hungrily).
+  const plate = feeding?.images ?? (phase === 'idle' || (phase === 'done' && !drop) ? pickedItems.map((p) => p.b.image) : []);
 
   return (
     <section className="game fuse" aria-labelledby="fuse-title">
@@ -251,10 +301,22 @@ export function Fuse() {
       </div>
       <p className="fuse-lead">Положи 2–4 брейнрота — дом проглотит их и выплюнет одного случайного. Чем дороже набор, тем дороже может выпасть.</p>
 
-      <div className={cx('pk-scene', 'fuse-scene', `is-${phase}`, profit && phase !== 'idle' && 'is-profit')} ref={scene}>
+      <div
+        className={cx(
+          'pk-scene',
+          'fuse-scene',
+          `is-${phase}`,
+          profit && phase !== 'idle' && 'is-profit',
+          (phase === 'idle' || phase === 'done') && pickedItems.length > 0 && 'is-hungry',
+          poked && 'is-poked',
+        )}
+        style={{ '--pace': pace } as CSSProperties}
+        ref={scene}
+      >
         <NightSky />
         <div
           className="fuse-house"
+          onPointerDown={poke}
           style={
             {
               '--mx': pt(layout.mouthCenter).x,
@@ -263,26 +325,45 @@ export function Fuse() {
               '--py': pt(layout.pad).y,
               '--cx': pt(layout.chimney).x,
               '--cy': pt(layout.chimney).y,
+              '--rx': pt(layout.tongueRoot).x,
+              '--ry': pt(layout.tongueRoot).y,
+              '--tx': `${layout.tongueRoot[0]! - layout.tongueTip[0]!}%`,
+              '--ty': `${layout.tongueRoot[1]! - layout.tongueTip[1]!}%`,
+              '--tx2': pt(layout.tongueTip).x,
+              '--ty2': pt(layout.tongueTip).y,
               '--lift': `${-DOOR_LIFT}%`,
             } as CSSProperties
           }
         >
-          <img className="fuse-house__body" src="/fuse/house.webp" alt="Дом-фьюз с глазами-окнами и пастью-воротами" />
-          <span className="fuse-house__lava" aria-hidden="true" />
-          <span className="fuse-house__door" style={{ clipPath: MOUTH_CLIP }} aria-hidden="true">
-            <img src="/fuse/door.webp" alt="" />
-          </span>
-          <img className="fuse-house__mouth" src="/fuse/mouth.webp" alt="" aria-hidden="true" />
-          <img className="fuse-house__eyes" src="/fuse/eyes.webp" alt="" aria-hidden="true" />
-          <span className="fuse-smoke" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          {feeding && (
-            <span key={feeding.key} className="fuse-feed" aria-hidden="true">
-              {feeding.images.map((src, i) => (
-                <img key={i} src={src} alt="" style={{ '--i': i, '--n': feeding.images.length } as CSSProperties} />
+          <div className="fuse-sway">
+            <div className="fuse-rig">
+              <img className="fuse-house__body" src="/fuse/house.webp" alt="Живой дом-фьюз: глаза-окна, пасть-ворота и длинный язык" />
+              <span className="fuse-house__lava" aria-hidden="true" />
+              <span className="fuse-house__door" style={{ clipPath: MOUTH_CLIP }} aria-hidden="true">
+                <img src="/fuse/door.webp" alt="" />
+              </span>
+              <img className="fuse-house__mouth" src="/fuse/mouth.webp" alt="" aria-hidden="true" />
+              <span className={cx('fuse-tongue', tongue && 'is-out')} style={{ clipPath: TONGUE_CLIP }} aria-hidden="true">
+                <img src="/fuse/tongue.webp" alt="" />
+              </span>
+              {EYES.map((eye, i) => (
+                <span key={i} className={`fuse-eye fuse-eye--${i}`} style={{ clipPath: eye.clip, ...eye.center }} aria-hidden="true">
+                  <img className="fuse-eye__glow" src="/fuse/eyes.webp" alt="" />
+                  <img className="fuse-eye__pupil" src="/fuse/pupils.webp" alt="" />
+                  <span className="fuse-eye__lid" style={eye.lid} />
+                </span>
+              ))}
+              <span className="fuse-smoke" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+          </div>
+          {plate.length > 0 && (
+            <span key={feeding?.key ?? 'picked'} className={cx('fuse-plate', phase === 'feed' && 'is-pulled', !feeding && 'is-wobble')} aria-hidden="true">
+              {plate.map((src, i) => (
+                <img key={`${i}-${src}`} src={src} alt="" style={{ '--i': i, '--n': plate.length } as CSSProperties} />
               ))}
             </span>
           )}
@@ -360,7 +441,7 @@ export function Fuse() {
       </div>
 
       <h2 className="section-title">Твои брейнроты</h2>
-      <InventoryGrid items={free} selected={pickedItems.map((p) => p.item.id)} disabled={busy} onPick={toggle} onOpenShop={() => (window.location.hash = routeHref('upgrader'))} sortable />
+      <InventoryGrid items={free} selected={pickedItems.map((p) => p.item.id)} disabled={busy} onPick={toggle} sortable />
 
       <ol className="fuse-steps">
         <li>

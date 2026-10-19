@@ -45,10 +45,30 @@
   width: min(100%, 460px);
   aspect-ratio: 1;
   margin: -6px auto -4%;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.fuse-house > img,
-.fuse-house__door {
+/* The living house: .fuse-sway rocks it slowly, .fuse-rig breathes (and squashes when it swallows). */
+.fuse-sway,
+.fuse-rig {
+  position: absolute;
+  inset: 0;
+}
+
+.fuse-sway {
+  transform-origin: 50% 90%;
+  animation: fuse-sway 7.5s ease-in-out infinite;
+}
+
+.fuse-rig {
+  transform-origin: 50% 88%;
+  animation: fuse-breathe 3.8s ease-in-out infinite;
+}
+
+.fuse-rig > img,
+.fuse-house__door,
+.fuse-tongue,
+.fuse-eye {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -95,13 +115,76 @@
   z-index: 4;
 }
 
-.fuse-house__eyes {
+/* The tongue: drawn over the teeth, seen only inside the mouth and in front of it. «In» moves its tip back to
+   the root, so it slides out of the mouth and back in. --tx/--ty: root minus tip. */
+.fuse-tongue {
   z-index: 5;
-  mix-blend-mode: screen;
-  opacity: 0.35;
+  pointer-events: none;
+}
+
+.fuse-tongue img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: translate(var(--tx), var(--ty)) scale(0.9);
+  transform-origin: var(--rx) var(--ry);
+  transition:
+    transform calc(0.32s * var(--pace, 1)) cubic-bezier(0.5, 0, 0.75, 0),
+    opacity calc(0.2s * var(--pace, 1)) calc(0.12s * var(--pace, 1));
+  filter: drop-shadow(0 6px 6px oklch(0 0 0 / 0.45));
+}
+
+.fuse-tongue.is-out img {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform calc(0.26s * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.25),
+    opacity 0.08s;
+}
+
+/* Pulling the set in: the tongue slides back as slowly as the set travels to the mouth. */
+.fuse-scene.is-feed .fuse-tongue img {
+  transition:
+    transform calc(0.58s * var(--pace, 1)) cubic-bezier(0.55, 0, 0.8, 0.3),
+    opacity calc(0.14s * var(--pace, 1)) calc(0.5s * var(--pace, 1));
+}
+
+/* Eyes: the glowing windows with their pupils, each clipped to its own window; a lid wipes down to blink. */
+.fuse-eye {
+  z-index: 6;
+  pointer-events: none;
+}
+
+.fuse-eye img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fuse-eye__glow {
   filter: drop-shadow(0 0 6px oklch(0.8 0.17 60));
   animation: fuse-eyes 3.4s ease-in-out infinite;
-  pointer-events: none;
+}
+
+.fuse-eye__pupil {
+  transform-origin: var(--ex) var(--ey);
+  transition: transform 0.25s var(--ease-out);
+  animation: fuse-look 9s ease-in-out infinite;
+}
+
+.fuse-eye__lid {
+  position: absolute;
+  background:
+    linear-gradient(0deg, oklch(0.16 0.04 305) 0 10%, transparent 10%),
+    repeating-linear-gradient(0deg, oklch(0.34 0.09 310) 0 18%, oklch(0.28 0.08 310) 18% 36%);
+  transform: translateY(-104%);
+  animation: fuse-blink 5.3s infinite;
+}
+
+.fuse-eye--1 .fuse-eye__lid {
+  animation-delay: 0.04s;
 }
 
 /* Smoke from the chimney: lazy puffs at rest, a burst while chewing. */
@@ -135,32 +218,44 @@
   animation-delay: -2.8s;
 }
 
-/* The set flies from the slime pad into the mouth, shrinking and spinning. */
-.fuse-feed img {
-  --sx: calc(var(--px) + (var(--i) - (var(--n) - 1) / 2) * 13%);
+/* The set on the slime pad: it waits there while you pick (the house stares at it), the tongue slides under
+   it, then pulls it into the mouth. */
+.fuse-plate img {
+  --sx: calc(var(--px) + (var(--i) - (var(--n) - 1) / 2) * 12%);
   position: absolute;
-  z-index: 3;
+  z-index: 7;
   top: var(--py);
   left: var(--sx);
-  width: 17%;
+  width: 16%;
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
-  filter: drop-shadow(0 0 10px oklch(0.8 0.18 60 / 0.8));
-  transform: translate(-50%, -60%);
-  animation: fuse-feed 0.62s calc(var(--i) * 140ms) cubic-bezier(0.5, 0, 0.75, 0.35) both;
+  filter: drop-shadow(0 8px 6px oklch(0 0 0 / 0.55));
+  transform: translate(-50%, -78%);
+  animation: fuse-plate-in 0.34s var(--ease-out) both;
+  pointer-events: none;
 }
 
-/* The drop: out of the mouth, up and onto the slime pad. */
+.fuse-plate.is-wobble img {
+  animation:
+    fuse-plate-in 0.34s var(--ease-out) both,
+    fuse-wobble 0.5s calc(var(--i) * 60ms) ease-in-out infinite alternate;
+}
+
+.fuse-plate.is-pulled img {
+  animation: fuse-pulled calc(0.5s * var(--pace, 1)) calc(var(--i) * 90ms * var(--pace, 1)) cubic-bezier(0.55, 0, 0.8, 0.3) both;
+}
+
+/* The drop rides out on the tongue's tip, then hops up onto the pad. */
 .fuse-drop {
   position: absolute;
-  z-index: 6;
+  z-index: 8;
   top: calc(var(--py) - 10%);
   left: var(--px);
   width: 30%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  animation: fuse-drop 0.8s cubic-bezier(0.25, 0.9, 0.35, 1.2) both;
+  animation: fuse-drop calc(0.9s * var(--pace, 1)) cubic-bezier(0.25, 0.9, 0.35, 1.2) both;
 }
 
 .fuse-drop img {
@@ -192,7 +287,7 @@
 
 .fuse-status {
   position: absolute;
-  z-index: 7;
+  z-index: 9;
   top: 10px;
   left: 50%;
   max-width: calc(100% - 20px);
@@ -215,11 +310,53 @@
   animation: rc-shout 0.35s var(--ease-out);
 }
 
+/* ---------- Life at rest ---------- */
+
+/* Now and then it licks its lips: the jaw lifts a little and the tongue peeks out. Hungry (a set on the pad):
+   it stares at the set and licks much more often. */
+.fuse-scene.is-idle .fuse-house__door img,
+.fuse-scene.is-done .fuse-house__door img {
+  animation: fuse-jaw-lick 11s ease-in-out infinite;
+}
+
+.fuse-scene.is-idle .fuse-tongue img,
+.fuse-scene.is-done .fuse-tongue img {
+  animation: fuse-tongue-lick 11s ease-in-out infinite;
+}
+
+.fuse-scene.is-hungry .fuse-house__door img,
+.fuse-scene.is-hungry .fuse-tongue img {
+  animation-duration: 4.6s;
+}
+
+.fuse-scene.is-hungry .fuse-eye__pupil {
+  animation: none;
+  transform: translate(0.9%, 1.6%) scale(1.15);
+}
+
+.fuse-scene.is-hungry .fuse-rig {
+  animation-duration: 2.4s;
+}
+
+/* A poke: it growls, the eyes flare red and the house shudders. */
+.fuse-scene.is-poked .fuse-rig {
+  animation: fuse-shake 0.3s ease-in-out 2;
+}
+
+.fuse-scene.is-poked .fuse-eye__glow {
+  filter: drop-shadow(0 0 12px oklch(0.65 0.25 25)) hue-rotate(-40deg) saturate(1.8) brightness(1.3);
+}
+
+.fuse-scene.is-poked .fuse-eye__pupil {
+  animation: none;
+  transform: scale(0.7);
+}
+
 /* ---------- The fuse, step by step ---------- */
 
-.fuse-scene.is-open .fuse-house__door img,
-.fuse-scene.is-feed .fuse-house__door img,
-.fuse-scene.is-spit .fuse-house__door img {
+/* open → grab: the jaw opens wide, pupils dilate on the set, the tongue shoots out under it. */
+.fuse-scene:is(.is-open, .is-grab, .is-feed, .is-spit) .fuse-house__door img {
+  animation: none;
   transform: translateY(var(--lift));
 }
 
@@ -227,44 +364,97 @@
   transition-duration: 0.22s;
 }
 
-.fuse-scene.is-chew .fuse-house__door img {
-  transition: transform 0.16s cubic-bezier(0.7, 0, 0.9, 0.4);
-}
-
-.fuse-scene.is-open .fuse-house__lava,
-.fuse-scene.is-feed .fuse-house__lava {
+.fuse-scene:is(.is-open, .is-grab, .is-feed) .fuse-house__lava {
   opacity: 0.9;
   transform: translate(-50%, -50%) scale(1.15);
 }
 
-.fuse-scene.is-spit .fuse-house__lava {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1.6);
-}
-
-.fuse-scene.is-open .fuse-house__eyes,
-.fuse-scene.is-feed .fuse-house__eyes {
-  opacity: 1;
+.fuse-scene:is(.is-open, .is-grab, .is-feed, .is-gulp, .is-chew, .is-spit) .fuse-tongue img {
   animation: none;
 }
 
-.fuse-scene.is-chew .fuse-house__eyes {
+.fuse-scene:is(.is-open, .is-grab) .fuse-eye__pupil {
+  animation: none;
+  transform: translate(0.9%, 1.8%) scale(1.35);
+}
+
+.fuse-scene.is-feed .fuse-eye__pupil {
+  animation: none;
+  transform: translate(0, 0.6%) scale(1.2);
+}
+
+.fuse-scene:is(.is-open, .is-grab, .is-feed) .fuse-eye__glow {
+  animation: none;
+  filter: drop-shadow(0 0 12px oklch(0.85 0.17 60)) brightness(1.25);
+}
+
+.fuse-scene:is(.is-open, .is-grab, .is-feed, .is-gulp, .is-chew, .is-spit) .fuse-eye__lid {
+  animation: none;
+}
+
+/* gulp: the jaw slams, the whole house swallows (squash, stretch), pupils roll up, a burp of smoke. */
+.fuse-scene.is-gulp .fuse-house__door img {
+  animation: none;
+  transition: transform 0.12s cubic-bezier(0.7, 0, 0.9, 0.4);
+}
+
+.fuse-scene.is-gulp .fuse-rig {
+  animation: fuse-gulp 0.62s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.fuse-scene.is-gulp .fuse-eye__pupil {
+  animation: none;
+  transform: translate(0, -2%) scale(0.9);
+}
+
+.fuse-scene.is-gulp .fuse-eye__lid {
+  transform: translateY(-45%);
+}
+
+.fuse-scene.is-gulp .fuse-smoke i {
+  animation-duration: 0.9s;
+}
+
+/* chew: the jaw grinds, the house shakes, eyes flicker, green smoke. */
+.fuse-scene.is-chew .fuse-house__door img {
+  animation: fuse-chew 0.32s ease-in-out infinite alternate;
+}
+
+.fuse-scene.is-chew .fuse-house__lava {
+  opacity: 0.7;
+}
+
+.fuse-scene.is-chew .fuse-rig {
+  animation: fuse-shake 0.42s ease-in-out 3;
+}
+
+.fuse-scene.is-chew .fuse-eye__glow {
   animation: fuse-flicker 0.32s steps(2) infinite;
 }
 
-.fuse-scene.is-spit .fuse-house__eyes {
-  opacity: 1;
-  filter: drop-shadow(0 0 14px oklch(0.9 0.17 70)) brightness(1.6);
-  animation: none;
-}
-
-.fuse-scene.is-chew .fuse-house {
-  animation: fuse-shake 0.42s ease-in-out 3;
+.fuse-scene.is-chew .fuse-eye__pupil {
+  animation: fuse-roll 0.64s linear infinite;
 }
 
 .fuse-scene.is-chew .fuse-smoke i {
   animation-duration: 1.3s;
   background: radial-gradient(circle at 40% 35%, oklch(0.86 0.16 140 / 0.8), oklch(0.6 0.16 300 / 0.4) 60%, transparent 72%);
+}
+
+/* spit: the jaw flies open, the tongue throws the drop out onto the pad. */
+.fuse-scene.is-spit .fuse-house__lava {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.6);
+}
+
+.fuse-scene.is-spit .fuse-eye__glow {
+  animation: none;
+  filter: drop-shadow(0 0 14px oklch(0.9 0.17 70)) brightness(1.6);
+}
+
+.fuse-scene.is-spit .fuse-eye__pupil {
+  animation: none;
+  transform: translate(0.6%, 1.4%) scale(1.3);
 }
 
 .fuse-scene.is-spit,
@@ -276,6 +466,150 @@
   box-shadow: 0 0 0 1px oklch(0.85 0.2 140 / 0.35), 0 24px 60px -24px oklch(0.75 0.2 140 / 0.6);
 }
 
+@keyframes fuse-sway {
+  0%,
+  100% {
+    transform: rotate(-0.7deg);
+  }
+  50% {
+    transform: rotate(0.7deg);
+  }
+}
+
+@keyframes fuse-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  45% {
+    transform: scale(0.992, 1.022);
+  }
+  60% {
+    transform: scale(0.994, 1.018);
+  }
+}
+
+@keyframes fuse-gulp {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(1.06, 0.9);
+  }
+  55% {
+    transform: scale(0.95, 1.08) translateY(-2%);
+  }
+  80% {
+    transform: scale(1.02, 0.98);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes fuse-blink {
+  0%,
+  88%,
+  91.5%,
+  94%,
+  100% {
+    transform: translateY(-104%);
+  }
+  89.5%,
+  92.8% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fuse-look {
+  0%,
+  16% {
+    transform: translate(0, 0);
+  }
+  21%,
+  36% {
+    transform: translate(-1.7%, 0.3%);
+  }
+  41%,
+  56% {
+    transform: translate(1.5%, -0.4%);
+  }
+  61%,
+  78% {
+    transform: translate(0.5%, 1.3%);
+  }
+  83%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes fuse-roll {
+  0% {
+    transform: translate(-1.4%, 0);
+  }
+  25% {
+    transform: translate(0, -1.2%);
+  }
+  50% {
+    transform: translate(1.4%, 0);
+  }
+  75% {
+    transform: translate(0, 1.2%);
+  }
+  100% {
+    transform: translate(-1.4%, 0);
+  }
+}
+
+@keyframes fuse-jaw-lick {
+  0%,
+  78%,
+  97%,
+  100% {
+    transform: translateY(0);
+  }
+  82%,
+  92% {
+    transform: translateY(calc(var(--lift) * 0.6));
+  }
+}
+
+@keyframes fuse-tongue-lick {
+  0%,
+  80%,
+  95%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.9);
+  }
+  84% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45)) rotate(-4deg);
+  }
+  87% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) * 0.4 + 2%), calc(var(--ty) * 0.4)) rotate(5deg);
+  }
+  90% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) * 0.45 - 2%), calc(var(--ty) * 0.45)) rotate(-5deg);
+  }
+  93% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) * 0.7), calc(var(--ty) * 0.7));
+  }
+}
+
+@keyframes fuse-chew {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(var(--lift) * 0.4));
+  }
+}
+
 @keyframes fuse-lava {
   to {
     opacity: 0.4;
@@ -285,10 +619,10 @@
 @keyframes fuse-eyes {
   0%,
   100% {
-    opacity: 0.25;
+    opacity: 0.88;
   }
   50% {
-    opacity: 0.6;
+    opacity: 1;
   }
 }
 
@@ -297,7 +631,7 @@
     opacity: 1;
   }
   100% {
-    opacity: 0.15;
+    opacity: 0.3;
   }
 }
 
@@ -315,20 +649,34 @@
   }
 }
 
-@keyframes fuse-feed {
-  0% {
+@keyframes fuse-plate-in {
+  from {
     opacity: 0;
-    transform: translate(-50%, -20%) scale(0.6);
+    transform: translate(-50%, -140%) scale(0.6);
   }
-  25% {
-    opacity: 1;
-    transform: translate(-50%, -90%) scale(1.05) rotate(-8deg);
+}
+
+@keyframes fuse-wobble {
+  from {
+    transform: translate(-50%, -78%) rotate(-5deg);
+  }
+  to {
+    transform: translate(-50%, -84%) rotate(5deg);
+  }
+}
+
+@keyframes fuse-pulled {
+  0% {
+    transform: translate(-50%, -78%);
+  }
+  20% {
+    transform: translate(-50%, -70%) scale(1.05) rotate(-6deg);
   }
   100% {
     top: var(--my);
     left: var(--mx);
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.15) rotate(220deg);
+    transform: translate(-50%, -50%) scale(0.18) rotate(160deg);
   }
 }
 
@@ -337,13 +685,19 @@
     top: var(--my);
     left: var(--mx);
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.15);
+    transform: translate(-50%, -50%) scale(0.2);
   }
-  20% {
+  15% {
     opacity: 1;
   }
-  55% {
-    top: calc(var(--py) - 30%);
+  35% {
+    top: calc(var(--ty2) - 4%);
+    left: var(--tx2);
+    transform: translate(-50%, -50%) scale(0.75) rotate(8deg);
+  }
+  65% {
+    top: calc(var(--py) - 32%);
+    left: var(--px);
     transform: translate(-50%, -50%) scale(1.15) rotate(-6deg);
   }
   100% {
@@ -644,13 +998,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fuse-sway,
+  .fuse-rig,
   .fuse-house__lava,
-  .fuse-house__eyes,
+  .fuse-eye__glow,
+  .fuse-eye__pupil,
+  .fuse-eye__lid,
   .fuse-smoke i,
   .fuse-drop__rays,
   .fuse-card__rays,
-  .fuse-scene.is-chew .fuse-house,
-  .fuse-scene.is-chew .fuse-house__eyes {
+  .fuse-plate.is-wobble img,
+  .fuse-scene .fuse-house__door img,
+  .fuse-scene .fuse-tongue img,
+  .fuse-scene.is-chew .fuse-rig,
+  .fuse-scene.is-gulp .fuse-rig,
+  .fuse-scene.is-poked .fuse-rig {
     animation: none;
   }
 }

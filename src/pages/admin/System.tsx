@@ -50,15 +50,6 @@ export function Maintenance() {
           {enabled ? 'Сохранить и закрыть сайт' : 'Сохранить'}
         </button>
       </Card>
-      <Card title="Тестовые пополнения">
-        <div className="arow">
-          <div>
-            <p className="arow__title">{settings.data?.demoDeposits ? 'Включены' : 'Выключены'}</p>
-            <p className="acard__text">Вкладка «Тест» в пополнении бесплатно начисляет монеты — для проверки. Настоящая оплата идёт звёздами Telegram; выключи тест перед запуском.</p>
-          </div>
-          <Switch on={!!settings.data?.demoDeposits} onChange={(on) => save.mutate({ demoDeposits: on })} label="Тестовые пополнения" disabled={save.isPending} />
-        </div>
-      </Card>
     </>
   );
 }
@@ -476,6 +467,11 @@ const ACTION: Record<string, string> = {
   trade_bots: 'обновил ники ботов',
   item_deposit_credit: 'зачислил пополнение брейнротами',
   brainrot_create: 'создал брейнрота',
+  announce: 'запустил рассылку',
+  announce_stop: 'остановил рассылку',
+  danger_reset: 'обнулил игрока',
+  danger_wipe: 'обнулил ВСЕХ игроков',
+  danger_denied: 'ввёл неверный пароль опасной зоны',
   brainrot_update: 'изменил брейнрота',
   brainrot_delete: 'удалил брейнрота',
   title_create: 'создал титул',

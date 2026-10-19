@@ -2,7 +2,7 @@ import { pickWeighted } from '../shared/cases';
 import { assertActive, type Viewer } from './auth';
 import { caseDropTable, publicName, rebalancing } from './catalog';
 import { ms, num, one, q, tx, type Queryable } from './db';
-import { addCoins, giveItems, recordDrop, spendCoins } from './economy';
+import { addCoins, deliverDrop, recordDrop, spendCoins } from './economy';
 import { siteUrl } from './env';
 import { bad, notFound } from './errors';
 import { botApi, escapeHtml } from './telegram';
@@ -181,11 +181,11 @@ export async function joinBattle(v: Viewer, idParam: string) {
     const creatorId = num(b.creator_id);
     if (winner === null) {
       // Endless tie: everyone keeps their own drop.
-      await giveItems(c, creatorId, last.creator, `battle:${b.id}`);
-      await giveItems(c, v.id, last.opponent!, `battle:${b.id}`);
+      await deliverDrop(c, creatorId, last.creator, `battle:${b.id}`);
+      await deliverDrop(c, v.id, last.opponent!, `battle:${b.id}`);
     } else {
-      await giveItems(c, winner, last.creator, `battle:${b.id}`);
-      await giveItems(c, winner, last.opponent!, `battle:${b.id}`);
+      await deliverDrop(c, winner, last.creator, `battle:${b.id}`);
+      await deliverDrop(c, winner, last.opponent!, `battle:${b.id}`);
     }
     const best = table.priceOf.get(last.creator)! >= table.priceOf.get(last.opponent!)! ? last.creator : last.opponent!;
     for (const uid of [creatorId, v.id]) {
@@ -260,7 +260,7 @@ export async function resolveStaleBattles(onlyId?: number) {
       if (!table || !table.items.length || table.price !== num(b.price)) return { b: await refund(c, b), item: null };
       const item = pickWeighted(table.items).brainrotId;
       const creatorId = num(b.creator_id);
-      await giveItems(c, creatorId, item, `battle:${b.id}`);
+      await deliverDrop(c, creatorId, item, `battle:${b.id}`);
       await recordDrop(c, { userId: creatorId, game: 'battle', win: true, stakeValue: num(b.price), brainrotId: item, meta: { battleId: num(b.id), solo: true } });
       await c.query('UPDATE users SET cases_opened = cases_opened + 1 WHERE id = $1', [creatorId]);
       const { rows: done } = await c.query<BattleRow>(

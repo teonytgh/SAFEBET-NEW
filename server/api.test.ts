@@ -163,20 +163,14 @@ describe('auth', () => {
 });
 
 describe('economy and games', () => {
-  it('test deposits mint coins, so only admins get them; the auto-promo bonus applies once', async () => {
-    expect((await call(ALICE, 'POST', '/api/deposit', { amount: 1000 })).data.error).toBe('deposits_off');
-    expect((await ok(ALICE, 'GET', '/api/me')).demoDeposits).toBe(false);
-    const promo = currentPromo();
-    await ok(OWNER, 'POST', '/api/promo', { code: promo.code.toLowerCase() });
-    const before = (await ok(OWNER, 'GET', '/api/me')).user.balance;
-    const r = await ok(OWNER, 'POST', '/api/deposit', { amount: 1000 });
-    expect(r.result.bonus).toBe(Math.floor((1000 * promo.percent) / 100));
-    expect((await call(OWNER, 'POST', '/api/promo', { code: promo.code })).status).toBe(400);
-    const again = await ok(OWNER, 'POST', '/api/deposit', { amount: 1000 });
-    expect(again.result.bonus).toBe(0);
-    expect(again.me.user.balance).toBe(before + 2000 + r.result.bonus);
-    // Players get their test coins from an admin.
-    await ok(OWNER, 'POST', '/api/admin/give', { user: String(ALICE), type: 'coins', amount: 2000 + r.result.bonus });
+  it('there is no test deposit any more: coins come from Stars, brainrot deposits or an admin', async () => {
+    expect((await call(ALICE, 'POST', '/api/deposit', { amount: 1000 })).status).toBe(404);
+    expect((await call(OWNER, 'POST', '/api/deposit', { amount: 1000 })).status).toBe(404);
+    expect((await ok(OWNER, 'GET', '/api/me')).demoDeposits).toBeUndefined();
+    // The same coins the old test deposits used to mint, so the tests below keep their numbers.
+    const bonus = Math.floor((1000 * currentPromo().percent) / 100);
+    await pool.query('UPDATE users SET balance = balance + $2 WHERE id = $1', [OWNER, 2000 + bonus]);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(ALICE), type: 'coins', amount: 2000 + bonus });
   });
 
   it('upgrade at stake/target (45 / 87.4) wins Jolly Jolly Sahur for Garama on a low roll', async () => {
@@ -435,14 +429,18 @@ describe('economy and games', () => {
     await pool.query('DELETE FROM inventory WHERE user_id = $1 AND brainrot_id = $2', [ALICE, dearest]);
   });
 
-  it('upgrade takes up to 5 brainrots as one stake, and brainrots only', async () => {
+  it('upgrade takes up to 5 brainrots as one stake, brainrots only, at most a 75 % chance', async () => {
     const a = await buy(ALICE, 'garama-and-madundung');
     const b = await buy(ALICE, 'garama-and-madundung');
     const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], coins: 10, targetId: 'capitano-moby' })).data.error).toBe('items_only');
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [], targetId: 'capitano-moby' })).data.error).toBe('invalid');
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [1, 2, 3, 4, 5, 6], targetId: 'capitano-moby' })).data.error).toBe('invalid');
-    // 45 + 45 = 90 against 120.75.
+    // A chance above 75 % is no upgrade: a target just a bit dearer than 90 is refused, nothing is taken.
+    const easy = (await pool.query(`SELECT id FROM brainrots WHERE status = 'active' AND price > 90 AND price < 120 ORDER BY price LIMIT 1`)).rows[0];
+    if (easy) expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: easy.id })).data.error).toBe('too_easy');
+    expect((await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { id: number }) => i.id === a || i.id === b)).toHaveLength(2);
+    // 45 + 45 = 90 against 120.75 (74.5 %).
     fixRandom(0.1);
     const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: 'capitano-moby' });
     expect(r.result).toMatchObject({ win: true, stakeValue: 90 });
@@ -575,6 +573,8 @@ describe('admin', () => {
 });
 
 describe('telegram stars', () => {
+  // The admin snapshot carries production's rate; these tests are written for 1.35 coins per star.
+  beforeAll(() => pool.query(`UPDATE settings SET value = '{"rate": 1.35}'::jsonb WHERE key = 'stars'`));
   const invoices = { at: (i: number) => botCalls.filter((c) => c.method === 'createInvoiceLink').map((c) => c.params).at(i) };
   const checkout = (from: number, payload: string, amount: number, id = 'pcq') =>
     hook({ update_id: 1, pre_checkout_query: { id, from: { id: from, first_name: 'x' }, currency: 'XTR', total_amount: amount, invoice_payload: payload } });
@@ -785,6 +785,34 @@ describe('cases follow prices', () => {
     // Back to automatic chances.
     await ok(OWNER, 'PATCH', '/api/admin/cases/toxic', { items: toxic.items.map(({ brainrotId }) => ({ brainrotId })) });
     expect(((await adminCase('toxic')).health as { manual?: boolean }).manual).toBe(false);
+  });
+
+  it('coin prizes drop from cases straight to the balance and nowhere else', async () => {
+    const { id } = await ok(OWNER, 'POST', '/api/admin/brainrots', { kind: 'coins', price: 25 });
+    const prize = (await ok(EVE, 'GET', '/api/catalog')).brainrots.find((b: { id: string }) => b.id === id);
+    expect(prize).toMatchObject({ kind: 'coins', name: '25 B', price: 25, image: '/brainrots/coin-prize.webp', withdrawable: false });
+    // Not a shop item, an upgrade target or a deposit; the admin can't hand it out as a brainrot either.
+    expect((await call(EVE, 'POST', '/api/shop/buy', { brainrotId: id })).data.error).toBe('unavailable');
+    expect((await call(OWNER, 'POST', '/api/admin/give', { user: String(EVE), type: 'brainrot', brainrotId: id, amount: 1 })).status).toBe(404);
+    expect((await call(OWNER, 'PATCH', `/api/admin/brainrots/${id}`, { withdrawable: true })).status).toBe(200);
+    expect((await ok(EVE, 'GET', '/api/catalog')).brainrots.find((b: { id: string }) => b.id === id).withdrawable).toBe(false);
+    // In a case it rolls like any drop, with a chance set by hand here.
+    const prices = await pricesOf();
+    const toxic = await adminCase('toxic');
+    const cheapest = [...toxic.items].sort((x, y) => prices.get(x.brainrotId)! - prices.get(y.brainrotId)!)[0]!.brainrotId;
+    await ok(OWNER, 'PATCH', '/api/admin/cases/toxic', { items: [{ brainrotId: cheapest, chance: 0 }, { brainrotId: id, chance: 1 }] });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(EVE), type: 'case', caseId: 'toxic', amount: 1 });
+    const before = await ok(EVE, 'GET', '/api/me');
+    const open = await ok(EVE, 'POST', '/api/case/open', { caseId: 'toxic', useKey: true });
+    expect(open.result).toEqual({ brainrotId: id, itemId: null, coins: 25 });
+    expect(open.me.user.balance).toBeCloseTo(before.user.balance + 25, 2);
+    expect(open.me.inventory).toHaveLength(before.inventory.length);
+    // Players see the coin prize in the case like any drop.
+    expect((await ok(EVE, 'GET', '/api/catalog')).cases.find((c: Kase) => c.id === 'toxic').items.map((i: { brainrotId: string }) => i.brainrotId)).toEqual([id]);
+    // A case with coin prizes is the admin's call: the healer never rewrites it.
+    expect((await healCases()).map((h) => h.id)).not.toContain('toxic');
+    await ok(OWNER, 'PATCH', '/api/admin/cases/toxic', { items: toxic.items.map(({ brainrotId }) => ({ brainrotId })) });
+    await ok(OWNER, 'DELETE', `/api/admin/brainrots/${id}`);
   });
 
   it('home page themes: create, rename, reorder, move cases, delete', async () => {
@@ -1040,6 +1068,9 @@ describe('withdrawals', () => {
   });
 
   it('brainrots not in stock are exchanged into ones that are, with the change paid to the balance', async () => {
+    // Prices pinned here: the admin snapshot carries whatever production has.
+    await pool.query(`UPDATE brainrots SET price = 55 WHERE id = 'bupin-bani'`);
+    await pool.query(`UPDATE brainrots SET price = 45 WHERE id = 'garama-and-madundung'`);
     const a = await buy(GRACE, 'bupin-bani');
     const b = await buy(GRACE, 'bupin-bani');
     expect((await call(GRACE, 'POST', '/api/withdrawals', { itemIds: [a, b], ...nickOf })).data.error).toBe('not_withdrawable');
@@ -1159,6 +1190,39 @@ describe('bot notifications', () => {
     expect((await ok(OWNER, 'GET', '/api/admin/broadcasts')).list[0]).toMatchObject({ kind: 'luck', done: true, sent: 0 });
   });
 
+  it('owners send an announcement (photo, text, button) to every player in batches; a test goes to themselves only', async () => {
+    await runTick();
+    const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex').toString('base64');
+    const photo = (await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` })).url as string;
+    const body = { text: '**Новый ивент!** Заходи <скорее> & __крути__', photo, button: { text: 'Открыть FUSE', open: 'fuse' } };
+    expect((await call(ALICE, 'POST', '/api/admin/announce', body)).status).toBe(403);
+    botCalls.length = 0;
+    expect((await ok(OWNER, 'POST', '/api/admin/announce', { ...body, test: true })).test).toBe('sent');
+    expect(botCalls.map((c) => c.params.chat_id)).toEqual([OWNER]);
+    expect(botCalls[0]!.params.caption).toBe('<b>Новый ивент!</b> Заходи &lt;скорее&gt; &amp; <i>крути</i>');
+    expect(JSON.stringify(botCalls[0]!.params.reply_markup)).toContain('?open=fuse');
+    botCalls.length = 0;
+    const queued = await ok(OWNER, 'POST', '/api/admin/announce', body);
+    expect(queued.list[0]).toMatchObject({ kind: 'announce', done: false, sent: 0, text: 'Новый ивент! Заходи <скорее> & крути' });
+    // A second one waits for the first instead of replacing it.
+    await ok(OWNER, 'POST', '/api/admin/announce', { text: 'Второе объявление' });
+    await runNotifications(NIGHT);
+    const photos = botCalls.filter((c) => c.method === 'sendPhoto' && String(c.params.photo).endsWith(photo));
+    expect(photos.map((c) => c.params.chat_id)).toEqual(expect.arrayContaining([ALICE, BOB, EVE, OWNER]));
+    expect(photos.map((c) => c.params.chat_id)).not.toContain(DAVE); // blocked the bot
+    const list = (await ok(OWNER, 'GET', '/api/admin/broadcasts')).list;
+    expect(list[1]).toMatchObject({ kind: 'announce', done: true, sent: photos.length });
+    expect(list[0]).toMatchObject({ kind: 'announce' });
+    // Too long for a caption; an unknown button target.
+    expect((await call(OWNER, 'POST', '/api/admin/announce', { text: 'я'.repeat(1100), photo })).data.error).toBe('too_long');
+    expect((await call(OWNER, 'POST', '/api/admin/announce', { text: 'hi', button: { text: 'x', open: 'admin' } })).data.error).toBe('invalid');
+    // Stopping one that is still going.
+    const third = await ok(OWNER, 'POST', '/api/admin/announce', { text: 'Третье' });
+    const stopped = await ok(OWNER, 'POST', `/api/admin/broadcasts/${third.list[0].id}/stop`);
+    expect(stopped.list[0]).toMatchObject({ done: true });
+    await runTick();
+  });
+
   it('free case ready: one reminder per reset, none at night, none while blocked', async () => {
     await pool.query(`UPDATE users SET last_seen_at = now() - interval '1 hour', free_notified_at = now(), comeback_sent_at = NULL`);
     await pool.query(`UPDATE users SET free_case_at = now() - interval '13 hours', free_notified_at = now() - interval '14 hours' WHERE id IN ($1, $2)`, [CAROL, DAVE]);
@@ -1167,7 +1231,8 @@ describe('bot notifications', () => {
     const r = await runNotifications(DAY);
     expect(r.free).toBe(1); // DAVE blocked the bot
     const msg = photosTo(CAROL)[0]!;
-    expect(String(msg.params.photo)).toMatch(/\/promo\/free-\d\.jpg$/);
+    expect(String(msg.params.photo)).toMatch(/\/promo\/free\.jpg$/);
+    expect(String(msg.params.caption)).toContain('бесплатный кейс готов');
     expect(JSON.stringify(msg.params.reply_markup)).toContain('?open=case/free');
     await runNotifications(DAY);
     expect(photosTo(CAROL)).toHaveLength(1);
@@ -1464,5 +1529,65 @@ describe('referrals and bonuses', () => {
     const small = await ok(NEW3, 'POST', '/api/upgrade', { itemId: cheap, targetId: 'meowl' });
     vi.restoreAllMocks();
     expect(small.result.consolationId).toBeNull();
+  });
+});
+
+// Runs last: the full wipe clears every player.
+describe('danger zone', () => {
+  const PASSWORD = 'test-danger-password';
+  beforeAll(() => {
+    process.env.WIPE_PASSWORD = PASSWORD;
+  });
+  afterAll(() => {
+    delete process.env.WIPE_PASSWORD;
+  });
+
+  it('owners only, with the password; five wrong ones lock it for 15 minutes', async () => {
+    expect((await call(ALICE, 'POST', '/api/admin/danger/reset', { user: String(BOB), password: PASSWORD })).status).toBe(403);
+    expect((await call(OWNER, 'POST', '/api/admin/danger/reset', { user: String(BOB) })).data.error).toBe('wrong_password');
+    for (let i = 0; i < 4; i++) expect((await call(OWNER2, 'POST', '/api/admin/danger/reset', { user: String(BOB), password: 'nope' })).data.error).toBe('wrong_password');
+    // The fifth wrong try is counted; after it even the right password waits.
+    expect((await call(OWNER2, 'POST', '/api/admin/danger/reset', { user: String(BOB), password: 'nope' })).data.error).toBe('wrong_password');
+    expect((await call(OWNER2, 'POST', '/api/admin/danger/reset', { user: String(BOB), password: PASSWORD })).data.error).toBe('danger_locked');
+    expect((await call(OWNER, 'POST', '/api/admin/danger/reset', { user: String(OWNER2), password: PASSWORD })).status).toBe(403);
+    expect((await ok(OWNER, 'GET', '/api/admin/danger')).enabled).toBe(true);
+  });
+
+  it('resets one player: coins, items, history and keys go, the account stays', { timeout: 30_000 }, async () => {
+    for (const id of [CAROL, BOB, ALICE]) await ok(id, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(CAROL), type: 'coins', amount: 500 });
+    await buy(CAROL, 'garama-and-madundung');
+    await ok(CAROL, 'POST', '/api/case/open', { caseId: 'noobini' }).catch(() => undefined);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(CAROL), type: 'case', caseId: 'noobini', amount: 2 });
+    const bobBefore = await ok(BOB, 'GET', '/api/me');
+    const r = await ok(OWNER, 'POST', '/api/admin/danger/reset', { user: '@carol', password: PASSWORD });
+    expect(r.user.id).toBe(CAROL);
+    expect(r.items).toBeGreaterThan(0);
+    const me = await ok(CAROL, 'GET', '/api/me');
+    expect(me.user.balance).toBe(0);
+    expect(me.inventory).toHaveLength(0);
+    expect(me.caseKeys.noobini ?? 0).toBe(0);
+    expect((await pool.query('SELECT count(*)::int AS n FROM drops WHERE user_id = $1', [CAROL])).rows[0].n).toBe(0);
+    // Nobody else is touched.
+    expect((await ok(BOB, 'GET', '/api/me')).user.balance).toBeCloseTo(bobBefore.user.balance, 2);
+    expect((await ok(OWNER, 'GET', '/api/admin/logs')).some((l: { action: string }) => l.action === 'danger_reset')).toBe(true);
+  });
+
+  it('wipes every player with the password and the phrase; payment ledgers stay', { timeout: 30_000 }, async () => {
+    const payments = (await pool.query('SELECT count(*)::int AS n FROM star_payments')).rows[0].n;
+    expect((await call(OWNER, 'POST', '/api/admin/danger/wipe', { password: PASSWORD, confirm: 'да' })).data.error).toBe('invalid');
+    const r = await ok(OWNER, 'POST', '/api/admin/danger/wipe', { password: PASSWORD, confirm: 'СТЕРЕТЬ ВСЁ' });
+    expect(r.players).toBeGreaterThanOrEqual(5);
+    const left = await pool.query(
+      `SELECT (SELECT count(*) FROM inventory)::int AS inv, (SELECT count(*) FROM drops)::int AS drops, (SELECT count(*) FROM battles)::int AS battles,
+              (SELECT count(*) FROM case_keys)::int AS keys, (SELECT count(*) FROM users WHERE balance <> 0 OR ref_balance <> 0)::int AS rich,
+              (SELECT count(*) FROM withdrawals WHERE status <> 'done')::int AS open, (SELECT count(*) FROM star_payments)::int AS payments`,
+    );
+    expect(left.rows[0]).toEqual({ inv: 0, drops: 0, battles: 0, keys: 0, rich: 0, open: 0, payments });
+    // Players still log in and play from zero.
+    const me = await ok(ALICE, 'GET', '/api/me');
+    expect(me.user.balance).toBe(0);
+    expect(me.inventory).toHaveLength(0);
+    expect((await ok(OWNER, 'GET', '/api/admin/danger')).lastWipe.details.players).toBe(r.players);
   });
 });

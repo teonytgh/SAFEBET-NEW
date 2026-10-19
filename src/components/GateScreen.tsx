@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
-import { BrainMark, Logo } from './Logo';
+import { BrandMark, Logo } from './Logo';
 import { cx } from '../lib/format';
 import { BOT_LINK } from '../lib/telegram';
 
@@ -12,7 +12,7 @@ function Screen({ icon, tone, title, children }: { icon: IconName | 'logo'; tone
       <div className="gate__logo">
         <Logo />
       </div>
-      <span className="gate__icon">{icon === 'logo' ? <BrainMark size={44} /> : <Icon name={icon} size={38} />}</span>
+      <span className="gate__icon">{icon === 'logo' ? <BrandMark height={40} /> : <Icon name={icon} size={38} />}</span>
       <h1 className="gate__title">{title}</h1>
       {children}
     </main>
@@ -23,7 +23,7 @@ export function SplashScreen() {
   return (
     <main className="gate gate--splash" aria-busy="true">
       <span className="gate__pulse">
-        <BrainMark size={64} />
+        <BrandMark height={72} />
       </span>
       <p className="gate__text">Загружаем BrainZone…</p>
     </main>

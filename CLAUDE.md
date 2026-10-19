@@ -75,17 +75,37 @@ big new feature → `technical-specification` first; before claiming done → `v
   `w:<id>:<t|m|c|p|b|n|d|r|u>`, admins' «📤 Очередь выводов»; the tick sends the 5-minute heads-up, opens and expires
   windows (`advanceWithdrawals`).
 - Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`.
-- Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`).
+- Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`), chance at most 75 %
+  (`MAX_UPGRADE_CHANCE`, server refuses `too_easy`); no shop tab in the upgrader (the shop stays in stake pickers).
   Its effects (stake fly-in, needle trail/sparks, win burst, lose cracks) live in `UpgradeRing.tsx` / `Upgrader.tsx`.
   Halloween skin: a Blender-rendered stone circle with a cauldron (`public/upgrader/plate.webp`) and a wand needle
   (`wand.webp`) from `scripts/blender/upgrader_plate.py`; shown only with `data-palette="halloween"`.
+- Brand art: the BZ logo (`public/logo-bz*.webp`, `BrandMark` in `Logo.tsx`) sits before «BRAINZONE» and on the loading
+  screen; the coin icon is the gold BZ coin (`public/coin*.webp`, `Coin.tsx`).
+- Coin prizes (`brainrots.kind = 'coins'`, admin Каталог → «Монеты»): a catalog row whose price is the amount; it goes
+  into cases with chances like a brainrot, a win credits the balance (`deliverDrop` in `server/economy.ts`, cases and
+  battles). Never in the shop, upgrades, payouts, fuse, exchange, deposits or admin give; a case holding one is the
+  admin's call (the healer skips it, like hand-set chances).
+- Test deposits are gone for good (no tab, no `/api/deposit`, no `demo_deposits` setting): coins come from Stars,
+  brainrot deposits or an admin.
+- Owner-only admin sections: «Рассылка» (`announce` in `server/admin.ts`: photo + text + button to an app section, test
+  to self, sent to every non-blocked player through `broadcasts` by the tick, max 40 messages a minute because of the
+  Worker's subrequest limit) and «Опасная зона» (`server/danger.ts`: reset one player or wipe all players' coins,
+  items, history, keys, open withdrawals…; Stars payments, brainrot deposits and done withdrawals stay). The danger zone
+  password is the Worker secret `WIPE_PASSWORD` — never in the repo; 5 wrong tries lock it for 15 minutes.
+- Spiders (`src/components/Spiders.tsx`, Halloween skin only): one dangles on a thread, two crawl along the edges; a tap
+  scares them off. CSS/DOM only, off with reduced motion.
+- «Бесплатный кейс готов» reminder: one photo `public/promo/free.jpg` (matte, no neon; chest from
+  `scripts/blender/free_chest.py`, layout in `scripts/gen_promo.mjs free`) and the same words as the photo.
 - Haunted Fuse (`#/fuse`, menu «FUSE», `server/fuse.ts`, rules in `shared/fuse.ts`, key table `fuse_seeds`): 2–4
   brainrots in, one random brainrot out — 82 % cheaper than the stake, 15 % x1–x1.5, 3 % x1.5–x2, never above x2,
   average 88 % (weights solved per stake from the catalog). The page shows only what can really drop («Может выпасть
   X–Y»): the owner asked for unreachable prizes as decoration — that would mislead players, so it isn't done. A stake
   nothing in the catalog is worth is refused (`stake_too_big`). The house is a voxel model from
-  `scripts/blender/haunted_fuse.py` rendered in layers (`public/fuse/*.webp` + `src/lib/fuse-layout.json`); the fuse
-  animation is CSS over them (`src/styles/fuse.css`). Not in `HOUSE_GAMES`. Blender 5.2 needs installing per session.
+  `scripts/blender/haunted_fuse.py` rendered in layers (`public/fuse/*.webp`: house with shut lids, door, mouth, eye
+  glow, pupils, tongue + `src/lib/fuse-layout.json`); it is alive in CSS (`src/styles/fuse.css`): breathes, sways,
+  blinks, looks around, licks its lips, stares at the set on the pad, growls when poked; the fuse runs open → grab
+  (tongue out) → feed (pulled in) → gulp → chew → spit (the drop rides out on the tongue). Not in `HOUSE_GAMES`. Blender 5.2 needs installing per session.
 - Only brainrots «в наличии» (`brainrots.withdrawable`) go out. Others from `minItemPrice` up are exchanged in the
   withdraw sheet (`POST /api/withdrawals/exchange`, `exchangeOffers` in `shared/withdraw.ts`): catalog value → in-stock
   brainrots + change in coins (`item_exchanges`).

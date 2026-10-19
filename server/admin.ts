@@ -5,7 +5,7 @@ import { MEDIA_PLATFORMS, type MediaPlatform } from '../shared/types';
 import type { Viewer } from './auth';
 import { allBrainrots, allCases, caseSections } from './catalog';
 import { caseReport, healCases, SYSTEM_ADMIN_ID } from './caseHealth';
-import { luckBroadcast, queueBroadcast, recentBroadcasts } from './notifications';
+import { ANNOUNCE_OPEN, CAPTION_MAX, MESSAGE_MAX, announceHtml, deliver, luckBroadcast, queueBroadcast, recentBroadcasts, stopBroadcast, type Outgoing } from './notifications';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins, giveItems } from './economy';
 import { OWNER_IDS, isOwnerId } from './env';
@@ -146,7 +146,7 @@ export async function give(admin: Viewer, body: Body) {
     text = `кейс «${k.name}»${count > 1 ? ` ×${count}` : ''} — открытие бесплатно`;
   } else {
     const count = int(body.amount, 'количество', 1, 100);
-    const b = await one<{ id: string; name: string }>(`SELECT id, name FROM brainrots WHERE id = $1 AND status <> 'deleted'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);
+    const b = await one<{ id: string; name: string }>(`SELECT id, name FROM brainrots WHERE id = $1 AND status <> 'deleted' AND kind = 'brainrot'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);
     if (!b) throw notFound('Брейнрот не найден');
     await tx(async (c) => {
       await giveItems(c, uid, b.id, 'admin', count);
@@ -282,7 +282,7 @@ export async function createPromo(admin: Viewer, body: Body) {
   const amount = int(body.amount, 'количество', 1, rewardType === 'coins' ? 100_000_000 : 100);
   let brainrotId: string | null = null;
   if (rewardType === 'brainrot') {
-    const b = await one<{ id: string }>(`SELECT id FROM brainrots WHERE id = $1 AND status <> 'deleted'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);
+    const b = await one<{ id: string }>(`SELECT id FROM brainrots WHERE id = $1 AND status <> 'deleted' AND kind = 'brainrot'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);
     if (!b) throw notFound('Брейнрот не найден');
     brainrotId = b.id;
   }
@@ -346,6 +346,42 @@ export const readSettings = getSettings;
 
 export const broadcasts = recentBroadcasts;
 
+/**
+ * «Рассылка»: a photo, text and an optional button to the app, sent by the bot to every player who has not
+ * blocked it (in batches from the minute tick). `test: true` sends it to the admin only, right away.
+ */
+export async function announce(admin: Viewer, body: Body) {
+  if (!admin.isOwner) throw forbidden('Рассылку по всем игрокам отправляют только владельцы');
+  const text = str(body.text, 'текст', 1, MESSAGE_MAX);
+  const photo = body.photo === undefined || body.photo === null || body.photo === '' ? null : body.photo;
+  if (photo !== null && !isImageUrl(photo)) throw bad('invalid', 'Загрузи картинку заново');
+  const html = announceHtml(text);
+  if (html.length > (photo ? CAPTION_MAX : MESSAGE_MAX)) {
+    throw bad('too_long', photo ? `С фото текст — до ${CAPTION_MAX} символов (так считает Telegram)` : `Текст — до ${MESSAGE_MAX} символов`);
+  }
+  let button: Outgoing['button'] = null;
+  if (body.button && typeof body.button === 'object') {
+    const b = body.button as Body;
+    const open = oneOf(b.open ?? '', 'раздел', ANNOUNCE_OPEN);
+    button = { text: str(b.text, 'текст кнопки', 1, 40), ...(open ? { open } : {}) };
+  }
+  const message: Outgoing = { html, photo, button };
+  if (body.test === true) return { test: await deliver(admin.id, message) };
+  await tx(async (c) => {
+    await queueBroadcast(c, admin.id, 'announce', message, false);
+    await log(c, admin, 'announce', null, { text: text.slice(0, 200), photo: !!photo, button: button?.text ?? null });
+  });
+  return recentBroadcasts();
+}
+
+export async function stopAnnounce(admin: Viewer, idParam: string) {
+  if (!admin.isOwner) throw forbidden('Рассылку останавливают только владельцы');
+  const id = int(idParam, 'рассылка');
+  if (!(await stopBroadcast(id))) throw notFound('Рассылка уже закончилась');
+  await tx((c) => log(c, admin, 'announce_stop', null, { id }));
+  return recentBroadcasts();
+}
+
 export async function updateSettings(admin: Viewer, body: Body) {
   await tx(async (c) => {
     if (body.maintenance && typeof body.maintenance === 'object') {
@@ -353,10 +389,6 @@ export async function updateSettings(admin: Viewer, body: Body) {
       const value = { enabled: bool(m.enabled), message: optStr(m.message, 'текст', 500) ?? '' };
       await setSetting(c, 'maintenance', value);
       await log(c, admin, value.enabled ? 'maintenance_on' : 'maintenance_off', null, value);
-    }
-    if (typeof body.demoDeposits === 'boolean') {
-      await setSetting(c, 'demo_deposits', { enabled: body.demoDeposits });
-      await log(c, admin, 'demo_deposits', null, { enabled: body.demoDeposits });
     }
     if (body.starRate !== undefined) {
       const rate = Number(body.starRate);
@@ -436,17 +468,37 @@ function slugify(name: string): string {
   return base || 'brainrot';
 }
 
+/** The picture a coin prize gets when the admin uploads none. */
+export const COIN_PRIZE_IMAGE = '/brainrots/coin-prize.webp';
+
+/**
+ * A catalog row. `kind: 'coins'` makes a coin prize: it goes into cases with chances like a brainrot, but a win
+ * credits its price (the amount) to the balance; it is never withdrawable and never sold, upgraded or paid out.
+ */
 export async function createBrainrot(admin: Viewer, body: Body) {
-  const name = str(body.name, 'название', 2, 60);
-  const price = money(body.price, 'цена');
-  if (!isImageUrl(body.image)) throw bad('invalid', 'Загрузи картинку');
-  let id = slugify(name);
+  const kind = body.kind === undefined ? 'brainrot' : oneOf(body.kind, 'тип', ['brainrot', 'coins'] as const);
+  const price = money(body.price, kind === 'coins' ? 'сумма' : 'цена');
+  const name = kind === 'coins' && (body.name === undefined || body.name === '') ? `${formatAmount(price)} B` : str(body.name, 'название', 2, 60);
+  const image = kind === 'coins' && (body.image === undefined || body.image === '') ? COIN_PRIZE_IMAGE : body.image;
+  if (!isImageUrl(image)) throw bad('invalid', 'Загрузи картинку');
+  let id = kind === 'coins' ? `coins-${slugify(String(price))}` : slugify(name);
   if (await one('SELECT 1 FROM brainrots WHERE id = $1', [id])) id = `${id}-${Date.now().toString(36)}`;
   await tx(async (c) => {
-    await c.query('INSERT INTO brainrots (id, name, price, image, withdrawable) VALUES ($1, $2, $3, $4, $5)', [id, name, price, body.image, body.withdrawable !== false]);
-    await log(c, admin, 'brainrot_create', null, { id, name, price });
+    await c.query('INSERT INTO brainrots (id, name, price, image, withdrawable, kind) VALUES ($1, $2, $3, $4, $5, $6)', [
+      id,
+      name,
+      price,
+      image,
+      kind === 'brainrot' && body.withdrawable !== false,
+      kind,
+    ]);
+    await log(c, admin, 'brainrot_create', null, { id, name, price, kind });
   });
   return { id };
+}
+
+function formatAmount(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
 export async function updateBrainrot(admin: Viewer, idParam: string, body: Body) {
@@ -465,7 +517,11 @@ export async function updateBrainrot(admin: Viewer, idParam: string, body: Body)
     add('image', body.image);
   }
   if (body.status !== undefined) add('status', oneOf(body.status, 'статус', ['active', 'hidden', 'disabled'] as const));
-  if (body.withdrawable !== undefined) add('withdrawable', bool(body.withdrawable));
+  if (body.withdrawable !== undefined) {
+    add('withdrawable', bool(body.withdrawable));
+    // A coin prize never becomes withdrawable.
+    sets[sets.length - 1] += ` AND kind = 'brainrot'`;
+  }
   if (!sets.length) throw bad('invalid', 'Нечего менять');
   await tx(async (c) => {
     const { rows } = await c.query(`UPDATE brainrots SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 AND status <> 'deleted' RETURNING id`, params);

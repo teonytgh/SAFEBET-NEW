@@ -11,6 +11,7 @@ interface BrainrotRow {
   image: string;
   status: BrainrotStatus;
   withdrawable: boolean;
+  kind?: 'brainrot' | 'coins';
 }
 
 export const toBrainrot = (r: BrainrotRow): Brainrot => ({
@@ -20,16 +21,18 @@ export const toBrainrot = (r: BrainrotRow): Brainrot => ({
   image: r.image,
   status: r.status,
   withdrawable: r.withdrawable !== false,
+  kind: r.kind === 'coins' ? 'coins' : 'brainrot',
 });
 
 export async function allBrainrots(db?: Queryable): Promise<Brainrot[]> {
-  const sql = 'SELECT id, name, price, image, status, withdrawable FROM brainrots ORDER BY price, name';
+  const sql = 'SELECT id, name, price, image, status, withdrawable, kind FROM brainrots ORDER BY price, name';
   const rows = db ? (await db.query<BrainrotRow>(sql)).rows : await q<BrainrotRow>(sql);
   return rows.map(toBrainrot);
 }
 
+/** Brainrots that payouts, the shop, upgrades and fuses may hand out (coin prizes only ever drop from cases). */
 export async function activeBrainrots(db: Queryable): Promise<Brainrot[]> {
-  const { rows } = await db.query<BrainrotRow>(`SELECT id, name, price, image, status, withdrawable FROM brainrots WHERE status = 'active'`);
+  const { rows } = await db.query<BrainrotRow>(`SELECT id, name, price, image, status, withdrawable, kind FROM brainrots WHERE status = 'active' AND kind = 'brainrot'`);
   return rows.map(toBrainrot);
 }
 

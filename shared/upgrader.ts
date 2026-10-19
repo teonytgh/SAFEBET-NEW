@@ -1,13 +1,17 @@
 import type { Brainrot } from './types';
 import { secureRandom, type Rng } from './random';
 
+/** The best chance an upgrade may have: the target costs at least stake / 0.75. */
+export const MAX_UPGRADE_CHANCE = 0.75;
+
 export function upgradeChance(inputPrice: number, targetPrice: number): number {
   if (targetPrice <= 0) return 0;
   return Math.min(1, inputPrice / targetPrice);
 }
 
+/** Brainrots an upgrade of `inputPrice` may aim at: dear enough for a chance of at most MAX_UPGRADE_CHANCE. */
 export function upgradeTargets(inputPrice: number, catalog: readonly Brainrot[]): Brainrot[] {
-  return catalog.filter((b) => b.status === 'active' && b.price > inputPrice).sort((a, b) => a.price - b.price);
+  return catalog.filter((b) => b.status === 'active' && b.price > inputPrice && upgradeChance(inputPrice, b.price) <= MAX_UPGRADE_CHANCE).sort((a, b) => a.price - b.price);
 }
 
 /** Target whose price is closest (by ratio) to the desired price. */

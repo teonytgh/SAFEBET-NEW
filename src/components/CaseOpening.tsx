@@ -29,7 +29,8 @@ interface Props {
   kase: CaseDef;
   pool: { brainrot: Brainrot; weight: number }[];
   won: Brainrot;
-  itemId: number;
+  /** null for a coin prize: it is already on the balance, there is nothing to sell. */
+  itemId: number | null;
   me: Me;
   mode: OpenMode;
   /** What the second button does: spin the same case again, top up first, or just finish (free case). */
@@ -115,6 +116,7 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againPri
   }
 
   async function sellNow() {
+    if (itemId == null) return onClose();
     setSelling(true);
     try {
       const r = await act<{ coins: number }>('/api/inventory/sell', { itemIds: [itemId] });
@@ -199,7 +201,7 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againPri
           <div className={cx('win-card', `tier-${tier}`)}>
             <span className="win-card__rays" aria-hidden="true" />
             <Twinkles count={big ? 14 : 7} />
-            <button type="button" className="icon-btn icon-btn--ghost win-card__close" aria-label="Закрыть — предмет останется в инвентаре" onClick={onClose} disabled={againBusy}>
+            <button type="button" className="icon-btn icon-btn--ghost win-card__close" aria-label={itemId == null ? 'Закрыть — монеты уже на балансе' : 'Закрыть — предмет останется в инвентаре'} onClick={onClose} disabled={againBusy}>
               <Icon name="close" />
             </button>
             <p className="win-card__title">Вы выиграли!</p>
@@ -212,9 +214,15 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againPri
               <Coin size={18} /> <CountUp to={won.price} format={formatCoins} />
             </p>
             <div className="win-card__actions">
-              <button type="button" className="btn btn--primary" onClick={sellNow} disabled={selling || againBusy} autoFocus>
-                Продать <Coin size={16} /> {formatCoins(won.price)}
-              </button>
+              {itemId == null ? (
+                <button type="button" className="btn btn--primary" onClick={onClose} disabled={againBusy} autoFocus>
+                  Забрать <Coin size={16} /> {formatCoins(won.price)}
+                </button>
+              ) : (
+                <button type="button" className="btn btn--primary" onClick={sellNow} disabled={selling || againBusy} autoFocus>
+                  Продать <Coin size={16} /> {formatCoins(won.price)}
+                </button>
+              )}
               {again === 'spin' && (
                 <button type="button" className="btn btn--ghost win-card__again" onClick={onAgain} disabled={selling || againBusy} aria-busy={againBusy}>
                   {againBusy ? 'Открываем…' : 'Крутить ещё'}
@@ -242,7 +250,7 @@ export function CaseOpening({ kase, pool, won, itemId, me, mode, again, againPri
                 </button>
               )}
             </div>
-            <p className="win-card__hint">Предмет уже в инвентаре</p>
+            <p className="win-card__hint">{itemId == null ? `+${formatCoins(won.price)} B уже на балансе` : 'Предмет уже в инвентаре'}</p>
           </div>
         </>
       )}

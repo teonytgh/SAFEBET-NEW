@@ -3,18 +3,17 @@ import { DICE_COLORS, countMatches, diceMultiplier, rollDice, type DiceColorId }
 import { round2 } from '../shared/money';
 import { payoutFor } from '../shared/payout';
 import { currentPromo } from '../shared/promo';
-import { rollUpgrade, upgradeChance } from '../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, rollUpgrade, upgradeChance } from '../shared/upgrader';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
 import { ms, num, one, q, tx } from './db';
-import { addCoins, giveItems, payOut, recordDrop, spendCoins, takeItem } from './economy';
+import { addCoins, deliverDrop, giveItems, payOut, recordDrop, spendCoins, takeItem } from './economy';
 import { assertFreeGate } from './freeGate';
 import { grantConsolation, nickTagOk, takeNickCase } from './bonuses';
 import { bindReferral, notifyBound, referrerByCode } from './referrals';
 import { bad, notFound } from './errors';
 import { afterResponse } from './live';
-import { getSettings } from './settings';
 import { ids, int, oneOf, str, type Body } from './validate';
 
 /** Up to this many brainrots go into one upgrade (brainrots only, no coins). */
@@ -33,13 +32,14 @@ export async function upgrade(v: Viewer, body: Body) {
     for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
     const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0));
     const { rows } = await c.query<{ id: string; name: string; price: string; image: string; status: 'active'; withdrawable: boolean }>(
-      `SELECT id, name, price, image, status, withdrawable FROM brainrots WHERE id = $1 AND status = 'active'`,
+      `SELECT id, name, price, image, status, withdrawable, kind FROM brainrots WHERE id = $1 AND status = 'active' AND kind = 'brainrot'`,
       [targetId],
     );
     const target = rows[0] ? toBrainrot(rows[0]) : null;
     if (!target) throw bad('no_target', 'Этот брейнрот сейчас недоступен');
     if (target.price <= stakeValue) throw bad('bad_target', 'Цель должна быть дороже ставки');
     const chance = upgradeChance(stakeValue, target.price);
+    if (chance > MAX_UPGRADE_CHANCE) throw bad('too_easy', `Шанс апгрейда — не больше ${MAX_UPGRADE_CHANCE * 100}%. Выбери цель дороже`);
     const { roll, win } = rollUpgrade(chance);
     const [itemId2] = win ? await giveItems(c, v.id, target.id, 'upgrade') : [null];
     await c.query('UPDATE users SET upgrades = upgrades + 1 WHERE id = $1', [v.id]);
@@ -132,10 +132,11 @@ export async function openCase(v: Viewer, body: Body) {
       await spendCoins(c, v.id, table.price);
     }
     const won = pickWeighted(table.items);
-    const [itemId] = await giveItems(c, v.id, won.brainrotId, `case:${caseId}`);
+    const got = await deliverDrop(c, v.id, won.brainrotId, `case:${caseId}`);
     await c.query('UPDATE users SET cases_opened = cases_opened + 1 WHERE id = $1', [v.id]);
     await recordDrop(c, { userId: v.id, game: 'case', win: true, stakeValue: paid, brainrotId: won.brainrotId, meta: { caseId, gift: useKey || undefined } });
-    return { brainrotId: won.brainrotId, itemId: itemId! };
+    // A coin prize is already on the balance: no item to sell.
+    return { brainrotId: won.brainrotId, itemId: got.itemId, coins: got.coins };
   });
 }
 
@@ -143,7 +144,7 @@ export async function buy(v: Viewer, body: Body) {
   assertActive(v);
   const brainrotId = str(body.brainrotId, 'брейнрот', 1, 80);
   return tx(async (c) => {
-    const { rows } = await c.query<{ price: string }>(`SELECT price FROM brainrots WHERE id = $1 AND status = 'active'`, [brainrotId]);
+    const { rows } = await c.query<{ price: string }>(`SELECT price FROM brainrots WHERE id = $1 AND status = 'active' AND kind = 'brainrot'`, [brainrotId]);
     if (!rows[0]) throw bad('unavailable', 'Этот брейнрот нельзя купить');
     await spendCoins(c, v.id, num(rows[0].price));
     const [itemId] = await giveItems(c, v.id, brainrotId, 'shop');
@@ -257,22 +258,3 @@ export async function activatePromo(v: Viewer, body: Body) {
   return result.reward;
 }
 
-/**
- * «Тест» deposits create coins out of nothing, and coins become real Roblox brainrots through withdrawals — so
- * only admins can use them (to try the app), and only while the setting is on.
- */
-export async function deposit(v: Viewer, body: Body) {
-  assertActive(v);
-  const settings = await getSettings();
-  if (!settings.demoDeposits || !v.isAdmin) throw bad('deposits_off', 'Пополнение скоро будет доступно');
-  const amount = int(body.amount, 'сумма', 10, 1_000_000);
-  return tx(async (c) => {
-    const { rows } = await c.query<{ percent: number }>(
-      `UPDATE auto_promo_uses SET status = 'used' WHERE user_id = $1 AND window_index = $2 AND status = 'active' RETURNING percent`,
-      [v.id, currentPromo().windowIndex],
-    );
-    const bonus = rows[0] ? Math.floor((amount * rows[0].percent) / 100) : 0;
-    await addCoins(c, v.id, amount + bonus);
-    return { amount, bonus };
-  });
-}

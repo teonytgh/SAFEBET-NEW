@@ -5,10 +5,11 @@ import { routeHref } from '../../lib/router';
 import { Catalog, Cases, Promos, Titles } from './Content';
 import { Admins, Blacklist, Give, Media, Punish, Users } from './People';
 import { ItemDeposits } from './Deposits';
+import { Announce, DangerZone } from './Owner';
 import { Logs, Luck, Maintenance, Payments, Withdrawals } from './System';
 import { Card, type AdminApi, type Data, useAdminQuery } from './ui';
 
-export const SECTIONS: { id: string; label: string; icon: IconName }[] = [
+export const SECTIONS: { id: string; label: string; icon: IconName; owner?: boolean }[] = [
   { id: 'overview', label: 'Обзор', icon: 'gauge' },
   { id: 'give', label: 'Выдача', icon: 'gift' },
   { id: 'punish', label: 'Наказания', icon: 'shield' },
@@ -26,18 +27,27 @@ export const SECTIONS: { id: string; label: string; icon: IconName }[] = [
   { id: 'luck', label: 'Ивенты', icon: 'sparkle' },
   { id: 'admins', label: 'Админы', icon: 'shield' },
   { id: 'logs', label: 'Журнал', icon: 'quests' },
+  { id: 'announce', label: 'Рассылка', icon: 'bot', owner: true },
+  { id: 'danger', label: 'Опасная зона', icon: 'trash', owner: true },
 ];
 
+/** The sections this admin may open: owners also get the announcements and the danger zone. */
+function useSections() {
+  const me = useMe();
+  return SECTIONS.filter((s) => !s.owner || me.user.isOwner);
+}
+
 export function Admin({ section }: { section: string | null }) {
-  const current = SECTIONS.find((s) => s.id === section)?.id ?? 'overview';
+  const sections = useSections();
+  const current = sections.find((s) => s.id === section)?.id ?? 'overview';
   return (
     <section className="admin" aria-labelledby="admin-title">
       <h1 id="admin-title" className="page-title">
         Админ-панель
       </h1>
       <nav className="admin-nav" aria-label="Разделы админки">
-        {SECTIONS.map((s) => (
-          <a key={s.id} href={routeHref('admin', s.id)} className={cx('admin-nav__link', current === s.id && 'is-on')} aria-current={current === s.id ? 'page' : undefined}>
+        {sections.map((s) => (
+          <a key={s.id} href={routeHref('admin', s.id)} className={cx('admin-nav__link', current === s.id && 'is-on', s.id === 'danger' && 'admin-nav__link--danger')} aria-current={current === s.id ? 'page' : undefined}>
             <Icon name={s.icon} size={16} />
             {s.label}
           </a>
@@ -61,6 +71,8 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'luck' && <Luck />}
         {current === 'admins' && <Admins />}
         {current === 'logs' && <Logs />}
+        {current === 'announce' && <Announce />}
+        {current === 'danger' && <DangerZone />}
       </div>
     </section>
   );
@@ -82,6 +94,7 @@ const TILES: { key: string; label: string; coins?: boolean }[] = [
 
 function Overview() {
   const me = useMe();
+  const sections = useSections();
   const stats = useAdminQuery<Data<typeof AdminApi.stats>>(['stats'], '/stats');
   return (
     <>
@@ -97,7 +110,7 @@ function Overview() {
         ))}
       </div>
       <div className="ashortcuts">
-        {SECTIONS.slice(1).map((s) => (
+        {sections.slice(1).map((s) => (
           <a key={s.id} className="ashortcut" href={routeHref('admin', s.id)}>
             <Icon name={s.icon} size={20} />
             {s.label}

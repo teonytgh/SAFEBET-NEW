@@ -40,7 +40,8 @@ function buildCatalog(c: CatalogResponse): CatalogView {
   return {
     ...c,
     byId: new Map(c.brainrots.map((b) => [b.id, b])),
-    active: c.brainrots.filter((b) => b.status === 'active'),
+    // Coin prizes only drop from cases: never a shop item, an upgrade target or a payout.
+    active: c.brainrots.filter((b) => b.status === 'active' && b.kind !== 'coins'),
     caseById: new Map(c.cases.map((k) => [k.id, k])),
   };
 }

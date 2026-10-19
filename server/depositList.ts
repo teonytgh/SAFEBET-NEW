@@ -23,7 +23,7 @@ const effective = (r: ListedRow) => num(r.override ?? r.catalog_price);
 export async function depositCatalog(): Promise<Brainrot[]> {
   const rows = await q<ListedRow>(`SELECT ${COLUMNS} ${LISTED}`);
   return rows
-    .map((r) => ({ id: r.id, name: r.name, image: r.image, status: r.status, price: effective(r), withdrawable: true }))
+    .map((r) => ({ id: r.id, name: r.name, image: r.image, status: r.status, price: effective(r), withdrawable: true, kind: 'brainrot' as const }))
     .sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
 }
 
@@ -52,7 +52,7 @@ const priceOrNull = (v: unknown) => (v === null || v === undefined || v === '' ?
 export async function addDepositItem(admin: Viewer, body: Body) {
   const brainrotId = str(body.brainrotId, 'брейнрот', 1, 80);
   const price = priceOrNull(body.price);
-  const b = await one<{ name: string }>(`SELECT name FROM brainrots WHERE id = $1 AND status IN ('active', 'hidden')`, [brainrotId]);
+  const b = await one<{ name: string }>(`SELECT name FROM brainrots WHERE id = $1 AND status IN ('active', 'hidden') AND kind = 'brainrot'`, [brainrotId]);
   if (!b) throw notFound('Брейнрот не найден в каталоге');
   await tx(async (c) => {
     const { rows } = await c.query('INSERT INTO deposit_items (brainrot_id, price) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING 1', [brainrotId, price]);

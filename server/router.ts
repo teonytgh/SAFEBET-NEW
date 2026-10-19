@@ -14,6 +14,7 @@ import { broadcast, liveTicket, markViewer } from './live';
 import { buildMe } from './me';
 import { publicProfile } from './players';
 import * as battles from './battles';
+import * as danger from './danger';
 import * as depositList from './depositList';
 import * as deposits from './itemDeposits';
 import * as referrals from './referrals';
@@ -67,7 +68,6 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/trick', access: 'user', handler: ({ v }) => trickState(v) },
   { method: 'POST', path: '/api/trick/walk', access: 'user', withMe: true, handler: ({ v, body }) => walkNight(v, body) },
   { method: 'POST', path: '/api/promo', access: 'user', withMe: true, handler: ({ v, body }) => games.activatePromo(v, body) },
-  { method: 'POST', path: '/api/deposit', access: 'user', withMe: true, handler: ({ v, body }) => games.deposit(v, body) },
   { method: 'POST', path: '/api/stars/invoice', access: 'user', handler: ({ v, body }) => stars.createInvoice(v, body) },
   { method: 'GET', path: '/api/stars/orders/:id', access: 'user', handler: ({ v, params }) => stars.orderStatus(v, params.id!) },
   { method: 'GET', path: '/api/players/:publicId', access: 'user', handler: ({ params }) => publicProfile(params.publicId!) },
@@ -141,6 +141,11 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/item-deposits', access: 'admin', handler: ({ url }) => deposits.adminItemDeposits(url.searchParams.get('status')) },
   { method: 'POST', path: '/api/admin/item-deposits/:id', access: 'admin', handler: ({ v, params, body }) => deposits.adminItemDepositAction(v, params.id!, body) },
   { method: 'GET', path: '/api/admin/broadcasts', access: 'admin', handler: () => admin.broadcasts() },
+  { method: 'POST', path: '/api/admin/announce', access: 'admin', handler: ({ v, body }) => admin.announce(v, body) },
+  { method: 'POST', path: '/api/admin/broadcasts/:id/stop', access: 'admin', handler: ({ v, params }) => admin.stopAnnounce(v, params.id!) },
+  { method: 'GET', path: '/api/admin/danger', access: 'admin', handler: ({ v }) => danger.dangerInfo(v) },
+  { method: 'POST', path: '/api/admin/danger/reset', access: 'admin', handler: ({ v, body }) => danger.resetPlayer(v, body) },
+  { method: 'POST', path: '/api/admin/danger/wipe', access: 'admin', handler: ({ v, body }) => danger.wipeAllPlayers(v, body) },
   { method: 'GET', path: '/api/admin/free-gate', access: 'admin', handler: () => freeGate.adminFreeGate() },
   { method: 'GET', path: '/api/admin/deposit-items', access: 'admin', handler: () => depositList.adminDepositItems() },
   { method: 'POST', path: '/api/admin/deposit-items', access: 'admin', handler: ({ v, body }) => depositList.addDepositItem(v, body) },

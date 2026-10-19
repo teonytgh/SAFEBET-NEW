@@ -15,7 +15,7 @@ const SITE = process.env.SITE ?? 'https://brainzone.m94946038.workers.dev';
 const { SUPABASE_TOKEN, SUPABASE_REF } = process.env;
 if (!SUPABASE_TOKEN || !SUPABASE_REF) throw new Error('Set SUPABASE_TOKEN and SUPABASE_REF');
 /** Admin choices worth keeping; luck timers, RevShare progress and maintenance stay where they are. */
-const SETTINGS = ['demo_deposits', 'stars', 'free_case_gate', 'trade_bots', 'withdraw_rules'];
+const SETTINGS = ['stars', 'free_case_gate', 'trade_bots', 'withdraw_rules'];
 
 async function query(sql) {
   const r = await fetch(`https://api.supabase.com/v1/projects/${SUPABASE_REF}/database/query`, {
@@ -54,7 +54,7 @@ async function keepImage(url) {
 }
 
 mkdirSync(UPLOADS, { recursive: true });
-const brainrots = await query('SELECT id, name, price::text AS price, image, status, withdrawable FROM brainrots ORDER BY id');
+const brainrots = await query('SELECT id, name, price::text AS price, image, status, withdrawable, kind FROM brainrots ORDER BY id');
 const sections = await query('SELECT id::int AS id, title, sort FROM case_sections ORDER BY id');
 const cases = await query('SELECT id, name, price::text AS price, image, kind, status, sort, mystery, bonus, section_id::int AS section_id FROM cases ORDER BY id');
 const items = await query('SELECT case_id, brainrot_id, weight, fixed_chance::text AS fixed_chance FROM case_items ORDER BY case_id, brainrot_id');
@@ -68,9 +68,9 @@ num(items, 'fixed_chance');
 num(deposit, 'price');
 
 const body = [
-  `INSERT INTO brainrots (id, name, price, image, status, withdrawable) VALUES\n${values(brainrots, ['id', 'name', 'price', 'image', 'status', 'withdrawable'])}
+  `INSERT INTO brainrots (id, name, price, image, status, withdrawable, kind) VALUES\n${values(brainrots, ['id', 'name', 'price', 'image', 'status', 'withdrawable', 'kind'])}
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price, image = EXCLUDED.image, status = EXCLUDED.status,
-  withdrawable = EXCLUDED.withdrawable, updated_at = now();`,
+  withdrawable = EXCLUDED.withdrawable, kind = EXCLUDED.kind, updated_at = now();`,
   `DELETE FROM case_sections WHERE id NOT IN (${sections.map((s) => s.id).join(', ') || 'NULL'});`,
   sections.length
     ? `INSERT INTO case_sections (id, title, sort) VALUES\n${values(sections, ['id', 'title', 'sort'])}

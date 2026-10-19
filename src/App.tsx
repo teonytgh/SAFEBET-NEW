@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { SpookyLayer } from './components/HalloweenArt';
+import { Spiders } from './components/Spiders';
 import { useEffect } from 'react';
 import { DepositSheet } from './components/DepositSheet';
 import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnlyScreen } from './components/GateScreen';
@@ -101,6 +102,7 @@ function Shell() {
           <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
         </main>
       </div>
+      <Spiders />
       <SideMenu />
       <DepositSheet />
       <PromoSheet />

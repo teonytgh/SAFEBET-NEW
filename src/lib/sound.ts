@@ -227,6 +227,46 @@ export const sfx = {
       burst({ dur: 0.05, vol: 0.09, from: 1600, to: 500, type: 'lowpass', delay: d });
     });
   },
+  /** The Haunted Fuse's tongue lashing out: a wet rising slurp. */
+  slurp: () => {
+    burst({ dur: 0.32, vol: 0.12, from: 300, to: 2400, type: 'bandpass' });
+    tone({ freq: 140, to: 420, type: 'sine', dur: 0.26, vol: 0.08 });
+  },
+  /** …and swallowing the set: a deep gulp with a pop. */
+  gulp: () => {
+    tone({ freq: 210, to: 60, type: 'sine', dur: 0.32, vol: 0.22 });
+    tone({ freq: 90, to: 50, type: 'triangle', dur: 0.4, vol: 0.12, delay: 0.08 });
+    burst({ dur: 0.08, vol: 0.12, from: 900, to: 300, type: 'lowpass', delay: 0.02 });
+  },
+  /** A low growl when the house is poked. */
+  growl: () => {
+    const ac = audio();
+    if (!ac) return;
+    const t = ac.currentTime;
+    const osc = ac.createOscillator();
+    const lfo = ac.createOscillator();
+    const depth = ac.createGain();
+    const gain = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(70, t);
+    osc.frequency.linearRampToValueAtTime(52, t + 0.6);
+    lfo.frequency.value = 23;
+    depth.gain.value = 0.05;
+    lfo.connect(depth).connect(gain.gain);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.07, t + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t);
+    lfo.start(t);
+    osc.stop(t + 0.7);
+    lfo.stop(t + 0.7);
+  },
+  /** A spider scurrying off: a dry little rustle. */
+  scurry: () => {
+    burst({ dur: 0.22, vol: 0.06, from: 6000, to: 2600, type: 'highpass' });
+    [0, 0.05, 0.1].forEach((d) => tone({ freq: 2400, to: 1800, type: 'triangle', dur: 0.03, vol: 0.02, delay: d }));
+  },
   /** A door creaking open. */
   creak: () => tone({ freq: 240, to: 520, type: 'sawtooth', dur: 0.35, vol: 0.025 }),
   /** A camera flash at the finish line. */

@@ -2,13 +2,17 @@
 
     blender -b --factory-startup --python scripts/blender/haunted_fuse.py -- public/fuse src/lib/fuse-layout.json [--quick]
 
-The house's windows are its eyes and its garage door is a mouth with teeth and lava inside. Layers (WebP, alpha):
-  house.webp  everything but the door: the mouth is open and glowing
-  door.webp   the garage door alone (the page slides it up and down inside the mouth)
-  mouth.webp  teeth, frame and lanterns, drawn over the door so it slides behind them
-  eyes.webp   the eye glow alone (the page flashes it)
-  card.webp   the closed house, small, for the home page card
-and the layout JSON (second argument): where the mouth, the eyes, the chimney and the slime pad are, in % of the picture.
+The house's windows are its eyes and its garage door is a mouth with teeth, lava and a long tongue inside. The page
+brings it to life with CSS (breathing, blinking, looking around, licking, swallowing). Layers (WebP, alpha):
+  house.webp   everything but the door, the eyes and the tongue: the mouth is open, the windows show shut lids
+  door.webp    the garage door alone (the page slides it up and down inside the mouth)
+  mouth.webp   teeth, frame and lanterns, drawn over the door so it slides behind them
+  eyes.webp    the glowing eye windows (the page blinks them shut by wiping over the lids)
+  pupils.webp  the slit pupils alone (the page moves them around inside the windows)
+  tongue.webp  the tongue stretched out of the mouth onto the slime pad (the page shoots it out and pulls it back)
+  card.webp    the closed house, small, for the home page card
+and the layout JSON (second argument): where the mouth, the eye windows, the tongue, the chimney and the slime pad are,
+in % of the picture.
 """
 import json
 import math
@@ -60,6 +64,11 @@ PALETTE = {
     'glass': ((255, 176, 30), 2.2, 0.06),
     'glass2': ((255, 150, 40), 1.4, 0.06),
     'pupil': ((20, 12, 16), 0, 0.0),
+    'lid': ((70, 36, 84), 0, 0.10),
+    'lid2': ((52, 26, 64), 0, 0.10),
+    'tongue': ((214, 66, 104), 0.05, 0.08),
+    'tongue2': ((168, 40, 78), 0, 0.08),
+    'tongue3': ((238, 112, 140), 0.08, 0.06),
     'lamp': ((255, 160, 40), 3.0, 0.0),
     'slime': ((120, 240, 70), 1.2, 0.12),
     'slime2': ((40, 110, 30), 0.2, 0.08),
@@ -67,7 +76,8 @@ PALETTE = {
 
 # Which object each material belongs to (the layers are rendered per object).
 GROUP = {k: 'house' for k in PALETTE}
-GROUP.update({'wood': 'door', 'wood2': 'door', 'iron': 'door', 'bone': 'mouth', 'lamp': 'mouth', 'glass': 'eyes', 'pupil': 'eyes'})
+GROUP.update({'wood': 'door', 'wood2': 'door', 'iron': 'door', 'bone': 'mouth', 'lamp': 'mouth', 'glass': 'eyes', 'pupil': 'pupils'})
+GROUP.update({'tongue': 'tongue', 'tongue2': 'tongue', 'tongue3': 'tongue'})
 
 grid = {}
 
@@ -146,9 +156,32 @@ for z in range(3, 14):
             key = 'iron'
         put(x, 1, z, key)
 
+# The tongue (its own layer): off the mouth floor, over the lower teeth, down onto the slime pad, the tip curled up.
+TONGUE_TOP = {5: 5, 4: 5, 3: 5, 2: 6, 1: 7, 0: 8, -1: 8, -2: 7, -3: 6, -4: 5, -5: 4, -16: 4}
+TONGUE_CURL = {-17: (3, 7), -18: (5, 9), -19: (7, 10)}  # the tip rises like a hook, ready to grab
+for y in range(-19, 6):
+    z0, zt = TONGUE_CURL.get(y, (TONGUE_TOP.get(y, 3) - 2, TONGUE_TOP.get(y, 3)))
+    half = 6 if y > -8 else 5 if y > -14 else 4 if y > -17 else 3
+    for x in range(24 - half, 24 + half):
+        for z in range(z0, zt):
+            top = z == zt - 1
+            if y <= -15:
+                key = 'tongue3' if top or y < -16 else 'tongue'  # the wet tip
+            elif top and x in (23, 24):
+                key = 'tongue2'  # the groove down the middle
+            else:
+                key = 'tongue' if top else 'tongue2'
+            put(x, y, z, key)
+
 # Eyes: two tall glowing windows cut on a slant at the top inner corner (an angry look), slit pupils, heavy brows.
+EYE_POLYS = []
 for x0, inner in ((13, 1), (28, -1)):
     w, z0, z1 = 7, 19, 28
+    # The window outline on the glass face (y = 1), the slanted corner towards the nose included.
+    if inner > 0:
+        EYE_POLYS.append([(x0, 1, z0), (x0 + w, 1, z0), (x0 + w, 1, z1 - 4), (x0 + 1, 1, z1), (x0, 1, z1)])
+    else:
+        EYE_POLYS.append([(x0, 1, z0), (x0 + w, 1, z0), (x0 + w, 1, z1), (x0 + w - 1, 1, z1), (x0, 1, z1 - 4)])
     clear(x0, x0 + w, 0, 2, z0, z1)
     for z in range(z0, z1):
         cut = max(0, z - (z1 - 4))  # rows from the top get shorter towards the nose
@@ -159,6 +192,9 @@ for x0, inner in ((13, 1), (28, -1)):
                 put(x, 1, z, 'wall')
             else:
                 put(x, 1, z, 'glass')
+    # Shut lids one voxel behind the glass: what the window shows while the page blinks the glow away.
+    for z in range(z0, z1):
+        box(x0, x0 + w, 2, 3, z, z + 1, 'lid' if z % 2 else 'lid2')
     p = x0 + 3
     box(p, p + 1, 0, 1, z0 + 1, z1 - 3, 'pupil')
     box(x0 - 1, x0 + w + 1, -1, 0, z0 - 1, z0, 'trim')
@@ -269,7 +305,7 @@ def build(group):
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
-OBJ = {g: build(g) for g in ('house', 'door', 'mouth', 'eyes')}
+OBJ = {g: build(g) for g in ('house', 'door', 'mouth', 'eyes', 'pupils', 'tongue')}
 
 # ---------- Camera, lights, render ----------
 
@@ -342,11 +378,13 @@ def layer(name, show=(), holdout=(), camera_off=(), size=SIZE):
     print('wrote', name)
 
 
-layer('house.webp', show={'house', 'mouth', 'eyes'})
-layer('mouth.webp', show={'mouth'}, holdout={'house', 'eyes'})
+layer('house.webp', show={'house', 'mouth'})
+layer('mouth.webp', show={'mouth'}, holdout={'house'})
 layer('eyes.webp', show={'eyes'}, holdout={'house', 'mouth'})
+layer('pupils.webp', show={'pupils'}, holdout={'house', 'mouth'})
 layer('door.webp', show={'door'}, camera_off={'house', 'mouth', 'eyes'})
-layer('card.webp', show={'house', 'mouth', 'eyes', 'door'}, size=min(SIZE, 400))
+layer('tongue.webp', show={'tongue'}, camera_off={'house', 'mouth', 'door'})
+layer('card.webp', show={'house', 'mouth', 'eyes', 'pupils', 'door'}, size=min(SIZE, 400))
 
 
 # ---------- Where things are, in % of the picture ----------
@@ -360,6 +398,9 @@ layout = {
     'mouth': [at((13, 1, 14)), at((35, 1, 14)), at((35, 1, 3)), at((13, 1, 3))],
     'mouthCenter': at((24, 1, 8.5)),
     'eyes': [at((16.5, 1, 23)), at((31.5, 1, 23))],
+    'eyePolys': [[at(p) for p in poly] for poly in EYE_POLYS],
+    'tongueRoot': at((24, 0, 8)),
+    'tongueTip': at((24, -15, 3)),
     'chimney': at((11.5, 14.5, 48)),
     'pad': at((24, -9.5, 1)),
 }

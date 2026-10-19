@@ -9,8 +9,11 @@ import { BotRefusal, botCall, escapeHtml } from './telegram';
  * blocked the bot, and the reminders respect quiet hours.
  */
 
-/** Messages per tick across all jobs — well under Telegram's ~30/s, and the tick has to finish in 30 s. */
-const TICK_BUDGET = 200;
+/**
+ * Messages per tick across all jobs: every message is a subrequest, and a Worker on the free plan gets 50 per
+ * invocation (the tick's other jobs need a few). Well under Telegram's ~30/s too.
+ */
+const TICK_BUDGET = 40;
 const CHUNK = 8;
 const CHUNK_PAUSE_MS = 300;
 /** No reminders 23:00–09:00 Moscow time (the audience is mostly there). */
@@ -21,7 +24,7 @@ const AWAY_DAYS = 3;
 
 export interface Outgoing {
   html: string;
-  /** Path under the site (e.g. /promo/free-1.jpg) or an absolute URL. */
+  /** Path under the site (e.g. /promo/free.jpg) or an absolute URL. */
   photo?: string | null;
   button?: { text: string; open?: string } | null;
 }
@@ -50,7 +53,8 @@ export async function deliver(userId: number, m: Outgoing): Promise<Delivery> {
     }
     return 'failed';
   }
-  return r ? 'sent' : 'failed';
+  // No answer at all (Telegram down, or the Worker's subrequests are spent): try this player again next tick.
+  return r ? 'sent' : 'throttled';
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -59,19 +63,26 @@ interface Chunk {
   sent: number;
   failed: number;
   throttled: boolean;
+  /** How many targets from the start of the batch are settled (everything before the first throttled one). */
+  done: number;
 }
 
 /** Sends one small batch at once; Telegram's «slow down» stops the whole run. */
 async function sendChunk(targets: { id: number; message: Outgoing }[]): Promise<Chunk> {
   const results = await Promise.all(targets.map((t) => deliver(t.id, t.message)));
-  return { sent: results.filter((r) => r === 'sent').length, failed: results.filter((r) => r !== 'sent').length, throttled: results.includes('throttled') };
+  const first = results.indexOf('throttled');
+  const settled = first < 0 ? results : results.slice(0, first);
+  return { sent: settled.filter((r) => r === 'sent').length, failed: settled.filter((r) => r !== 'sent').length, throttled: first >= 0, done: settled.length };
 }
 
 // ---------- Broadcasts ----------
 
-/** Queues a message for every player. A newer broadcast of the same kind replaces an unfinished older one. */
-export async function queueBroadcast(c: Queryable, by: number, kind: string, m: Outgoing) {
-  await c.query('UPDATE broadcasts SET finished_at = now() WHERE kind = $1 AND finished_at IS NULL', [kind]);
+/**
+ * Queues a message for every player. A newer broadcast of the same kind replaces an unfinished older one, unless
+ * `replace` is off (admin announcements wait for each other).
+ */
+export async function queueBroadcast(c: Queryable, by: number, kind: string, m: Outgoing, replace = true) {
+  if (replace) await c.query('UPDATE broadcasts SET finished_at = now() WHERE kind = $1 AND finished_at IS NULL', [kind]);
   await c.query('INSERT INTO broadcasts (kind, text, photo, button, created_by) VALUES ($1, $2, $3, $4::jsonb, $5)', [kind, m.html, m.photo ?? null, JSON.stringify(m.button ?? null), by]);
 }
 
@@ -116,7 +127,8 @@ async function runBroadcast(budget: number, deadline: number): Promise<number> {
       }
       const r = await sendChunk(users.map((u) => ({ id: num(u.id), message })));
       used += users.length;
-      cursor = num(users[users.length - 1]!.id);
+      // A throttled player is retried next tick: the cursor stops right before them.
+      if (r.done) cursor = num(users[r.done - 1]!.id);
       await q('UPDATE broadcasts SET last_user_id = $2, sent = sent + $3, failed = failed + $4 WHERE id = $1', [b.id, cursor, r.sent, r.failed]);
       if (r.throttled) break;
       await pause(CHUNK_PAUSE_MS);
@@ -129,13 +141,52 @@ async function runBroadcast(budget: number, deadline: number): Promise<number> {
 
 export async function recentBroadcasts() {
   const [rows, total] = await Promise.all([
-    q<BroadcastRow>('SELECT * FROM broadcasts ORDER BY id DESC LIMIT 5'),
+    q<BroadcastRow>('SELECT * FROM broadcasts ORDER BY id DESC LIMIT 8'),
     q<{ n: string }>('SELECT count(*) AS n FROM users WHERE bot_blocked_at IS NULL'),
   ]);
   return {
     reachable: num(total[0]?.n),
-    list: rows.map((r) => ({ id: num(r.id), kind: r.kind, sent: r.sent, failed: r.failed, done: !!r.finished_at, at: new Date(r.created_at).getTime() })),
+    /** Messages a minute: what the tick sends at most. */
+    perMinute: TICK_BUDGET,
+    list: rows.map((r) => ({
+      id: num(r.id),
+      kind: r.kind,
+      text: r.text
+        .replace(/<[^>]+>/g, '')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&')
+        .slice(0, 140),
+      photo: r.photo,
+      sent: r.sent,
+      failed: r.failed,
+      done: !!r.finished_at,
+      at: new Date(r.created_at).getTime(),
+    })),
   };
+}
+
+/** Stops an unfinished broadcast where it is (players already reached keep their message). */
+export async function stopBroadcast(id: number): Promise<boolean> {
+  const rows = await q('UPDATE broadcasts SET finished_at = now() WHERE id = $1 AND finished_at IS NULL RETURNING id', [id]);
+  return rows.length > 0;
+}
+
+// ---------- Admin announcements ----------
+
+/** Where an announcement button may open the app (deep links of src/lib/router.ts; '' is the home page). */
+export const ANNOUNCE_OPEN = ['', 'case/free', 'event', 'fuse', 'trick', 'halloween', 'upgrader', 'battle', 'bonuses', 'referrals', 'profile'] as const;
+/** Telegram's limits: a photo caption and a plain message. */
+export const CAPTION_MAX = 1024;
+export const MESSAGE_MAX = 4096;
+
+/** The admin's plain text as Telegram HTML: everything escaped, **bold**, __italic__ and ||spoiler|| kept. */
+export function announceHtml(text: string): string {
+  return escapeHtml(text.trim())
+    .replace(/\*\*([^*]+?)\*\*/g, '<b>$1</b>')
+    .replace(/__([^_]+?)__/g, '<i>$1</i>')
+    .replace(/\|\|([^|]+?)\|\|/g, '<tg-spoiler>$1</tg-spoiler>');
 }
 
 // ---------- Reminders ----------
@@ -143,14 +194,10 @@ export async function recentBroadcasts() {
 const pick = <T>(list: readonly T[], seed: number) => list[Math.abs(seed) % list.length]!;
 const dayNumber = () => Math.floor(Date.now() / 86_400_000);
 
-const FREE_TEXTS = [
-  '🎁 <b>{name}, бесплатный кейс снова готов!</b>\nКрути — вдруг сегодня выпадет брейнрот дороже, чем ты думаешь 🍀',
-  '⏰ <b>Таймер обнулился!</b>\nТвой бесплатный кейс уже ждёт. Один тап — и брейнрот в инвентаре.',
-  '🔥 <b>Новый бесплатный кейс на месте</b>\n{name}, проверь удачу — это ничего не стоит 😉',
-  '💎 <b>Бесплатный кейс перезарядился</b>\nЗабирай, пока другие уже крутят свои!',
-  '🎰 <b>{name}, твой бесплатный кейс открыт для тебя</b>\nКто знает, может сегодня тот самый дроп?',
-];
-const FREE_PHOTOS = ['/promo/free-1.jpg', '/promo/free-2.jpg', '/promo/free-3.jpg'];
+/** The «free case ready» message: the same words as its photo (scripts/gen_promo.mjs → public/promo/free.jpg). */
+const FREE_TEXT =
+  '🎁 <b>{name}, бесплатный кейс готов!</b>\nЗабирай брейнрота — открытие ничего не стоит.\nНовый бесплатный кейс — каждые 12 часов ⏰';
+const FREE_PHOTO = '/promo/free.jpg';
 
 const COMEBACK_TEXTS = [
   '😢 <b>{name}, ты куда пропал?</b>\nБрейнроты без тебя скучают, а бесплатный кейс пылится уже который день…',
@@ -228,8 +275,8 @@ export async function runNotifications(now = new Date(), deadline = Date.now() +
   const free = await remind(
     claimFreeReady,
     (r) => ({
-      html: pick(FREE_TEXTS, day + num(r.id)).replace('{name}', firstName(r.first_name)),
-      photo: pick(FREE_PHOTOS, day),
+      html: FREE_TEXT.replace('{name}', firstName(r.first_name)),
+      photo: FREE_PHOTO,
       button: { text: '🎁 Открыть бесплатный кейс', open: 'case/free' },
     }),
     left - comeback,

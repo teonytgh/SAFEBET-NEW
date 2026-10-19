@@ -105,7 +105,6 @@ export async function buildMe(v: Viewer) {
         }
       : null,
     // Test top-ups mint coins: shown to admins only (the server refuses them for everyone else).
-    demoDeposits: settings.demoDeposits && v.isAdmin,
     starRate: settings.starRate,
     withdrawRules: settings.withdrawRules,
     luckUntil: settings.luckUntil,

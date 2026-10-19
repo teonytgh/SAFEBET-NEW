@@ -17,11 +17,11 @@ interface CaseRow {
 async function load(c: Queryable) {
   // One query at a time: inside a transaction they share a single connection.
   const cases = await c.query<CaseRow>('SELECT id, name, price FROM cases ORDER BY sort, price');
-  const items = await c.query<{ case_id: string; brainrot_id: string; price: string; fixed_chance: string | null }>(
-    `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
+  const items = await c.query<{ case_id: string; brainrot_id: string; price: string; fixed_chance: string | null; kind: string }>(
+    `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance, b.kind FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
      WHERE b.status IN ('active', 'hidden') ORDER BY b.price`,
   );
-  const catalog = await c.query<{ id: string; price: string }>(`SELECT id, price FROM brainrots WHERE status = 'active'`);
+  const catalog = await c.query<{ id: string; price: string }>(`SELECT id, price FROM brainrots WHERE status = 'active' AND kind = 'brainrot'`);
   const pool: PricedItem[] = catalog.rows.map((b) => ({ id: b.id, price: num(b.price) }));
   return {
     pool,
@@ -29,7 +29,9 @@ async function load(c: Queryable) {
     cases: cases.rows.map((r) => {
       const own = items.rows.filter((i) => i.case_id === r.id);
       const fixed = own.map((i) => (i.fixed_chance === null ? null : Number(i.fixed_chance)));
-      return { id: r.id, name: r.name, price: num(r.price), ids: own.map((i) => i.brainrot_id), prices: own.map((i) => num(i.price)), fixed, manual: fixed.some((f) => f !== null) };
+      // Coin prizes are put into a case by hand, so such a case is the admin's call too.
+      const manual = fixed.some((f) => f !== null) || own.some((i) => i.kind === 'coins');
+      return { id: r.id, name: r.name, price: num(r.price), ids: own.map((i) => i.brainrot_id), prices: own.map((i) => num(i.price)), fixed, manual };
     }),
   };
 }
@@ -58,7 +60,7 @@ export async function healCases(opts: { caseId?: string; force?: boolean; adminI
     const healed: HealResult[] = [];
     for (const k of cases) {
       if (opts.caseId && k.id !== opts.caseId) continue;
-      // Chances set by hand: the admin runs this case, the healer leaves it alone (a forced rebuild resets them).
+      // Chances set by hand or coin prizes: the admin runs this case, the healer leaves it alone (a forced rebuild resets them).
       if (k.manual && !opts.force) continue;
       const missBefore = caseMiss(k.prices, k.price);
       if (!opts.force && missBefore <= HEAL_AT) continue;

@@ -169,7 +169,7 @@ export async function exchangeItems(v: Viewer, body: Body) {
     }
     const value = round2(given.reduce((s, g) => s + g.price, 0));
     const { rows: stock } = await c.query<{ id: string; name: string; price: string }>(
-      `SELECT id, name, price FROM brainrots WHERE id = ANY($1::text[]) AND status = 'active' AND withdrawable AND price >= $2`,
+      `SELECT id, name, price FROM brainrots WHERE id = ANY($1::text[]) AND status = 'active' AND kind = 'brainrot' AND withdrawable AND price >= $2`,
       [[...want.keys()], withdrawRules.minItemPrice],
     );
     if (stock.length !== want.size) throw bad('not_in_stock', 'Этих брейнротов сейчас нет в наличии');

@@ -50,6 +50,18 @@ export async function giveItems(c: Queryable, userId: number, brainrotId: string
   return rows.map((r) => num(r.id));
 }
 
+/** A case drop: a brainrot goes to the inventory, a coin prize (`brainrots.kind = 'coins'`) straight to the balance. */
+export async function deliverDrop(c: Queryable, userId: number, brainrotId: string, source: string): Promise<{ itemId: number | null; coins: number }> {
+  const { rows } = await c.query<{ kind: string; price: string }>('SELECT kind, price FROM brainrots WHERE id = $1', [brainrotId]);
+  if (rows[0]?.kind === 'coins') {
+    const coins = num(rows[0].price);
+    await addCoins(c, userId, coins);
+    return { itemId: null, coins };
+  }
+  const [itemId] = await giveItems(c, userId, brainrotId, source);
+  return { itemId: itemId ?? null, coins: 0 };
+}
+
 /**
  * One bet in the history. `payoutValue` (what it paid back: items + coins) drives RevShare and cashback;
  * by default it is the dropped item's current price plus the coins.
