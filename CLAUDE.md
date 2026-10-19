@@ -75,9 +75,11 @@ big new feature → `technical-specification` first; before claiming done → `v
 - Only brainrots «в наличии» (`brainrots.withdrawable`) go out. Others from `minItemPrice` up are exchanged in the
   withdraw sheet (`POST /api/withdrawals/exchange`, `exchangeOffers` in `shared/withdraw.ts`): catalog value → in-stock
   brainrots + change in coins (`item_exchanges`).
-- «Тыквенная ночь» (`#/pumpkins`, `server/pumpkins.ts`, `shared/pumpkins.ts`, `pumpkin_rounds`): mines-like 5×5, up to
-  5 brainrots, RTP 0.96, cap x1000, payout via `payoutFor`; ghost cells + seed stay server-side until the round ends
-  (sha256 commit shown first). Not a house game for cashback/RevShare. Night palette tokens `--pk-*`.
+- Halloween event «Ночной забег» (`#/halloween`, `server/halloween.ts`, rules in `shared/halloween.ts`, settings
+  `halloween` {enabled, endsAt}, admin «Ивенты»): a race of 6 Halloween brainrots; bet up to 5 brainrots + coins on one
+  runner «Победит» / «В тройке» at odds = 95 % of the fair price; lineup and finish order come from the player's
+  pre-committed key (`halloween_seeds`, sha256 shown first). The owner rejected a mines clone and a plinko clone —
+  keep this game its own thing. Not a house game for cashback/RevShare. Night palette tokens `--pk-*`.
 - Other players see a player by the Telegram first/last name only (`publicName`): top drop, public profile, battles.
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones).

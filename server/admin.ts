@@ -395,6 +395,14 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await setSetting(c, 'withdraw_rules', value);
       await log(c, admin, 'withdraw_rules', null, value);
     }
+    if (body.halloween && typeof body.halloween === 'object') {
+      const h = body.halloween as Body;
+      const endsAt = Number(h.endsAt);
+      if (!Number.isFinite(endsAt) || endsAt < Date.UTC(2020, 0, 1) || endsAt > Date.now() + 366 * 24 * 3600_000) throw bad('invalid', 'Дата окончания ивента: не дальше чем через год');
+      const value = { enabled: bool(h.enabled), endsAt: Math.round(endsAt) };
+      await setSetting(c, 'halloween', value);
+      await log(c, admin, value.enabled ? 'halloween_on' : 'halloween_off', null, value);
+    }
     if (Array.isArray(body.tradeBots)) {
       const bots = [...new Set(body.tradeBots.map((b) => robloxNick(b)))].slice(0, 10);
       await setSetting(c, 'trade_bots', bots);

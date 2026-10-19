@@ -9,7 +9,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/pages.css';
 import './styles/cases.css';
-import './styles/pumpkins.css';
+import './styles/halloween.css';
 import './styles/admin.css';
 import './styles/desktop.css';
 import './styles/motion.css';

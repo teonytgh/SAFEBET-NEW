@@ -1,4 +1,5 @@
 import { ms, num, one, q } from './db';
+import { halloweenActive } from '../shared/halloween';
 import { currentPromo } from '../shared/promo';
 import type { Viewer } from './auth';
 import type { UserRow } from './users';
@@ -108,6 +109,8 @@ export async function buildMe(v: Viewer) {
     starRate: settings.starRate,
     withdrawRules: settings.withdrawRules,
     luckUntil: settings.luckUntil,
+    /** The Halloween event while it runs (its end), else null. */
+    halloween: halloweenActive(settings.halloween) ? { endsAt: settings.halloween.endsAt } : null,
     caseKeys: Object.fromEntries(keys.map((k) => [k.case_id, k.count])) as Record<string, number>,
     maintenance: v.isAdmin ? settings.maintenance : { enabled: false, message: '' },
     serverNow: Date.now(),

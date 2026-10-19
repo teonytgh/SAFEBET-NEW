@@ -134,9 +134,70 @@ export function Payments() {
   );
 }
 
-// ---------- x2 luck ----------
+// ---------- Events: x2 luck and Halloween ----------
 
 export function Luck() {
+  return (
+    <>
+      <LuckCard />
+      <HalloweenCard />
+    </>
+  );
+}
+
+/** «YYYY-MM-DDTHH:mm» in Moscow time (the admins plan in MSK). */
+const toMskInput = (ms: number) => new Date(ms + 3 * 3600_000).toISOString().slice(0, 16);
+const fromMskInput = (v: string) => Date.parse(`${v}:00Z`) - 3 * 3600_000;
+
+function HalloweenCard() {
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const now = useNow(1000);
+  const ev = settings.data?.halloween;
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [ends, setEnds] = useState<string | null>(null);
+  const save = useAdminAction((body: { enabled: boolean; endsAt: number }) => adminApi<SettingsData>('/settings', 'POST', { halloween: body }), { success: 'Ивент сохранён', catalog: true });
+  if (!ev) return null;
+  const on = enabled ?? ev.enabled;
+  const endsText = ends ?? toMskInput(ev.endsAt);
+  const endsAt = fromMskInput(endsText);
+  const running = ev.enabled && ev.endsAt > now;
+  return (
+    <Card title="Хэллоуин-ивент «Ночной забег»">
+      <div className={cx('aluck', running && 'is-on')}>
+        <img src="/brainrots/headless-horseman.webp" alt="" />
+        <div>
+          <p className="arow__title">{running ? `Идёт · до конца ${Math.floor((ev.endsAt - now) / 86_400_000)} д ${formatCountdown((ev.endsAt - now) % 86_400_000)}` : ev.enabled ? 'Закончился' : 'Выключен'}</p>
+          <p className="acard__text">
+            Временная игра: скачки 6 брейнротов, ставка на бегуна («Победит» или «В тройке») брейнротами и монетами, коэффициенты платят 95 % честной цены. Пока ивент идёт, на главной и в меню
+            висит карточка с таймером; после даты окончания игра закрывается, таблица заносов остаётся.
+          </p>
+        </div>
+      </div>
+      <div className="arow">
+        <div>
+          <p className="arow__title">Ивент включён</p>
+          <p className="acard__text">Выключи, чтобы закрыть игру сразу.</p>
+        </div>
+        <Switch on={on} onChange={setEnabled} label="Ивент включён" />
+      </div>
+      <Field label="Конец ивента (МСК)">
+        <span className="ainput">
+          <input type="datetime-local" value={endsText} onChange={(e) => setEnds(e.target.value)} />
+        </span>
+      </Field>
+      <button
+        type="button"
+        className="btn btn--primary btn--block"
+        disabled={save.isPending || !Number.isFinite(endsAt)}
+        onClick={() => save.mutate({ enabled: on, endsAt }, { onSuccess: () => (setEnabled(null), setEnds(null)) })}
+      >
+        Сохранить ивент
+      </button>
+    </Card>
+  );
+}
+
+function LuckCard() {
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
   const [amount, setAmount] = useState('30');
   const [unit, setUnit] = useState<'min' | 'hour'>('min');
@@ -408,6 +469,8 @@ const ACTION: Record<string, string> = {
   star_rate: 'изменил курс звёзд',
   give_case: 'выдал кейс',
   luck_on: 'включил x2 удачу',
+  halloween_on: 'настроил Хэллоуин-ивент',
+  halloween_off: 'выключил Хэллоуин-ивент',
   luck_off: 'выключил x2 удачу',
   trade_bots: 'обновил ники ботов',
   item_deposit_credit: 'зачислил пополнение брейнротами',

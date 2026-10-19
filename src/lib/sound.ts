@@ -209,6 +209,22 @@ export const sfx = {
     burst({ dur: 1.1, vol: 0.07, from: 900, to: 200, type: 'bandpass' });
     tone({ freq: 70, to: 40, type: 'sine', dur: 0.6, vol: 0.2 });
   },
+  /** A runner's footfall: a soft low thump, a little different every time. */
+  step: () => {
+    const f = 90 + Math.random() * 50;
+    tone({ freq: f, to: f * 0.6, type: 'sine', dur: 0.07, vol: 0.06 });
+    burst({ dur: 0.04, vol: 0.025, from: 900, to: 300, type: 'lowpass' });
+  },
+  /** The start countdown: three low beeps, then a high one for «Вперёд!». */
+  countdown: (go: boolean) => {
+    tone({ freq: go ? 1046 : 523, type: 'square', dur: go ? 0.35 : 0.16, vol: 0.05 });
+    if (go) burst({ dur: 0.3, vol: 0.08, from: 500, to: 3000, type: 'bandpass' });
+  },
+  /** A camera flash at the finish line. */
+  flash: () => {
+    burst({ dur: 0.18, vol: 0.12, from: 8000, to: 3000, type: 'highpass' });
+    tone({ freq: 1800, to: 900, type: 'sine', dur: 0.12, vol: 0.03 });
+  },
   /** A few random tinkles (sparkles around a rare drop). */
   sparkle: () => {
     for (let i = 0; i < 4; i++) tone({ freq: 2200 + Math.random() * 1800, type: 'sine', dur: 0.12, vol: 0.025, delay: i * 0.07 + Math.random() * 0.04 });

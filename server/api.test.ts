@@ -13,7 +13,7 @@ import { settleRevShare } from './referrals';
 import { verifyLiveTicket } from './live';
 import { weekIndex, weekStart } from '../shared/bonuses';
 import { currentPromo } from '../shared/promo';
-import { pumpkinCommit, pumpkinMultiplier } from '../shared/pumpkins';
+import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../shared/halloween';
 
 const TOKEN = '777000:TEST-TOKEN';
 const OWNER = 7263901569;
@@ -285,64 +285,68 @@ describe('economy and games', () => {
     expect(r.result.cashedAt).toBeLessThan(1.36);
   });
 
-  it('pumpkins: safe picks raise the multiplier, cash-out pays a brainrot plus change, the board is provably fair', async () => {
+  it('Ночной забег: the race follows the pre-committed key, pays the card odds and deals a new lineup', async () => {
+    const event = (endsAt: number) =>
+      pool.query(`INSERT INTO settings (key, value) VALUES ('halloween', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify({ enabled: true, endsAt })]);
+    await event(Date.now() + 86_400_000);
     await ok(ALICE, 'GET', '/api/me');
-    await pool.query('UPDATE users SET balance = balance + 500 WHERE id = $1', [ALICE]);
+    await pool.query('UPDATE users SET balance = balance + 1000 WHERE id = $1', [ALICE]);
+    const s = await ok(ALICE, 'GET', '/api/halloween');
+    expect(s.event.active).toBe(true);
+    expect(s.nextHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(s.lineup.runners).toHaveLength(6);
+    const again = await ok(ALICE, 'GET', '/api/halloween');
+    expect(again.nextHash).toBe(s.nextHash);
+    expect(again.lineup).toEqual(s.lineup);
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win' })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 6, bet: 'win', coins: 10 })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'place', coins: 10 })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', coins: 0.5 })).data.error).toBe('stake_too_small');
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', coins: 10, runner: 'nobody' })).data.error).toBe('lineup_changed');
+
     const a = await buy(ALICE, 'garama-and-madundung');
-    const b = await buy(ALICE, 'garama-and-madundung');
-    expect((await call(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [a], ghosts: 25 })).data.error).toBe('invalid');
-    expect((await call(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [1, 2, 3, 4, 5, 6], ghosts: 3 })).data.error).toBe('invalid');
-    const s = await ok(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [a, b], ghosts: 3 });
-    const roundId = s.result.roundId;
-    expect(s.result).toMatchObject({ status: 'active', ghosts: 3, stakeValue: 90, picks: [], multiplier: 1, next: pumpkinMultiplier(3, 1) });
-    // The ghosts and the seed stay secret while the round runs.
-    expect(s.result.cells).toBeUndefined();
-    expect(s.result.seed).toBeUndefined();
-    expect(s.me.inventory.some((i: { id: number }) => i.id === a || i.id === b)).toBe(false);
-    const extra = await buy(ALICE, 'garama-and-madundung');
-    expect((await call(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [extra], ghosts: 3 })).data.error).toBe('active_round');
-    expect((await call(ALICE, 'POST', '/api/pumpkins/cashout', { roundId })).data.error).toBe('no_picks');
-    expect((await ok(ALICE, 'GET', '/api/pumpkins')).round).toMatchObject({ roundId, status: 'active' });
+    const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
+    const pick = 2;
+    const r = await ok(ALICE, 'POST', '/api/halloween/race', { pick, bet: 'win', itemIds: [a], coins: 5, runner: s.lineup.runners[pick].id });
+    const d = r.result;
+    expect(d.stakeValue).toBe(50);
+    // The key was fixed before the race: its hash was shown, and the lineup and the finish order follow from it.
+    expect(d.hash).toBe(s.nextHash);
+    expect(createHash('sha256').update(d.seed).digest('hex')).toBe(d.hash);
+    expect(d.lineup).toEqual(lineupFromDigest(createHash('sha256').update(lineupMessage(d.seed)).digest('hex')));
+    expect(d.order).toEqual(finishOrder(d.lineup.strength, createHash('sha256').update(resultMessage(d.seed)).digest('hex')));
+    expect(d.odds).toBe(s.lineup.runners[pick].win);
+    expect(d.won).toBe(d.order[0] === pick);
+    expect(d.payout.value).toBeCloseTo(d.won ? Math.floor(50 * d.odds * 100) / 100 : 0, 2);
+    expect(d.nextHash).not.toBe(d.hash);
+    expect(r.me.inventory.some((i: { id: number }) => i.id === a)).toBe(false);
+    expect(r.me.user.balance).toBeCloseTo(before - 5 + d.payout.coins, 2);
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', itemIds: [a] })).data.error).toBe('no_item');
 
-    const ghosts: number[] = (await pool.query('SELECT cells FROM pumpkin_rounds WHERE id = $1', [roundId])).rows[0].cells;
-    const safe = Array.from({ length: 25 }, (_, i) => i).filter((i) => !ghosts.includes(i));
-    let r = await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[0] });
-    expect(r.result.multiplier).toBe(1.09);
-    expect((await call(ALICE, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[0] })).data.error).toBe('picked');
-    expect((await call(BOB, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[1] })).status).toBe(404);
-    await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[1] });
-    r = await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId, cell: safe[2] });
-    // 25·24·23 / (22·21·20) × 0.96 = 1.4337…
-    expect(r.result).toMatchObject({ multiplier: 1.43, picks: safe.slice(0, 3) });
-    const balance = r.me.user.balance;
-    const c = await ok(ALICE, 'POST', '/api/pumpkins/cashout', { roundId });
-    expect(c.result.status).toBe('cashed');
-    expect(c.result.cells).toEqual(ghosts);
-    expect(createHash('sha256').update(pumpkinCommit(ghosts, c.result.seed)).digest('hex')).toBe(s.result.hash);
-    // 90 × 1.43 = 128.70: the dearest brainrot that fits plus the change.
-    const won = c.result.payout;
-    const price = Number((await pool.query('SELECT price FROM brainrots WHERE id = $1', [won.brainrotId])).rows[0].price);
-    expect(price + won.coins).toBeCloseTo(128.7, 2);
-    expect(c.me.user.balance).toBeCloseTo(balance + won.coins, 2);
-    expect(c.me.inventory.some((i: { id: number }) => i.id === won.itemId)).toBe(true);
-    expect((await call(ALICE, 'POST', '/api/pumpkins/cashout', { roundId })).data.error).toBe('round_over');
-    const drop = (await pool.query(`SELECT result, stake_value, payout_value FROM drops WHERE user_id = $1 AND game = 'pumpkins' ORDER BY id DESC LIMIT 1`, [ALICE])).rows[0];
-    expect(drop).toMatchObject({ result: 'win', payout_value: '128.70' });
-    expect(Number(drop.stake_value)).toBe(90);
+    const s2 = await ok(ALICE, 'GET', '/api/halloween');
+    expect(s2.nextHash).toBe(d.nextHash);
+    expect(s2.lineup).toEqual(d.next);
+    expect(s2.mine[0]).toMatchObject({ runner: d.lineup.runners[pick].id, bet: 'win', odds: d.odds, won: d.won, stakeValue: 50 });
+    const drop = (await pool.query(`SELECT result, stake_value, payout_value FROM drops WHERE user_id = $1 AND game = 'halloween' ORDER BY id DESC LIMIT 1`, [ALICE])).rows[0];
+    expect(drop.result).toBe(d.won ? 'win' : 'lose');
+    expect(Number(drop.payout_value)).toBeCloseTo(d.payout.value, 2);
 
-    // 24 ghosts: the one safe pumpkin pays x24 by itself; a ghost burns the stake.
-    const s2 = await ok(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [extra], ghosts: 24 });
-    const cells2: number[] = (await pool.query('SELECT cells FROM pumpkin_rounds WHERE id = $1', [s2.result.roundId])).rows[0].cells;
-    const lucky = Array.from({ length: 25 }, (_, i) => i).find((i) => !cells2.includes(i))!;
-    const auto = await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId: s2.result.roundId, cell: lucky });
-    expect(auto.result).toMatchObject({ status: 'cashed', multiplier: 24 });
-    const last = await buy(ALICE, 'garama-and-madundung');
-    const s3 = await ok(ALICE, 'POST', '/api/pumpkins/start', { itemIds: [last], ghosts: 5 });
-    const ghost = (await pool.query('SELECT cells FROM pumpkin_rounds WHERE id = $1', [s3.result.roundId])).rows[0].cells[0];
-    const lost = await ok(ALICE, 'POST', '/api/pumpkins/pick', { roundId: s3.result.roundId, cell: ghost });
-    expect(lost.result).toMatchObject({ status: 'lost', payout: null });
-    expect(lost.result.cells).toHaveLength(5);
-    expect((await ok(ALICE, 'GET', '/api/pumpkins')).round).toBeNull();
+    // «В тройке» pays when the runner finishes in the first three.
+    const pick2 = s2.lineup.runners.findIndex((x: { top3: number | null }) => x.top3 !== null);
+    const t = await ok(ALICE, 'POST', '/api/halloween/race', { pick: pick2, bet: 'top3', coins: 20 });
+    expect(t.result.won).toBe(t.result.order.indexOf(pick2) < 3);
+    expect(t.result.odds).toBe(s2.lineup.runners[pick2].top3);
+
+    // After the end nothing is taken and the event disappears; an admin can bring it back.
+    await event(Date.now() - 1000);
+    const balance = (await ok(ALICE, 'GET', '/api/me')).user.balance;
+    expect((await call(ALICE, 'POST', '/api/halloween/race', { pick: 0, bet: 'win', coins: 10 })).data.error).toBe('event_over');
+    const after = await ok(ALICE, 'GET', '/api/me');
+    expect(after.user.balance).toBe(balance);
+    expect(after.halloween).toBeNull();
+    expect((await call(ALICE, 'POST', '/api/admin/settings', { halloween: { enabled: true, endsAt: Date.now() + 1000 } })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/settings', { halloween: { enabled: true, endsAt: Date.now() + 86_400_000 } });
+    expect((await ok(ALICE, 'GET', '/api/me')).halloween.endsAt).toBeGreaterThan(Date.now());
   }, 20_000);
 
   it('upgrade takes up to 5 brainrots plus coins from the balance as one stake', async () => {

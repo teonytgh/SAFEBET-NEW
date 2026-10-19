@@ -8,13 +8,14 @@ import { cx, formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
 
-export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean }[] = [
+/** `event`: shown only while that event runs (the Halloween one). */
+export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; event?: boolean }[] = [
   { route: 'home', label: 'Главная', icon: 'home' },
   { route: 'upgrader', label: 'Апгрейдер', icon: 'gauge' },
   { route: 'battle', label: 'Батлы', icon: 'shield' },
   { route: 'dice', label: 'Дайсы', icon: 'dice' },
   { route: 'crash', label: 'Краш', icon: 'rocket' },
-  { route: 'pumpkins', label: 'Тыквенная ночь', icon: 'pumpkin' },
+  { route: 'halloween', label: 'Ночной забег', icon: 'pumpkin', event: true },
   { route: 'quests', label: 'Квесты', icon: 'quests', soon: true },
   { route: 'giveaways', label: 'Розыгрыши', icon: 'trophy', soon: true },
   { route: 'faq', label: 'FAQ', icon: 'help' },
@@ -41,7 +42,8 @@ export function Sidebar() {
 }
 
 function MenuContent() {
-  const { user } = useMe();
+  const me = useMe();
+  const { user } = me;
   const route = useRoute();
 
   return (
@@ -74,12 +76,13 @@ function MenuContent() {
 
       <nav aria-label="Разделы">
         <ul className="nav">
-          {NAV.map((item) => (
+          {NAV.filter((item) => !item.event || me.halloween).map((item) => (
             <li key={item.route}>
               <a href={routeHref(item.route)} className="nav__link" aria-current={route.name === item.route ? 'page' : undefined} onClick={closeMenu}>
                 <Icon name={item.icon} className="nav__icon" />
                 <span>{item.label}</span>
                 {item.soon && <span className="nav__soon">скоро</span>}
+                {item.event && <span className="nav__soon nav__event">ивент</span>}
               </a>
             </li>
           ))}

@@ -10,8 +10,9 @@ import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
 
-const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; fresh?: boolean }[] = [
-  { route: 'pumpkins', title: 'Тыквенная ночь', text: 'Открывай тыквы, забирай множитель и не разбуди призрака', icon: 'pumpkin', art: '/brainrots/spooky-and-pumpky.webp', tone: 'pumpkin', fresh: true },
+/** `event`: the Halloween event card — shown only while it runs, with the time left. */
+const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean }[] = [
+  { route: 'halloween', title: 'Ночной забег', text: 'Хэллоуин-ивент: скачки брейнротов по кладбищу — ставь на бегуна и смотри гонку', icon: 'pumpkin', art: '/brainrots/headless-horseman.webp', tone: 'pumpkin', event: true },
   { route: 'upgrader', title: 'Апгрейдер', text: 'Прокачай брейнрота до дорогого', icon: 'gauge', art: '/brainrots/capitano-moby.webp', tone: 'blue' },
   { route: 'crash', title: 'Краш', text: 'Забери до взрыва ракеты', icon: 'rocket', art: '/brainrots/dragon-cannelloni.webp', tone: 'red' },
   { route: 'dice', title: 'Колор дайс', text: 'Угадай цвет — x2 и x3', icon: 'dice', art: '/brainrots/rubiko-and-kubiko.webp', tone: 'gold' },
@@ -181,7 +182,7 @@ export function Home() {
           Игры
         </h2>
         <div className="games">
-          {GAMES.map((g) => (
+          {GAMES.filter((g) => !g.event || (me.halloween && me.halloween.endsAt > now)).map((g) => (
             <a key={g.route} href={routeHref(g.route)} className={cx('game-card', `game-card--${g.tone}`)}>
               <img className="game-card__art" src={g.art} alt="" loading="lazy" />
               <span className="game-card__icon">
@@ -190,7 +191,7 @@ export function Home() {
               <span className="game-card__title">{g.title}</span>
               <span className="game-card__text">{g.text}</span>
               {g.soon && <span className="game-card__soon">скоро</span>}
-              {g.fresh && <span className="game-card__new">новинка</span>}
+              {g.event && me.halloween && <span className="game-card__new">ивент · ещё {Math.max(1, Math.ceil((me.halloween.endsAt - now) / 86_400_000))} д</span>}
             </a>
           ))}
         </div>

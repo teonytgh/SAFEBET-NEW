@@ -1,5 +1,6 @@
 import { one, type Queryable } from './db';
 import { DEFAULT_STAR_RATE, STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
+import { DEFAULT_HALLOWEEN, type HalloweenEvent } from '../shared/halloween';
 import { DEFAULT_WITHDRAW_RULES, type WithdrawRules } from '../shared/withdraw';
 
 export interface Maintenance {
@@ -19,6 +20,8 @@ export interface Settings {
   /** Free case conditions: subscription to this channel (null = none) and a share before every opening. */
   freeGate: FreeGate;
   withdrawRules: WithdrawRules;
+  /** Хэллоуин-ивент «Ночной забег». */
+  halloween: HalloweenEvent;
 }
 
 
@@ -29,7 +32,7 @@ export interface FreeGate {
 
 export const DEFAULT_FREE_GATE: FreeGate = { channel: '@brainzonechannel', share: true };
 
-export type SettingKey = 'maintenance' | 'demo_deposits' | 'stars' | 'luck' | 'trade_bots' | 'free_case_gate' | 'ref_settled_until' | 'withdraw_rules';
+export type SettingKey = 'maintenance' | 'demo_deposits' | 'stars' | 'luck' | 'trade_bots' | 'free_case_gate' | 'ref_settled_until' | 'withdraw_rules' | 'halloween';
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
   const sql = `SELECT (SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
@@ -38,7 +41,8 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
             (SELECT value FROM settings WHERE key = 'luck') AS luck,
             (SELECT value FROM settings WHERE key = 'trade_bots') AS bots,
             (SELECT value FROM settings WHERE key = 'free_case_gate') AS gate,
-            (SELECT value FROM settings WHERE key = 'withdraw_rules') AS withdraw`;
+            (SELECT value FROM settings WHERE key = 'withdraw_rules') AS withdraw,
+            (SELECT value FROM settings WHERE key = 'halloween') AS halloween`;
   type Row = {
     maintenance: Maintenance | null;
     demo: { enabled: boolean } | null;
@@ -47,6 +51,7 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
     bots: unknown;
     gate: { channel?: unknown; share?: unknown } | null;
     withdraw: Partial<Record<keyof WithdrawRules, unknown>> | null;
+    halloween: { enabled?: unknown; endsAt?: unknown } | null;
   };
   const row = db ? (await db.query<Row>(sql)).rows[0] : await one<Row>(sql);
   const rate = Number(row?.stars?.rate);
@@ -61,7 +66,13 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
       ? { channel: typeof row.gate.channel === 'string' && row.gate.channel ? row.gate.channel : null, share: row.gate.share !== false }
       : DEFAULT_FREE_GATE,
     withdrawRules: withdrawRulesOf(row?.withdraw ?? null),
+    halloween: halloweenOf(row?.halloween ?? null),
   };
+}
+
+function halloweenOf(v: { enabled?: unknown; endsAt?: unknown } | null): HalloweenEvent {
+  const endsAt = Number(v?.endsAt);
+  return { enabled: v ? v.enabled !== false : DEFAULT_HALLOWEEN.enabled, endsAt: Number.isFinite(endsAt) && endsAt > 0 ? endsAt : DEFAULT_HALLOWEEN.endsAt };
 }
 
 function withdrawRulesOf(v: Partial<Record<keyof WithdrawRules, unknown>> | null): WithdrawRules {

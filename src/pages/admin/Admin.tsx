@@ -23,7 +23,7 @@ export const SECTIONS: { id: string; label: string; icon: IconName }[] = [
   { id: 'withdrawals', label: 'Выводы', icon: 'arrowDown' },
   { id: 'payments', label: 'Платежи', icon: 'star' },
   { id: 'deposits', label: 'Пополнения', icon: 'box' },
-  { id: 'luck', label: 'x2 Удача', icon: 'sparkle' },
+  { id: 'luck', label: 'Ивенты', icon: 'sparkle' },
   { id: 'admins', label: 'Админы', icon: 'shield' },
   { id: 'logs', label: 'Журнал', icon: 'quests' },
 ];

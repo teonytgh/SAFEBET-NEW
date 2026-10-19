@@ -6,7 +6,7 @@ export const ROUTES = [
   'battle',
   'dice',
   'crash',
-  'pumpkins',
+  'halloween',
   'quests',
   'giveaways',
   'faq',
