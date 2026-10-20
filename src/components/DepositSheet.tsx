@@ -7,6 +7,7 @@ import { Sheet } from './Sheet';
 import { Tabs } from './Tabs';
 import { api, errorMessage } from '../api/client';
 import { queryClient, useMe } from '../api/queries';
+import type { DepositSection } from '../../shared/deposit';
 import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../../shared/stars';
 import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
@@ -14,7 +15,7 @@ import { haptic, openInvoice } from '../lib/telegram';
 import { toast } from '../store/toast';
 import { closeSheet, useUi } from '../store/ui';
 
-type Tab = 'stars' | 'brainrots';
+type Tab = 'stars' | DepositSection;
 
 interface Invoice {
   orderId: number;
@@ -51,7 +52,7 @@ export function DepositSheet() {
     void queryClient
       .fetchQuery({ queryKey: ['itemDeposit'], queryFn: () => api<{ status: string } | null>('/api/item-deposits/current'), staleTime: 0 })
       .then((d) => {
-        if (d && ['searching', 'trading'].includes(d.status)) setTab('brainrots');
+        if (d && ['searching', 'trading'].includes(d.status)) setTab((t) => (t === 'stars' ? 'brainrots' : t));
       })
       .catch(() => {});
   }, [open]);
@@ -81,10 +82,11 @@ export function DepositSheet() {
             options={[
               { value: 'stars', label: 'Звёзды' },
               { value: 'brainrots', label: 'Брейнроты' },
+              { value: 'gears', label: 'Гирсы' },
             ]}
           />
-          {tab === 'brainrots' ? (
-            <BrainrotDeposit onClose={closeSheet} />
+          {tab !== 'stars' ? (
+            <BrainrotDeposit key={tab} section={tab} onClose={closeSheet} />
           ) : (
             <StarsForm onInvoice={(orderId, external) => setPhase({ kind: 'confirming', orderId, external })} />
           )}

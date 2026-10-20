@@ -61,6 +61,8 @@ const COLOR_IDS = DICE_COLORS.map((c) => c.id);
 
 export async function dice(v: Viewer, body: Body) {
   assertActive(v);
+  // Stakes are brainrots only, like every other game (the owner's rule).
+  if (body.coins) throw bad('items_only', 'Ставка — только брейнроты');
   const itemId = int(body.itemId, 'ставка');
   const color = oneOf<DiceColorId>(body.color, 'цвет', COLOR_IDS);
   return tx(async (c) => {

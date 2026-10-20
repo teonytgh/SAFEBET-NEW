@@ -439,6 +439,13 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await setSetting(c, 'free_case_gate', value);
       await log(c, admin, 'free_gate', null, value);
     }
+    if (body.depositOpen && typeof body.depositOpen === 'object') {
+      const d = body.depositOpen as Body;
+      const { depositOpen } = await getSettings(c);
+      const value = { brainrots: d.brainrots === undefined ? depositOpen.brainrots : bool(d.brainrots), gears: d.gears === undefined ? depositOpen.gears : bool(d.gears) };
+      await setSetting(c, 'deposit_open', value);
+      await log(c, admin, 'deposit_open', null, value);
+    }
     if (body.withdrawRules && typeof body.withdrawRules === 'object') {
       const r = body.withdrawRules as Body;
       const value = {

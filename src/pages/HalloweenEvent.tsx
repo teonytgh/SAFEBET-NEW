@@ -11,7 +11,7 @@ const EVENT_GAMES: { route: RouteName; title: string; text: string; art: string;
   {
     route: 'halloween',
     title: 'Ночной забег',
-    text: 'Шесть брейнротов бегут по кладбищу. Ставишь на одного: «Победит» или «В тройке» — коэффициенты видны до старта.',
+    text: 'Шесть брейнротов бегут по кладбищу. Ставишь на того, кто придёт первым, — коэффициенты видны до старта.',
     art: '/brainrots/headless-horseman.webp',
     badge: '6 бегунов',
   },

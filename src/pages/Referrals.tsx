@@ -22,7 +22,6 @@ type MyPromo = Awaited<ReturnType<typeof userPromos>>[number];
 type Tab = 'stats' | 'friends' | 'promos';
 
 const day = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
-const payoutTime = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' });
 
 const SUMMARY_KEY = ['referrals'] as const;
 
@@ -34,7 +33,7 @@ function copy(text: string, what: string) {
   haptic('tap');
 }
 
-/** «Рефералы»: your link and code, RevShare level and wallet, stats, friends and your own promo codes. */
+/** «Рефералы»: your link and code, level (your % of friends' deposits) and wallet, stats, friends and your own promo codes. */
 export function Referrals() {
   const summary = useQuery({ queryKey: SUMMARY_KEY, queryFn: () => api<Summary>('/api/referrals'), staleTime: 15_000 });
   const [tab, setTab] = useState<Tab>('stats');
@@ -83,7 +82,7 @@ function Level({ s }: { s: Summary }) {
       <div className="refs-level__ring" style={{ '--p': `${progress * 360}deg` } as CSSProperties}>
         <span>
           <b>{s.percent}%</b>
-          <small>RevShare</small>
+          <small>с пополнений</small>
         </span>
       </div>
       <div className="refs-level__copy">
@@ -98,8 +97,8 @@ function Level({ s }: { s: Summary }) {
           )}
         </p>
         <p className="refs-level__hint">
-          Получаешь {s.percent}% от проигрыша приглашённых игроков в кейсах и батлах (не от их пополнений) — начисление каждую субботу в 15:00 МСК — и
-          реферальный кейс за каждого друга. Уровень растёт с числом активных друзей: тех, кто пополнил баланс от {REF_DEPOSIT_MIN} B.
+          Получаешь {s.percent}% с каждого пополнения приглашённых друзей — сразу на реферальный баланс — и реферальный кейс за каждого друга. Со ставок
+          ничего не начисляется. Уровень растёт с числом активных друзей: тех, кто пополнил баланс от {REF_DEPOSIT_MIN} B.
         </p>
       </div>
     </div>
@@ -199,11 +198,9 @@ function Wallet({ s }: { s: Summary }) {
         </button>
       </div>
       <div className="refs-wallet__cell refs-wallet__cell--soon">
-        <span>Копится за неделю</span>
-        <strong>
-          {formatCoins(s.pending)} <Coin size={20} />
-        </strong>
-        <small>Начислим: {payoutTime.format(s.nextPayoutAt)} МСК</small>
+        <span>Твой процент</span>
+        <strong>{s.percent}%</strong>
+        <small>с каждого пополнения друга — сразу</small>
       </div>
     </div>
   );
@@ -215,7 +212,6 @@ function Stats({ s }: { s: Summary }) {
     ['Друзей', s.invited, false, `с пополнением: ${s.active}`],
     ['Пополнили', s.deposits, true],
     ['Вывели', s.withdrawals, true],
-    ['Ставки', s.bets, true],
     ['Твой доход', s.earned, true],
   ];
   return (
@@ -258,7 +254,7 @@ function Friends() {
           <span className="refs-friend__who">
             <b>{f.name}</b>
             <small>
-              с {f.since ? day.format(f.since) : '—'} · пополнил {formatCoins(f.deposits)} · ставки {formatCoins(f.bets)}
+              с {f.since ? day.format(f.since) : '—'} · пополнил {formatCoins(f.deposits)}
             </small>
           </span>
           <span className={cx('refs-friend__brought', f.brought > 0 && 'is-plus')}>

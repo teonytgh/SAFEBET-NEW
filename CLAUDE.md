@@ -127,8 +127,8 @@ big new feature → `technical-specification` first; before claiming done → `v
   chances, routes above **x20** refused (a 5-house x309 night paid an elephant once), one trick burns the stake;
   doors come from sha256("trick:" + key). Same `halloween` setting as the race; both are temporary event games.
 - Halloween event «Ночной забег» (`#/halloween`, `server/halloween.ts`, rules in `shared/halloween.ts`, settings
-  `halloween` {enabled, endsAt}, admin «Ивенты»): a race of 6 Halloween brainrots; bet up to 5 brainrots + coins on one
-  runner «Победит» / «В тройке» at odds = 95 % of the fair price; lineup and finish order come from the player's
+  `halloween` {enabled, endsAt}, admin «Ивенты»): a race of 6 Halloween brainrots; bet up to 5 brainrots on one
+  runner «Победит» at odds = 95 % of the fair price («В тройке» was taken off by the owner; old top3 tickets stay in the history); lineup and finish order come from the player's
   pre-committed key (`halloween_seeds`, sha256 shown first). The owner rejected a mines clone and a plinko clone —
   keep this game its own thing. Not a house game for cashback/RevShare. Night palette tokens `--pk-*`.
 - Other players see a player by the Telegram first/last name only (`publicName`): top drop, public profile, battles,
@@ -140,7 +140,7 @@ big new feature → `technical-specification` first; before claiming done → `v
   polls for them while its socket is up (`GET /api/drops/live` is the start list and the fallback). The strip reveals
   at most one new tile a second (bursts keep the newest 6) and a pricier drop takes over «Топ дроп дня». Only real
   drops — never fake activity.
-- Several cases at once (`count` 1/2/3/5 = `OPEN_COUNTS` in `shared/cases.ts`, paid non-bonus cases only, never with a
+- Several cases at once (`count` 1/3/5 = `OPEN_COUNTS` in `shared/cases.ts`; the owner wants x1/x3/x5, no x2; paid non-bonus cases only, never with a
   gift key): one payment of price × N, every drop rolled and recorded on its own; the client spins N compact reels
   (`CaseReel` in `CaseOpening.tsx`) and ends on one card with all drops. Short of coins → «Не хватает X» on the button.
 - Battles roll each case ONCE: a dearer drop takes both, equal prices are a draw (each keeps their own). Never

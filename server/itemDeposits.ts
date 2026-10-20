@@ -5,14 +5,14 @@ import { depositPrices } from './depositList';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins } from './economy';
 import { afterResponse, touch } from './live';
-import { markActiveReferral, notifyActiveFriend } from './referrals';
+import { markActiveReferral, notifyActiveFriend, notifyDepositShare, payDepositShare } from './referrals';
 import { OWNER_IDS, isOwnerId, siteUrl } from './env';
 import { HttpError, bad } from './errors';
 import { getSettings, setSetting } from './settings';
 import { botApi, escapeHtml, notify } from './telegram';
 import { displayName, getUser, type UserRow } from './users';
 import { int, robloxNick, type Body } from './validate';
-import { MAX_DEPOSIT_ITEMS } from '../shared/deposit';
+import { DEPOSIT_SECTION_OF, MAX_DEPOSIT_ITEMS } from '../shared/deposit';
 
 /** A player sends at most this many brainrots in one trade (shared with the picker). */
 export { MAX_DEPOSIT_ITEMS };
@@ -80,6 +80,10 @@ export async function createItemDeposit(v: Viewer, body: Body) {
   // Prices come from the admin's deposit list, not from the client.
   const listed = await depositPrices([...counts.keys()]);
   if (listed.size !== counts.size) throw bad('unavailable', 'Некоторые брейнроты сейчас нельзя внести');
+  // A tab the admins closed takes no new requests (open ones carry on).
+  const { depositOpen } = await getSettings();
+  const closed = [...listed.values()].find((b) => !depositOpen[b.section]);
+  if (closed) throw bad('deposit_closed', `Пополнение ${DEPOSIT_SECTION_OF[closed.section]} сейчас закрыто — загляни позже`);
   const items = [...listed].map(([id, b]) => ({ brainrotId: id, name: b.name, count: counts.get(id)!, price: b.price })).sort((a, b) => b.price - a.price);
   const value = round2(items.reduce((s, i) => s + i.price * i.count, 0));
   const promo = await resolveDepositPromo(v.id, body.promo);
@@ -277,6 +281,7 @@ async function assignBot(id: number, adminId: number, nick: string): Promise<Out
 
 async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
   let referrer: number | null = null;
+  let share: Awaited<ReturnType<typeof payDepositShare>> = null;
   const row = await tx(async (c) => {
     const { rows } = await c.query<DepositRow>(
       `UPDATE item_deposits SET status = 'credited', credited = value + bonus, handled_by = $2, updated_at = now()
@@ -292,6 +297,8 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
     }
     await addCoins(c, num(d.user_id), total(d));
     referrer = await markActiveReferral(c, num(d.user_id), total(d));
+    // The referrer's share: of the brainrots' value (the promo bonus on top doesn't count).
+    share = await payDepositShare(c, num(d.user_id), num(d.value));
     await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)', [
       adminId,
       'item_deposit_credit',
@@ -302,9 +309,11 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
   });
   if (!row) return { ok: false, reason: 'Заявка уже закрыта' };
   touch(num(row.user_id), 'itemDeposit', 'me');
-  const bonusTo = referrer as number | null;
+  const becameActive = referrer as number | null;
+  const paid = share as Awaited<ReturnType<typeof payDepositShare>>;
   await afterResponse(async () => {
-    if (bonusTo !== null) await notifyActiveFriend(bonusTo);
+    if (paid) await notifyDepositShare(paid, becameActive !== null);
+    else if (becameActive !== null) await notifyActiveFriend(becameActive);
     await botApi('sendMessage', {
       chat_id: num(row.user_id),
       parse_mode: 'HTML',

@@ -4,11 +4,11 @@ import { BrainrotThumb } from './BrainrotCard';
 import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { api, errorMessage } from '../api/client';
-import { queryClient, useMe } from '../api/queries';
+import { queryClient, useCatalog, useMe } from '../api/queries';
 import type { ItemDepositView } from '../../server/itemDeposits';
 import type { Brainrot } from '../../shared/types';
 import { round2 } from '../../shared/money';
-import { DEPOSIT_SECTIONS, DEPOSIT_SECTION_LABEL, MAX_DEPOSIT_ITEMS, type DepositSection } from '../../shared/deposit';
+import { DEPOSIT_SECTION_LABEL, DEPOSIT_SECTION_OF, MAX_DEPOSIT_ITEMS, type DepositSection } from '../../shared/deposit';
 import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -33,8 +33,12 @@ function storage(key: string, value?: string): string {
 }
 
 
-/** «Брейнроты» tab of the deposit sheet: pick up to 10, send them by trade, get coins once an admin accepts. */
-export function BrainrotDeposit({ onClose }: { onClose: () => void }) {
+/**
+ * «Брейнроты» and «Гирсы» tabs of the deposit sheet: pick up to 5, send them by trade, get coins once an admin
+ * accepts. An open request shows on either tab; a tab the admins closed takes no new ones.
+ */
+export function BrainrotDeposit({ section, onClose }: { section: DepositSection; onClose: () => void }) {
+  const catalog = useCatalog();
   // Polls only while the request is open (waiting for a bot or for the trade).
   const current = useQuery({
     queryKey: ['itemDeposit'],
@@ -81,7 +85,18 @@ export function BrainrotDeposit({ onClose }: { onClose: () => void }) {
       />
     );
   }
-  return <DepositForm key={again ? 'again' : 'new'} initial={again} />;
+  if (catalog.depositOpen?.[section] === false) {
+    return (
+      <div className="deposit-state">
+        <span className="deposit-state__icon deposit-state__icon--wait">
+          <Icon name="clock" size={34} />
+        </span>
+        <p className="deposit-state__title">Пополнение {DEPOSIT_SECTION_OF[section]} закрыто</p>
+        <p className="deposit-state__text">Админы скоро откроют его снова. А пока можно пополнить звёздами.</p>
+      </div>
+    );
+  }
+  return <DepositForm key={again ? 'again' : 'new'} initial={again} section={section} />;
 }
 
 // ---------- Form: pick → details ----------
@@ -89,7 +104,7 @@ export function BrainrotDeposit({ onClose }: { onClose: () => void }) {
 /** One entry of the admin-managed deposit list (price = coins credited per piece) and its tab. */
 type DepositOffer = Brainrot & { section?: DepositSection };
 
-function DepositForm({ initial }: { initial: ItemDepositView['items'] | null }) {
+function DepositForm({ initial, section }: { initial: ItemDepositView['items'] | null; section: DepositSection }) {
   const me = useMe();
   // Which brainrots are accepted, and at what price, is decided by the admins (Админка → Пополнения → Список).
   const offers = useQuery({ queryKey: ['depositCatalog'], queryFn: () => api<DepositOffer[]>('/api/item-deposits/catalog'), staleTime: 60_000 });
@@ -98,7 +113,6 @@ function DepositForm({ initial }: { initial: ItemDepositView['items'] | null }) 
   const [step, setStep] = useState<'pick' | 'details'>('pick');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('desc');
-  const [section, setSection] = useState<DepositSection>('brainrots');
   const [min, setMin] = useState('');
   const [max, setMax] = useState('');
   const [nick, setNick] = useState(() => storage(NICK_KEY));
@@ -124,8 +138,7 @@ function DepositForm({ initial }: { initial: ItemDepositView['items'] | null }) 
     const items = (offers.data ?? []).filter((b) => (b.section ?? 'brainrots') === section && (!q || b.name.toLowerCase().includes(q)) && b.price >= lo && b.price <= hi);
     return items.sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : sort === 'asc' ? a.price - b.price : b.price - a.price));
   }, [offers.data, search, sort, min, max, section]);
-  const inTab = (t: DepositSection) => (offers.data ?? []).filter((b) => (b.section ?? 'brainrots') === t).length;
-  const pickedIn = (t: DepositSection) => picked.reduce((s, [id, n]) => s + ((byId.get(id)?.section ?? 'brainrots') === t ? n : 0), 0);
+  const inTab = (offers.data ?? []).filter((b) => (b.section ?? 'brainrots') === section).length;
 
   function add(id: string, delta: number) {
     if (delta > 0 && pieces >= MAX_ITEMS) {
@@ -239,30 +252,12 @@ function DepositForm({ initial }: { initial: ItemDepositView['items'] | null }) 
         </button>
       )}
       <div className="bdep__intro">
-        <p className="bdep__title">Пополнение брейнротами</p>
+        <p className="bdep__title">Пополнение {DEPOSIT_SECTION_OF[section]}</p>
         <p className="bdep__text">Выбери одного или сразу несколько — отдашь их одним трейдом в Roblox, стоимость зачислится монетами после приёма.</p>
-      </div>
-      <div className="tabs bdep__tabs" role="tablist" aria-label="Что вносишь">
-        {DEPOSIT_SECTIONS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={section === t}
-            className={cx('tabs__tab', section === t && 'is-active')}
-            onClick={() => {
-              sfx.tap();
-              setSection(t);
-            }}
-          >
-            {DEPOSIT_SECTION_LABEL[t]}
-            {pickedIn(t) > 0 ? <b className="bdep__tab-count">{pickedIn(t)}</b> : <small> · {inTab(t)}</small>}
-          </button>
-        ))}
       </div>
       <label className="search">
         <Icon name="sparkle" size={18} />
-        <input type="search" placeholder="Поиск брейнрота…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Поиск брейнрота" />
+        <input type="search" placeholder="Поиск…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label={`Поиск: ${DEPOSIT_SECTION_LABEL[section]}`} />
       </label>
       <div className="bdep__filters">
         <span className="field__control bdep__price">
@@ -306,7 +301,7 @@ function DepositForm({ initial }: { initial: ItemDepositView['items'] | null }) 
       ) : (
         !list.length && (
           <p className="hint">
-            {!offers.data?.length ? 'Сейчас пополнение брейнротами закрыто' : !inTab(section) ? `В «${DEPOSIT_SECTION_LABEL[section]}» пока ничего нет` : 'Ничего не нашли'}
+            {!inTab ? `В «${DEPOSIT_SECTION_LABEL[section]}» пока ничего нет` : 'Ничего не нашли'}
           </p>
         )
       )}

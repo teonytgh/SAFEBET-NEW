@@ -8,7 +8,8 @@ import { useNow } from '../../lib/useNow';
 import { toast } from '../../store/toast';
 import type * as DepositsApi from '../../../server/itemDeposits';
 import type * as DepositListApi from '../../../server/depositList';
-import { DEPOSIT_SECTION_LABEL, MAX_DEPOSIT_ITEMS, type DepositSection } from '../../../shared/deposit';
+import { DEPOSIT_SECTIONS, DEPOSIT_SECTION_LABEL, MAX_DEPOSIT_ITEMS, type DepositSection } from '../../../shared/deposit';
+import { Switch } from '../../components/Toggle';
 import { BrainrotPicker, Card, ConfirmButton, Empty, Segmented, adminApi, formatWhen, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
 
 type DepositRow = Data<typeof DepositsApi.adminItemDeposits>[number];
@@ -40,7 +41,12 @@ export function ItemDeposits() {
   return (
     <div className="adeps">
       <div className="adeps__body" key={tab}>
-        {tab === 'queue' && <Queue rows={open.data} pending={open.isPending} />}
+        {tab === 'queue' && (
+          <>
+            <DepositIntake />
+            <Queue rows={open.data} pending={open.isPending} />
+          </>
+        )}
         {tab === 'list' && <DepositList />}
         {tab === 'bots' && <Bots />}
         {tab === 'history' && <History />}
@@ -57,6 +63,31 @@ export function ItemDeposits() {
         ))}
       </nav>
     </div>
+  );
+}
+
+// ---------- Intake ----------
+
+/** «Приём пополнений»: open or close the «Брейнроты» and «Гирсы» tabs for new requests; open ones carry on. */
+function DepositIntake() {
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const save = useAdminAction((depositOpen: Partial<Record<DepositSection, boolean>>) => adminApi<SettingsData>('/settings', 'POST', { depositOpen }), {
+    success: 'Сохранено — игроки видят сразу',
+  });
+  const open = settings.data?.depositOpen;
+  return (
+    <Card title="Приём пополнений">
+      <p className="acard__text">Закрытая вкладка не принимает новые заявки — игрок видит «Пополнение закрыто». Уже открытые заявки доводятся до конца.</p>
+      {DEPOSIT_SECTIONS.map((section) => (
+        <div className="arow" key={section}>
+          <div>
+            <p className="arow__title">{DEPOSIT_SECTION_LABEL[section]}</p>
+            <p className="acard__text">{open ? (open[section] ? '✅ Открыто' : '⛔ Закрыто') : '…'}</p>
+          </div>
+          <Switch on={!!open?.[section]} onChange={(on) => save.mutate({ [section]: on })} label={`Приём: ${DEPOSIT_SECTION_LABEL[section]}`} disabled={!open || save.isPending} />
+        </div>
+      ))}
+    </Card>
   );
 }
 

@@ -4901,29 +4901,3 @@ button.history-row {
   color: var(--gold);
 }
 
-/* Deposit picker tabs: «Брейнроты» / «Гирсы» (moved by admins). */
-.bdep__tabs {
-  margin: 4px 0 10px;
-}
-
-.bdep__tabs .tabs__tab {
-  min-height: 42px;
-}
-
-.bdep__tabs small {
-  font-weight: 600;
-  color: var(--text-3);
-}
-
-.bdep__tab-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  margin-left: 6px;
-  padding: 0 5px;
-  border-radius: var(--r-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 11px;
-}

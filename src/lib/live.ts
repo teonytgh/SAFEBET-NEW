@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { api } from '../api/client';
 import { queryClient } from '../api/queries';
+import { meIsHeld } from '../api/queries';
 import { receiveDrops, setLiveSocketOpen, type LiveDrop } from './liveDrops';
 
 /**
@@ -68,8 +69,8 @@ export function useLiveUpdates(enabled: boolean) {
         setLiveSocketOpen(true);
         clearInterval(ping);
         ping = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), PING_MS);
-        // Anything that happened while we were offline.
-        void queryClient.invalidateQueries({ queryKey: ['me'] });
+        // Anything that happened while we were offline (unless a game is mid-animation — it catches up on release).
+        if (!meIsHeld()) void queryClient.invalidateQueries({ queryKey: ['me'] });
       };
       socket.onmessage = (ev) => {
         if (typeof ev.data !== 'string' || ev.data === 'pong') return;
@@ -80,6 +81,8 @@ export function useLiveUpdates(enabled: boolean) {
           for (const t of msg.topics ?? []) {
             const key = TOPIC_KEYS[t];
             if (!key) continue;
+            // A game mid-animation holds `me`; the refresh is deferred and caught up when the hold releases.
+            if (t === 'me' && meIsHeld()) continue;
             // An admin edit reaches every open app at once: spread their catalog refetches over a few seconds.
             if (t === 'catalog') setTimeout(() => void queryClient.invalidateQueries({ queryKey: key }), Math.random() * CATALOG_SPREAD_MS);
             else void queryClient.invalidateQueries({ queryKey: key });
@@ -99,7 +102,7 @@ export function useLiveUpdates(enabled: boolean) {
     // Telegram keeps the WebView alive in the background: reconnect and catch up when it comes back.
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      void queryClient.invalidateQueries({ queryKey: ['me'] });
+      if (!meIsHeld()) void queryClient.invalidateQueries({ queryKey: ['me'] });
       backoff = 1000;
       void connect();
     };

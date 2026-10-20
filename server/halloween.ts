@@ -4,7 +4,7 @@ import { payoutFor } from '../shared/payout';
 import {
   MAX_RACE_ITEMS,
   MIN_RACE_STAKE,
-  RACE_BETS,
+  OPEN_BETS,
   RACE_SIZE,
   betWins,
   finishOrder,
@@ -94,7 +94,8 @@ export async function halloweenState(v: Viewer): Promise<HalloweenState> {
 export async function runRace(v: Viewer, body: Body): Promise<RaceResult> {
   assertActive(v);
   const pick = int(body.pick, 'бегун', 0, RACE_SIZE - 1);
-  const bet = oneOf<RaceBet>(body.bet, 'ставка', RACE_BETS);
+  if (body.bet === 'top3') throw bad('invalid', '«В тройке» больше не принимается — ставь на победу');
+  const bet = oneOf<RaceBet>(body.bet ?? 'win', 'ставка', OPEN_BETS);
   if (body.coins) throw bad('items_only', 'Ставка — только брейнроты');
   const raw = body.itemIds ?? [];
   if (Array.isArray(raw) && raw.length === 0) throw bad('invalid', 'Поставь брейнротов');

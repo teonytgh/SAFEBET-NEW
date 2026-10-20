@@ -1,18 +1,17 @@
 import { randomInt } from 'node:crypto';
-import { HOUSE_GAMES, REF_CODE_COOLDOWN_MS, REF_DEPOSIT_MIN, REF_LEVELS, lastPayoutMoment, nextPayoutMoment, refLevel } from '../shared/bonuses';
-import { round2 } from '../shared/money';
+import { REF_CODE_COOLDOWN_MS, REF_DEPOSIT_MIN, refLevel } from '../shared/bonuses';
+import { floor2, round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
 import { spendCoins } from './economy';
 import { bad, notFound } from './errors';
 import { touch } from './live';
-import { setSetting } from './settings';
 import { botApi, escapeHtml } from './telegram';
 import { displayName } from './users';
 import { int, str, type Body } from './validate';
 
 /**
- * Referral programme: personal codes and links, binding new players, weekly RevShare, the first-deposit bonus
+ * Referral programme: personal codes and links, binding new players, the referrer's share of every friend's deposit
  * and players' own promo codes.
  */
 
@@ -114,14 +113,13 @@ export async function notifyBound(referrerId: number, userId: number) {
   await botApi('sendMessage', {
     chat_id: referrerId,
     parse_mode: 'HTML',
-    text: `🎉 По твоей ссылке пришёл ${escapeHtml(u ? displayName(u) : 'новый друг')}!\nТебе и другу — по реферальному кейсу. С его игры в кейсах и батлах тебе капает RevShare — каждую субботу.`,
+    text: `🎉 По твоей ссылке пришёл ${escapeHtml(u ? displayName(u) : 'новый друг')}!\nТебе и другу — по реферальному кейсу. С каждого его пополнения тебе — процент на реферальный баланс, сразу.`,
   });
 }
 
 /**
- * The friend's first real deposit of at least REF_DEPOSIT_MIN makes them active: they start counting towards
- * the referrer's RevShare level (no coins for the deposit itself). Returns the referrer to notify after the
- * transaction (see notifyActiveFriend).
+ * The friend's first real deposit of at least REF_DEPOSIT_MIN makes them active: they start counting towards the
+ * referrer's level. Returns the referrer when this deposit did it.
  */
 export async function markActiveReferral(c: Queryable, userId: number, amount: number): Promise<number | null> {
   if (amount < REF_DEPOSIT_MIN) return null;
@@ -132,82 +130,49 @@ export async function markActiveReferral(c: Queryable, userId: number, amount: n
   return rows[0] ? num(rows[0].referred_by) : null;
 }
 
+/**
+ * The referrer's share of a friend's deposit, straight onto the referral balance: the level percent (REF_LEVELS, by
+ * active friends, this deposit included) of what the friend paid for — a promo bonus on top doesn't count. The
+ * owner's rule: referrers earn from deposits only, never from bets.
+ */
+export async function payDepositShare(c: Queryable, userId: number, paid: number): Promise<{ referrer: number; share: number; percent: number } | null> {
+  if (!(paid > 0)) return null;
+  const { rows } = await c.query<{ referrer: string | null; active: string }>(
+    `SELECT u.referred_by AS referrer, (SELECT count(*) FROM users f WHERE f.referred_by = u.referred_by AND f.ref_bonus_paid) AS active
+     FROM users u WHERE u.id = $1`,
+    [userId],
+  );
+  if (!rows[0]?.referrer) return null;
+  const referrer = num(rows[0].referrer);
+  const percent = refLevel(num(rows[0].active)).percent;
+  const share = floor2((paid * percent) / 100);
+  if (share <= 0) return null;
+  await c.query('UPDATE users SET ref_balance = ref_balance + $2 WHERE id = $1', [referrer, share]);
+  // `deposit_bonus`: the payout kind for anything earned on a friend's deposit.
+  await c.query(`INSERT INTO ref_payouts (referrer_id, referral_id, kind, amount) VALUES ($1, $2, 'deposit_bonus', $3)`, [referrer, userId, share]);
+  touch(referrer, 'me');
+  return { referrer, share, percent };
+}
+
+/** The referrer hears about the share at once (and that the friend became active, on their first deposit). */
+export async function notifyDepositShare(p: { referrer: number; share: number; percent: number }, firstDeposit: boolean) {
+  await botApi('sendMessage', {
+    chat_id: p.referrer,
+    parse_mode: 'HTML',
+    text: firstDeposit
+      ? `💸 Твой друг сделал первое пополнение — он теперь активный. Тебе <b>+${round2(p.share).toLocaleString('ru-RU')} B</b> (${p.percent}%) на реферальный баланс.`
+      : `💸 Друг пополнил баланс — тебе <b>+${round2(p.share).toLocaleString('ru-RU')} B</b> (${p.percent}%) на реферальный баланс.`,
+  });
+}
+
+/** A friend's first deposit that pays nothing (too small for a share) still tells the referrer they are active now. */
 export async function notifyActiveFriend(referrerId: number) {
   const r = await one<{ active: string }>('SELECT count(*) AS active FROM users WHERE referred_by = $1 AND ref_bonus_paid', [referrerId]);
   const level = refLevel(num(r?.active));
   await botApi('sendMessage', {
     chat_id: referrerId,
     parse_mode: 'HTML',
-    text: `💸 Твой друг сделал первое пополнение — он теперь активный. Твой RevShare: <b>${level.percent}%</b> от проигрыша друзей в кейсах и батлах, начисляется по субботам.`,
-  });
-}
-
-// ---------- RevShare ----------
-
-/** The level percent for an active-friends count, as SQL. */
-const levelPercentSql = (active: string) => `CASE ${[...REF_LEVELS].reverse().map((l) => `WHEN ${active} >= ${l.from} THEN ${l.percent}`).join(' ')} END`;
-
-/**
- * House result per referral on paid cases and battles in (from, to], counting only bets made after they were
- * bound (positive = the house won). $1 from, $2 to, $3 one referrer or NULL for all.
- */
-const GGR_CTE = `g AS (
-    SELECT u.referred_by AS referrer, d.user_id AS referral, sum(d.stake_value - d.payout_value) AS ggr
-    FROM drops d JOIN users u ON u.id = d.user_id
-    WHERE u.referred_by IS NOT NULL AND ($3::bigint IS NULL OR u.referred_by = $3)
-      AND d.game = ANY('{${HOUSE_GAMES.join(',')}}'::text[]) AND d.payout_value IS NOT NULL AND d.stake_value > 0
-      AND d.created_at > $1 AND d.created_at <= $2 AND d.created_at > u.referred_at
-    GROUP BY 1, 2
-  ),
-  t AS (
-    SELECT g.referrer, r.ref_carry + sum(g.ggr) AS total, sum(g.ggr) FILTER (WHERE g.ggr > 0) AS positive,
-      ${levelPercentSql('(SELECT count(*) FROM users f WHERE f.referred_by = g.referrer AND f.ref_bonus_paid)')} AS percent
-    FROM g JOIN users r ON r.id = g.referrer
-    GROUP BY g.referrer, r.ref_carry
-  )`;
-
-async function settledUntil(c?: Queryable): Promise<number | null> {
-  const sql = `SELECT value FROM settings WHERE key = 'ref_settled_until'`;
-  const row = c ? (await c.query<{ value: { at?: number } }>(sql)).rows[0] : await one<{ value: { at?: number } }>(sql);
-  return typeof row?.value?.at === 'number' ? row.value.at : null;
-}
-
-/**
- * Saturday 15:00 MSK: the week's net house result on each referrer's friends (plus a losing streak carried
- * from earlier weeks) turns into RevShare on the referral balance; a negative result is carried forward, so
- * over time a referrer never gets more than their share of what the house actually won. One statement for
- * everybody — it stays fast however many referrers there are. Returns how many referrers were settled.
- */
-export async function settleRevShare(now = Date.now()): Promise<number> {
-  const boundary = lastPayoutMoment(now);
-  return tx(async (c) => {
-    const { rows: lock } = await c.query<{ ok: boolean }>('SELECT pg_try_advisory_xact_lock(4207012) AS ok');
-    if (!lock[0]?.ok) return 0;
-    const from = await settledUntil(c);
-    if (from === null) {
-      // First run: start counting from the current week, nothing to pay retroactively.
-      await setSetting(c, 'ref_settled_until', { at: boundary });
-      return 0;
-    }
-    if (from >= boundary) return 0;
-    // The payout is split between the friends who lost, in proportion, so «Принёс» per friend adds up.
-    const r = await c.query(
-      `WITH ${GGR_CTE},
-       ins AS (
-         INSERT INTO ref_payouts (referrer_id, referral_id, kind, amount, period_end)
-         SELECT g.referrer, g.referral, 'revshare', a.amount, $2
-         FROM g JOIN t ON t.referrer = g.referrer
-         CROSS JOIN LATERAL (SELECT round(t.total * t.percent / 100 * g.ggr / t.positive, 2) AS amount) a
-         WHERE t.total > 0 AND g.ggr > 0 AND a.amount > 0
-         RETURNING referrer_id, amount
-       )
-       UPDATE users u SET ref_balance = u.ref_balance + coalesce(s.paid, 0), ref_carry = least(0, t.total)
-       FROM t LEFT JOIN (SELECT referrer_id, sum(amount) AS paid FROM ins GROUP BY 1) s ON s.referrer_id = t.referrer
-       WHERE u.id = t.referrer`,
-      [new Date(from), new Date(boundary), null],
-    );
-    await setSetting(c, 'ref_settled_until', { at: boundary });
-    return r.rowCount ?? 0;
+    text: `💸 Твой друг сделал первое пополнение — он теперь активный. Ты получаешь <b>${level.percent}%</b> с каждого пополнения друзей.`,
   });
 }
 
@@ -215,7 +180,7 @@ export async function settleRevShare(now = Date.now()): Promise<number> {
 
 export async function referralSummary(v: Viewer) {
   const code = await ensureRefCode(db, v.id);
-  const [invited, clicks, money, me, from] = await Promise.all([
+  const [invited, clicks, money, me] = await Promise.all([
     one<{ n: string; active: string }>('SELECT count(*) AS n, count(*) FILTER (WHERE ref_bonus_paid) AS active FROM users WHERE referred_by = $1', [v.id]),
     one<{ n: string }>('SELECT count(*) AS n FROM ref_clicks WHERE referrer_id = $1', [v.id]),
     one<{ deposits: string; withdrawals: string; bets: string; earned: string }>(
@@ -228,15 +193,9 @@ export async function referralSummary(v: Viewer) {
       [v.id],
     ),
     one<{ ref_balance: string; referred_by: string | null }>('SELECT ref_balance, referred_by FROM users WHERE id = $1', [v.id]),
-    settledUntil(),
   ]);
   const active = num(invited?.active);
   const level = refLevel(active);
-  const now = Date.now();
-  // This week's estimate: the same sum the Saturday payout will make (if nothing changes until then).
-  const since = from ?? lastPayoutMoment(now);
-  const est = await one<{ total: string; percent: number }>(`WITH ${GGR_CTE} SELECT total, percent FROM t`, [new Date(since), new Date(now), v.id]);
-  const pending = est ? round2((Math.max(0, num(est.total)) * est.percent) / 100) : 0;
   return {
     code,
     link: refLink(code),
@@ -251,8 +210,6 @@ export async function referralSummary(v: Viewer) {
     bets: num(money?.bets),
     earned: num(money?.earned),
     balance: num(me?.ref_balance),
-    pending,
-    nextPayoutAt: nextPayoutMoment(now),
     hasReferrer: !!me?.referred_by,
   };
 }

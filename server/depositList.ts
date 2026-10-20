@@ -30,9 +30,9 @@ export async function depositCatalog(): Promise<(Brainrot & { section: DepositSe
 }
 
 /** Prices for a basket; ids missing from the list are simply absent from the map. */
-export async function depositPrices(ids: string[]): Promise<Map<string, { name: string; price: number }>> {
+export async function depositPrices(ids: string[]): Promise<Map<string, { name: string; price: number; section: DepositSection }>> {
   const rows = await q<ListedRow>(`SELECT ${COLUMNS} ${LISTED} AND d.brainrot_id = ANY($1::text[])`, [ids]);
-  return new Map(rows.map((r) => [r.id, { name: r.name, price: effective(r) }]));
+  return new Map(rows.map((r) => [r.id, { name: r.name, price: effective(r), section: r.section }]));
 }
 
 // ---------- Admin ----------

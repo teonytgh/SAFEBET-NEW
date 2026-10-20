@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { InventoryPicker } from '../components/InventoryPicker';
 import { FastToggle } from '../components/Toggle';
 import { errorMessage } from '../api/client';
-import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
+import { act, holdMe, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { Brainrot } from '../../shared/types';
 import { DICE_COLORS, DICE_COUNT, DICE_RULES, type DiceColorId } from '../../shared/dice';
 import { payoutFor } from '../../shared/payout';
@@ -47,7 +47,9 @@ export function Dice() {
   useEffect(
     () => () => {
       run.current++;
+      // Leaving mid-roll: stop holding `me` and reveal the committed result.
       if (unapplied.current) setMe(unapplied.current);
+      holdMe(false);
     },
     [],
   );
@@ -55,32 +57,46 @@ export function Dice() {
   const rolling = locked !== null;
   const busy = rolling || pending;
   const frozen = !!me.user.frozen;
-  const stakeItem = me.inventory.find((i) => i.id === stakeUid) ?? null;
+  // A brainrot that got locked onto a withdrawal since it was picked is no longer a valid stake.
+  const stakeItem = me.inventory.find((i) => i.id === stakeUid && !i.withdrawalId) ?? null;
   const stake = locked?.brainrot ?? (stakeItem ? catalog.byId.get(stakeItem.brainrotId) ?? null : null);
   const betColor = locked?.color ?? color;
+  const ready = !frozen && !!stakeItem && !!color;
+
+  /** Picking a new colour or stake drops the finished roll so nothing on screen contradicts the new choice. */
+  function clearResult() {
+    setOutcome(null);
+    setFaces(EMPTY_FACES);
+    setTargets(EMPTY_FACES);
+  }
 
   async function roll() {
     if (busy || !stakeItem || !color) return;
     const brainrot = catalog.byId.get(stakeItem.brainrotId)!;
+    // Claim the run before the await: if the player leaves while «Секунду…», the response is ignored.
+    const id = ++run.current;
     setPending(true);
     let r;
     try {
       r = await act<DiceResponse>('/api/dice', { itemId: stakeItem.id, color });
     } catch (e) {
-      sfx.error();
-      toast(errorMessage(e), 'error');
-      setPending(false);
+      if (run.current === id) {
+        sfx.error();
+        toast(errorMessage(e), 'error');
+        setPending(false);
+      }
       return;
     }
+    if (run.current !== id) return;
     setPending(false);
     unapplied.current = r.me;
-    const id = ++run.current;
+    // Hold `me` so the balance in the top bar can't jump to the post-roll value before the dice land.
+    holdMe(true);
     const perDie = fast ? DIE_FAST_MS : DIE_MS;
     haptic('tap');
     setLocked({ brainrot, color });
     setStakeUid(null);
-    setOutcome(null);
-    setFaces(EMPTY_FACES);
+    clearResult();
     setTargets(r.result.faces);
 
     for (let i = 0; i < r.result.faces.length; i++) {
@@ -97,6 +113,7 @@ export function Dice() {
     if (run.current !== id) return;
     unapplied.current = null;
     setMe(r.me);
+    holdMe(false);
     setLocked(null);
     setOutcome(r.result);
     if (r.result.multiplier === 3) sfx.bigWin();
@@ -178,6 +195,7 @@ export function Dice() {
               onClick={() => {
                 sfx.tap();
                 setColor(c.id);
+                clearResult();
               }}
             >
               {color === c.id && <Icon name="check" size={20} />}
@@ -186,7 +204,7 @@ export function Dice() {
         </div>
 
         <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!!hint || busy} onClick={roll}>
-          {rolling ? 'Крутим…' : pending ? 'Секунду…' : outcome ? 'Бросить ещё раз' : 'Бросить'}
+          {rolling ? 'Крутим…' : pending ? 'Секунду…' : outcome && ready ? 'Бросить ещё раз' : 'Бросить'}
         </button>
         <p className="hint">{hint ?? (fast ? 'Быстрый режим' : `Ставка на ${COLOR_LABEL[color!].toLowerCase()}`)}</p>
 
@@ -212,7 +230,15 @@ export function Dice() {
         <p className="hint hint--left">Кубики крутятся по очереди. Выигрыш выдаётся брейнротом ближайшей цены, остаток — монетами.</p>
       </div>
 
-      <InventoryPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={(i) => setStakeUid(i.id)} selectedUid={stakeUid} />
+      <InventoryPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onPick={(i) => {
+          setStakeUid(i.id);
+          clearResult();
+        }}
+        selectedUid={stakeUid}
+      />
     </section>
   );
 }
@@ -275,18 +301,34 @@ function DiceTile({ face, target, rolling, match, index, duration }: { face: Dic
     };
   }, [rolling, target, index, duration]);
 
+  // Cleared for the next roll (no face, not yet spinning): rest at the idle angle instead of freezing on the
+  // previous roll's colour. A landed cube keeps the angle that shows its colour.
+  useEffect(() => {
+    if (!rolling && !face) {
+      spins.current = 0;
+      setTurn(IDLE_TURN);
+    }
+  }, [rolling, face]);
+
   const label = `Кубик ${index + 1}: ${face ? COLOR_LABEL[face] : rolling ? 'крутится' : 'пусто'}`;
-  const style = {
+  // The CSS vars live on the outer `.die` so the hop, the shadow and the match glow (all siblings/ancestors of
+  // the cube) can read them; only the live rotation stays on the cube itself.
+  const dieStyle = {
     '--die-ms': `${duration}ms`,
     '--glow': face ? `var(--dice-${face})` : 'transparent',
-    transform: `rotateX(${turn[0]}deg) rotateY(${turn[1]}deg)`,
   } as CSSProperties;
+  const cubeStyle = { transform: `rotateX(${turn[0]}deg) rotateY(${turn[1]}deg)` } as CSSProperties;
 
   return (
-    <div className={cx('die', rolling && 'is-rolling', !face && !rolling && 'is-idle', face && !rolling && 'is-landed', match && 'is-match')} role="img" aria-label={label}>
+    <div
+      className={cx('die', rolling && 'is-rolling', !face && !rolling && 'is-idle', face && !rolling && 'is-landed', match && 'is-match')}
+      style={dieStyle}
+      role="img"
+      aria-label={label}
+    >
       <span className="die__shadow" aria-hidden="true" />
       <span className="die__hop" aria-hidden="true">
-        <span className="die__cube" style={style}>
+        <span className="die__cube" style={cubeStyle}>
           {DICE_COLORS.map((c) => (
             <span key={c.id} className={`die__face die__face--${FACE_SIDE[c.id]}`} style={{ '--c': `var(--dice-${c.id})` } as CSSProperties} />
           ))}

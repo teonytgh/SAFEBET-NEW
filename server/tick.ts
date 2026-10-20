@@ -5,7 +5,6 @@ import { advanceWithdrawals } from './withdrawals';
 import { runNotifications } from './notifications';
 import { broadcast } from './live';
 import { bumpCatalogVersion } from './catalog';
-import { settleRevShare } from './referrals';
 
 /** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
 const NOTIFY_UNTIL_MS = 20_000;
@@ -22,8 +21,8 @@ async function job<T>(name: string, fn: () => Promise<T>): Promise<T | { error: 
 
 /**
  * Work that must happen even when nobody has the app open: cases re-balanced after price edits (first, so
- * battles below roll healthy tables), overdue trades, abandoned battles, the Saturday RevShare payout and bot
- * notifications.
+ * battles below roll healthy tables), overdue trades, abandoned battles and bot notifications. (Referrers are
+ * paid on each friend's deposit, at once — there is no weekly payout any more.)
  */
 export async function runTick() {
   const started = Date.now();
@@ -38,7 +37,6 @@ export async function runTick() {
   const expiredTrades = await job('trades', () => expireOverdue());
   const withdrawals = await job('withdrawals', () => advanceWithdrawals());
   const soloBattles = await job('battles', () => resolveStaleBattles());
-  const revShare = await job('revshare', () => settleRevShare());
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { healed, expiredTrades, withdrawals, soloBattles, revShare, notified };
+  return { healed, expiredTrades, withdrawals, soloBattles, notified };
 }

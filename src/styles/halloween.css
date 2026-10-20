@@ -1290,59 +1290,10 @@
   color: var(--text-3);
 }
 
-.rc-bets {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.rc-bet {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding: 10px 6px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-  color: var(--text-2);
-  text-align: center;
-  transition: border-color 0.2s, background 0.2s, color 0.2s;
-}
-
-.rc-bet b {
-  font: 800 13px/1 var(--font-display);
-  text-transform: uppercase;
-}
-
-.rc-bet small {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-3);
-}
-
-.rc-bet.is-active {
-  color: var(--text);
-  border-color: var(--pk-orange);
-  background: linear-gradient(180deg, oklch(0.74 0.18 55 / 0.18), var(--surface-1));
-  box-shadow: 0 0 18px -8px var(--pk-orange);
-}
-
-.rc-bet.is-active small {
-  color: var(--pk-glow);
-}
-
-.rc-bet__what {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--text-2);
-}
-
-/* The three steps of a bet: runner → bet → brainrots. */
+/* The two steps of a bet: the winner → brainrots. */
 .rc-how {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin: 12px 0 0;
   padding: 0;

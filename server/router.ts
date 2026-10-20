@@ -6,6 +6,7 @@ import { fuseState, runFuse } from './fuse';
 import { halloweenState, runRace } from './halloween';
 import { trickState, walkNight } from './trick';
 import { env } from './env';
+import { getSettings } from './settings';
 import { HttpError, forbidden } from './errors';
 import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
@@ -47,7 +48,15 @@ const routes: Route[] = [
     path: '/api/catalog',
     access: 'user',
     handler: () =>
-      cachedCatalog(async () => ({ brainrots: await allBrainrots(), cases: await allCases(false), sections: await caseSections(), topDrop: await topDrop24h() })),
+      cachedCatalog(async () => ({
+        brainrots: await allBrainrots(),
+        cases: await allCases(false),
+        sections: await caseSections(),
+        topDrop: await topDrop24h(),
+        // Admin «Приём пополнений»: rides with the catalog, so a switch reaches every open app at once.
+        // A toggle is an admin write, so it bumps the catalog version and busts this cache.
+        depositOpen: (await getSettings()).depositOpen,
+      })),
   },
   { method: 'GET', path: '/api/history', access: 'user', handler: ({ v }) => games.history(v) },
   { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => withdrawals.myWithdrawals(v) },

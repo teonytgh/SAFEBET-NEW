@@ -40,7 +40,6 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 const SHOUTS = ['рвётся вперёд!', 'вырывается в лидеры!', 'обходит всех по краю!', 'на первом месте!', 'не сдаётся!'];
 const odds = (x: number) => `x${x.toFixed(2)}`;
 /** What a bet means, in plain words. */
-const BET_HINT: Record<RaceBet, string> = { win: 'придёт первым', top3: 'придёт 1-м, 2-м или 3-м' };
 
 type Phase = 'pick' | 'countdown' | 'running' | 'done';
 
@@ -50,7 +49,8 @@ export function Halloween() {
   const now = useNow(1000);
   const state = useQuery({ queryKey: STATE_KEY, queryFn: () => api<HalloweenState>('/api/halloween'), staleTime: 30_000 });
   const [pick, setPick] = useState<number | null>(null);
-  const [bet, setBet] = useState<RaceBet>('win');
+  // Only «Победит» is on offer now («В тройке» was taken off).
+  const bet: RaceBet = 'win';
   const [picked, setPicked] = useState<number[]>([]);
   const [fast, setFast] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -107,8 +107,8 @@ export function Halloween() {
   const itemsValue = round2(pickedItems.reduce((s, p) => s + p.b.price, 0));
   const stakeValue = itemsValue;
   const winValue = betOdds ? Math.floor(stakeValue * betOdds * 100) / 100 : 0;
-  // The three steps of a bet, for the guide above the cards.
-  const steps = [!!runner, !!runner && betOdds !== null, stakeValue >= MIN_RACE_STAKE];
+  // The steps of a bet, for the guide above the cards.
+  const steps = [!!runner, stakeValue >= MIN_RACE_STAKE];
   const stepNow = steps.indexOf(false);
   const problem = !active
     ? 'Ивент закончился'
@@ -117,7 +117,7 @@ export function Halloween() {
       : !runner
         ? 'Выбери бегуна'
         : betOdds === null
-          ? 'На этого бегуна «В тройке» не принимается — он почти наверняка там'
+          ? 'На этого бегуна ставка не принимается'
           : stakeValue < MIN_RACE_STAKE
             ? 'Выбери брейнротов в ставку'
             : null;
@@ -126,12 +126,6 @@ export function Halloween() {
     if (busy) return;
     sfx.tap();
     setPick(i);
-  }
-
-  function chooseBet(b: RaceBet) {
-    if (busy) return;
-    sfx.tap();
-    setBet(b);
   }
 
   function toggle(item: InventoryItem) {
@@ -327,7 +321,7 @@ export function Halloween() {
 
       {phase === 'pick' && (
         <ol className="rc-how" aria-label="Как сделать ставку">
-          {['Бегун', 'На что ставишь', 'Брейнроты'].map((label, k) => (
+          {['Бегун-победитель', 'Брейнроты'].map((label, k) => (
             <li key={label} className={cx(steps[k] && 'is-done', stepNow === k && 'is-now')}>
               <b>{steps[k] ? <Icon name="check" size={12} /> : k + 1}</b>
               {label}
@@ -355,7 +349,6 @@ export function Halloween() {
                   <b>
                     <small>победа</small> {x.win ? odds(x.win) : '—'}
                   </b>
-                  <small>тройка {x.top3 ? odds(x.top3) : '—'}</small>
                 </span>
               </button>
             ))}
@@ -366,22 +359,7 @@ export function Halloween() {
       <div className="bet-panel hw-panel">
         {phase === 'pick' && (
           <h2 className="rc-label">
-            <b>2</b> На что ставишь
-          </h2>
-        )}
-        <div className="rc-bets" role="radiogroup" aria-label="На что ставка">
-          {(['win', 'top3'] as const).map((b) => (
-            <button key={b} type="button" role="radio" aria-checked={bet === b} className={cx('rc-bet', bet === b && 'is-active')} disabled={busy} onClick={() => chooseBet(b)}>
-              <b>{BET_LABEL[b]}</b>
-              <span className="rc-bet__what">{runner ? `${runnerName(runner.id)} ${BET_HINT[b]}` : `бегун ${BET_HINT[b]}`}</span>
-              <small>{runner ? (runner[b] ? `коэффициент ${odds(runner[b]!)}` : 'не принимается') : b === 'win' ? 'коэффициент выше' : 'коэффициент ниже, шанс выше'}</small>
-            </button>
-          ))}
-        </div>
-
-        {phase === 'pick' && (
-          <h2 className="rc-label">
-            <b>3</b> Брейнроты в ставку
+            <b>2</b> Брейнроты в ставку
             <small>Ставка — только брейнроты, до {MAX_RACE_ITEMS} штук</small>
           </h2>
         )}
@@ -406,7 +384,7 @@ export function Halloween() {
 
         {phase === 'pick' && runner && betOdds && stakeValue >= MIN_RACE_STAKE && (
           <p className="rc-deal">
-            Если <b>{runnerName(runner.id)}</b> {BET_HINT[bet]} — получишь <b className="is-gold">{formatCoins(winValue)} B</b> брейнротом и сдачей. Иначе ставка сгорит.
+            Если <b>{runnerName(runner.id)}</b> придёт первым — получишь <b className="is-gold">{formatCoins(winValue)} B</b> брейнротом и сдачей. Иначе ставка сгорит.
           </p>
         )}
 

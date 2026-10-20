@@ -33,6 +33,8 @@ export const MIN_RACE_STAKE = 1;
 
 export const RACE_BETS = ['win', 'top3'] as const;
 export type RaceBet = (typeof RACE_BETS)[number];
+/** What a new bet may be: the owner took «В тройке» off; old «top3» tickets stay readable in the history. */
+export const OPEN_BETS: readonly RaceBet[] = ['win'];
 export const BET_LABEL: Record<RaceBet, string> = { win: 'Победит', top3: 'В тройке' };
 
 export const runnerName = (id: string) => RACE_ROSTER.find((r) => r.id === id)?.name ?? id;

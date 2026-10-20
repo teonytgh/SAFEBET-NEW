@@ -111,7 +111,7 @@ export function Bonuses() {
         <span className="binvite__copy">
           <span className="bnc__kicker">Рефералы</span>
           <b>Приглашай друзей</b>
-          <small>До {TOP_REVSHARE}% от их проигрыша в кейсах и батлах (по субботам) и кейс вам обоим</small>
+          <small>До {TOP_REVSHARE}% с каждого их пополнения и кейс вам обоим</small>
         </span>
         {art('los-amigos') && <img className="binvite__art" src={art('los-amigos')} alt="" />}
         <Icon name="chevronRight" size={22} className="binvite__go" />

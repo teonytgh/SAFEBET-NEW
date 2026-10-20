@@ -1,6 +1,7 @@
 import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { Me } from '../../server/me';
 import type { Brainrot, CaseDef, CaseSection } from '../../shared/types';
+import type { DepositOpen } from '../../shared/deposit';
 import { ApiError, api } from './client';
 import { liveSocketOpen } from '../lib/socketState';
 
@@ -11,6 +12,8 @@ export interface CatalogResponse {
   cases: CaseDef[];
   sections: CaseSection[];
   topDrop: { brainrotId: string; player: string; playerId: string; photo?: string | null; at: number } | null;
+  /** Deposit tabs taking new requests (admin «Приём пополнений»). */
+  depositOpen?: DepositOpen;
 }
 
 export interface CatalogView extends CatalogResponse {
@@ -34,9 +37,23 @@ export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: () => api<Me>('/api/me'),
   // Changes made elsewhere arrive over the live socket (src/lib/live.ts); this poll is only the safety net, and a
-  // slow one while the socket is up.
-  refetchInterval: () => (liveSocketOpen() ? 120_000 : 45_000),
+  // slow one while the socket is up. A running game animation holds it (below) so the balance can't jump early.
+  refetchInterval: () => (meHeld ? false : liveSocketOpen() ? 120_000 : 45_000),
 });
+
+/**
+ * While a game plays its win/lose animation, the result is already committed on the server but must not show on
+ * screen yet (a balance jump in the top bar would spoil it). The game holds `me` for the length of the animation;
+ * the poll pauses and live `me` refreshes are deferred (src/lib/live.ts), and releasing catches up at once.
+ */
+let meHeld = false;
+export function holdMe(on: boolean) {
+  meHeld = on;
+  if (!on) void queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
+}
+export function meIsHeld() {
+  return meHeld;
+}
 
 function buildCatalog(c: CatalogResponse): CatalogView {
   return {

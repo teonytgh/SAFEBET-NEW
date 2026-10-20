@@ -498,6 +498,7 @@ const ACTION: Record<string, string> = {
   deposit_item_section: 'перенёс позицию пополнений',
   free_gate: 'изменил условия бесплатного кейса',
   withdraw_min: 'изменил минимум вывода',
+  deposit_open: 'открыл/закрыл приём пополнений',
 };
 
 function summary(details: unknown): string {
