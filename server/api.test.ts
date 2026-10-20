@@ -655,7 +655,19 @@ describe('telegram stars', () => {
   });
 
   it('bot answers /start, /terms and forwards /paysupport to owners once per 10 minutes', async () => {
-    expect((await say(DAVE, '/start')).data).toMatchObject({ method: 'sendMessage', chat_id: DAVE, reply_markup: { inline_keyboard: [[{ text: '🎮 Играть' }]] } });
+    const hello = (await say(DAVE, '/start')).data;
+    expect(hello).toMatchObject({ method: 'sendPhoto', chat_id: DAVE, parse_mode: 'HTML' });
+    expect(hello.photo).toMatch(/\/promo\/welcome\.jpg$/);
+    expect(hello.caption).toContain('Добро пожаловать в BrainZone');
+    expect(hello.caption.length).toBeLessThanOrEqual(1024);
+    expect(hello.reply_markup.inline_keyboard).toEqual([
+      [
+        { text: '📢 Новости', url: 'https://t.me/brainzonechannel' },
+        { text: '💬 Поддержка', url: 'https://t.me/BrainrotZoneSupportbot' },
+      ],
+      [{ text: '🎮 Играть', web_app: { url: expect.stringMatching(/^https?:\/\/[^/]+\/$/) } }],
+      [{ text: '🎟 Ввести код', callback_data: 'code' }],
+    ]);
     expect((await say(DAVE, '/terms@brainzonebot')).data.text).toContain('Условия');
     expect((await say(DAVE, '/paysupport')).data.text).toContain('Опиши проблему');
     sent.length = 0;
@@ -663,6 +675,22 @@ describe('telegram stars', () => {
     expect(sent.filter((m) => m.html.includes('монеты не пришли')).map((m) => m.chatId).sort()).toEqual([OWNER2, OWNER].sort());
     expect((await say(DAVE, '/paysupport ещё раз')).data.text).toContain('уже получили');
     expect((await say(DAVE, 'привет')).data).toEqual({});
+  });
+
+  it('«🎟 Ввести код» asks for a code by force-reply and activates it like the app does', async () => {
+    await ok(OWNER, 'POST', '/api/admin/promos', { code: 'BOT GIFT', maxUses: 5, rewardType: 'coins', amount: 15 });
+    const prompt = (await hook({ update_id: 4, callback_query: { id: 'cq-code', from: { id: DAVE, first_name: 'dave' }, data: 'code' } })).data;
+    expect(prompt).toMatchObject({ method: 'sendMessage', chat_id: DAVE, reply_markup: { force_reply: true } });
+    const before = (await ok(DAVE, 'GET', '/api/me')).user.balance;
+    const answer = (msg: string) =>
+      hook({ update_id: 5, message: { message_id: 3, from: { id: DAVE, first_name: 'dave' }, chat: { id: DAVE, type: 'private' }, text: msg, reply_to_message: { text: prompt.text } } });
+    expect((await answer('bot gift')).data.text).toContain('+15 B');
+    expect((await ok(DAVE, 'GET', '/api/me')).user.balance).toBeCloseTo(before + 15, 2);
+    expect((await answer('BOT GIFT')).data.text).toContain('уже активировал');
+    expect((await answer('НЕТ ТАКОГО')).data.text).toContain('Такого промокода нет');
+    // «/code» without a code asks for it; with one activates straight away.
+    expect((await say(DAVE, '/code')).data.reply_markup).toMatchObject({ force_reply: true });
+    expect((await say(DAVE, '/code bot gift')).data.text).toContain('уже активировал');
   });
 });
 
@@ -1256,7 +1284,7 @@ describe('deposit list', () => {
   it('admins get a «📥 Очередь пополнений» button that re-sends open requests', async () => {
     const d = await ok(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl' }], robloxNick: 'Frank_1' });
     const start = await hook({ update_id: 30, message: { message_id: 30, from: { id: OWNER, first_name: 'o' }, chat: { id: OWNER, type: 'private' }, text: '/start' } });
-    expect(start.data.method).toBe('sendMessage');
+    expect(start.data.method).toBe('sendPhoto');
     expect(JSON.stringify(lastCall('sendMessage', OWNER)!.params.reply_markup)).toContain('Очередь пополнений');
     botCalls.length = 0;
     const r = await hook({ update_id: 31, message: { message_id: 31, from: { id: OWNER, first_name: 'o' }, chat: { id: OWNER, type: 'private' }, text: '📥 Очередь пополнений' } });
@@ -1461,7 +1489,7 @@ describe('referrals and bonuses', () => {
     expect(mine).toMatchObject({ invited: 0, active: 0, percent: 5, level: 1 });
     botCalls.length = 0;
     const r = await start(NEW1, `/start r-${mine.code}`);
-    expect(r.data.text).toContain('реферальный кейс');
+    expect(r.data.caption).toContain('реферальный кейс');
     expect(JSON.stringify(r.data.reply_markup)).toContain('?open=bonuses');
     expect(botCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === FRANK && String(c.params.text).includes('пришёл'))).toBe(true);
     // The same link again: counted once, nothing new.

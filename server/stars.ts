@@ -9,6 +9,7 @@ import { HttpError, bad, notFound } from './errors';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { PANEL_BUTTON, QUEUE_BUTTON, adminReplyKeyboard, handleDepositCallback, handleDepositReply, isAdmin, sendQueue } from './itemDeposits';
 import { WITHDRAW_QUEUE_BUTTON, handleWithdrawCallback, handleWithdrawReply, sendWithdrawQueue } from './withdrawals';
+import { CODE_BUTTON, CODE_PROMPT, codePrompt, redeemFromBot, welcome } from './botWelcome';
 import { getSettings } from './settings';
 import { botApi, escapeHtml, notify, safeEqual, webhookSecret } from './telegram';
 import { displayName, getUser, upsertTelegramUser } from './users';
@@ -120,6 +121,11 @@ export async function handleWebhook(req: Request): Promise<Response> {
   if (update.pre_checkout_query) return reply(await preCheckout(update.pre_checkout_query));
   if (update.callback_query) {
     const cq = update.callback_query;
+    // «🎟 Ввести код» under the welcome: stop the button's spinner and ask for the code.
+    if (cq.data === CODE_BUTTON) {
+      await afterResponse(() => botApi('answerCallbackQuery', { callback_query_id: cq.id }));
+      return reply(codePrompt(cq.from.id));
+    }
     return reply(await (cq.data?.startsWith('w:') ? handleWithdrawCallback(cq) : handleDepositCallback(cq)));
   }
   const member = update.my_chat_member;
@@ -133,6 +139,7 @@ export async function handleWebhook(req: Request): Promise<Response> {
   if (msg?.successful_payment && msg.from) return reply(await creditPayment(msg.from, msg.successful_payment, origin));
   if (msg?.text && msg.from && msg.chat.type === 'private') {
     if (msg.reply_to_message) {
+      if (msg.reply_to_message.text === CODE_PROMPT) return reply(await redeemFromBot(msg.from, msg.text, origin));
       const replied = { from: msg.from, text: msg.text, reply_to_message: msg.reply_to_message };
       const answered = (await handleWithdrawReply(replied)) ?? (await handleDepositReply(replied));
       if (answered) return reply(answered);
@@ -251,16 +258,11 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
     const refCode = /^r-([A-Za-z0-9_]{4,16})$/.exec(rest[0] ?? '')?.[1];
     if (refCode) return referralStart(from, refCode, origin);
     if (rest[0] === 'friend') {
-      return {
-        method: 'sendMessage',
-        chat_id: from.id,
-        parse_mode: 'HTML',
-        text: '🎁 Друг позвал тебя в <b>BrainZone</b>! Тут каждый день бесплатный кейс с брейнротами — забирай первый прямо сейчас 👇',
-        reply_markup: { inline_keyboard: [[{ text: '🎁 Открыть бесплатный кейс', web_app: { url: `${origin}/?open=case/free` } }]] },
-      };
+      return welcome(from.id, origin, { intro: '🎁 Друг позвал тебя — бесплатный кейс уже ждёт!', open: 'case/free' });
     }
-    return say('👋 Привет! Это <b>BrainZone</b> — кейсы, апгрейдер, краш и дайсы с брейнротами.\nЖми «Играть», чтобы открыть приложение.', true);
+    return welcome(from.id, origin);
   }
+  if (cmd === '/code') return rest.length ? redeemFromBot(from, rest.join(' '), origin) : codePrompt(from.id);
   if ((cmd === '/admin' || text === QUEUE_BUTTON || text === WITHDRAW_QUEUE_BUTTON || text === PANEL_BUTTON) && (await isAdmin(from.id))) {
     if (text === QUEUE_BUTTON) return say(await sendQueue(from.id));
     if (text === WITHDRAW_QUEUE_BUTTON) return say(await sendWithdrawQueue(from.id));
@@ -313,17 +315,9 @@ async function referralStart(from: TgUser, code: string, origin: string): Promis
     bound = await tx((c) => bindReferral(c, from.id, referrer));
     if (bound === 'bound') await afterResponse(() => notifyBound(referrer, from.id));
   }
-  const text =
-    bound === 'bound'
-      ? '🎁 Друг позвал тебя в <b>BrainZone</b> — тебе уже лежит <b>реферальный кейс</b>, а ещё каждый день бесплатный кейс с брейнротами. Забирай 👇'
-      : '👋 Привет! Это <b>BrainZone</b> — кейсы, апгрейдер, краш и батлы с брейнротами. Бесплатный кейс — каждые 12 часов 👇';
-  return {
-    method: 'sendMessage',
-    chat_id: from.id,
-    parse_mode: 'HTML',
-    text,
-    reply_markup: { inline_keyboard: [[{ text: '🎁 Открыть бонусы', web_app: { url: `${origin}/?open=bonuses` } }]] },
-  };
+  return bound === 'bound'
+    ? welcome(from.id, origin, { intro: '🎁 Друг позвал тебя — тебе уже лежит <b>реферальный кейс</b> в «Бонусах»!', open: 'bonuses' })
+    : welcome(from.id, origin);
 }
 
 // ---------- Admin ----------

@@ -151,7 +151,7 @@ export function Fuse() {
     }
     if (chosen.length < MIN_FUSE_ITEMS) {
       sfx.error();
-      toast(`Нужно хотя бы ${MIN_FUSE_ITEMS} брейнрота — купи в магазине или открой кейс`);
+      toast(`Нужно хотя бы ${MIN_FUSE_ITEMS} брейнрота — открой кейс, и они появятся`);
       return;
     }
     sfx.tap();

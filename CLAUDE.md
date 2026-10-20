@@ -79,7 +79,8 @@ big new feature → `technical-specification` first; before claiming done → `v
   windows (`advanceWithdrawals`).
 - Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`.
 - Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`), chance at most 75 %
-  (`MAX_UPGRADE_CHANCE`, server refuses `too_easy`); no shop tab in the upgrader (the shop stays in stake pickers).
+  (`MAX_UPGRADE_CHANCE`, server refuses `too_easy`). No shop anywhere in the app: the owner removed it from the upgrader
+  and then from every stake picker (`StakeSheet`, `InventoryPicker`); `/api/shop/buy` is left unused.
   Its effects (stake fly-in, needle trail/sparks, win burst, lose cracks) live in `UpgradeRing.tsx` / `Upgrader.tsx`.
   Halloween skin: a Blender-rendered stone circle with a cauldron (`public/upgrader/plate.webp`) and a wand needle
   (`wand.webp`) from `scripts/blender/upgrader_plate.py`; shown only with `data-palette="halloween"`.
@@ -148,7 +149,9 @@ big new feature → `technical-specification` first; before claiming done → `v
 - Case items of switched-off brainrots stay in the case: the healer only INSERTs, the editor's save deletes only rows
   of brainrots that are on (or that it sent).
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
-  effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones).
+  effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones). No motion blur and no
+  animated `filter` (the owner disliked the blur at the start, and it cost frames): only transform/opacity animate; the
+  tier light and the lifted centre card follow the marker only below 45 % of top speed.
 - Deposit brainrots and their prices come from the admin list (`deposit_items`, `server/depositList.ts`);
   the player picker keeps the original grid design (the owner asked to keep it). Up to 5 pieces per deposit
   (`MAX_DEPOSIT_ITEMS` in `shared/deposit.ts`, one Roblox trade). The picker has two tabs, «Брейнроты» and «Гирсы»
@@ -157,6 +160,10 @@ big new feature → `technical-specification` first; before claiming done → `v
   (default @brainzonechannel, checked with getChatMember on every free opening — the bot must be a channel admin)
   and a share (savePreparedInlineMessage + WebApp.shareMessage) before every free opening.
 - Bot buttons deep-link with `?open=<route>/<param>` (Telegram owns the URL hash).
+- /start (`server/botWelcome.ts`): the owner's banner `public/promo/welcome.jpg` + his welcome text and buttons
+  «📢 Новости» (t.me/brainzonechannel), «💬 Поддержка» (t.me/BrainrotZoneSupportbot), «🎮 Играть», «🎟 Ввести код».
+  The code button (and `/code`) asks by force-reply and activates through `activatePromo` with the app's gates
+  (`viewerOf` in `auth.ts`: ban, maintenance, freeze). A friend's link / `friend` payload adds a line on top.
 - Referrals (`server/referrals.ts`, rules in `shared/bonuses.ts`): code + link `t.me/brainzonebot?start=r-<code>`
   (code changeable once a day; old codes stay the owner's in `ref_code_history`), partner code in «Бонус-код»,
   players' own promo codes (paid up front, only after a real deposit). RevShare 5 / 7 / 10 / 12 / 15 % (levels at

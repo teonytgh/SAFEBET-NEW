@@ -163,6 +163,7 @@ export function CaseOpening({ kase, pool, wins, me, mode, again, againPrice, aga
         <div className="opening__intro" onClick={skip}>
           <span className="oi-rays" aria-hidden="true" />
           <span className="oi-pedestal" aria-hidden="true" />
+          <span className="oi-glow" aria-hidden="true" />
           <span className="oi-case">
             <CaseArt kase={kase} />
           </span>

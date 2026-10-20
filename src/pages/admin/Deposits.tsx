@@ -163,7 +163,7 @@ function DepositList() {
         options={(['brainrots', 'gears'] as const).map((s) => ({ value: s, label: `${DEPOSIT_SECTION_LABEL[s]} · ${count(s)}` }))}
       />
       <BrainrotPicker label={`Добавить в «${DEPOSIT_SECTION_LABEL[section]}»`} value={null} exclude={listed} onChange={(id) => add.mutate(id)} />
-      <p className="acard__text">Нужного нет в каталоге? Создай его в «Каталог» — можно скрытым, тогда он не попадёт в кейсы и магазин.</p>
+      <p className="acard__text">Нужного нет в каталоге? Создай его в «Каталог» — можно скрытым, тогда он не попадёт в кейсы.</p>
       <span className="ainput ainput--icon">
         <Icon name="sparkle" size={16} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск в списке" aria-label="Поиск в списке" />

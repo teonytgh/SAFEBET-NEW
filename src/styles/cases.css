@@ -810,8 +810,7 @@
   height: 16%;
   margin-bottom: 8%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, var(--gold-soft), transparent);
-  filter: blur(4px);
+  background: radial-gradient(closest-side, var(--gold-soft), transparent 80%);
   animation: oi-pedestal var(--intro-ms) ease-out both;
 }
 
@@ -836,10 +835,20 @@
   animation: oi-case var(--intro-ms) cubic-bezier(0.3, 0.6, 0.4, 1) both;
 }
 
+/* A static shadow (painted once); the charge-up glow is its own layer that only fades and grows — animating
+   `filter` repainted the whole chest every frame and stuttered on weak phones. */
 .oi-case .case-art {
   width: 100%;
-  filter: drop-shadow(0 22px 34px oklch(0 0 0 / 0.8)) drop-shadow(0 0 0 var(--gold));
-  animation: oi-charge var(--intro-ms) linear both;
+  filter: drop-shadow(0 22px 34px oklch(0 0 0 / 0.8));
+}
+
+.oi-glow {
+  width: 80%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, oklch(0.97 0.08 85 / 0.9), var(--gold-soft) 45%, transparent 72%);
+  opacity: 0;
+  animation: oi-glow var(--intro-ms) linear both;
 }
 
 @keyframes oi-case {
@@ -885,16 +894,19 @@
   }
 }
 
-@keyframes oi-charge {
+@keyframes oi-glow {
   0%,
   35% {
-    filter: drop-shadow(0 22px 34px oklch(0 0 0 / 0.8)) brightness(1);
+    opacity: 0;
+    transform: scale(0.7);
   }
   78% {
-    filter: drop-shadow(0 0 26px var(--gold)) drop-shadow(0 0 60px var(--gold-soft)) brightness(1.35);
+    opacity: 0.85;
+    transform: scale(1.05);
   }
   100% {
-    filter: drop-shadow(0 0 40px var(--gold)) brightness(2.4);
+    opacity: 0;
+    transform: scale(1.6);
   }
 }
 
@@ -1082,13 +1094,6 @@
   filter: drop-shadow(0 0 6px var(--gold));
 }
 
-.reel__track.is-blur .reel__card img {
-  filter: blur(2.5px);
-}
-
-.reel__track.is-blur .reel__card span {
-  opacity: 0.4;
-}
 
 .reel__card.is-center {
   transform: translateY(-3px) scale(1.04);
@@ -1381,7 +1386,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .oi-case,
-  .oi-case .case-art,
+  .oi-glow,
   .oi-rays,
   .reel__beams,
   .win-card__rays,

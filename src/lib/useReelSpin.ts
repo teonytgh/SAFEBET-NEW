@@ -35,10 +35,15 @@ function reelX(t: number, end: number, overshoot: number, wind: number) {
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** The light and the lifted card follow the marker only once the reel slows down: at full speed they would repaint
+ * the reel's glow and a card's shadow a dozen times a second for nothing anyone can see. */
+const TEASE_BELOW = 0.45;
+
 /**
  * Drives a case reel frame by frame (not a CSS transition, so it knows its speed): lands card `winIndex`
  * somewhere under the marker, clicks once per card with a pitch that follows the speed, lights up the
- * card under the marker, blurs the strip while it flies and gives a haptic tick per card near the end.
+ * card under the marker and gives a haptic tick per card near the end. Only `transform` moves per frame (no
+ * blur or other filters), so it stays smooth on weak phones.
  */
 export function useReelSpin({ viewport, track, stage, marker, winIndex, step, durationMs, running, instant, ticks = true, onLanded }: Options) {
   const landed = useRef(onLanded);
@@ -56,7 +61,6 @@ export function useReelSpin({ viewport, track, stage, marker, winIndex, step, du
     const overshoot = calm || instant ? 0 : step * (0.16 + Math.random() * 0.12);
     const wind = calm || instant ? 0 : step * 0.22;
     let center = -1;
-    let blurred = false;
     let frame = 0;
     let finished = false;
 
@@ -65,20 +69,16 @@ export function useReelSpin({ viewport, track, stage, marker, winIndex, step, du
       const index = Math.floor((-x + width / 2) / step);
       if (index !== center && cards[index]) {
         cards[center]?.classList.remove('is-center');
-        cards[index].classList.add('is-center');
+        const slow = !sound || speed < TEASE_BELOW;
+        if (slow) cards[index].classList.add('is-center');
         const tier = cards[index].dataset.tier;
-        if (tier) stage?.current?.style.setProperty('--tease', `var(--tier-${tier})`);
+        if (tier && slow) stage?.current?.style.setProperty('--tease', `var(--tier-${tier})`);
         if (sound && center !== -1) {
           if (ticks) sfx.reelTick(speed);
           marker?.current?.animate([{ transform: 'translateX(-50%) scaleY(1.12)' }, { transform: 'translateX(-50%) scaleY(1)' }], { duration: 140 });
           if (ticks && speed < 0.18) haptic('select');
         }
         center = index;
-      }
-      const blur = speed > 0.5;
-      if (blur !== blurred) {
-        el.classList.toggle('is-blur', blur);
-        blurred = blur;
       }
     };
 
@@ -87,7 +87,6 @@ export function useReelSpin({ viewport, track, stage, marker, winIndex, step, du
       finished = true;
       cancelAnimationFrame(frame);
       place(end, 0, false);
-      el.classList.remove('is-blur');
       landed.current();
     };
 
@@ -113,9 +112,6 @@ export function useReelSpin({ viewport, track, stage, marker, winIndex, step, du
       else frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(frame);
-      el.classList.remove('is-blur');
-    };
+    return () => cancelAnimationFrame(frame);
   }, [running, instant, viewport, track, stage, marker, winIndex, step, durationMs, ticks]);
 }

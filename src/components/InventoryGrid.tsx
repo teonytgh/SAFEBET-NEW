@@ -30,15 +30,13 @@ interface Props {
   selected?: readonly number[];
   disabled?: boolean;
   onPick: (item: InventoryItem) => void;
-  /** The empty state offers the shop; without it, the cases. */
-  onOpenShop?: () => void;
   meta?: (item: InventoryItem) => ReactNode;
   /** Sort chips above the grid. */
   sortable?: boolean;
 }
 
 /** Brainrots on a withdrawal are shown last, greyed out with «НА ВЫВОДЕ», and can't be picked. */
-export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, onOpenShop, meta, sortable }: Props) {
+export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, meta, sortable }: Props) {
   const catalog = useCatalog();
   const [sort, setSort] = useState<Sort>(savedSort);
   const known = items.filter((i) => catalog.byId.has(i.brainrotId));
@@ -47,17 +45,11 @@ export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, 
       <EmptyState
         icon="box"
         title="Инвентарь пуст"
-        text={onOpenShop ? 'Открой кейс или купи брейнрота в магазине — и сразу в игру.' : 'Открой кейс — брейнроты из него сразу появятся здесь.'}
+        text="Открой кейс — брейнроты из него сразу появятся здесь."
         action={
-          onOpenShop ? (
-            <button type="button" className="btn btn--primary" onClick={onOpenShop}>
-              Открыть магазин
-            </button>
-          ) : (
-            <a className="btn btn--primary" href="#/">
-              К кейсам
-            </a>
-          )
+          <a className="btn btn--primary" href="#/">
+            К кейсам
+          </a>
         }
       />
     );

@@ -1,7 +1,7 @@
 import { db, ms, one } from './db';
 import { env, isOwnerId } from './env';
 import { HttpError } from './errors';
-import { verifyInitData } from './telegram';
+import { verifyInitData, type TelegramUser } from './telegram';
 import { upsertTelegramUser } from './users';
 
 export interface PunishmentView {
@@ -53,8 +53,15 @@ export async function authenticate(req: Request, opts: { refreshProfile: boolean
   if (!token) throw new HttpError(500, 'not_configured', 'Сервер не настроен');
   const tg = verifyInitData(initData, token);
   if (!tg) throw new HttpError(401, 'unauthorized', 'Сессия Telegram устарела — перезапусти приложение');
+  return viewerOf(tg, opts.refreshProfile);
+}
 
-  if (opts.refreshProfile) await upsertTelegramUser(db, tg);
+/**
+ * The player behind a verified Telegram identity, through the same gates for the mini app (initData) and the bot
+ * (an update's `from`, vouched for by Telegram via the webhook secret): ban, maintenance and freeze.
+ */
+export async function viewerOf(tg: TelegramUser, refreshProfile = false): Promise<Viewer> {
+  if (refreshProfile) await upsertTelegramUser(db, tg);
   let gate = await loadGate(tg.id);
   if (!gate) {
     await upsertTelegramUser(db, tg);
