@@ -130,6 +130,10 @@ export function solveChances(prices: readonly number[], casePrice: number, luck 
   );
 }
 
+/** «Открыть сразу несколько»: how many paid openings one press may buy (gift, free and bonus cases open one at a time). */
+export const OPEN_COUNTS = [1, 2, 3, 5] as const;
+export const MAX_OPEN_COUNT = 5;
+
 /** Smallest chance the admin can set by hand (0.0001 %); 0 means «Невозможно». */
 export const MIN_FIXED_CHANCE = 0.000001;
 

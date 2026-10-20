@@ -1399,3 +1399,238 @@
     display: none;
   }
 }
+
+/* ---------- Several cases at once ---------- */
+.segmented--count .segmented__opt {
+  font: 800 15px/1 var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+/* «Не хватает X» with the top-up underneath. */
+.case-page__short {
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.1;
+}
+
+.case-page__short > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.case-page__short small {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+
+.oi-count {
+  z-index: 2;
+  align-self: start;
+  justify-self: end;
+  margin: 12% 10% 0 0;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--gold);
+  background: oklch(0 0 0 / 0.55);
+  font: 800 20px/1 var(--font-display);
+  color: var(--gold);
+  box-shadow: 0 0 22px -4px var(--gold);
+  animation: oi-name var(--intro-ms) ease-out both;
+}
+
+/* Up to five reels stacked: the overlay scrolls on short screens instead of cutting the top off. */
+.opening.is-multi {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.opening.is-multi > * {
+  margin-block: auto;
+}
+
+.opening__stage.is-multi {
+  gap: 14px;
+}
+
+.opening__reels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.reel--compact {
+  padding: 8px 0;
+  border-radius: var(--r-sm);
+}
+
+.reel--compact .reel__card {
+  width: 72px;
+  height: 84px;
+  padding: 6px 4px;
+  gap: 2px;
+}
+
+.reel--compact .reel__card img {
+  width: 50px;
+  height: 50px;
+}
+
+.reel--compact .reel__card span {
+  font-size: 9px;
+}
+
+.reel--compact .reel__card .reel__q {
+  font-size: 30px;
+}
+
+.reel--compact .reel__glow {
+  width: 110px;
+}
+
+.reel--compact .reel__marker::before,
+.reel--compact .reel__marker::after {
+  border-width: 7px;
+}
+
+/* A landed reel keeps the colour of its drop while the others still spin. */
+.reel--compact.is-done {
+  border-color: color-mix(in oklch, var(--tease) 70%, var(--line));
+}
+
+.win-card--multi {
+  width: min(100%, 400px);
+  padding-top: 20px;
+}
+
+.win-grid {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin: 6px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.win-grid__item {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  width: calc((100% - 16px) / 3);
+  min-width: 0;
+  padding: 8px 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--tier-line);
+  border-bottom: 3px solid var(--tier);
+  background: linear-gradient(180deg, var(--tier-soft), var(--surface-1) 80%);
+  animation: art-in 0.45s calc(0.08s + var(--i) * 0.07s) var(--ease-out) both;
+}
+
+.win-grid__item.is-best {
+  box-shadow: 0 0 0 1px var(--tier), 0 10px 28px -12px var(--tier);
+}
+
+.win-grid__art {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px oklch(0 0 0 / 0.6));
+}
+
+.win-grid__name {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.win-grid__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 800 12px/1 var(--font-display);
+  color: var(--gold);
+}
+
+.win-grid__sell,
+.win-grid__note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 32px;
+  margin-top: 3px;
+  border-radius: calc(var(--r-sm) - 4px);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.win-grid__sell {
+  border: 1px solid var(--line);
+  background: oklch(0 0 0 / 0.25);
+  color: var(--text);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.win-grid__sell:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.win-grid__sell:disabled {
+  opacity: 0.5;
+}
+
+.win-grid__note {
+  color: var(--text-3);
+}
+
+.win-grid__item.is-sold {
+  opacity: 0.55;
+}
+
+.win-grid__item.is-sold .win-grid__art {
+  filter: grayscale(0.8);
+}
+
+/* A label with its sum underneath: big totals of several drops never overflow the button. */
+.win-card__two {
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.1;
+}
+
+.win-card__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  letter-spacing: 0;
+  opacity: 0.9;
+}
+
+.win-card__total {
+  margin-right: 2px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .win-grid__item,
+  .oi-count {
+    animation: none;
+  }
+}

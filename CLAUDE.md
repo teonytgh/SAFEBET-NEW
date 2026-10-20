@@ -134,6 +134,9 @@ big new feature → `technical-specification` first; before claiming done → `v
   polls for them while its socket is up (`GET /api/drops/live` is the start list and the fallback). The strip reveals
   at most one new tile a second (bursts keep the newest 6) and a pricier drop takes over «Топ дроп дня». Only real
   drops — never fake activity.
+- Several cases at once (`count` 1/2/3/5 = `OPEN_COUNTS` in `shared/cases.ts`, paid non-bonus cases only, never with a
+  gift key): one payment of price × N, every drop rolled and recorded on its own; the client spins N compact reels
+  (`CaseReel` in `CaseOpening.tsx`) and ends on one card with all drops. Short of coins → «Не хватает X» on the button.
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones).
 - Deposit brainrots and their prices come from the admin list (`deposit_items`, `server/depositList.ts`);

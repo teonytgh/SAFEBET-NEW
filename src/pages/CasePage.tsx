@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { CaseArt } from '../components/CaseArt';
-import { CaseOpening, type OpenMode } from '../components/CaseOpening';
+import { CaseOpening, type CaseWin, type OpenMode } from '../components/CaseOpening';
 import { Coin } from '../components/Coin';
 import { FreeGate, freeGateReady, refreshFreeGate, useFreeGate } from '../components/FreeGate';
 import { Icon } from '../components/Icon';
 import { ApiError, errorMessage } from '../api/client';
 import { act, useCatalog, useMe, type Me } from '../api/queries';
-import { FREE_CASE_COOLDOWN_MS, type Brainrot } from '../../shared/types';
+import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { NICK_CASE_COOLDOWN_MS, NICK_TAG } from '../../shared/bonuses';
-import { cx, formatCoins, formatCountdown } from '../lib/format';
+import { OPEN_COUNTS } from '../../shared/cases';
+import { round2 } from '../../shared/money';
+import { cx, formatCoins, formatCountdown, plural } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { tierOf } from '../lib/tier';
@@ -24,6 +26,9 @@ const MODES: { value: OpenMode; label: string }[] = [
   { value: 'skip', label: 'Пропустить' },
 ];
 
+/** How many paid cases one press opens. */
+const COUNT_KEY = 'ggbrainx:caseCount';
+
 function readMode(): OpenMode {
   try {
     const v = localStorage.getItem(MODE_KEY);
@@ -33,19 +38,31 @@ function readMode(): OpenMode {
   }
 }
 
+function readCount(): number {
+  try {
+    const v = Number(localStorage.getItem(COUNT_KEY));
+    return (OPEN_COUNTS as readonly number[]).includes(v) ? v : 1;
+  } catch {
+    return 1;
+  }
+}
+
 interface Opening {
-  won: Brainrot;
-  /** null for a coin prize: it went straight to the balance. */
-  itemId: number | null;
+  wins: CaseWin[];
+  /** How many cases this press opened: «Крутить ещё» opens as many. */
+  count: number;
   me: Me;
   key: number;
 }
+
+type CaseDrop = { brainrotId: string; itemId: number | null; coins: number };
 
 export function CasePage({ id }: { id: string }) {
   const me = useMe();
   const catalog = useCatalog();
   const now = useNow(1000);
   const [mode, setMode] = useState<OpenMode>(readMode);
+  const [count, setCount] = useState(readCount);
   const [opening, setOpening] = useState<Opening | null>(null);
   const [busy, setBusy] = useState(false);
   const kase = catalog.caseById.get(id);
@@ -78,21 +95,28 @@ export function CasePage({ id }: { id: string }) {
   const costless = kase.kind !== 'paid';
   const readyAt = free && me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : nick && me.user.nickCaseAt ? me.user.nickCaseAt + NICK_CASE_COOLDOWN_MS : 0;
   const cooling = (free || nick) && readyAt > now;
-  const short = !costless && me.user.balance < kase.price;
+  // Several at once only for paid cases; gift, free and bonus openings go one by one.
+  const n = costless ? 1 : count;
+  const total = round2(kase.price * n);
+  const missing = costless ? 0 : round2(total - me.user.balance);
+  const short = missing > 0;
   const frozen = !!me.user.frozen;
   const keys = me.caseKeys[kase.id] ?? 0;
   const gated = free && !cooling && !freeGateReady(gate.data);
 
-  // "Крутить ещё" calls this with the result card still on screen; gift openings are used first.
-  async function open(useKey = keys > 0) {
+  // "Крутить ещё" calls this with the result card still on screen. The server takes one payment for all `times`.
+  async function open(useKey: boolean, times = 1) {
     if (busy || !kase) return;
     setBusy(true);
     try {
-      const r = await act<{ brainrotId: string; itemId: number | null; coins: number }>('/api/case/open', { caseId: kase.id, useKey });
-      const won = catalog.byId.get(r.result.brainrotId);
-      if (!won) throw new Error('unknown item');
+      const r = await act<CaseDrop & { drops?: CaseDrop[] }>('/api/case/open', { caseId: kase.id, useKey, count: useKey ? 1 : times });
+      const wins = (r.result.drops ?? [r.result]).map((d) => {
+        const won = catalog.byId.get(d.brainrotId);
+        if (!won) throw new Error('unknown item');
+        return { won, itemId: d.itemId };
+      });
       sfx.open();
-      setOpening({ won, itemId: r.result.itemId, me: r.me, key: Date.now() });
+      setOpening({ wins, count: wins.length, me: r.me, key: Date.now() });
       // The next free opening asks for a new share.
       if (kase.kind === 'free' && !useKey) void refreshFreeGate();
     } catch (e) {
@@ -101,6 +125,15 @@ export function CasePage({ id }: { id: string }) {
       if (e instanceof ApiError && (e.code === 'need_channel' || e.code === 'need_share')) void refreshFreeGate();
     } finally {
       setBusy(false);
+    }
+  }
+
+  function chooseCount(c: number) {
+    setCount(c);
+    try {
+      localStorage.setItem(COUNT_KEY, String(c));
+    } catch {
+      // Preference just won't persist.
     }
   }
 
@@ -113,7 +146,18 @@ export function CasePage({ id }: { id: string }) {
     }
   }
 
-  const label = costless ? (cooling ? `Через ${formatCountdown(readyAt - now)}` : 'Открыть бесплатно') : `Открыть за ${formatCoins(kase.price)}`;
+  const label = costless
+    ? cooling
+      ? `Через ${formatCountdown(readyAt - now)}`
+      : 'Открыть бесплатно'
+    : n > 1
+      ? `Открыть ${n} ${plural(n, 'кейс', 'кейса', 'кейсов')} за ${formatCoins(total)}`
+      : `Открыть за ${formatCoins(kase.price)}`;
+  // «Крутить ещё» after the result: a single paid opening spends a gift first, several open as many again.
+  const againKey = !!opening && opening.count === 1 && keys > 0;
+  const againCount = opening && !againKey ? opening.count : 1;
+  const againTotal = againKey ? 0 : round2(kase.price * againCount);
+  const againShort = costless || againKey ? 0 : round2(againTotal - me.user.balance);
 
   return (
     <section className="case-page" aria-labelledby="case-title">
@@ -142,6 +186,16 @@ export function CasePage({ id }: { id: string }) {
           ))}
         </div>
       </div>
+
+      {!costless && (
+        <div className="segmented segmented--count" role="radiogroup" aria-label="Сколько кейсов открыть за раз">
+          {OPEN_COUNTS.map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={count === c} className={cx('segmented__opt', count === c && 'is-on')} onClick={() => chooseCount(c)}>
+              x{c}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="segmented" role="radiogroup" aria-label="Скорость открытия">
         {MODES.map((m) => (
@@ -188,11 +242,14 @@ export function CasePage({ id }: { id: string }) {
           <Icon name="users" size={20} /> Пригласить друга
         </a>
       ) : referral ? null : short ? (
-        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
-          Пополнить — не хватает {formatCoins(kase.price - me.user.balance)} <Coin size={18} />
+        <button type="button" className="btn btn--primary btn--lg btn--block case-page__short" onClick={() => openSheet('deposit')}>
+          <span>
+            Не хватает {formatCoins(missing)} <Coin size={18} />
+          </span>
+          <small>Пополнить{n > 1 ? ` · ${n} ${plural(n, 'кейс', 'кейса', 'кейсов')} за ${formatCoins(total)}` : ''}</small>
         </button>
       ) : (
-        <button type="button" className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')} onClick={() => void open(false)} disabled={busy || cooling || frozen || gated}>
+        <button type="button" className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')} onClick={() => void open(false, n)} disabled={busy || cooling || frozen || gated}>
           {label} {!costless && <Coin size={18} />}
         </button>
       )}
@@ -207,7 +264,9 @@ export function CasePage({ id }: { id: string }) {
               ? 'Кейс за ник открывается раз в 12 часов'
               : referral
                 ? 'Друг заходит по твоей ссылке — и вы оба получаете открытие этого кейса'
-                : `${pool.length} предметов внутри`}
+                : n > 1
+                  ? `${pool.length} предметов внутри · у каждого из ${n} кейсов свой дроп`
+                  : `${pool.length} предметов внутри`}
         {kase.mystery && ' · мистери: дроп скрыт до остановки'}
       </p>
 
@@ -223,15 +282,16 @@ export function CasePage({ id }: { id: string }) {
           key={opening.key}
           kase={kase}
           pool={pool}
-          won={opening.won}
-          itemId={opening.itemId}
+          wins={opening.wins}
           me={opening.me}
           mode={mode}
-          again={frozen ? 'none' : (opening.me.caseKeys[kase.id] ?? 0) > 0 ? 'spin' : costless ? 'none' : opening.me.user.balance >= kase.price ? 'spin' : 'deposit'}
-          againPrice={(opening.me.caseKeys[kase.id] ?? 0) > 0 ? 0 : kase.price}
+          again={frozen ? 'none' : againKey ? 'spin' : costless ? 'none' : againShort > 0 ? 'deposit' : 'spin'}
+          againPrice={againTotal}
+          againCount={againCount}
+          againShort={againShort}
           againBusy={busy}
           onClose={() => setOpening(null)}
-          onAgain={() => void open((opening.me.caseKeys[kase.id] ?? 0) > 0)}
+          onAgain={() => void open(againKey, againCount)}
           onDeposit={() => {
             setOpening(null);
             openSheet('deposit');

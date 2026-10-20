@@ -666,6 +666,39 @@ describe('telegram stars', () => {
   });
 });
 
+describe('several cases at once', () => {
+  const MULTI = 1888;
+  it('one press opens 2, 3 or 5 paid cases: one payment of price × N, every drop rolled and recorded on its own', async () => {
+    await ok(MULTI, 'GET', '/api/me');
+    const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex').toString('base64');
+    const { url } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
+    const kase = await ok(OWNER, 'POST', '/api/admin/cases', {
+      name: 'Мульти кейс',
+      price: 100,
+      image: url,
+      items: [{ brainrotId: 'garama-and-madundung', chance: 0.5 }, { brainrotId: 'bupin-bani', chance: 0.5 }],
+    });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(MULTI), type: 'coins', amount: 350 });
+    const r = await ok(MULTI, 'POST', '/api/case/open', { caseId: kase.id, count: 3 });
+    expect(r.result.drops).toHaveLength(3);
+    expect(r.result.drops.every((d: { brainrotId: string; itemId: number }) => ['garama-and-madundung', 'bupin-bani'].includes(d.brainrotId) && d.itemId > 0)).toBe(true);
+    expect(r.result.brainrotId).toBe(r.result.drops[0].brainrotId);
+    expect(r.me.user.balance).toBeCloseTo(50, 2);
+    expect(r.me.inventory).toHaveLength(3);
+    const rows = (await pool.query(`SELECT stake_value FROM drops WHERE user_id = $1 AND game = 'case'`, [MULTI])).rows;
+    expect(rows.map((x) => Number(x.stake_value))).toEqual([100, 100, 100]);
+    expect((await pool.query('SELECT cases_opened FROM users WHERE id = $1', [MULTI])).rows[0].cases_opened).toBe(3);
+    // Not enough for two: refused, nothing taken.
+    expect((await call(MULTI, 'POST', '/api/case/open', { caseId: kase.id, count: 2 })).data.error).toBe('no_money');
+    expect((await ok(MULTI, 'GET', '/api/me')).user.balance).toBeCloseTo(50, 2);
+    // Only 1, 2, 3 and 5; gifts, free and bonus cases one at a time.
+    for (const count of [4, 6, 0]) expect((await call(MULTI, 'POST', '/api/case/open', { caseId: kase.id, count })).data.error).toBe('invalid');
+    expect((await call(MULTI, 'POST', '/api/case/open', { caseId: kase.id, count: 2, useKey: true })).data.error).toBe('invalid');
+    expect((await call(MULTI, 'POST', '/api/case/open', { caseId: 'free', count: 2 })).data.error).toBe('invalid');
+    await ok(OWNER, 'DELETE', `/api/admin/cases/${kase.id}`);
+  });
+});
+
 describe('LIVE drops', () => {
   const LIVER = 1777;
   it('the newest winning drops of everyone, with the player shown like the top drop; each one is pushed once', async () => {
@@ -874,7 +907,7 @@ describe('cases follow prices', () => {
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(EVE), type: 'case', caseId: 'toxic', amount: 1 });
     const before = await ok(EVE, 'GET', '/api/me');
     const open = await ok(EVE, 'POST', '/api/case/open', { caseId: 'toxic', useKey: true });
-    expect(open.result).toEqual({ brainrotId: id, itemId: null, coins: 25 });
+    expect(open.result).toEqual({ brainrotId: id, itemId: null, coins: 25, drops: [{ brainrotId: id, itemId: null, coins: 25 }] });
     expect(open.me.user.balance).toBeCloseTo(before.user.balance + 25, 2);
     expect(open.me.inventory).toHaveLength(before.inventory.length);
     // Players see the coin prize in the case like any drop.

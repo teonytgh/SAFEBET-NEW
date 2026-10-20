@@ -1,4 +1,4 @@
-import { pickWeighted } from '../shared/cases';
+import { MAX_OPEN_COUNT, OPEN_COUNTS, pickWeighted } from '../shared/cases';
 import { DICE_COLORS, countMatches, diceMultiplier, rollDice, type DiceColorId } from '../shared/dice';
 import { round2 } from '../shared/money';
 import { payoutFor } from '../shared/payout';
@@ -94,6 +94,10 @@ export async function openCase(v: Viewer, body: Body) {
   assertActive(v);
   const caseId = str(body.caseId, 'кейс', 1, 80);
   const useKey = body.useKey === true;
+  // Several paid openings in one press: one payment of price × count, every drop rolled and recorded on its own.
+  const count = body.count === undefined ? 1 : int(body.count, 'количество', 1, MAX_OPEN_COUNT);
+  if (count > 1 && !(OPEN_COUNTS as readonly number[]).includes(count)) throw bad('invalid', `За раз открывается ${OPEN_COUNTS.slice(0, -1).join(', ')} или ${OPEN_COUNTS.at(-1)} кейсов`);
+  if (count > 1 && useKey) throw bad('invalid', 'Подарочные открытия — по одному');
   let nickTagged = false;
   // The daily free case asks for the channel subscription and a fresh share first (network calls: outside the
   // tx). While it is recharging the cooldown error below is the one that matters.
@@ -102,6 +106,7 @@ export async function openCase(v: Viewer, body: Body) {
       'SELECT c.kind, c.bonus, u.free_case_at FROM cases c, users u WHERE c.id = $1 AND u.id = $2',
       [caseId, v.id],
     );
+    if (count > 1 && pre && (pre.kind !== 'paid' || pre.bonus)) throw bad('invalid', 'Этот кейс открывается по одному');
     const last = ms(pre?.free_case_at);
     if (pre?.kind === 'free' && !(last && Date.now() - last < FREE_CASE_COOLDOWN_MS)) await assertFreeGate(v.id);
     // «Кейс за ник»: the tag is checked against the name Telegram shows right now, on every opening.
@@ -112,6 +117,7 @@ export async function openCase(v: Viewer, body: Body) {
     if (!table) throw notFound('Кейс недоступен');
     if (!table.items.length) throw bad('empty_case', 'В кейсе пока нет предметов');
     if (table.losing) throw rebalancing();
+    if (count > 1 && (table.kind !== 'paid' || table.bonus)) throw bad('invalid', 'Этот кейс открывается по одному');
     let paid = table.price;
     if (useKey) {
       const key = await c.query('UPDATE case_keys SET count = count - 1 WHERE user_id = $1 AND case_id = $2 AND count > 0 RETURNING count', [v.id, caseId]);
@@ -129,14 +135,18 @@ export async function openCase(v: Viewer, body: Body) {
       }
       await c.query('UPDATE users SET free_case_at = now() WHERE id = $1', [v.id]);
     } else {
-      await spendCoins(c, v.id, table.price);
+      await spendCoins(c, v.id, round2(table.price * count));
     }
-    const won = pickWeighted(table.items);
-    const got = await deliverDrop(c, v.id, won.brainrotId, `case:${caseId}`);
-    await c.query('UPDATE users SET cases_opened = cases_opened + 1 WHERE id = $1', [v.id]);
-    await recordDrop(c, { userId: v.id, game: 'case', win: true, stakeValue: paid, brainrotId: won.brainrotId, meta: { caseId, gift: useKey || undefined } });
-    // A coin prize is already on the balance: no item to sell.
-    return { brainrotId: won.brainrotId, itemId: got.itemId, coins: got.coins };
+    const drops: { brainrotId: string; itemId: number | null; coins: number }[] = [];
+    for (let k = 0; k < count; k++) {
+      const won = pickWeighted(table.items);
+      const got = await deliverDrop(c, v.id, won.brainrotId, `case:${caseId}`);
+      await recordDrop(c, { userId: v.id, game: 'case', win: true, stakeValue: paid, brainrotId: won.brainrotId, meta: { caseId, gift: useKey || undefined, of: count > 1 ? count : undefined } });
+      // A coin prize is already on the balance: no item to sell.
+      drops.push({ brainrotId: won.brainrotId, itemId: got.itemId, coins: got.coins });
+    }
+    await c.query('UPDATE users SET cases_opened = cases_opened + $2 WHERE id = $1', [v.id, count]);
+    return { ...drops[0]!, drops };
   });
 }
 
