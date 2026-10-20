@@ -125,7 +125,15 @@ big new feature → `technical-specification` first; before claiming done → `v
   runner «Победит» / «В тройке» at odds = 95 % of the fair price; lineup and finish order come from the player's
   pre-committed key (`halloween_seeds`, sha256 shown first). The owner rejected a mines clone and a plinko clone —
   keep this game its own thing. Not a house game for cashback/RevShare. Night palette tokens `--pk-*`.
-- Other players see a player by the Telegram first/last name only (`publicName`): top drop, public profile, battles.
+- Other players see a player by the Telegram first/last name only (`publicName`): top drop, public profile, battles,
+  the LIVE feed.
+- «LIVE» on the home page (`LiveDrops.tsx`, `server/liveDrops.ts`): one frame with «Топ дроп дня» and a strip of the
+  newest winning drops of everyone (tile in its rarity colour + the player's Telegram photo or initials; a tap opens the
+  public profile). `recordDrop` notes each winning drop in the live scope; after the response the Worker reads them
+  back (`dropsByIds`, so rolled-back ones vanish) and `LiveHub.publishDrops` sends them to every open app — no app
+  polls for them while its socket is up (`GET /api/drops/live` is the start list and the fallback). The strip reveals
+  at most one new tile a second (bursts keep the newest 6) and a pricier drop takes over «Топ дроп дня». Only real
+  drops — never fake activity.
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones).
 - Deposit brainrots and their prices come from the admin list (`deposit_items`, `server/depositList.ts`);
@@ -155,6 +163,6 @@ big new feature → `technical-specification` first; before claiming done → `v
 - GitHub Pages is not an option: the app needs the server (DB, payments, webhook). Production is Cloudflare + Supabase
   (Netlify's free credits ran out).
 - Local full stack: `node scripts/local-dev.mjs` (in-memory Postgres, fake bot API) applies every migration, so it
-  mirrors production's catalog and cases. `server/api.test.ts` applies schema + seed only (skips `*_admin_snapshot.sql`):
+  mirrors production's catalog and cases; `SEED_ONLY=1` gives the seed lineup instead (what the e2e scripts expect). `server/api.test.ts` applies schema + seed only (skips `*_admin_snapshot.sql`):
   the owner reshapes production at will (he deleted most seed cases), the tests keep the stable seed lineup.
 - Never commit the bot token or any Cloudflare/Supabase credentials; the token lives only in the Worker secret `BOT_TOKEN`.

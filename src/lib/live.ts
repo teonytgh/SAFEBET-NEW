@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { api } from '../api/client';
 import { queryClient } from '../api/queries';
+import { receiveDrops, setLiveSocketOpen, type LiveDrop } from './liveDrops';
 
 /**
  * Live updates: one WebSocket to the server (/api/live). When something changes for this player elsewhere —
@@ -58,6 +59,7 @@ export function useLiveUpdates(enabled: boolean) {
       ws = socket;
       socket.onopen = () => {
         backoff = 1000;
+        setLiveSocketOpen(true);
         clearInterval(ping);
         ping = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), PING_MS);
         // Anything that happened while we were offline.
@@ -66,7 +68,8 @@ export function useLiveUpdates(enabled: boolean) {
       socket.onmessage = (ev) => {
         if (typeof ev.data !== 'string' || ev.data === 'pong') return;
         try {
-          const msg = JSON.parse(ev.data) as { type?: string; topics?: string[] };
+          const msg = JSON.parse(ev.data) as { type?: string; topics?: string[]; drops?: LiveDrop[] };
+          if (msg.type === 'drops') return receiveDrops(msg.drops ?? []);
           if (msg.type !== 'refresh') return;
           for (const t of msg.topics ?? []) {
             const key = TOPIC_KEYS[t];
@@ -78,6 +81,7 @@ export function useLiveUpdates(enabled: boolean) {
       };
       socket.onclose = () => {
         clearInterval(ping);
+        setLiveSocketOpen(false);
         if (ws === socket) ws = null;
         schedule();
       };

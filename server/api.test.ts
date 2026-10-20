@@ -13,7 +13,8 @@ import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { healCases } from './caseHealth';
 import { settleRevShare } from './referrals';
-import { verifyLiveTicket } from './live';
+import { verifyLiveTicket, withLiveScope } from './live';
+import { dropsByIds } from './liveDrops';
 import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared/bonuses';
 import { currentPromo } from '../shared/promo';
 import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../shared/halloween';
@@ -662,6 +663,49 @@ describe('telegram stars', () => {
     expect(sent.filter((m) => m.html.includes('монеты не пришли')).map((m) => m.chatId).sort()).toEqual([OWNER2, OWNER].sort());
     expect((await say(DAVE, '/paysupport ещё раз')).data.text).toContain('уже получили');
     expect((await say(DAVE, 'привет')).data).toEqual({});
+  });
+});
+
+describe('LIVE drops', () => {
+  const LIVER = 1777;
+  it('the newest winning drops of everyone, with the player shown like the top drop; each one is pushed once', async () => {
+    await ok(LIVER, 'GET', '/api/me');
+    // A case of its own, so earlier price edits of the seed cases don't matter here.
+    const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex').toString('base64');
+    const { url } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
+    const kase = await ok(OWNER, 'POST', '/api/admin/cases', {
+      name: 'Live кейс',
+      price: 100,
+      image: url,
+      items: [{ brainrotId: 'garama-and-madundung', chance: 1 }, { brainrotId: 'meowl', chance: 0 }],
+    });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(LIVER), type: 'case', caseId: kase.id, amount: 1 });
+    const scoped = await withLiveScope(() => ok(LIVER, 'POST', '/api/case/open', { caseId: kase.id, useKey: true }));
+    const ids = scoped.takeDrops();
+    expect(ids).toHaveLength(1);
+    expect(scoped.takeDrops()).toHaveLength(0);
+    const live = await ok(ALICE, 'GET', '/api/drops/live');
+    expect(live[0]).toMatchObject({ id: ids[0], brainrotId: scoped.result.result.brainrotId, game: 'case' });
+    expect(Object.keys(live[0].player).sort()).toEqual(['name', 'photo', 'publicId']);
+    const eve = (await pool.query('SELECT public_id, first_name, last_name FROM users WHERE id = $1', [LIVER])).rows[0];
+    expect(live[0].player).toMatchObject({ publicId: eve.public_id, name: [eve.first_name, eve.last_name].filter(Boolean).join(' ') });
+    expect(live.length).toBeLessThanOrEqual(20);
+    expect(live.map((d: { id: number }) => d.id)).toEqual([...live.map((d: { id: number }) => d.id)].sort((a, b) => b - a));
+    // What the Worker pushes after the response is read back from the database.
+    expect((await dropsByIds(ids)).map((d) => d.id)).toEqual(ids);
+    expect(await dropsByIds([987654321])).toEqual([]);
+    // A lost upgrade is not a drop.
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(LIVER), type: 'coins', amount: 100 });
+    const lose = await withLiveScope(async () => {
+      const item = await buy(LIVER, 'garama-and-madundung');
+      fixRandom(0.999999);
+      const r = await ok(LIVER, 'POST', '/api/upgrade', { itemIds: [item], targetId: 'meowl' });
+      vi.restoreAllMocks();
+      return r;
+    });
+    expect(lose.result.result.win).toBe(false);
+    expect(lose.takeDrops()).toHaveLength(0);
+    await ok(OWNER, 'DELETE', `/api/admin/cases/${kase.id}`);
   });
 });
 

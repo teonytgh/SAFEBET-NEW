@@ -1,6 +1,6 @@
 import { num, type Queryable } from './db';
 import { bad } from './errors';
-import { touch } from './live';
+import { noteDrop, touch } from './live';
 import type { Payout } from '../shared/payout';
 import { round2 } from '../shared/money';
 
@@ -75,11 +75,12 @@ export async function recordDrop(
     const item = d.brainrotId ? (await c.query<{ price: string }>('SELECT price FROM brainrots WHERE id = $1', [d.brainrotId])).rows[0] : undefined;
     payout = round2(num(item?.price) + (d.coins ?? 0));
   }
-  await c.query(
+  const { rows } = await c.query<{ id: string }>(
     `INSERT INTO drops (user_id, game, result, stake_value, brainrot_id, coins, payout_value, meta)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb) RETURNING id`,
     [d.userId, d.game, d.win ? 'win' : 'lose', d.stakeValue, d.brainrotId ?? null, d.coins ?? 0, payout, d.meta ? JSON.stringify(d.meta) : null],
   );
+  if (d.win && d.brainrotId && rows[0]) noteDrop(num(rows[0].id));
 }
 
 /** Pays a payout (brainrot + coin change) and returns the new inventory item id, if any. */

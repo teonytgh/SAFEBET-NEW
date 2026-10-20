@@ -11,6 +11,7 @@ import { timeLeft } from '../lib/halloween';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
+import { LiveDrops } from '../components/LiveDrops';
 
 /** `event`: the Halloween event card — shown only while it runs, with the time left. */
 const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean; fresh?: boolean }[] = [
@@ -90,38 +91,49 @@ export function Home() {
           <span className="luck-banner__time">{formatCountdown(luckLeft)}</span>
         </div>
       )}
-      {drop?.brainrot ? (
-        <button type="button" className="topdrop" onClick={() => openPlayer(drop.playerId)} aria-label={`Топ дроп за 24 часа: ${drop.brainrot.name} у ${drop.player}. Открыть профиль`}>
-          <span className="topdrop__art">
-            <img src={drop.brainrot.image} alt="" />
-          </span>
-          <span className="topdrop__body">
-            <span className="topdrop__label">
-              <Icon name="trophy" size={16} /> Топ дроп за 24 часа
+      <section className="live-panel" aria-label="Дропы игроков в реальном времени">
+        <span className="live-panel__badge" aria-hidden="true">
+          <i /> LIVE
+        </span>
+        {drop?.brainrot ? (
+          <button
+            key={`${drop.brainrotId}-${drop.at}`}
+            type="button"
+            className="topdrop"
+            onClick={() => openPlayer(drop.playerId)}
+            aria-label={`Топ дроп дня: ${drop.brainrot.name} у ${drop.player}. Открыть профиль`}
+          >
+            <span className="topdrop__art">
+              <img src={drop.brainrot.image} alt="" />
             </span>
-            <span className="topdrop__name">{drop.brainrot.name}</span>
-            <span className="topdrop__player">{drop.player} · профиль ›</span>
-          </span>
-          <span className="topdrop__price">
-            {formatCoins(drop.brainrot.price)} <Coin size={18} />
-          </span>
-        </button>
-      ) : (
-        <a className="topdrop topdrop--empty" href={routeHref('upgrader')}>
-          <span className="topdrop__art topdrop__art--empty">
-            <Icon name="trophy" size={28} />
-          </span>
-          <span className="topdrop__body">
-            <span className="topdrop__label">
-              <Icon name="trophy" size={16} /> Топ дроп за 24 часа
+            <span className="topdrop__body">
+              <span className="topdrop__label">
+                <Icon name="trophy" size={16} /> Топ дроп дня
+              </span>
+              <span className="topdrop__name">{drop.brainrot.name}</span>
             </span>
-            <span className="topdrop__name">Пока пусто — выбей первый</span>
-          </span>
-          <span className="topdrop__go" aria-hidden="true">
-            <Icon name="arrowRight" size={20} />
-          </span>
-        </a>
-      )}
+            <span className="topdrop__price">
+              <Coin size={18} /> {formatCoins(drop.brainrot.price)}
+            </span>
+          </button>
+        ) : (
+          <a className="topdrop topdrop--empty" href={routeHref('upgrader')}>
+            <span className="topdrop__art topdrop__art--empty">
+              <Icon name="trophy" size={28} />
+            </span>
+            <span className="topdrop__body">
+              <span className="topdrop__label">
+                <Icon name="trophy" size={16} /> Топ дроп дня
+              </span>
+              <span className="topdrop__name">Пока пусто — выбей первый</span>
+            </span>
+            <span className="topdrop__go" aria-hidden="true">
+              <Icon name="arrowRight" size={20} />
+            </span>
+          </a>
+        )}
+        <LiveDrops />
+      </section>
 
       <section className="promo" aria-labelledby="promo-title">
         <span className="badge">Авто-промокод</span>

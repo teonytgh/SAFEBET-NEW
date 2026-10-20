@@ -90,6 +90,171 @@
   color: var(--gold);
 }
 
+/* ---------- LIVE: the top drop of the day and every player's drops as they happen ---------- */
+
+.live-panel {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 18px 12px 12px;
+  border-radius: var(--r-lg);
+  border: 2px solid var(--accent);
+  background: linear-gradient(180deg, var(--surface-1), var(--bg-deep));
+  box-shadow: 0 18px 40px -26px var(--accent-glow);
+}
+
+.live-panel__badge {
+  position: absolute;
+  top: -13px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--accent);
+  background: var(--bg-deep);
+  color: var(--red);
+  font: 800 12px/1 var(--font-display);
+  letter-spacing: 0.12em;
+}
+
+.live-panel__badge i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  animation: live-dot 1.4s ease-in-out infinite;
+}
+
+@keyframes live-dot {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.live-panel .topdrop {
+  box-shadow: none;
+}
+
+.live-panel .topdrop__price {
+  padding: 9px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+/* The strip: newest on the left; a new tile grows in from nothing and pushes the others right. */
+.live-strip {
+  --ld-size: 68px;
+  --ld-gap: 8px;
+  display: flex;
+  gap: var(--ld-gap);
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask: linear-gradient(90deg, #000 85%, transparent);
+  mask: linear-gradient(90deg, #000 85%, transparent);
+}
+
+.live-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.live-strip__empty {
+  margin: 0;
+  padding: 18px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.ld {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--ld-size);
+  height: var(--ld-size);
+  padding: 6px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--tier-line, var(--line));
+  background: radial-gradient(80% 80% at 50% 30%, var(--tier-soft, var(--surface-2)), var(--surface-2));
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ld:active {
+  transform: scale(0.95);
+}
+
+.ld__art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px oklch(0.05 0.03 264 / 0.6));
+}
+
+.ld__who {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bg-deep);
+  background: oklch(0.62 0.16 var(--who-hue));
+  color: oklch(0.98 0.01 var(--who-hue));
+  font: 800 8px/1 var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+.ld__who img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ld.is-new {
+  animation: ld-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+.ld.is-new .ld__art {
+  animation: ld-pop 0.7s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes ld-in {
+  from {
+    margin-left: calc(-1 * (var(--ld-size) + var(--ld-gap)));
+    opacity: 0;
+    transform: translateX(-12px) scale(0.6);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes ld-pop {
+  from {
+    transform: scale(0.4) rotate(-10deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-panel__badge i,
+  .ld.is-new,
+  .ld.is-new .ld__art {
+    animation: none;
+  }
+}
+
 .promo {
   position: relative;
   overflow: hidden;
@@ -1896,11 +2061,6 @@
   background: var(--blue-strong);
 }
 
-.topdrop__player {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-3);
-}
 
 /* ---------- Gate screens ---------- */
 .gate {

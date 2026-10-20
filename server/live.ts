@@ -18,6 +18,8 @@ interface Scope {
   everyone: Set<LiveTopic>;
   viewer: number | null;
   background: Promise<unknown>[];
+  /** Winning drops recorded here, for the «LIVE» feed of every open app. */
+  drops: number[];
 }
 
 const scope = new AsyncLocalStorage<Scope>();
@@ -34,6 +36,11 @@ export function touch(userId: number, ...topics: LiveTopic[]) {
 export function broadcast(...topics: LiveTopic[]) {
   const s = scope.getStore();
   if (s) for (const t of topics) s.everyone.add(t);
+}
+
+/** A new winning drop: every open app gets it in its «LIVE» feed once the request is over. */
+export function noteDrop(dropId: number) {
+  scope.getStore()?.drops.push(dropId);
 }
 
 /** The authenticated player of this request (their own changes come back in the response). */
@@ -64,7 +71,7 @@ export interface LivePush {
  * out right after the answer); settle() waits for the background work and lists what it added.
  */
 export async function withLiveScope<T>(fn: () => Promise<T>) {
-  const s: Scope = { touched: new Map(), everyone: new Set(), viewer: null, background: [] };
+  const s: Scope = { touched: new Map(), everyone: new Set(), viewer: null, background: [], drops: [] };
   const sent = new Map<number, Set<LiveTopic>>();
   const sentToAll = new Set<LiveTopic>();
   const result = await scope.run(s, fn);
@@ -93,6 +100,8 @@ export async function withLiveScope<T>(fn: () => Promise<T>) {
       while (s.background.length) await Promise.allSettled(s.background.splice(0));
       return pending();
     },
+    /** The drop ids recorded so far (each handed out once). */
+    takeDrops: (): number[] => s.drops.splice(0),
   };
 }
 

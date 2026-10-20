@@ -1,5 +1,9 @@
 // Full stack on one port for local development: Vite + the /api functions on a throwaway in-memory Postgres.
 // Usage: BOT_TOKEN=123:abc npm run dev:local   (open inside Telegram, or fake initData signed with BOT_TOKEN)
+// SEED_ONLY=1 skips the *_admin_snapshot.sql files: the original seed lineup instead of production's catalog.
+import { copyFileSync, mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { NetlifyDB } from '@netlify/database-dev';
 import pg from 'pg';
 import { createServer } from 'vite';
@@ -8,7 +12,13 @@ process.env.BOT_TOKEN ??= 'local:DEV-TOKEN';
 
 const db = new NetlifyDB();
 const connectionString = await db.start();
-await db.applyMigrations('netlify/database/migrations');
+let migrations = 'netlify/database/migrations';
+if (process.env.SEED_ONLY === '1') {
+  const dir = mkdtempSync(path.join(tmpdir(), 'bz-seed-'));
+  for (const f of readdirSync(migrations)) if (!f.endsWith('_admin_snapshot.sql')) copyFileSync(path.join(migrations, f), path.join(dir, f));
+  migrations = dir;
+}
+await db.applyMigrations(migrations);
 
 let api = null;
 async function loadApi(server) {

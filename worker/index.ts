@@ -5,6 +5,7 @@ import pg from 'pg';
 import { runWithPool, type PoolLike } from '../server/db';
 import { useEnv } from '../server/env';
 import { verifyLiveTicket, withLiveScope, type LivePush, type LiveTopic } from '../server/live';
+import { dropsByIds, type LiveDrop } from '../server/liveDrops';
 import { handle } from '../server/router';
 import { useImageStore } from '../server/storage';
 import { runTick } from '../server/tick';
@@ -55,6 +56,12 @@ async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>): Pr
     (async () => {
       const publish = (pushes: LivePush[]) => (pushes.length ? hub(env).publish(pushes) : Promise.resolve());
       await Promise.all([publish(scoped.pending()), scoped.settle().then(publish)]);
+      // New winning drops go to every open app's «LIVE» feed (read back now that the request has committed).
+      const ids = scoped.takeDrops();
+      if (ids.length) {
+        const drops = await db(() => dropsByIds(ids)).catch(() => []);
+        if (drops.length) await hub(env).publishDrops(drops);
+      }
       await pool.end().catch(() => {});
     })(),
   );
@@ -109,6 +116,18 @@ export class LiveHub extends DurableObject<Env> {
         } catch {
           // A socket that is already closing; the client reconnects by itself.
         }
+      }
+    }
+  }
+
+  /** The «LIVE» feed: the drops themselves, so no app has to ask the server for them. */
+  async publishDrops(drops: LiveDrop[]): Promise<void> {
+    const msg = JSON.stringify({ type: 'drops', drops });
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.send(msg);
+      } catch {
+        // Closing socket.
       }
     }
   }
