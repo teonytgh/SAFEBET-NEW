@@ -1,4 +1,4 @@
-import { num, q, type Queryable } from './db';
+import { db, num, one, q, type Queryable } from './db';
 import { solveCaseChances } from '../shared/cases';
 import { bad } from './errors';
 import type { Brainrot, BrainrotStatus, CaseDef, CaseItem, CaseSection } from '../shared/types';
@@ -162,3 +162,32 @@ export async function topDrop24h() {
 export const publicName = (u: { first_name: string; last_name: string | null }) => [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || 'Игрок';
 
 export const rebalancing = () => bad('case_rebalancing', 'Кейс обновляется под новые цены — загляни через минуту');
+
+/**
+ * The catalog is the same for every player and the heaviest read (every case's chances are solved from prices). Each
+ * Worker isolate keeps one copy and rebuilds it when an admin edit or a heal bumps `catalog_version`, or after a minute
+ * (the top drop moves on; the LIVE feed updates it on the client in between). At launch an admin edit made every open
+ * app refetch the catalog at once and the rebuilds ran the database out of connections.
+ */
+let cached: { version: string; at: number; value: unknown } | null = null;
+const CATALOG_TTL_MS = 60_000;
+
+export async function cachedCatalog<T>(build: () => Promise<T>): Promise<T> {
+  const row = await one<{ v: string | null }>(`SELECT value::text AS v FROM settings WHERE key = 'catalog_version'`);
+  const version = row?.v ?? '0';
+  if (cached && cached.version === version && Date.now() - cached.at < CATALOG_TTL_MS) return cached.value as T;
+  const value = await build();
+  cached = { version, at: Date.now(), value };
+  return value;
+}
+
+/** Every isolate rebuilds its copy on the next request. */
+export async function bumpCatalogVersion(c: Queryable = db) {
+  cached = null;
+  await c.query(
+    `INSERT INTO settings (key, value) VALUES ('catalog_version', to_jsonb($1::text))
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [String(Date.now())],
+  );
+}
+

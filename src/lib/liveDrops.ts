@@ -2,24 +2,22 @@ import { queryOptions } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { queryClient, type CatalogResponse } from '../api/queries';
 import type { LiveDrop } from '../../server/liveDrops';
+import { liveSocketOpen } from './socketState';
 
 export type { LiveDrop };
 
 /** How many drops the strip keeps. */
 export const LIVE_KEEP = 20;
 
-/** Whether the live socket is up: then new drops arrive by push and the list is only re-read now and then. */
-let socketOpen = false;
-export const setLiveSocketOpen = (open: boolean) => {
-  socketOpen = open;
-};
+export { setLiveSocketOpen } from './socketState';
 
 export const liveDropsQuery = queryOptions({
   queryKey: ['liveDrops'],
   queryFn: () => api<LiveDrop[]>('/api/drops/live'),
   staleTime: 5_000,
-  // Pushes do the work while the socket is up; without one (local dev, a dropped connection) the list is polled.
-  refetchInterval: () => (socketOpen ? 120_000 : 4_000),
+  // Pushes do the work while the socket is up; without one (local dev, a dropped connection) the list is polled —
+  // gently: hundreds of apps polling every few seconds is what a crowd can't afford.
+  refetchInterval: () => (liveSocketOpen() ? 120_000 : 15_000),
 });
 
 /** Newest first, no repeats, at most LIVE_KEEP. */

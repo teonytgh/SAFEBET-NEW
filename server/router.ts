@@ -1,6 +1,6 @@
 import * as admin from './admin';
 import { authenticate, type Viewer } from './auth';
-import { allBrainrots, allCases, caseSections, topDrop24h } from './catalog';
+import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections, topDrop24h } from './catalog';
 import { cashOutCrash, startCrash, waitCrash } from './crash';
 import { fuseState, runFuse } from './fuse';
 import { halloweenState, runRace } from './halloween';
@@ -46,7 +46,8 @@ const routes: Route[] = [
     method: 'GET',
     path: '/api/catalog',
     access: 'user',
-    handler: async () => ({ brainrots: await allBrainrots(), cases: await allCases(false), sections: await caseSections(), topDrop: await topDrop24h() }),
+    handler: () =>
+      cachedCatalog(async () => ({ brainrots: await allBrainrots(), cases: await allCases(false), sections: await caseSections(), topDrop: await topDrop24h() })),
   },
   { method: 'GET', path: '/api/history', access: 'user', handler: ({ v }) => games.history(v) },
   { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => withdrawals.myWithdrawals(v) },
@@ -206,7 +207,10 @@ export async function handle(req: Request): Promise<Response> {
     if (route.access === 'admin' && v.frozen && !v.isOwner) throw forbidden('Аккаунт заморожен — админка недоступна');
     const result = await route.handler({ v, body, params, url });
     // Any admin edit can change what players see (names, prices, chances, cases, themes): refresh every open app.
-    if (route.access === 'admin' && req.method !== 'GET') broadcast('catalog');
+    if (route.access === 'admin' && req.method !== 'GET') {
+      await bumpCatalogVersion();
+      broadcast('catalog');
+    }
     if (route.withMe) return json({ result, me: await buildMe(v) });
     return json(result);
   } catch (e) {

@@ -20,6 +20,8 @@ const TOPIC_KEYS: Record<string, readonly unknown[]> = {
 
 const PING_MS = 25_000;
 const MAX_BACKOFF_MS = 30_000;
+/** Catalog refetches after an admin edit are spread over this long. */
+const CATALOG_SPREAD_MS = 4000;
 
 export function useLiveUpdates(enabled: boolean) {
   useEffect(() => {
@@ -33,10 +35,14 @@ export function useLiveUpdates(enabled: boolean) {
 
     const schedule = () => {
       if (stopped || retry) return;
-      retry = setTimeout(() => {
-        retry = undefined;
-        void connect();
-      }, backoff);
+      // Jittered: when the hub restarts, hundreds of apps must not all reconnect in the same second.
+      retry = setTimeout(
+        () => {
+          retry = undefined;
+          void connect();
+        },
+        backoff * (0.5 + Math.random()),
+      );
       backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
     };
 
@@ -73,7 +79,10 @@ export function useLiveUpdates(enabled: boolean) {
           if (msg.type !== 'refresh') return;
           for (const t of msg.topics ?? []) {
             const key = TOPIC_KEYS[t];
-            if (key) void queryClient.invalidateQueries({ queryKey: key });
+            if (!key) continue;
+            // An admin edit reaches every open app at once: spread their catalog refetches over a few seconds.
+            if (t === 'catalog') setTimeout(() => void queryClient.invalidateQueries({ queryKey: key }), Math.random() * CATALOG_SPREAD_MS);
+            else void queryClient.invalidateQueries({ queryKey: key });
           }
         } catch {
           // Not ours.

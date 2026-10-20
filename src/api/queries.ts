@@ -2,6 +2,7 @@ import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { Me } from '../../server/me';
 import type { Brainrot, CaseDef, CaseSection } from '../../shared/types';
 import { ApiError, api } from './client';
+import { liveSocketOpen } from '../lib/socketState';
 
 export type { Me };
 
@@ -32,8 +33,9 @@ export const queryClient = new QueryClient({
 export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: () => api<Me>('/api/me'),
-  // Changes made elsewhere arrive over the live socket (src/lib/live.ts); this poll is only the safety net.
-  refetchInterval: 45_000,
+  // Changes made elsewhere arrive over the live socket (src/lib/live.ts); this poll is only the safety net, and a
+  // slow one while the socket is up.
+  refetchInterval: () => (liveSocketOpen() ? 120_000 : 45_000),
 });
 
 function buildCatalog(c: CatalogResponse): CatalogView {

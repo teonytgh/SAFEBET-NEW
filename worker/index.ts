@@ -2,6 +2,8 @@
 // the cron trigger runs the minute tick, and /api/live is the live-updates WebSocket (one LiveHub per player).
 import { DurableObject } from 'cloudflare:workers';
 import pg from 'pg';
+// @ts-expect-error pg ships no types for its crypto helpers.
+import pgCrypto from 'pg/lib/crypto/utils';
 import { runWithPool, type PoolLike } from '../server/db';
 import { useEnv } from '../server/env';
 import { verifyLiveTicket, withLiveScope, type LivePush, type LiveTopic } from '../server/live';
@@ -20,6 +22,13 @@ interface Env {
   UPLOADS: KV;
   /** Hyperdrive in front of Supabase: it pools connections and encrypts the hop to the database. */
   HYPERDRIVE: { connectionString: string };
+  /**
+   * Secret: Supabase's transaction pooler (port 6543) straight, without Hyperdrive. Wins when set — Hyperdrive's
+   * free plan stops answering after 100 000 queries a day (the launch evening ran into it). Plain TCP: Workers
+   * can't verify Supabase's own CA, so this hop is not encrypted (SCRAM keeps the password off the wire).
+   * Delete the secret to go back to Hyperdrive.
+   */
+  DATABASE_URL?: string;
   LIVE: DurableObjectNamespace<LiveHub>;
   [key: string]: unknown;
 }
@@ -38,6 +47,22 @@ function setup(env: Env) {
   });
 }
 
+// Every new database connection signs in with SCRAM: PBKDF2 over the password, a few ms of CPU each time (the
+// free plan has ~10 ms per request). Password, salt and iteration count don't change, so derive once per isolate.
+type DeriveKey = (password: string, salt: Uint8Array, iterations: number) => Promise<ArrayBuffer>;
+const pbkdf2 = pgCrypto.deriveKey as DeriveKey;
+const derived = new Map<string, Promise<ArrayBuffer>>();
+pgCrypto.deriveKey = ((password, salt, iterations) => {
+  const key = `${iterations}:${Buffer.from(salt).toString('base64')}:${password}`;
+  let k = derived.get(key);
+  if (!k) {
+    k = pbkdf2(password, salt, iterations);
+    k.catch(() => derived.delete(key));
+    derived.set(key, k);
+  }
+  return k;
+}) satisfies DeriveKey;
+
 /** One hub for every open app: sockets are tagged with their player, so it can ping one player or everyone. */
 const hub = (env: Env) => env.LIVE.get(env.LIVE.idFromName('all'));
 
@@ -46,7 +71,11 @@ const hub = (env: Env) => env.LIVE.get(env.LIVE.idFromName('all'));
  * keeps the real ones). Bot messages queued with afterResponse and the live pushes run after the answer.
  */
 async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>): Promise<T> {
-  const pool = new pg.Pool({ connectionString: env.HYPERDRIVE.connectionString, max: 4 });
+  const pool = new pg.Pool(
+    env.DATABASE_URL
+      ? { connectionString: env.DATABASE_URL, ssl: false, max: 3 }
+      : { connectionString: env.HYPERDRIVE.connectionString, max: 4 },
+  );
   const db = <R>(f: () => Promise<R>) => runWithPool(pool as unknown as PoolLike, f);
   const scoped = await withLiveScope(() => db(fn)).catch(async (e) => {
     await pool.end().catch(() => {});

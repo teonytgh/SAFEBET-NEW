@@ -59,6 +59,11 @@ big new feature → `technical-specification` first; before claiming done → `v
   The old Netlify site (netlify/functions, netlify.toml) is no longer used.
 - Hyperdrive query caching MUST stay disabled (`wrangler hyperdrive update <id> --caching-disabled true`): with
   it on, reads (balance, deposit status) were up to 60 s stale — the «everything happens a minute later» bug.
+- Hyperdrive on the free plan stops after **100 000 queries a day** (resets 00:00 UTC; the launch evening of
+  2026-10-20 did 85k in one hour and every request got «Connection terminated unexpectedly»). Since then the Worker
+  secret `DATABASE_URL` (Supavisor transaction pooler, port 6543) wins over Hyperdrive (`run` in `worker/index.ts`):
+  plain TCP, because Workers can't verify Supabase's own CA; SCRAM is derived once per isolate (CPU). On Workers Paid
+  (Hyperdrive unlimited) delete that secret to go back to Hyperdrive (origin: pooler port 5432).
   The Worker is pinned next to the database (`placement.region = aws:eu-west-1`): every query is a round trip.
 - Live updates (`server/live.ts`, `src/lib/live.ts`, `LiveHub` Durable Object in `worker/index.ts`): code that
   changes another player's state calls `touch(userId, topic)` (economy helpers, deposits, referrals and

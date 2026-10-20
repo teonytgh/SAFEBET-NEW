@@ -4,6 +4,7 @@ import { expireOverdue } from './itemDeposits';
 import { advanceWithdrawals } from './withdrawals';
 import { runNotifications } from './notifications';
 import { broadcast } from './live';
+import { bumpCatalogVersion } from './catalog';
 import { settleRevShare } from './referrals';
 
 /** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
@@ -28,7 +29,10 @@ export async function runTick() {
   const started = Date.now();
   const healed = await job('heal', async () => {
     const done = await healCases();
-    if (done.length) broadcast('catalog');
+    if (done.length) {
+      await bumpCatalogVersion();
+      broadcast('catalog');
+    }
     return done.map((h) => `${h.id} ${h.before}%→${h.after}%`);
   });
   const expiredTrades = await job('trades', () => expireOverdue());

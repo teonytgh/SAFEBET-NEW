@@ -143,6 +143,8 @@ export async function waitCrash(v: Viewer, body: Body, sleep = (ms: number) => n
       if (result.status !== 'flying') return result;
     }
     if (now >= deadline) return { status: 'flying', roundId };
-    await sleep(Math.max(20, Math.min(250, nextEvent - now)));
+    // The crash / auto cash-out moment is known: sleep until it (a cash-out answers its own request), re-reading at
+    // most once a second instead of four times — under a crowd those reads held the database's connections.
+    await sleep(Math.max(20, Math.min(1000, nextEvent - now)));
   }
 }
