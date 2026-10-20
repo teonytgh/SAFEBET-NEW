@@ -40,6 +40,6 @@ export function receiveDrops(drops: LiveDrop[]) {
     const price = (id: string) => cat.brainrots.find((b) => b.id === id)?.price ?? 0;
     const best = [...drops].sort((a, b) => price(b.brainrotId) - price(a.brainrotId))[0]!;
     if (cat.topDrop && price(cat.topDrop.brainrotId) >= price(best.brainrotId)) return cat;
-    return { ...cat, topDrop: { brainrotId: best.brainrotId, player: best.player.name, playerId: best.player.publicId, at: best.at } };
+    return { ...cat, topDrop: { brainrotId: best.brainrotId, player: best.player.name, playerId: best.player.publicId, photo: best.player.photo, at: best.at } };
   });
 }

@@ -95,6 +95,8 @@ export default {
  * Every open app. Sockets hibernate between messages (no cost while idle) and carry their player's tag; the
  * client's keep-alive «ping» is answered without waking the object.
  */
+const MAX_SOCKETS_PER_PLAYER = 4;
+
 export class LiveHub extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -102,8 +104,19 @@ export class LiveHub extends DurableObject<Env> {
   }
 
   async fetch(req: Request): Promise<Response> {
+    const tag = `u:${req.headers.get('x-live-user') ?? '0'}`;
+    // A few open apps per player (phone, desktop, a reconnect in flight); more are closed oldest first, so one
+    // account can't fill the hub with sockets.
+    const mine = this.ctx.getWebSockets(tag);
+    for (const old of mine.slice(0, Math.max(0, mine.length - (MAX_SOCKETS_PER_PLAYER - 1)))) {
+      try {
+        old.close(4000, 'too many');
+      } catch {
+        // Already closing.
+      }
+    }
     const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1], [`u:${req.headers.get('x-live-user') ?? '0'}`]);
+    this.ctx.acceptWebSocket(pair[1], [tag]);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 

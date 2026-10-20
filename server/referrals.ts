@@ -41,7 +41,7 @@ export async function ensureRefCode(c: Queryable, userId: number): Promise<strin
 }
 
 /** Promo codes, partner codes and every partner code used before share one namespace. */
-async function codeTaken(c: Queryable, code: string, exceptUser?: number) {
+export async function codeTaken(c: Queryable, code: string, exceptUser?: number) {
   const { rows } = await c.query(
     `SELECT 1 FROM promo_codes WHERE code_key = $1
      UNION ALL SELECT 1 FROM users WHERE lower(ref_code) = $1 AND id IS DISTINCT FROM $2
@@ -359,11 +359,17 @@ export async function createUserPromo(v: Viewer, body: Body) {
     if (!code) throw new Error('could not allocate a promo code');
     if (await codeTaken(c, code)) throw bad('taken', 'Такой код уже занят');
     await spendCoins(c, v.id, cost);
-    const { rows } = await c.query<{ id: string }>(
-      `INSERT INTO promo_codes (code, code_key, max_uses, reward_type, reward_amount, reward_case_id, created_by, owner_id, unit_cost)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8) RETURNING id`,
-      [code, code.toLowerCase(), uses, type, type === 'coins' ? unit : 1, caseId, v.id, unit],
-    );
+    const { rows } = await c
+      .query<{ id: string }>(
+        `INSERT INTO promo_codes (code, code_key, max_uses, reward_type, reward_amount, reward_case_id, created_by, owner_id, unit_cost)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8) RETURNING id`,
+        [code, code.toLowerCase(), uses, type, type === 'coins' ? unit : 1, caseId, v.id, unit],
+      )
+      .catch((e: { code?: string }) => {
+        // Someone took the same code a moment earlier (the whole transaction, payment included, rolls back).
+        if (e.code === '23505') throw bad('taken', 'Такой код уже занят');
+        throw e;
+      });
     return { id: num(rows[0]!.id), code, cost };
   });
 }

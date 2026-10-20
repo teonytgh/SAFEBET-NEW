@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { InventoryPicker } from '../components/InventoryPicker';
 import { Switch } from '../components/Toggle';
 import { ApiError, errorMessage } from '../api/client';
-import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
+import { act, serverOffset, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { CrashResult } from '../../server/crash';
 import type { Brainrot } from '../../shared/types';
 import { AUTO_MIN, CRASH_MAX, floor2, multiplierAt, parseAutoCashout } from '../../shared/crash';
@@ -125,8 +125,8 @@ export function Crash() {
     resumed.current = true;
     const b = catalog.byId.get(me.crash.brainrotId);
     if (!b) return;
-    begin({ roundId: me.crash.roundId, startedAt: me.crash.startedAt, offset: me.serverNow - Date.now(), auto: me.crash.auto, brainrot: b });
-  }, [me.crash, me.serverNow, catalog.byId, begin]);
+    begin({ roundId: me.crash.roundId, startedAt: me.crash.startedAt, offset: serverOffset(), auto: me.crash.auto, brainrot: b });
+  }, [me.crash, catalog.byId, begin]);
 
   useEffect(
     () => () => {

@@ -419,17 +419,21 @@ async function openWindow(w: WithdrawalRow) {
   );
   const fresh = sent.filter((m): m is { chatId: number; messageId: number } => !!m);
   const keep = w.admin_messages.filter((m) => !fresh.some((f) => f.chatId === m.chatId));
-  // The older copies are edited to the same state, then forgotten in favour of the new ones.
-  await refreshAdminMessages({ ...w, admin_messages: keep });
-  await q('UPDATE withdrawals SET admin_messages = $2::jsonb WHERE id = $1', [w.id, JSON.stringify(fresh)]);
+  // Every older copy is edited to the same state; those with a new card in their chat are then forgotten, the
+  // rest (the new card didn't reach that chat) stay tracked.
+  await refreshAdminMessages(w);
+  await q('UPDATE withdrawals SET admin_messages = $2::jsonb WHERE id = $1', [w.id, JSON.stringify([...fresh, ...keep])]);
 }
 
 async function expire(w: WithdrawalRow) {
+  // An admin may have pressed «Выведено» or «Отклонить» since the tick expired it: then say nothing.
+  const now = await one<WithdrawalRow>('SELECT * FROM withdrawals WHERE id = $1', [w.id]);
+  if (!now || now.status !== 'expired') return;
   await notify(
     num(w.user_id),
     `⌛ Время на трейд по выводу #${w.id} вышло.\nБрейнроты остаются на выводе: админ назначит новое время или вернёт их в инвентарь.`,
   );
-  await refreshAdminMessages(w);
+  await refreshAdminMessages(now);
 }
 
 // ---------- Bot side ----------
@@ -673,7 +677,8 @@ export async function handleWithdrawReply(msg: { from: { id: number }; text: str
   }
   await tx(async (c) => {
     const { tradeBots } = await getSettings(c);
-    if (!tradeBots.includes(nick)) await setSetting(c, 'trade_bots', [...tradeBots, nick].slice(-10));
+    // The first nick is the default withdrawal bot: a new one joins at the end and never pushes it out.
+    if (!tradeBots.includes(nick)) await setSetting(c, 'trade_bots', [...tradeBots.slice(0, 9), nick]);
   });
   const outcome = await schedule(id, msg.from.id, { botNick: nick });
   if (!outcome.ok) return say(`Ник <code>${escapeHtml(nick)}</code> сохранён, но ${outcome.reason.toLowerCase()}.`);

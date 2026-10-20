@@ -247,7 +247,7 @@ function LuckCard() {
       {last && (
         <p className="acard__text">
           Последняя рассылка ({formatWhen(last.at)}): доставлено {last.sent}
-          {last.failed ? `, не дошло ${last.failed}` : ''} — {last.done ? 'готово' : 'идёт, ~200 сообщений в минуту'}
+          {last.failed ? `, не дошло ${last.failed}` : ''} — {last.done ? 'готово' : 'идёт, до 40 сообщений в минуту'}
         </p>
       )}
       <button type="button" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || minutes < 1 || minutes > 7 * 24 * 60} onClick={() => save.mutate(minutes)}>
@@ -388,9 +388,9 @@ function WithdrawalCard({ w, bots }: { w: WithdrawalRow; bots: string[] }) {
             <input value={note} maxLength={200} placeholder="Причина отказа (необязательно)" onChange={(e) => setNote(e.target.value)} />
           </span>
           <div className="abuttons">
-            <button type="button" className="btn btn--green btn--sm" disabled={act.isPending} onClick={() => act.mutate({ action: 'done' })}>
+            <ConfirmButton className="btn btn--green btn--sm" disabled={act.isPending} onConfirm={() => act.mutate({ action: 'done' })} confirmText="Выведено? Предметы спишутся">
               ✅ Выведено
-            </button>
+            </ConfirmButton>
             <ConfirmButton className="btn btn--ghost btn--sm" disabled={act.isPending} onConfirm={() => act.mutate({ action: 'reject', note })} confirmText="Вернуть брейнротов?">
               ❌ Отклонить
             </ConfirmButton>
@@ -487,6 +487,17 @@ const ACTION: Record<string, string> = {
   withdraw_rules: 'изменил правила вывода',
   admin_add: 'выдал админку',
   admin_remove: 'снял админку',
+  section_create: 'создал тему',
+  section_update: 'изменил тему',
+  section_delete: 'удалил тему',
+  case_heal: 'дополнил состав кейса',
+  case_recompose: 'пересобрал состав кейса',
+  deposit_item_add: 'добавил в список пополнений',
+  deposit_item_price: 'изменил цену в списке пополнений',
+  deposit_item_remove: 'убрал из списка пополнений',
+  deposit_item_section: 'перенёс позицию пополнений',
+  free_gate: 'изменил условия бесплатного кейса',
+  withdraw_min: 'изменил минимум вывода',
 };
 
 function summary(details: unknown): string {

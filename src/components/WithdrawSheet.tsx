@@ -17,6 +17,7 @@ import { haptic } from '../lib/telegram';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { closeWithdraw, useUi } from '../store/ui';
+import { copyText } from '../lib/copy';
 
 const NICK_KEY = 'ggbrainx:robloxNick';
 const SEEN_KEY = 'ggbrainx:withdrawSeen';
@@ -472,7 +473,7 @@ function BotNick({ nick }: { nick: string }) {
       type="button"
       className="wd-bot"
       onClick={() => {
-        void navigator.clipboard?.writeText(nick).then(() => toast('Ник скопирован', 'success'));
+        copyText(nick, 'Ник скопирован');
       }}
     >
       <Icon name="bot" size={18} /> <b>{nick}</b> <Icon name="copy" size={14} />

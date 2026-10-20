@@ -11,7 +11,8 @@ import { timeLeft } from '../lib/halloween';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
-import { LiveDrops } from '../components/LiveDrops';
+import { LiveDrops, PlayerDot } from '../components/LiveDrops';
+import { tierOf } from '../lib/tier';
 
 /** `event`: the Halloween event card — shown only while it runs, with the time left. */
 const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean; fresh?: boolean }[] = [
@@ -99,22 +100,30 @@ export function Home() {
           <button
             key={`${drop.brainrotId}-${drop.at}`}
             type="button"
-            className="topdrop"
+            className={cx('topdrop', `tier-${tierOf(drop.brainrot.price)}`)}
             onClick={() => openPlayer(drop.playerId)}
             aria-label={`Топ дроп дня: ${drop.brainrot.name} у ${drop.player}. Открыть профиль`}
           >
             <span className="topdrop__art">
+              <span className="topdrop__halo" aria-hidden="true" />
               <img src={drop.brainrot.image} alt="" />
             </span>
             <span className="topdrop__body">
               <span className="topdrop__label">
-                <Icon name="trophy" size={16} /> Топ дроп дня
+                <Icon name="trophy" size={14} /> <span className="topdrop__label-text">Топ дроп дня</span>
               </span>
               <span className="topdrop__name">{drop.brainrot.name}</span>
+              <span className="topdrop__meta">
+                <span className="topdrop__price">
+                  <Coin size={16} /> {formatCoins(drop.brainrot.price)}
+                </span>
+                <span className="topdrop__who">
+                  <PlayerDot player={{ publicId: drop.playerId, name: drop.player, photo: drop.photo ?? null }} className="topdrop__dot" />
+                  <span>{drop.player}</span>
+                </span>
+              </span>
             </span>
-            <span className="topdrop__price">
-              <Coin size={18} /> {formatCoins(drop.brainrot.price)}
-            </span>
+            <Icon name="chevronRight" size={20} className="topdrop__chev" />
           </button>
         ) : (
           <a className="topdrop topdrop--empty" href={routeHref('upgrader')}>
@@ -123,7 +132,7 @@ export function Home() {
             </span>
             <span className="topdrop__body">
               <span className="topdrop__label">
-                <Icon name="trophy" size={16} /> Топ дроп дня
+                <Icon name="trophy" size={14} /> <span className="topdrop__label-text">Топ дроп дня</span>
               </span>
               <span className="topdrop__name">Пока пусто — выбей первый</span>
             </span>

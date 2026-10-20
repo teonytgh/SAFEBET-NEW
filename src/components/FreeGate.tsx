@@ -17,12 +17,16 @@ export interface FreeGateState {
 const VISITED_KEY = 'ggbrainx:channelVisited';
 const GATE_KEY = ['freeGate'] as const;
 
+/** Remembered for this session too: some WebViews refuse localStorage, and the step must still count. */
+const visitedNow = new Set<string>();
+
 function visited(channel: string, mark = false): boolean {
+  if (mark) visitedNow.add(channel);
   try {
     if (mark) localStorage.setItem(VISITED_KEY, channel);
-    return localStorage.getItem(VISITED_KEY) === channel;
+    return localStorage.getItem(VISITED_KEY) === channel || visitedNow.has(channel);
   } catch {
-    return mark;
+    return visitedNow.has(channel);
   }
 }
 

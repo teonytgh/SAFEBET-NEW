@@ -6,7 +6,7 @@ import { Coin } from '../components/Coin';
 import { FreeGate, freeGateReady, refreshFreeGate, useFreeGate } from '../components/FreeGate';
 import { Icon } from '../components/Icon';
 import { ApiError, errorMessage } from '../api/client';
-import { act, useCatalog, useMe, type Me } from '../api/queries';
+import { act, catalogQuery, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { NICK_CASE_COOLDOWN_MS, NICK_TAG } from '../../shared/bonuses';
 import { OPEN_COUNTS } from '../../shared/cases';
@@ -18,6 +18,7 @@ import { tierOf } from '../lib/tier';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openSheet } from '../store/ui';
+import { copyText } from '../lib/copy';
 
 const MODE_KEY = 'ggbrainx:caseMode';
 const MODES: { value: OpenMode; label: string }[] = [
@@ -110,11 +111,20 @@ export function CasePage({ id }: { id: string }) {
     setBusy(true);
     try {
       const r = await act<CaseDrop & { drops?: CaseDrop[] }>('/api/case/open', { caseId: kase.id, useKey, count: useKey ? 1 : times });
-      const wins = (r.result.drops ?? [r.result]).map((d) => {
-        const won = catalog.byId.get(d.brainrotId);
-        if (!won) throw new Error('unknown item');
-        return { won, itemId: d.itemId };
-      });
+      const got = r.result.drops ?? [r.result];
+      // Paid and delivered already: a drop this app doesn't know yet (just added by an admin) means a stale
+      // catalog, never a failed opening.
+      let byId = catalog.byId;
+      if (got.some((d) => !byId.has(d.brainrotId))) {
+        const fresh = await queryClient.fetchQuery({ ...catalogQuery, staleTime: 0 });
+        byId = new Map(fresh.brainrots.map((b) => [b.id, b]));
+      }
+      if (got.some((d) => !byId.has(d.brainrotId))) {
+        setMe(r.me);
+        toast('Дроп уже в инвентаре — обнови приложение, чтобы увидеть его', 'success');
+        return;
+      }
+      const wins = got.map((d) => ({ won: byId.get(d.brainrotId)!, itemId: d.itemId }));
       sfx.open();
       setOpening({ wins, count: wins.length, me: r.me, key: Date.now() });
       // The next free opening asks for a new share.
@@ -222,7 +232,7 @@ export function CasePage({ id }: { id: string }) {
           <button
             type="button"
             className="btn btn--ghost btn--sm"
-            onClick={() => void navigator.clipboard?.writeText(` ${NICK_TAG}`).then(() => toast(`«${NICK_TAG}» скопирован`, 'success'))}
+            onClick={() => copyText(` ${NICK_TAG}`, `«${NICK_TAG}» скопирован`)}
           >
             <Icon name="copy" size={16} /> Скопировать тег
           </button>

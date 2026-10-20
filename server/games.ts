@@ -99,6 +99,7 @@ export async function openCase(v: Viewer, body: Body) {
   if (count > 1 && !(OPEN_COUNTS as readonly number[]).includes(count)) throw bad('invalid', `За раз открывается ${OPEN_COUNTS.slice(0, -1).join(', ')} или ${OPEN_COUNTS.at(-1)} кейсов`);
   if (count > 1 && useKey) throw bad('invalid', 'Подарочные открытия — по одному');
   let nickTagged = false;
+  let gateChecked = false;
   // The daily free case asks for the channel subscription and a fresh share first (network calls: outside the
   // tx). While it is recharging the cooldown error below is the one that matters.
   if (!useKey) {
@@ -108,7 +109,10 @@ export async function openCase(v: Viewer, body: Body) {
     );
     if (count > 1 && pre && (pre.kind !== 'paid' || pre.bonus)) throw bad('invalid', 'Этот кейс открывается по одному');
     const last = ms(pre?.free_case_at);
-    if (pre?.kind === 'free' && !(last && Date.now() - last < FREE_CASE_COOLDOWN_MS)) await assertFreeGate(v.id);
+    if (pre?.kind === 'free' && !(last && Date.now() - last < FREE_CASE_COOLDOWN_MS)) {
+      await assertFreeGate(v.id);
+      gateChecked = true;
+    }
     // «Кейс за ник»: the tag is checked against the name Telegram shows right now, on every opening.
     if (pre?.bonus === 'nick') nickTagged = await nickTagOk(v.id);
   }
@@ -133,6 +137,8 @@ export async function openCase(v: Viewer, body: Body) {
       if (last && Date.now() - last < FREE_CASE_COOLDOWN_MS) {
         throw bad('cooldown', 'Бесплатный кейс ещё перезаряжается', { nextAt: last + FREE_CASE_COOLDOWN_MS });
       }
+      // Recharged between the pre-check and here: the subscription and share were never asked for.
+      if (!gateChecked) throw bad('cooldown', 'Бесплатный кейс только что перезарядился — нажми ещё раз', { nextAt: Date.now() });
       await c.query('UPDATE users SET free_case_at = now() WHERE id = $1', [v.id]);
     } else {
       await spendCoins(c, v.id, round2(table.price * count));

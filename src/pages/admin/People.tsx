@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
 import { MediaBadge, PLATFORM_LABEL, PlatformLogo } from '../../components/MediaBadge';
@@ -258,6 +258,11 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
   const detail = useAdminQuery<Data<typeof AdminApi.userDetail>>(['user', id], `/users/${id}`, id !== null);
   const [coins, setCoins] = useState('');
   const [selected, setSelected] = useState<number[]>([]);
+  // The sheet stays mounted between players: what was typed for one must never be taken from the next.
+  useEffect(() => {
+    setCoins('');
+    setSelected([]);
+  }, [id]);
   const take = useAdminAction((body: object) => adminApi<{ coins: number; items: number }>('/take', 'POST', body), {
     success: (r) => `Забрано: ${formatCoins(r.coins)} B и ${r.items} предм.`,
   });

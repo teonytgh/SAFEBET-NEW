@@ -202,6 +202,8 @@ export async function handle(req: Request): Promise<Response> {
     const v = await authenticate(req, { refreshProfile: url.pathname === '/api/me' });
     markViewer(v.id);
     if (route.access === 'admin' && !v.isAdmin) throw forbidden();
+    // A frozen admin keeps the account but not the panel (owners can't be punished).
+    if (route.access === 'admin' && v.frozen && !v.isOwner) throw forbidden('Аккаунт заморожен — админка недоступна');
     const result = await route.handler({ v, body, params, url });
     // Any admin edit can change what players see (names, prices, chances, cases, themes): refresh every open app.
     if (route.access === 'admin' && req.method !== 'GET') broadcast('catalog');

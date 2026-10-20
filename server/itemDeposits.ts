@@ -133,8 +133,14 @@ export async function adminIds(): Promise<number[]> {
   return [...new Set([...OWNER_IDS, ...rows.map((r) => num(r.user_id))])];
 }
 
+/** Bot buttons of deposits and withdrawals: a banned or frozen admin's taps stop working too. */
 export async function isAdmin(id: number) {
-  return isOwnerId(id) || !!(await one('SELECT 1 FROM admins WHERE user_id = $1', [id]));
+  if (isOwnerId(id)) return true;
+  return !!(await one(
+    `SELECT 1 FROM admins a WHERE a.user_id = $1 AND NOT EXISTS (
+       SELECT 1 FROM punishments p WHERE p.user_id = a.user_id AND p.revoked_at IS NULL AND (p.until IS NULL OR p.until > now()))`,
+    [id],
+  ));
 }
 
 const mskTime = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -330,8 +336,11 @@ export async function expireOverdue(scope: { userId?: number } = {}) {
   );
   for (const row of rows) {
     touch(num(row.user_id), 'itemDeposit');
+    // An admin may have credited or rejected it a moment after the expiry: then the player hears only that.
+    const now = await one<DepositRow>('SELECT * FROM item_deposits WHERE id = $1', [row.id]);
+    if (!now || now.status !== 'expired') continue;
     await notify(num(row.user_id), `⌛ Время на трейд по заявке #${row.id} вышло. Создай заявку заново в BrainZone.`);
-    await refreshAdminMessages(row);
+    await refreshAdminMessages(now);
   }
   return rows.length;
 }
@@ -401,7 +410,8 @@ export async function handleDepositReply(msg: { from: { id: number }; text: stri
   }
   await tx(async (c) => {
     const { tradeBots } = await getSettings(c);
-    if (!tradeBots.includes(nick)) await setSetting(c, 'trade_bots', [...tradeBots, nick].slice(-10));
+    // The first nick is the default withdrawal bot: a new one joins at the end and never pushes it out.
+    if (!tradeBots.includes(nick)) await setSetting(c, 'trade_bots', [...tradeBots.slice(0, 9), nick]);
   });
   const outcome = await assignBot(Number(m[1]), msg.from.id, nick);
   if (!outcome.ok) return say(`Ник <code>${escapeHtml(nick)}</code> сохранён, но заявка #${m[1]} уже закрыта.`);

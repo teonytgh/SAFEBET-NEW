@@ -19,6 +19,7 @@ import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 import { openSheet, openWithdraw } from '../store/ui';
+import { copyText } from '../lib/copy';
 
 const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', dice: 'Дайс', crash: 'Краш', battle: 'Батл', pumpkins: 'Тыквы', halloween: 'Забег', trick: 'Сладость или гадость', fuse: 'Haunted Fuse' };
 const time = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -109,7 +110,7 @@ export function Profile() {
               type="button"
               className="pcard__id"
               onClick={() => {
-                void navigator.clipboard?.writeText(user.publicId).then(() => toast('ID скопирован', 'success'));
+                copyText(user.publicId, 'ID скопирован');
               }}
             >
               ID: {user.publicId}

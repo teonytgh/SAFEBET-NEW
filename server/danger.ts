@@ -1,5 +1,5 @@
 import type { Viewer } from './auth';
-import { num, one, q, tx, type Queryable } from './db';
+import { num, one, tx, type Queryable } from './db';
 import { env, isOwnerId } from './env';
 import { HttpError, bad, forbidden } from './errors';
 import { broadcast, touch } from './live';
@@ -33,16 +33,21 @@ async function checkPassword(admin: Viewer, body: Body) {
   if (!admin.isOwner) throw forbidden('Опасная зона — только для владельцев');
   const expected = env('WIPE_PASSWORD');
   if (!expected) throw new HttpError(503, 'danger_off', 'Опасная зона выключена: на сервере не задан пароль');
-  const tries = await one<{ n: string }>(
-    `SELECT count(*) AS n FROM admin_log WHERE admin_id = $1 AND action = 'danger_denied' AND created_at > now() - interval '${LOCK_MINUTES} minutes'`,
-    [admin.id],
-  );
-  if (num(tries?.n) >= MAX_TRIES) throw new HttpError(429, 'danger_locked', `Слишком много неверных паролей — подожди ${LOCK_MINUTES} минут`);
   const given = typeof body.password === 'string' ? body.password : '';
-  if (!given || !(await samePassword(given, expected))) {
-    await q(`INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, 'danger_denied', NULL, '{}'::jsonb)`, [admin.id]);
-    throw new HttpError(403, 'wrong_password', 'Неверный пароль');
-  }
+  // Count, compare and record one try at a time per owner: parallel requests can't slip past the lock.
+  const verdict = await tx(async (c) => {
+    await c.query(`SELECT pg_advisory_xact_lock(hashtext('danger:' || $1::text))`, [admin.id]);
+    const tries = await c.query<{ n: string }>(
+      `SELECT count(*) AS n FROM admin_log WHERE admin_id = $1 AND action = 'danger_denied' AND created_at > now() - interval '${LOCK_MINUTES} minutes'`,
+      [admin.id],
+    );
+    if (num(tries.rows[0]?.n) >= MAX_TRIES) return 'locked' as const;
+    if (given && (await samePassword(given, expected))) return 'ok' as const;
+    await c.query(`INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, 'danger_denied', NULL, '{}'::jsonb)`, [admin.id]);
+    return 'wrong' as const;
+  });
+  if (verdict === 'locked') throw new HttpError(429, 'danger_locked', `Слишком много неверных паролей — подожди ${LOCK_MINUTES} минут`);
+  if (verdict === 'wrong') throw new HttpError(403, 'wrong_password', 'Неверный пароль');
 }
 
 /** Open withdrawals are closed first: their brainrots are locked against deletion until then. */

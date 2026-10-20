@@ -15,7 +15,6 @@ const LOSING_REFUND_MS = 15 * 60 * 1000;
 export const BATTLE_WAIT_MS = 5 * 60 * 1000;
 /** Countdown the clients show between the join and the spin. */
 export const BATTLE_COUNTDOWN_MS = 5000;
-const MAX_REROLLS = 20;
 const MAX_WAITING_PER_USER = 3;
 
 interface Round {
@@ -92,7 +91,7 @@ function tell(userId: number, html: string) {
     chat_id: userId,
     text: html,
     parse_mode: 'HTML',
-    reply_markup: { inline_keyboard: [[{ text: '⚔️ Открыть батлы', web_app: { url: `${playUrl()}#/battle` } }]] },
+    reply_markup: { inline_keyboard: [[{ text: '⚔️ Открыть батлы', web_app: { url: `${playUrl()}?open=battle` } }]] },
   });
 }
 
@@ -143,7 +142,7 @@ export async function getBattle(v: Viewer, idParam: string) {
   return (await views([row], v.id))[0]!;
 }
 
-/** Rolls both cases (rerolling ties) the moment the opponent pays; the winner takes both drops. */
+/** Rolls both cases once the moment the opponent pays; the dearer drop takes both, equal prices are a draw. */
 export async function joinBattle(v: Viewer, idParam: string) {
   assertActive(v);
   const id = int(idParam, 'батл');
@@ -164,23 +163,17 @@ export async function joinBattle(v: Viewer, idParam: string) {
     }
     const price = num(b.price);
     await spendCoins(c, v.id, price);
-    const rounds: Round[] = [];
-    let winner: number | null = null;
-    for (let i = 0; i <= MAX_REROLLS; i++) {
-      const a = pickWeighted(table.items).brainrotId;
-      const o = pickWeighted(table.items).brainrotId;
-      rounds.push({ creator: a, opponent: o });
-      const pa = table.priceOf.get(a)!;
-      const po = table.priceOf.get(o)!;
-      if (pa !== po) {
-        winner = pa > po ? num(b.creator_id) : v.id;
-        break;
-      }
-    }
-    const last = rounds[rounds.length - 1]!;
+    // One roll each. Rerolling ties would skew the battle towards unequal pairs and pay far more than the case
+    // (with hand-set chances most rolls tie on the cheap item); a tie is a draw instead, so a battle pays exactly
+    // what opening the case does.
+    const last: Round = { creator: pickWeighted(table.items).brainrotId, opponent: pickWeighted(table.items).brainrotId };
+    const rounds: Round[] = [last];
+    const pa = table.priceOf.get(last.creator)!;
+    const po = table.priceOf.get(last.opponent!)!;
     const creatorId = num(b.creator_id);
+    const winner: number | null = pa === po ? null : pa > po ? creatorId : v.id;
     if (winner === null) {
-      // Endless tie: everyone keeps their own drop.
+      // A draw: everyone keeps their own drop.
       await deliverDrop(c, creatorId, last.creator, `battle:${b.id}`);
       await deliverDrop(c, v.id, last.opponent!, `battle:${b.id}`);
     } else {
@@ -191,7 +184,7 @@ export async function joinBattle(v: Viewer, idParam: string) {
     for (const uid of [creatorId, v.id]) {
       const won = winner === null || winner === uid;
       const own = uid === creatorId ? last.creator : last.opponent!;
-      // The winner takes both drops; on an endless tie each keeps their own.
+      // The winner takes both drops; on a draw each keeps their own.
       const payoutValue = winner === null ? table.priceOf.get(own)! : won ? table.priceOf.get(last.creator)! + table.priceOf.get(last.opponent!)! : 0;
       await recordDrop(c, {
         userId: uid,

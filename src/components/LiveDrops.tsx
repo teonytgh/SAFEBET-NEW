@@ -75,7 +75,7 @@ export function LiveDrops() {
 }
 
 /** The player's Telegram photo, or their initials on a colour of their own. */
-function PlayerDot({ player }: { player: LiveDrop['player'] }) {
+export function PlayerDot({ player, className = 'ld__who' }: { player: LiveDrop['player']; className?: string }) {
   const [broken, setBroken] = useState(false);
   const initials =
     player.name
@@ -87,7 +87,7 @@ function PlayerDot({ player }: { player: LiveDrop['player'] }) {
   let h = 0;
   for (const ch of player.publicId) h = (h * 31 + ch.charCodeAt(0)) % 360;
   return (
-    <span className="ld__who" style={{ '--who-hue': h } as CSSProperties} aria-hidden="true">
+    <span className={className} style={{ '--who-hue': h } as CSSProperties} aria-hidden="true">
       {player.photo && !broken ? <img src={player.photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} /> : initials}
     </span>
   );

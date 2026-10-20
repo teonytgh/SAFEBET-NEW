@@ -19,9 +19,10 @@ interface CaseRow {
 async function load(c: Queryable) {
   // One query at a time: inside a transaction they share a single connection.
   const cases = await c.query<CaseRow>('SELECT id, name, price FROM cases ORDER BY sort, price');
-  const items = await c.query<{ case_id: string; brainrot_id: string; price: string; fixed_chance: string | null; kind: string }>(
-    `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance, b.kind FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
-     WHERE b.status IN ('active', 'hidden') ORDER BY b.price`,
+  // Every row, disabled brainrots too: they are not counted (they don't drop) but they stay in the case.
+  const items = await c.query<{ case_id: string; brainrot_id: string; price: string; fixed_chance: string | null; kind: string; status: string }>(
+    `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance, b.kind, b.status FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
+     ORDER BY b.price`,
   );
   const catalog = await c.query<{ id: string; price: string }>(`SELECT id, price FROM brainrots WHERE status = 'active' AND kind = 'brainrot'`);
   const pool: PricedItem[] = catalog.rows.map((b) => ({ id: b.id, price: num(b.price) }));
@@ -29,10 +30,11 @@ async function load(c: Queryable) {
     pool,
     priceOf: new Map(pool.map((b) => [b.id, b.price])),
     cases: cases.rows.map((r) => {
-      const own = items.rows.filter((i) => i.case_id === r.id);
+      const all = items.rows.filter((i) => i.case_id === r.id);
+      const own = all.filter((i) => i.status === 'active' || i.status === 'hidden');
       const fixed = own.map((i) => (i.fixed_chance === null ? null : Number(i.fixed_chance)));
-      // Coin prizes are put into a case by hand, so such a case is the admin's call too.
-      const manual = fixed.some((f) => f !== null) || own.some((i) => i.kind === 'coins');
+      // Coin prizes are put into a case by hand, so such a case is the admin's call too (even while one is switched off).
+      const manual = all.some((i) => i.fixed_chance !== null || i.kind === 'coins');
       return { id: r.id, name: r.name, price: num(r.price), ids: own.map((i) => i.brainrot_id), prices: own.map((i) => num(i.price)), fixed, manual };
     }),
   };
@@ -71,15 +73,21 @@ export async function healCases(opts: { caseId?: string; force?: boolean; adminI
       // What is in the case stays (the admin picked it): the healer only adds what the price needs. A forced
       // rebuild («Пересобрать состав») starts from scratch.
       const union = [...new Set([...k.ids, ...composed.ids])];
-      const next = { ids: opts.force || union.length > MAX_CASE_ITEMS ? composed.ids : union };
+      // Never past the editor's limit: what doesn't fit isn't added (the admin can rebuild the case).
+      if (!opts.force && union.length > MAX_CASE_ITEMS) continue;
+      const next = { ids: opts.force ? composed.ids : union };
       const own = new Map(k.ids.map((id, i) => [id, k.prices[i]!]));
       const nextPrices = next.ids.map((id) => own.get(id) ?? priceOf.get(id)!);
       const missAfter = caseMiss(nextPrices, k.price);
       if (next.ids.length < 2) continue;
       if (!opts.force && missAfter > missBefore - MIN_GAIN) continue;
       if (!opts.force && next.ids.length === k.ids.length) continue; // nothing to add
-      await c.query('DELETE FROM case_items WHERE case_id = $1', [k.id]);
-      await c.query('INSERT INTO case_items (case_id, brainrot_id, weight) SELECT $1, id, 1 FROM unnest($2::text[]) AS id', [k.id, next.ids]);
+      // A heal only inserts the new rows; a forced rebuild replaces the whole list.
+      if (opts.force) await c.query('DELETE FROM case_items WHERE case_id = $1', [k.id]);
+      await c.query(
+        'INSERT INTO case_items (case_id, brainrot_id, weight) SELECT $1, id, 1 FROM unnest($2::text[]) AS id ON CONFLICT (case_id, brainrot_id) DO NOTHING',
+        [k.id, next.ids],
+      );
       const result = {
         id: k.id,
         name: k.name,

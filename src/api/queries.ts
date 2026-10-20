@@ -9,7 +9,7 @@ export interface CatalogResponse {
   brainrots: Brainrot[];
   cases: CaseDef[];
   sections: CaseSection[];
-  topDrop: { brainrotId: string; player: string; playerId: string; at: number } | null;
+  topDrop: { brainrotId: string; player: string; playerId: string; photo?: string | null; at: number } | null;
 }
 
 export interface CatalogView extends CatalogResponse {
@@ -64,6 +64,15 @@ export function useCatalog(): CatalogView {
   const { data } = useQuery({ ...catalogQuery, select: buildCatalog });
   if (!data) throw new Error('useCatalog used before the catalog loaded');
   return data;
+}
+
+/**
+ * Server time minus this phone's clock, measured when the profile arrived: phones' clocks drift, and `me` itself
+ * may be tens of seconds old, so `me.serverNow - Date.now()` would be off by its age.
+ */
+export function serverOffset(): number {
+  const state = queryClient.getQueryState<Me>(meQuery.queryKey);
+  return state?.data && state.dataUpdatedAt ? state.data.serverNow - state.dataUpdatedAt : 0;
 }
 
 export function setMe(me: Me) {

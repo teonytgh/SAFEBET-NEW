@@ -281,6 +281,7 @@ function Promos() {
   const [caseId, setCaseId] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<number | null>(null);
   const paid = catalog.cases.filter((c) => c.kind === 'paid');
   const usesN = Math.max(0, Math.floor(Number(uses) || 0));
   const unit = type === 'coins' ? Math.floor(Number(amount) || 0) : (catalog.caseById.get(caseId ?? '')?.price ?? 0);
@@ -305,6 +306,8 @@ function Promos() {
   }
 
   async function remove(p: MyPromo) {
+    if (removing !== null) return;
+    setRemoving(p.id);
     try {
       const r = await api<{ result: { refund: number }; me: Me }>(`/api/referrals/promos/${p.id}`, { method: 'DELETE' });
       setMe(r.me);
@@ -312,6 +315,8 @@ function Promos() {
       await queryClient.invalidateQueries({ queryKey: ['referrals'] });
     } catch (err) {
       toast(errorMessage(err), 'error');
+    } finally {
+      setRemoving(null);
     }
   }
 
@@ -382,7 +387,7 @@ function Promos() {
               <span className="refs-mypromo__what">
                 {p.type === 'coins' ? `${formatCoins(p.amount)} B` : `кейс «${catalog.caseById.get(p.caseId ?? '')?.name ?? p.caseId}»`} · {p.uses}/{p.maxUses}
               </span>
-              <button type="button" className="icon-btn icon-btn--ghost" aria-label={`Удалить ${p.code}`} onClick={() => void remove(p)}>
+              <button type="button" className="icon-btn icon-btn--ghost" aria-label={`Удалить ${p.code}`} onClick={() => void remove(p)} disabled={removing !== null}>
                 <Icon name="close" size={16} />
               </button>
             </li>

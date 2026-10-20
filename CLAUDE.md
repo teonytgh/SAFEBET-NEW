@@ -137,6 +137,16 @@ big new feature → `technical-specification` first; before claiming done → `v
 - Several cases at once (`count` 1/2/3/5 = `OPEN_COUNTS` in `shared/cases.ts`, paid non-bonus cases only, never with a
   gift key): one payment of price × N, every drop rolled and recorded on its own; the client spins N compact reels
   (`CaseReel` in `CaseOpening.tsx`) and ends on one card with all drops. Short of coins → «Не хватает X» on the button.
+- Battles roll each case ONCE: a dearer drop takes both, equal prices are a draw (each keeps their own). Never
+  reroll ties — with hand-set chances most rolls tie on the cheap item and rerolling them made battles pay 85–92 %
+  on cases that pay 30–47 % when opened (two accounts could farm it).
+- Toasts (`Toaster.tsx`) live in the top layer as a manual popover re-shown on every toast, so errors show above
+  sheets (modal `<dialog>`s) and the case opening; old WebViews fall back to z-index 70.
+- Admin protections: a frozen admin loses `/api/admin/*`, a banned/frozen admin's bot buttons stop (`isAdmin` in
+  `itemDeposits.ts`), nobody lifts their own punishment, owners can't be «Забрать»-ed and admins only by an owner;
+  admin promo codes can't take a player's partner code (`codeTaken`). Danger-zone tries are serialised per owner.
+- Case items of switched-off brainrots stay in the case: the healer only INSERTs, the editor's save deletes only rows
+  of brainrots that are on (or that it sent).
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones).
 - Deposit brainrots and their prices come from the admin list (`deposit_items`, `server/depositList.ts`);

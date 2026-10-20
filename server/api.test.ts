@@ -1411,13 +1411,18 @@ describe('battles', () => {
     await ok(OWNER, 'PATCH', '/api/admin/cases/lavaka', { price: 149 });
   });
 
-  it('a tie rerolls until someone wins', async () => {
+  it('a tie is a draw: no reroll, each keeps their own drop (a battle pays what the case does)', async () => {
     const created = await ok(EVE, 'POST', '/api/battles', { caseId: 'lavaka' });
+    const eveItems = (await ok(EVE, 'GET', '/api/me')).inventory.length;
+    const frankItems = (await ok(FRANK, 'GET', '/api/me')).inventory.length;
     fixRandom(0.0, 0.0, 0.0, 0.999999);
     const joined = await ok(FRANK, 'POST', `/api/battles/${created.result.id}/join`);
     vi.restoreAllMocks();
-    expect(joined.result.rounds).toHaveLength(2);
-    expect(joined.result.winner).toBe('opponent');
+    expect(joined.result.rounds).toHaveLength(1);
+    expect(joined.result.winner).toBeNull();
+    expect(joined.result.rounds[0].creator).toBe(joined.result.rounds[0].opponent);
+    expect(joined.me.inventory).toHaveLength(frankItems + 1);
+    expect((await ok(EVE, 'GET', '/api/me')).inventory).toHaveLength(eveItems + 1);
   });
 
   it('cancel refunds; nobody joining in 5 minutes opens the case for the creator', async () => {
@@ -1706,5 +1711,56 @@ describe('danger zone', () => {
     expect(me.user.balance).toBe(0);
     expect(me.inventory).toHaveLength(0);
     expect((await ok(OWNER, 'GET', '/api/admin/danger')).lastWipe.details.players).toBe(r.players);
+  });
+});
+
+describe('pre-launch audit fixes', () => {
+  const ADM = 2601;
+  const PLAYER = 2602;
+
+  it('a frozen admin loses the panel; nobody lifts their own punishment', async () => {
+    await ok(ADM, 'GET', '/api/me');
+    await ok(PLAYER, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/admins', { user: String(ADM) });
+    await ok(ADM, 'GET', '/api/admin/stats');
+    const p = await ok(OWNER, 'POST', '/api/admin/punish', { user: String(ADM), kind: 'freeze', amount: 1, unit: 'day' });
+    expect((await call(ADM, 'GET', '/api/admin/stats')).status).toBe(403);
+    expect((await call(ADM, 'POST', `/api/admin/punishments/${p.id}/revoke`)).status).toBe(403);
+    await ok(OWNER, 'POST', `/api/admin/punishments/${p.id}/revoke`);
+    await ok(ADM, 'GET', '/api/admin/stats');
+  });
+
+  it('take: owners are untouchable and the reply says what was really taken', async () => {
+    expect((await call(ADM, 'POST', '/api/admin/take', { userId: OWNER, coins: 10 })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(PLAYER), type: 'coins', amount: 20 });
+    const r = await ok(ADM, 'POST', '/api/admin/take', { userId: PLAYER, coins: 500 });
+    expect(r.coins).toBe(20);
+    expect((await ok(PLAYER, 'GET', '/api/me')).user.balance).toBe(0);
+  });
+
+  it("an admin promo code never shadows a player's partner code", async () => {
+    await ok(PLAYER, 'GET', '/api/referrals');
+    const { ref_code: code } = (await pool.query('SELECT ref_code FROM users WHERE id = $1', [PLAYER])).rows[0];
+    expect(code).toBeTruthy();
+    expect((await call(OWNER, 'POST', '/api/admin/promos', { code, maxUses: 1, rewardType: 'coins', amount: 1 })).status).toBe(409);
+  });
+
+  it('a switched-off brainrot stays in its case through an admin save and comes back when switched on', async () => {
+    const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex').toString('base64');
+    const { url } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
+    const items = [
+      { brainrotId: 'garama-and-madundung', chance: 0.5 },
+      { brainrotId: 'bupin-bani', chance: 0.3 },
+      { brainrotId: 'meowl', chance: 0.2 },
+    ];
+    const kase = await ok(OWNER, 'POST', '/api/admin/cases', { name: 'Аудит кейс', price: 100, image: url, items });
+    await ok(OWNER, 'PATCH', '/api/admin/brainrots/meowl', { status: 'disabled' });
+    // The editor only sees what is on, and saves just that.
+    await ok(OWNER, 'PATCH', `/api/admin/cases/${kase.id}`, { name: 'Аудит кейс 2', items: items.slice(0, 2) });
+    await ok(OWNER, 'PATCH', '/api/admin/brainrots/meowl', { status: 'active' });
+    const rows = (await pool.query('SELECT brainrot_id, fixed_chance FROM case_items WHERE case_id = $1 ORDER BY brainrot_id', [kase.id])).rows;
+    expect(rows.map((r) => r.brainrot_id)).toEqual(['bupin-bani', 'garama-and-madundung', 'meowl']);
+    expect(Number(rows.find((r) => r.brainrot_id === 'meowl').fixed_chance)).toBeCloseTo(0.2, 6);
+    await ok(OWNER, 'DELETE', `/api/admin/cases/${kase.id}`);
   });
 });

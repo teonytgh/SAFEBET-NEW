@@ -236,7 +236,8 @@ function DepositListRow({ row }: { row: ListRow }) {
 function Bots() {
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
   const [nick, setNick] = useState('');
-  const saveBots = useAdminAction((tradeBots: string[]) => adminApi<SettingsData>('/settings', 'POST', { tradeBots }), { success: 'Список ботов сохранён' });
+  // One nick at a time against the server's list: a nick added from the bot meanwhile stays.
+  const saveBots = useAdminAction((op: { tradeBotAdd?: string; tradeBotRemove?: string }) => adminApi<SettingsData>('/settings', 'POST', op), { success: 'Список ботов сохранён' });
   const bots = settings.data?.tradeBots ?? [];
   return (
     <Card title="Ники ботов для трейдов">
@@ -245,7 +246,7 @@ function Bots() {
         {bots.map((b) => (
           <li key={b}>
             <code>{b}</code>
-            <button type="button" className="icon-btn icon-btn--ghost" aria-label={`Удалить ${b}`} onClick={() => saveBots.mutate(bots.filter((x) => x !== b))}>
+            <button type="button" className="icon-btn icon-btn--ghost" aria-label={`Удалить ${b}`} onClick={() => saveBots.mutate({ tradeBotRemove: b })}>
               <Icon name="close" size={16} />
             </button>
           </li>
@@ -257,7 +258,7 @@ function Bots() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) return toast('Ник: латиница, цифры и _ (3–20)', 'error');
-          saveBots.mutate([...bots, nick], { onSuccess: () => setNick('') });
+          saveBots.mutate({ tradeBotAdd: nick }, { onSuccess: () => setNick('') });
         }}
       >
         <span className="ainput">

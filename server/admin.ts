@@ -11,6 +11,8 @@ import { addCoins, giveItems } from './economy';
 import { OWNER_IDS, isOwnerId } from './env';
 import { HttpError, bad, forbidden, notFound } from './errors';
 import { promoKey } from './games';
+import { touch } from './live';
+import { codeTaken } from './referrals';
 import { getSettings, setSetting } from './settings';
 import { isImageUrl, saveUpload } from './storage';
 import { escapeHtml, notify } from './telegram';
@@ -65,7 +67,7 @@ export async function stats() {
        (SELECT count(*) FROM inventory) AS items,
        (SELECT count(*) FROM drops WHERE created_at > now() - interval '24 hours') AS games24,
        (SELECT count(*) FROM drops WHERE game = 'case') AS cases_total,
-       (SELECT count(*) FROM withdrawals WHERE status = 'pending') AS withdrawals,
+       (SELECT count(*) FROM withdrawals WHERE status IN ('pending', 'scheduled', 'trading', 'expired')) AS withdrawals,
        (SELECT count(*) FROM punishments p WHERE p.kind = 'ban' AND ${ACTIVE}) AS bans,
        (SELECT count(*) FROM punishments p WHERE p.kind = 'freeze' AND ${ACTIVE}) AS freezes,
        (SELECT coalesce(sum(stars), 0) FROM star_payments) AS stars,
@@ -163,14 +165,27 @@ export async function take(admin: Viewer, body: Body) {
   const coins = body.coins === undefined || body.coins === null || body.coins === '' ? 0 : money(body.coins, 'монеты');
   const itemIds = Array.isArray(body.itemIds) && body.itemIds.length ? ids(body.itemIds, 'предметы') : [];
   if (!coins && !itemIds.length) throw bad('invalid', 'Укажи монеты или предметы');
-  return tx(async (c) => {
-    if (coins) await c.query('UPDATE users SET balance = greatest(balance - $2, 0) WHERE id = $1', [uid, coins]);
+  // The same protection as punishments: owners are untouchable, admins answer only to an owner.
+  if (isOwnerId(uid) && uid !== admin.id) throw forbidden('У владельца забирать нельзя');
+  if (!admin.isOwner && uid !== admin.id && (await isAdminId(uid))) throw forbidden('У админа забирает только владелец');
+  const result = await tx(async (c) => {
+    let taken = 0;
+    if (coins) {
+      // What was really taken: the balance never goes below zero.
+      const { rows } = await c.query<{ taken: string }>(
+        `UPDATE users u SET balance = greatest(u.balance - $2, 0) FROM users o WHERE u.id = $1 AND o.id = u.id RETURNING least(o.balance, $2) AS taken`,
+        [uid, coins],
+      );
+      taken = num(rows[0]?.taken);
+    }
     const removed = itemIds.length
       ? (await c.query('DELETE FROM inventory WHERE user_id = $1 AND id = ANY($2::bigint[]) AND withdrawal_id IS NULL RETURNING id', [uid, itemIds])).rows.length
       : 0;
-    await log(c, admin, 'take', uid, { coins, items: removed });
-    return { coins, items: removed };
+    await log(c, admin, 'take', uid, { coins: taken, items: removed });
+    return { coins: taken, items: removed };
   });
+  touch(uid, 'me');
+  return result;
 }
 
 // ---------- Punishments ----------
@@ -213,6 +228,11 @@ export async function punish(admin: Viewer, body: Body) {
 
 export async function revokePunishment(admin: Viewer, idParam: string) {
   const id = int(idParam, 'ID');
+  const target = await one<{ user_id: string }>('SELECT user_id FROM punishments WHERE id = $1', [id]);
+  if (!target) throw notFound('Наказание не найдено');
+  // Same rule as punishing: nobody lifts their own, and only an owner lifts one an admin is under.
+  if (num(target.user_id) === admin.id) throw forbidden('Нельзя снять наказание с самого себя');
+  if (!admin.isOwner && (await isAdminId(num(target.user_id)))) throw forbidden('С админа наказание снимает только владелец');
   const p = await tx(async (c) => {
     const { rows } = await c.query<{ user_id: string; kind: 'ban' | 'freeze' }>(
       'UPDATE punishments SET revoked_at = now(), revoked_by = $2 WHERE id = $1 AND revoked_at IS NULL RETURNING user_id, kind',
@@ -288,6 +308,8 @@ export async function createPromo(admin: Viewer, body: Body) {
   }
   try {
     return await tx(async (c) => {
+      // Promo codes and players' partner codes share one namespace: never shadow somebody's referral code.
+      if (await codeTaken(c, key)) throw new HttpError(409, 'exists', 'Такой код уже занят (промокод или код игрока)');
       const { rows } = await c.query<{ id: string }>(
         `INSERT INTO promo_codes (code, code_key, max_uses, reward_type, reward_brainrot_id, reward_amount, created_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
@@ -440,6 +462,18 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await setSetting(c, 'trade_bots', bots);
       await log(c, admin, 'trade_bots', null, { count: bots.length });
     }
+    // One nick added or removed against the stored list, so a nick added from the bot meanwhile isn't lost.
+    if (body.tradeBotAdd !== undefined || body.tradeBotRemove !== undefined) {
+      const { tradeBots } = await getSettings(c);
+      let bots = tradeBots;
+      if (body.tradeBotRemove !== undefined) bots = bots.filter((b) => b !== robloxNick(body.tradeBotRemove));
+      if (body.tradeBotAdd !== undefined) {
+        const nick = robloxNick(body.tradeBotAdd);
+        if (!bots.includes(nick)) bots = [...bots.slice(0, 9), nick];
+      }
+      await setSetting(c, 'trade_bots', bots);
+      await log(c, admin, 'trade_bots', null, { count: bots.length });
+    }
   });
   return getSettings();
 }
@@ -447,11 +481,12 @@ export async function updateSettings(admin: Viewer, body: Body) {
 // ---------- Catalog ----------
 
 export async function adminBrainrots() {
+  // Counted once per table (not per catalog row): the inventory grows with every player.
   const usage = await q<{ id: string; owned: string; in_cases: string }>(
-    `SELECT b.id,
-       (SELECT count(*) FROM inventory i WHERE i.brainrot_id = b.id) AS owned,
-       (SELECT count(*) FROM case_items ci WHERE ci.brainrot_id = b.id) AS in_cases
-     FROM brainrots b`,
+    `SELECT b.id, coalesce(i.n, 0) AS owned, coalesce(ci.n, 0) AS in_cases
+     FROM brainrots b
+     LEFT JOIN (SELECT brainrot_id, count(*) AS n FROM inventory GROUP BY brainrot_id) i ON i.brainrot_id = b.id
+     LEFT JOIN (SELECT brainrot_id, count(*) AS n FROM case_items GROUP BY brainrot_id) ci ON ci.brainrot_id = b.id`,
   );
   const map = new Map(usage.map((u) => [u.id, u]));
   return (await allBrainrots())
@@ -683,7 +718,13 @@ function caseItems(v: unknown) {
 async function writeCaseItems(c: Queryable, caseId: string, items: { brainrotId: string; chance: number | null }[]) {
   const known = (await c.query<{ id: string }>(`SELECT id FROM brainrots WHERE id = ANY($1::text[]) AND status <> 'deleted'`, [items.map((i) => i.brainrotId)])).rows;
   if (known.length !== items.length) throw bad('invalid', 'В списке есть удалённый или неизвестный брейнрот');
-  await c.query('DELETE FROM case_items WHERE case_id = $1', [caseId]);
+  // The editor only sees brainrots that are on (active or hidden): rows of switched-off ones it didn't send stay,
+  // so turning such a brainrot back on puts it back into the case with its chance.
+  await c.query(
+    `DELETE FROM case_items ci USING brainrots b
+     WHERE ci.case_id = $1 AND b.id = ci.brainrot_id AND (b.status IN ('active', 'hidden') OR ci.brainrot_id = ANY($2::text[]))`,
+    [caseId, items.map((i) => i.brainrotId)],
+  );
   await c.query(
     `INSERT INTO case_items (case_id, brainrot_id, weight, fixed_chance)
      SELECT $1, i.id, 1, i.chance FROM unnest($2::text[], $3::numeric[]) AS i (id, chance)`,
@@ -753,7 +794,7 @@ export async function updateCase(admin: Viewer, idParam: string, body: Body) {
 export async function recomposeCase(admin: Viewer, idParam: string) {
   if (!(await one('SELECT 1 FROM cases WHERE id = $1', [idParam]))) throw notFound('Кейс не найден');
   const [healed] = await healCases({ caseId: idParam, force: true, adminId: admin.id });
-  if (!healed) throw bad('busy', 'Состав уже пересобирается, попробуй через пару секунд');
+  if (!healed) throw bad('busy', 'Не пересобралось: под эту цену в каталоге нет 2 подходящих брейнротов (или состав уже пересобирается — попробуй через пару секунд)');
   return healed;
 }
 

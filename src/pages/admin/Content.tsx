@@ -295,7 +295,7 @@ function FreeCaseRules() {
           <p className="arow__title">«Поделись с другом» перед каждым открытием</p>
           <p className="acard__text">Игрок отправляет в любой чат сообщение с картинкой и кнопкой «Забрать бесплатный кейс».</p>
         </div>
-        <Switch on={share} onChange={(on) => save.mutate({ channel: value, share: on })} label="Поделиться перед открытием" disabled={save.isPending} />
+        <Switch on={share} onChange={(on) => save.mutate({ channel: gate.data?.channel ?? '', share: on })} label="Поделиться перед открытием" disabled={save.isPending} />
       </div>
       <button type="button" className="btn btn--primary btn--block" disabled={save.isPending || channel === null} onClick={() => save.mutate({ channel: value, share }, { onSuccess: () => setChannel(null) })}>
         Сохранить канал

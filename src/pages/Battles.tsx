@@ -7,7 +7,7 @@ import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
 import { SpinReel } from '../components/SpinReel';
 import { api, errorMessage } from '../api/client';
-import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
+import { act, queryClient, serverOffset, setMe, useCatalog, useMe } from '../api/queries';
 import type { BattleView } from '../../server/battles';
 import { round2 } from '../../shared/money';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
@@ -90,7 +90,7 @@ function BattleLobby() {
       <h1 id="battles-title" className="page-title">
         Батлы
       </h1>
-      <p className="battles__lead">Ставишь кейс — соперник ставит такой же. Крутятся оба, у кого дроп дороже — забирает оба предмета. Ничья — реролл.</p>
+      <p className="battles__lead">Ставишь кейс — соперник ставит такой же. Крутятся оба, у кого дроп дороже — забирает оба предмета. Ничья — каждый забирает свой дроп.</p>
 
       <div className="panel battle-create">
         <h2 className="panel__title">Создать батл</h2>
@@ -225,7 +225,9 @@ function BattleRoom({ id }: { id: string }) {
   );
 
   // Animate only battles that started moments ago; older ones open on the final result.
-  const fresh = !!b && b.status === 'finished' && !!b.startedAt && now - b.startedAt < COUNTDOWN_MS + 20_000;
+  // Server time: a phone whose clock is off would skip the spin or count down for half a minute.
+  const offset = serverOffset();
+  const fresh = !!b && b.status === 'finished' && !!b.startedAt && now + offset - b.startedAt < COUNTDOWN_MS + 20_000;
   const [stage, setStage] = useState<Stage | null>(null);
   const started = useRef(false);
   useEffect(() => {
@@ -235,12 +237,12 @@ function BattleRoom({ id }: { id: string }) {
       setStage({ kind: 'done' });
       return;
     }
-    const wait = Math.max(0, b.startedAt + COUNTDOWN_MS - Date.now());
+    const wait = Math.max(0, b.startedAt + COUNTDOWN_MS - (Date.now() + serverOffset()));
     setStage(wait > 0 ? { kind: 'countdown' } : { kind: 'spin', round: 0 });
     if (wait > 0) setTimeout(() => setStage({ kind: 'spin', round: 0 }), wait);
   }, [b, fresh]);
 
-  const countdown = b?.startedAt ? Math.ceil((b.startedAt + COUNTDOWN_MS - now) / 1000) : 0;
+  const countdown = b?.startedAt ? Math.ceil((b.startedAt + COUNTDOWN_MS - (now + offset)) / 1000) : 0;
   const lastBeep = useRef(0);
   useEffect(() => {
     if (stage?.kind === 'countdown' && countdown > 0 && countdown !== lastBeep.current) {

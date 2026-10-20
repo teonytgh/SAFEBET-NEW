@@ -597,14 +597,32 @@
 /* ---------- Toasts ---------- */
 .toaster {
   position: fixed;
+  inset: auto;
   left: 50%;
   top: calc(72px + env(safe-area-inset-top));
-  z-index: 50;
+  /* Above the case opening (60) where the Popover API is missing. */
+  z-index: 70;
   display: grid;
   gap: 8px;
   width: min(100% - 32px, 440px);
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+/* As a popover (top layer): no backdrop, and hidden only while there is nothing to say. */
+.toaster:popover-open {
+  display: grid;
+}
+
+.toaster::backdrop {
+  display: none;
 }
 
 .toast {
