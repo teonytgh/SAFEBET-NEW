@@ -56,7 +56,7 @@ export async function fuseState(v: Viewer): Promise<FuseState> {
   };
 }
 
-/** One fuse: 2–4 brainrots go in, one random brainrot comes out (see shared/fuse.ts for the odds). */
+/** One fuse: 3–4 brainrots go in, one random brainrot comes out (see shared/fuse.ts for the odds). */
 export async function runFuse(v: Viewer, body: Body): Promise<FuseResult> {
   assertActive(v);
   if (body.coins) throw bad('items_only', 'Ставка — только брейнроты');

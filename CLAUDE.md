@@ -39,9 +39,12 @@ big new feature → `technical-specification` first; before claiming done → `v
 - «Saved in the project»: `node scripts/snapshot-supabase.mjs` (SUPABASE_TOKEN + SUPABASE_REF) turns production's
   catalog/cases/chances/themes/deposit list/settings into a new `*_admin_snapshot.sql` migration (marked applied on
   production; uploaded images go to `public/uploads`). Run it before every push.
-- Case compositions heal themselves (`server/caseHealth.ts`): after a price edit (and every minute in `tick`)
-  a case that no longer fits its price gets items from the catalog via `composeCase`. A case whose items all
-  cost more than the case refuses to open (`case_rebalancing`) until healed.
+- Case compositions heal themselves (`server/caseHealth.ts`): after a price edit or an admin save (and every minute in
+  `tick`) a case that no longer fits its price gets the missing items from the catalog via `composeCase`. The healer
+  only ADDS — what is in a case was picked by an admin and stays (the owner saw his picks vanish: «брейны не
+  добавляются»); only «Пересобрать состав» (`force`) starts from scratch. A case whose items all cost more than the
+  case refuses to open (`case_rebalancing`) until healed. The case editor never blocks saving an automatic case that
+  doesn't fit yet (the server completes it); it says in words what is missing (picture, name, price, 2 items).
 - Bot webhook (`/api/telegram/webhook`, secret header) handles Stars payments, /start /terms /paysupport, the
   admin buttons of brainrot deposits (`server/itemDeposits.ts`, callback data `d:<id>:<action>`), the admins'
   reply keyboard «📥 Очередь пополнений» and block/unblock (`my_chat_member` → `users.bot_blocked_at`).
@@ -80,6 +83,8 @@ big new feature → `technical-specification` first; before claiming done → `v
   Its effects (stake fly-in, needle trail/sparks, win burst, lose cracks) live in `UpgradeRing.tsx` / `Upgrader.tsx`.
   Halloween skin: a Blender-rendered stone circle with a cauldron (`public/upgrader/plate.webp`) and a wand needle
   (`wand.webp`) from `scripts/blender/upgrader_plate.py`; shown only with `data-palette="halloween"`.
+- The `Coin` icon is an `<img>` sized inline (`Coin.tsx`): card rules like `.slot img { width: 64% }` must never
+  stretch it — style brainrot pictures with `img:not(.coin)` when a card also shows a price.
 - Brand art: the BZ logo (`public/logo-bz*.webp`, `BrandMark` in `Logo.tsx`) sits before «BRAINZONE» and on the loading
   screen; the coin icon is the gold BZ coin (`public/coin*.webp`, `Coin.tsx`).
 - Coin prizes (`brainrots.kind = 'coins'`, admin Каталог → «Монеты»): a catalog row whose price is the amount; it goes
@@ -95,9 +100,9 @@ big new feature → `technical-specification` first; before claiming done → `v
   password is the Worker secret `WIPE_PASSWORD` — never in the repo; 5 wrong tries lock it for 15 minutes.
 - Spiders (`src/components/Spiders.tsx`, Halloween skin only): one dangles on a thread, two crawl along the edges; a tap
   scares them off. CSS/DOM only, off with reduced motion.
-- «Бесплатный кейс готов» reminder: one photo `public/promo/free.jpg` (matte, no neon; chest from
-  `scripts/blender/free_chest.py`, layout in `scripts/gen_promo.mjs free`) and the same words as the photo.
-- Haunted Fuse (`#/fuse`, menu «FUSE», `server/fuse.ts`, rules in `shared/fuse.ts`, key table `fuse_seeds`): 2–4
+- «Бесплатный кейс готов» reminder: the owner's own banner `public/promo/free-case.jpg` (he chose it over a matte
+  remake) and the same words as on it.
+- Haunted Fuse (`#/fuse`, menu «FUSE», `server/fuse.ts`, rules in `shared/fuse.ts`, key table `fuse_seeds`): 3–4
   brainrots in, one random brainrot out — 82 % cheaper than the stake, 15 % x1–x1.5, 3 % x1.5–x2, never above x2,
   average 88 % (weights solved per stake from the catalog). The page shows only what can really drop («Может выпасть
   X–Y»): the owner asked for unreachable prizes as decoration — that would mislead players, so it isn't done. A stake
@@ -124,7 +129,9 @@ big new feature → `technical-specification` first; before claiming done → `v
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones).
 - Deposit brainrots and their prices come from the admin list (`deposit_items`, `server/depositList.ts`);
-  the player picker keeps the original grid design (the owner asked to keep it).
+  the player picker keeps the original grid design (the owner asked to keep it). Up to 5 pieces per deposit
+  (`MAX_DEPOSIT_ITEMS` in `shared/deposit.ts`, one Roblox trade). The picker has two tabs, «Брейнроты» and «Гирсы»
+  (`deposit_items.section`); admins move entries between them in Пополнения → Список.
 - Free case gate (`server/freeGate.ts`): subscription to the channel in settings `free_case_gate`
   (default @brainzonechannel, checked with getChatMember on every free opening — the bot must be a channel admin)
   and a share (savePreparedInlineMessage + WebApp.shareMessage) before every free opening.
@@ -140,12 +147,14 @@ big new feature → `technical-specification` first; before claiming done → `v
 - Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader and dice have no
   house edge and crash at high multipliers would turn a loss rebate into profit. Keep it that way.
 - «Бонусы» (`server/bonuses.ts`): bonus cases `kind='bonus'` — `referral` (a key for both sides right on
-  binding — the owner's explicit choice, don't move it back to the deposit) and `nick` (name ends with «BrainZone», getChat on every open, 12 h);
+  binding — the owner's explicit choice, don't move it back to the deposit) and `nick` (name ends with «@BrainZonebot» — `NICK_TAG`, getChat on every open, 12 h);
   weekly 3 % cashback on net loss (cases, battles), collected on Fridays (MSK) only — every finished week not collected
   yet, up to 4 back (`not_friday` otherwise); consolation spin (coins 1–30) after losing an upgrade with stake ≥ 300,
   once a day.
 - Every button/tab/switch press gets a soft click + haptic (`src/lib/feedback.ts`); crash reaches x2 in 8 s.
 - GitHub Pages is not an option: the app needs the server (DB, payments, webhook). Production is Cloudflare + Supabase
   (Netlify's free credits ran out).
-- Local full stack: `node scripts/local-dev.mjs` (in-memory Postgres, fake bot API).
+- Local full stack: `node scripts/local-dev.mjs` (in-memory Postgres, fake bot API) applies every migration, so it
+  mirrors production's catalog and cases. `server/api.test.ts` applies schema + seed only (skips `*_admin_snapshot.sql`):
+  the owner reshapes production at will (he deleted most seed cases), the tests keep the stable seed lineup.
 - Never commit the bot token or any Cloudflare/Supabase credentials; the token lives only in the Worker secret `BOT_TOKEN`.

@@ -1,7 +1,7 @@
 import { floor2, round2 } from './money';
 
 /**
- * Haunted Fuse: 2–4 brainrots go into the machine (their total price is the stake) and one random brainrot comes
+ * Haunted Fuse: 3–4 brainrots go into the machine (their total price is the stake) and one random brainrot comes
  * out. 82 % of the time it is cheaper than the stake, 15 % between x1 and x1.5, 3 % between x1.5 and x2, never
  * dearer than x2; on average it is worth FUSE_RTP of the stake (like a case). Cheaper profitable brainrots are
  * likelier than dear ones; inside the losing range the weights are tuned so the average comes out right.
@@ -10,7 +10,7 @@ import { floor2, round2 } from './money';
  * 32-bit numbers of sha256("fuse:" + key).
  */
 export const FUSE_RTP = 0.88;
-export const MIN_FUSE_ITEMS = 2;
+export const MIN_FUSE_ITEMS = 3;
 export const MAX_FUSE_ITEMS = 4;
 
 export const FUSE_BANDS = [

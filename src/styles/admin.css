@@ -1535,3 +1535,62 @@
 .admin-nav__link--danger {
   color: var(--red);
 }
+
+/* Case editor: adding from the catalog, the reason the button is grey, freshly added rows. */
+.acase-add {
+  margin-top: 8px;
+}
+
+.acase-missing {
+  text-align: center;
+}
+
+.apick-grid__item {
+  position: relative;
+}
+
+.apick-grid__check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.apick-done {
+  position: sticky;
+  bottom: 0;
+  margin-top: 8px;
+}
+
+.aitems__row.is-new {
+  animation: aitem-new 1.6s var(--ease-out);
+}
+
+@keyframes aitem-new {
+  from {
+    background: var(--green-soft);
+    box-shadow: 0 0 0 1px var(--green-line);
+  }
+}
+
+/* Deposit list: move an entry to the other tab of the player's picker. */
+.adlist__move {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-2);
+  font: 700 11px/1.2 var(--font-body);
+}
+
+.adlist__move:active:not(:disabled) {
+  transform: scale(0.96);
+}

@@ -8,7 +8,8 @@ import { useNow } from '../../lib/useNow';
 import { toast } from '../../store/toast';
 import type * as DepositsApi from '../../../server/itemDeposits';
 import type * as DepositListApi from '../../../server/depositList';
-import { BrainrotPicker, Card, ConfirmButton, Empty, adminApi, formatWhen, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
+import { DEPOSIT_SECTION_LABEL, MAX_DEPOSIT_ITEMS, type DepositSection } from '../../../shared/deposit';
+import { BrainrotPicker, Card, ConfirmButton, Empty, Segmented, adminApi, formatWhen, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
 
 type DepositRow = Data<typeof DepositsApi.adminItemDeposits>[number];
 type ListRow = Data<typeof DepositListApi.adminDepositItems>[number];
@@ -141,15 +142,27 @@ function QueueCard({ d, bots }: { d: DepositRow; bots: string[] }) {
 function DepositList() {
   const list = useAdminQuery<ListRow[]>(['deposit-items'], '/deposit-items');
   const [q, setQ] = useState('');
-  const add = useAdminAction((brainrotId: string) => adminApi('/deposit-items', 'POST', { brainrotId }), { success: 'Добавлен в список пополнения' });
-  const rows = (list.data ?? []).filter((r) => !q || r.name.toLowerCase().includes(q.toLowerCase()));
+  const [section, setSection] = useState<DepositSection>('brainrots');
+  const add = useAdminAction((brainrotId: string) => adminApi('/deposit-items', 'POST', { brainrotId, section }), {
+    success: `Добавлен в «${DEPOSIT_SECTION_LABEL[section]}»`,
+  });
+  const inSection = (list.data ?? []).filter((r) => r.section === section);
+  const rows = inSection.filter((r) => !q || r.name.toLowerCase().includes(q.toLowerCase()));
   const listed = new Set((list.data ?? []).map((r) => r.brainrotId));
+  const count = (s: DepositSection) => (list.data ?? []).filter((r) => r.section === s).length;
   return (
-    <Card title={`Брейнроты для пополнения · ${list.data?.length ?? 0}`}>
+    <Card title={`Список пополнения · ${list.data?.length ?? 0}`}>
       <p className="acard__text">
-        Только эти брейнроты можно внести через «Пополнение → Брейнроты». Цена — сколько монет получит игрок за одного; пустое поле — цена из каталога.
+        Только эти брейнроты можно внести через «Пополнение → Брейнроты». У игрока две вкладки — «Брейнроты» и «Гирсы»; переноси позиции кнопкой у строки. Цена —
+        сколько монет получит игрок за одного; пустое поле — цена из каталога. За одно пополнение — до {MAX_DEPOSIT_ITEMS} штук.
       </p>
-      <BrainrotPicker label="Добавить брейнрота" value={null} exclude={listed} onChange={(id) => add.mutate(id)} />
+      <Segmented
+        label="Вкладка пополнения"
+        value={section}
+        onChange={setSection}
+        options={(['brainrots', 'gears'] as const).map((s) => ({ value: s, label: `${DEPOSIT_SECTION_LABEL[s]} · ${count(s)}` }))}
+      />
+      <BrainrotPicker label={`Добавить в «${DEPOSIT_SECTION_LABEL[section]}»`} value={null} exclude={listed} onChange={(id) => add.mutate(id)} />
       <p className="acard__text">Нужного нет в каталоге? Создай его в «Каталог» — можно скрытым, тогда он не попадёт в кейсы и магазин.</p>
       <span className="ainput ainput--icon">
         <Icon name="sparkle" size={16} />
@@ -157,6 +170,7 @@ function DepositList() {
       </span>
       {list.isPending && <Empty>Загружаем…</Empty>}
       {list.data?.length === 0 && <Empty>Список пуст — пополнение брейнротами закрыто для игроков</Empty>}
+      {!!list.data?.length && !inSection.length && <Empty>Во вкладке «{DEPOSIT_SECTION_LABEL[section]}» пока пусто — добавь сюда или перенеси из другой вкладки.</Empty>}
       <ul className="adlist">
         {rows.map((r) => (
           <DepositListRow key={r.brainrotId} row={r} />
@@ -174,6 +188,10 @@ function DepositListRow({ row }: { row: ListRow }) {
     success: 'Цена пополнения сохранена',
   });
   const remove = useAdminAction(() => adminApi(`/deposit-items/${row.brainrotId}`, 'DELETE'), { success: `${row.name} убран из пополнения` });
+  const other: DepositSection = row.section === 'gears' ? 'brainrots' : 'gears';
+  const move = useAdminAction(() => adminApi(`/deposit-items/${row.brainrotId}`, 'PATCH', { section: other }), {
+    success: `${row.name} → «${DEPOSIT_SECTION_LABEL[other]}»`,
+  });
   const dirty = price !== (row.price === null ? '' : String(row.price));
 
   function submit(e?: FormEvent) {
@@ -189,6 +207,9 @@ function DepositListRow({ row }: { row: ListRow }) {
       <span className="adlist__name">
         {row.name}
         <small>в каталоге {formatCoins(row.catalogPrice)} B</small>
+        <button type="button" className="adlist__move" disabled={move.isPending} onClick={() => move.mutate(undefined)}>
+          В «{DEPOSIT_SECTION_LABEL[other]}» →
+        </button>
       </span>
       <form className="adlist__price" onSubmit={submit}>
         <span className={cx('ainput ainput--short', row.price !== null && 'is-custom')}>

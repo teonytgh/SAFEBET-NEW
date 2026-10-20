@@ -7,6 +7,8 @@ export const SYSTEM_ADMIN_ID = 0;
 const HEAL_AT = 0.04;
 /** …and only if the new table is clearly better, so a case that cannot be fixed is not reshuffled every minute. */
 const MIN_GAIN = 0.01;
+/** The case editor's limit. */
+const MAX_CASE_ITEMS = 60;
 
 interface CaseRow {
   id: string;
@@ -46,8 +48,9 @@ export interface HealResult {
 
 /**
  * Keeps every case sane after catalog price edits: a case whose average drop is off target (e.g. all of its
- * items now cost more than the case) gets a new composition from the current catalog. Items that still fit
- * are kept. `force` rebuilds the given case from scratch (admin «Пересобрать состав»).
+ * items now cost more than the case) gets the missing items from the current catalog. Nothing is taken out —
+ * the items in a case were picked by an admin. `force` rebuilds the given case from scratch (admin
+ * «Пересобрать состав»).
  */
 export async function healCases(opts: { caseId?: string; force?: boolean; adminId?: number } = {}): Promise<HealResult[]> {
   return tx(async (c) => {
@@ -64,11 +67,17 @@ export async function healCases(opts: { caseId?: string; force?: boolean; adminI
       if (k.manual && !opts.force) continue;
       const missBefore = caseMiss(k.prices, k.price);
       if (!opts.force && missBefore <= HEAL_AT) continue;
-      const next = composeCase(pool, k.price, opts.force ? [] : k.ids);
-      const nextPrices = next.ids.map((id) => priceOf.get(id)!);
+      const composed = composeCase(pool, k.price, opts.force ? [] : k.ids);
+      // What is in the case stays (the admin picked it): the healer only adds what the price needs. A forced
+      // rebuild («Пересобрать состав») starts from scratch.
+      const union = [...new Set([...k.ids, ...composed.ids])];
+      const next = { ids: opts.force || union.length > MAX_CASE_ITEMS ? composed.ids : union };
+      const own = new Map(k.ids.map((id, i) => [id, k.prices[i]!]));
+      const nextPrices = next.ids.map((id) => own.get(id) ?? priceOf.get(id)!);
       const missAfter = caseMiss(nextPrices, k.price);
       if (next.ids.length < 2) continue;
       if (!opts.force && missAfter > missBefore - MIN_GAIN) continue;
+      if (!opts.force && next.ids.length === k.ids.length) continue; // nothing to add
       await c.query('DELETE FROM case_items WHERE case_id = $1', [k.id]);
       await c.query('INSERT INTO case_items (case_id, brainrot_id, weight) SELECT $1, id, 1 FROM unnest($2::text[]) AS id', [k.id, next.ids]);
       const result = {

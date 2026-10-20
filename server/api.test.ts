@@ -1,4 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
+import { copyFileSync, mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { NetlifyDB } from '@netlify/database-dev';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -97,7 +100,11 @@ beforeAll(async () => {
   process.env.BOT_TOKEN = TOKEN;
   db = new NetlifyDB();
   const cs = await db.start();
-  await db.applyMigrations('./netlify/database/migrations');
+  // Schema and seed only: the *_admin_snapshot.sql files carry production's catalog and cases, which the owner
+  // reshapes at will (whole cases deleted) — the tests need the stable seed lineup.
+  const dir = mkdtempSync(path.join(tmpdir(), 'bz-migrations-'));
+  for (const f of readdirSync('./netlify/database/migrations')) if (!f.endsWith('_admin_snapshot.sql')) copyFileSync(path.join('./netlify/database/migrations', f), path.join(dir, f));
+  await db.applyMigrations(dir);
   pool = new pg.Pool({ connectionString: cs, max: 1 });
   usePool(pool as unknown as PoolLike);
   useNotifier(async (chatId, html) => {
@@ -391,41 +398,43 @@ describe('economy and games', () => {
     await pool.query(`UPDATE settings SET value = $1::jsonb WHERE key = 'halloween'`, [JSON.stringify({ enabled: true, endsAt: Date.now() + 86_400_000 })]);
   }, 20_000);
 
-  it('Haunted Fuse: 2–4 brainrots in, one random brainrot out, picked by the pre-committed key', async () => {
+  it('Haunted Fuse: 3–4 brainrots in, one random brainrot out, picked by the pre-committed key', async () => {
     const s = await ok(ALICE, 'GET', '/api/fuse');
     expect(s.nextHash).toMatch(/^[0-9a-f]{64}$/);
     expect((await ok(ALICE, 'GET', '/api/fuse')).nextHash).toBe(s.nextHash);
     const a = await buy(ALICE, 'garama-and-madundung');
     const b = await buy(ALICE, 'garama-and-madundung');
+    const c3 = await buy(ALICE, 'garama-and-madundung');
     expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: [a] })).data.error).toBe('invalid');
+    expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: [a, b] })).data.error).toBe('invalid');
     expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: [1, 2, 3, 4, 5] })).data.error).toBe('invalid');
-    expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: [a, b], coins: 10 })).data.error).toBe('items_only');
+    expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: [a, b, c3], coins: 10 })).data.error).toBe('items_only');
 
-    const r = await ok(ALICE, 'POST', '/api/fuse', { itemIds: [a, b] });
+    const r = await ok(ALICE, 'POST', '/api/fuse', { itemIds: [a, b, c3] });
     const d = r.result;
-    expect(d.stakeValue).toBe(90);
+    expect(d.stakeValue).toBe(135);
     expect(d.hash).toBe(s.nextHash);
     expect(createHash('sha256').update(d.seed).digest('hex')).toBe(d.hash);
     const catalog = (await pool.query(`SELECT id, price::float AS price FROM brainrots WHERE status = 'active'`)).rows;
-    const table = fuseTable(90, catalog)!;
+    const table = fuseTable(135, catalog)!;
     const expected = pickFuse(table, createHash('sha256').update(fuseMessage(d.seed)).digest('hex'));
     expect(d.brainrotId).toBe(expected.id);
     expect(d.value).toBe(expected.price);
-    expect(d.value).toBeLessThanOrEqual(180);
-    expect(r.me.inventory.some((i: { id: number }) => i.id === a || i.id === b)).toBe(false);
+    expect(d.value).toBeLessThanOrEqual(270);
+    expect(r.me.inventory.some((i: { id: number }) => i.id === a || i.id === b || i.id === c3)).toBe(false);
     expect(r.me.inventory.some((i: { id: number; brainrotId: string }) => i.id === d.itemId && i.brainrotId === d.brainrotId)).toBe(true);
     const s2 = await ok(ALICE, 'GET', '/api/fuse');
     expect(s2.nextHash).toBe(d.nextHash);
-    expect(s2.mine[0]).toMatchObject({ brainrotId: d.brainrotId, stakeValue: 90, value: d.value, from: ['garama-and-madundung', 'garama-and-madundung'] });
+    expect(s2.mine[0]).toMatchObject({ brainrotId: d.brainrotId, stakeValue: 135, value: d.value, from: ['garama-and-madundung', 'garama-and-madundung', 'garama-and-madundung'] });
     const drop = (await pool.query(`SELECT result, payout_value FROM drops WHERE user_id = $1 AND game = 'fuse' ORDER BY id DESC LIMIT 1`, [ALICE])).rows[0];
     expect(Number(drop.payout_value)).toBe(d.value);
 
-    // Nothing in the catalog is worth a set of the two dearest brainrots: refused, and nothing is taken.
+    // Nothing in the catalog is worth a set of the three dearest brainrots: refused, and nothing is taken.
     const dearest = (await pool.query(`SELECT id FROM brainrots WHERE status = 'active' ORDER BY price DESC LIMIT 1`)).rows[0].id;
-    await ok(OWNER, 'POST', '/api/admin/give', { user: String(ALICE), type: 'brainrot', brainrotId: dearest, amount: 2 });
-    const two = (await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { brainrotId: string }) => i.brainrotId === dearest).slice(0, 2).map((i: { id: number }) => i.id);
-    expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: two })).data.error).toBe('stake_too_big');
-    expect((await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { brainrotId: string }) => i.brainrotId === dearest)).toHaveLength(2);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(ALICE), type: 'brainrot', brainrotId: dearest, amount: 3 });
+    const three = (await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { brainrotId: string }) => i.brainrotId === dearest).slice(0, 3).map((i: { id: number }) => i.id);
+    expect((await call(ALICE, 'POST', '/api/fuse', { itemIds: three })).data.error).toBe('stake_too_big');
+    expect((await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { brainrotId: string }) => i.brainrotId === dearest)).toHaveLength(3);
     await pool.query('DELETE FROM inventory WHERE user_id = $1 AND brainrot_id = $2', [ALICE, dearest]);
   });
 
@@ -787,6 +796,23 @@ describe('cases follow prices', () => {
     expect(((await adminCase('toxic')).health as { manual?: boolean }).manual).toBe(false);
   });
 
+  it('a new case keeps every brainrot the admin picked; the server only adds what the price needs', async () => {
+    const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex').toString('base64');
+    const { url } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
+    const picked = ['garama-and-madundung', 'bupin-bani', 'meowl'];
+    const made = await ok(OWNER, 'POST', '/api/admin/cases', { name: 'Тестовый кейс', price: 100, image: url, items: picked.map((brainrotId) => ({ brainrotId })) });
+    const kase = await adminCase(made.id);
+    expect(kase.items.map((i) => i.brainrotId)).toEqual(expect.arrayContaining(picked));
+    expect(kase.items.length).toBeGreaterThan(picked.length);
+    expect(kase.health.ok).toBe(true);
+    // The minute tick leaves it as it is now.
+    expect((await healCases()).map((h) => h.id)).not.toContain(made.id);
+    // «Пересобрать состав» still starts from scratch.
+    await ok(OWNER, 'POST', `/api/admin/cases/${made.id}/recompose`);
+    expect((await adminCase(made.id)).items.map((i) => i.brainrotId)).not.toContain('meowl');
+    await ok(OWNER, 'DELETE', `/api/admin/cases/${made.id}`);
+  });
+
   it('coin prizes drop from cases straight to the balance and nowhere else', async () => {
     const { id } = await ok(OWNER, 'POST', '/api/admin/brainrots', { kind: 'coins', price: 25 });
     const prize = (await ok(EVE, 'GET', '/api/catalog')).brainrots.find((b: { id: string }) => b.id === id);
@@ -858,8 +884,9 @@ describe('brainrot deposits', () => {
 
   it('validates the basket and opens one request at a time', async () => {
     expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [], robloxNick: 'Frank_1' })).status).toBe(400);
-    expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl', count: 11 }], robloxNick: 'Frank_1' })).status).toBe(400);
-    expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl', count: 6 }, { brainrotId: 'garama-and-madundung', count: 5 }], robloxNick: 'Frank_1' })).data.error).toBe('too_many');
+    // Up to 5 brainrots in one deposit (one trade).
+    expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl', count: 6 }], robloxNick: 'Frank_1' })).status).toBe(400);
+    expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl', count: 3 }, { brainrotId: 'garama-and-madundung', count: 3 }], robloxNick: 'Frank_1' })).data.error).toBe('too_many');
     expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl' }], robloxNick: 'bad nick!' })).status).toBe(400);
     botCalls.length = 0;
     const d = await ok(FRANK, 'POST', '/api/item-deposits', {
@@ -1134,8 +1161,19 @@ describe('deposit list', () => {
     expect((await call(FRANK, 'POST', '/api/admin/deposit-items', { brainrotId: 'meowl' })).status).toBe(403);
     await ok(OWNER, 'POST', '/api/admin/deposit-items', { brainrotId: 'meowl' });
     expect((await call(OWNER, 'POST', '/api/admin/deposit-items', { brainrotId: 'meowl' })).data.error).toBe('exists');
+    // «Гирсы»: a second tab of the picker; admins move entries between the tabs.
+    expect((await ok(FRANK, 'GET', '/api/item-deposits/catalog')).find((b: { id: string }) => b.id === 'meowl').section).toBe('brainrots');
+    await ok(OWNER, 'PATCH', '/api/admin/deposit-items/meowl', { section: 'gears' });
+    expect((await ok(FRANK, 'GET', '/api/item-deposits/catalog')).find((b: { id: string }) => b.id === 'meowl').section).toBe('gears');
+    expect((await ok(OWNER, 'GET', '/api/admin/deposit-items')).find((r: { brainrotId: string }) => r.brainrotId === 'meowl')).toMatchObject({ section: 'gears', price: null });
+    expect((await call(OWNER, 'PATCH', '/api/admin/deposit-items/meowl', { section: 'hats' })).data.error).toBe('invalid');
+    // A new entry can go straight into «Гирсы».
+    await ok(OWNER, 'DELETE', '/api/admin/deposit-items/skibidi-toilet').catch(() => undefined);
+    await ok(OWNER, 'POST', '/api/admin/deposit-items', { brainrotId: 'skibidi-toilet', section: 'gears' });
+    expect((await ok(FRANK, 'GET', '/api/item-deposits/catalog')).find((b: { id: string }) => b.id === 'skibidi-toilet').section).toBe('gears');
+    await ok(OWNER, 'PATCH', '/api/admin/deposit-items/meowl', { section: 'brainrots' });
     const logs = await ok(OWNER, 'GET', '/api/admin/logs');
-    expect(logs.map((l: { action: string }) => l.action)).toEqual(expect.arrayContaining(['deposit_item_add', 'deposit_item_price', 'deposit_item_remove']));
+    expect(logs.map((l: { action: string }) => l.action)).toEqual(expect.arrayContaining(['deposit_item_add', 'deposit_item_price', 'deposit_item_remove', 'deposit_item_section']));
   });
 
   it('admins get a «📥 Очередь пополнений» button that re-sends open requests', async () => {
@@ -1231,7 +1269,7 @@ describe('bot notifications', () => {
     const r = await runNotifications(DAY);
     expect(r.free).toBe(1); // DAVE blocked the bot
     const msg = photosTo(CAROL)[0]!;
-    expect(String(msg.params.photo)).toMatch(/\/promo\/free\.jpg$/);
+    expect(String(msg.params.photo)).toMatch(/\/promo\/free-case\.jpg$/);
     expect(String(msg.params.caption)).toContain('бесплатный кейс готов');
     expect(JSON.stringify(msg.params.reply_markup)).toContain('?open=case/free');
     await runNotifications(DAY);
@@ -1455,10 +1493,12 @@ describe('referrals and bonuses', () => {
     expect((await call(FRANK, 'DELETE', `/api/referrals/promos/${kase.result.id}`)).status).toBe(404);
   });
 
-  it('the nick case wants «BrainZone» at the end of the current Telegram name, every 12 hours', async () => {
+  it('the nick case wants «@BrainZonebot» at the end of the current Telegram name, every 12 hours', async () => {
     chatNames.set(NEW3, 'Ivan');
-    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: 'BrainZone' });
-    chatNames.set(NEW3, 'Ivan | BrainZone');
+    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: '@BrainZonebot' });
+    chatNames.set(NEW3, 'Ivan BrainZone');
+    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data.error).toBe('need_nick');
+    chatNames.set(NEW3, 'Ivan @brainzonebot');
     await ok(NEW3, 'POST', '/api/case/open', { caseId: 'nick' });
     expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data.error).toBe('cooldown');
     chatNames.set(NEW3, 'Ivan');

@@ -12,9 +12,10 @@ import { getSettings, setSetting } from './settings';
 import { botApi, escapeHtml, notify } from './telegram';
 import { displayName, getUser, type UserRow } from './users';
 import { int, robloxNick, type Body } from './validate';
+import { MAX_DEPOSIT_ITEMS } from '../shared/deposit';
 
-/** A player sends at most this many brainrots in one trade. */
-export const MAX_DEPOSIT_ITEMS = 10;
+/** A player sends at most this many brainrots in one trade (shared with the picker). */
+export { MAX_DEPOSIT_ITEMS };
 /** Time the player gets to send the trade once an admin picked a receiving account. */
 export const TRADE_WINDOW_MS = 5 * 60 * 1000;
 

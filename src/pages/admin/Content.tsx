@@ -260,7 +260,7 @@ type AdminCase = Data<typeof AdminApi.adminCases>[number];
 /** Server replies to catalog edits with the cases it re-composed to fit the new prices. */
 function healedText(r: unknown): string {
   const healed = (r as { healed?: { name: string }[] } | undefined)?.healed ?? [];
-  return healed.length ? ` · состав подобран заново: ${healed.map((h) => h.name).join(', ')}` : '';
+  return healed.length ? ` · сервер добавил предметы под цену: ${healed.map((h) => h.name).join(', ')}` : '';
 }
 
 const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
@@ -449,6 +449,72 @@ const modeOf = (f: number | null | undefined): ChanceMode => (f === null || f ==
 const percentToChance = (s: string) => Number(s.replace(',', '.')) / 100;
 const chanceToPercent = (f: number) => String(Math.round(f * 100 * 1e6) / 1e6).replace('.', ',');
 
+/**
+ * «Добавить из каталога» for a case: tap brainrots (or coin prizes) to put them in, tap again to take them out —
+ * several at once, with the count on the button, then «Готово».
+ */
+function CaseItemsPicker({ inCase, onAdd, onRemove }: { inCase: string[]; onAdd: (id: string) => void; onRemove: (id: string) => void }) {
+  const catalog = useCatalog();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [kind, setKind] = useState<'brainrot' | 'coins'>('brainrot');
+  const has = new Set(inCase);
+  const list = catalog.brainrots
+    .filter((b) => b.status !== 'deleted' && (b.kind ?? 'brainrot') === kind)
+    .filter((b) => !q || b.name.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => a.price - b.price);
+  return (
+    <>
+      <button type="button" className="btn btn--ghost btn--block acase-add" onClick={() => setOpen(true)}>
+        <Icon name="plus" size={18} /> Добавить из каталога
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`В кейсе: ${inCase.length}`}>
+        <Segmented
+          label="Что добавить"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: 'brainrot', label: 'Брейнроты' },
+            { value: 'coins', label: 'Монеты' },
+          ]}
+        />
+        <span className="ainput ainput--icon">
+          <Icon name="sparkle" size={16} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по названию" aria-label="Поиск" />
+        </span>
+        <p className="acard__text">Нажимай на карточки — добавятся в кейс (с галочкой). Нажми ещё раз — уберётся.</p>
+        {kind === 'coins' && !list.length && <Empty>Монетных призов нет — создай их в Каталог → «Монеты».</Empty>}
+        <div className="apick-grid">
+          {list.map((b) => {
+            const on = has.has(b.id);
+            return (
+              <button
+                key={b.id}
+                type="button"
+                aria-pressed={on}
+                className={cx('apick-grid__item', on && 'is-on', b.status !== 'active' && 'is-dim')}
+                onClick={() => (on ? onRemove(b.id) : onAdd(b.id))}
+              >
+                {on && (
+                  <span className="apick-grid__check" aria-hidden="true">
+                    <Icon name="check" size={12} />
+                  </span>
+                )}
+                <BrainrotThumb brainrot={b} size={56} />
+                <span className="apick-grid__name">{b.name}</span>
+                <span className="apick-grid__price">{formatCoins(b.price)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" className="btn btn--primary btn--lg btn--block apick-done" onClick={() => setOpen(false)}>
+          Готово · в кейсе {inCase.length}
+        </button>
+      </Sheet>
+    </>
+  );
+}
+
 function CaseForm({ current, sections, onDone }: { current: AdminCase | null; sections: SectionRow[]; onDone: () => void }) {
   const catalog = useCatalog();
   const [name, setName] = useState(current?.name ?? '');
@@ -462,7 +528,6 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
   );
   const [mystery, setMystery] = useState(current?.mystery ?? false);
   const [sectionId, setSectionId] = useState<number | null>(current?.sectionId ?? sections[0]?.id ?? null);
-  const [adding, setAdding] = useState<string | null>(null);
   const free = current?.kind === 'free' || current?.kind === 'bonus';
   const save = useAdminAction((body: object) => (current ? adminApi(`/cases/${current.id}`, 'PATCH', body) : adminApi('/cases', 'POST', body)), {
     success: (r) => `${current ? 'Кейс сохранён' : 'Кейс создан'}${healedText(r)}`,
@@ -497,7 +562,18 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
     const v = percentToChance(typed[it.brainrotId] ?? '');
     return !Number.isFinite(v) || v < MIN_FIXED_CHANCE || v > 1 || fixedNow[k] === null;
   });
-  const chanceError = badChance ? 'Свой шанс — от 0,0001% до 100%' : fixedSum > 1 + 1e-9 ? 'Ручные шансы в сумме больше 100%' : !solved.ok && items.length ? 'Ни один предмет не может выпасть' : null;
+  // «Nothing can drop» is only possible with hand-set chances; an automatic case that doesn't fit its price yet is
+  // completed by the server on save, so it must not block the button.
+  const chanceError = badChance
+    ? 'Свой шанс — от 0,0001% до 100%'
+    : fixedSum > 1 + 1e-9
+      ? 'Ручные шансы в сумме больше 100%'
+      : solved.manual && !solved.ok && items.length
+        ? 'Ни один предмет не может выпасть'
+        : null;
+  // What still keeps the button grey, said in words.
+  const missing = [!image && 'картинку', !name.trim() && 'название', !free && !p && 'цену', items.length < 2 && `${items.length ? 'ещё 1 предмет' : 'минимум 2 предмета'}`].filter(Boolean);
+  const [fresh, setFresh] = useState<string[]>([]);
   const suggested = current && p === current.price ? current.health?.suggestedPrice : null;
 
   function setMode(id: string, mode: ChanceMode) {
@@ -551,7 +627,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
       {!free && sections.length > 0 && (
         <Field label="Тема на главной">
           <span className="ainput">
-            <select value={sectionId ?? ''} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : null)} aria-label="Тема">
+            <select className="aselect" value={sectionId ?? ''} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : null)} aria-label="Тема">
               {sections.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}
@@ -603,7 +679,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
           ) : solved.rtp < MIN_RTP ? (
             <p>В каталоге нет брейнротов около этой цены — средний дроп всего {pct(solved.rtp)}. Добавь предметы чуть дешевле кейса или поменяй цену.</p>
           ) : (
-            <p>Мало предметов дешевле кейса — добавь ещё или нажми «Пересобрать состав».</p>
+            <p>Мало предметов около цены кейса — сохранить можно: сервер сам добавит недостающие из каталога. Или добавь их сам.</p>
           )}
           {suggested && (
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPrice(String(suggested))}>
@@ -619,7 +695,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
             const b = catalog.byId.get(it.brainrotId);
             const mode = modeOf(it.fixed);
             return (
-              <li key={it.brainrotId} className={cx('aitems__row aitems__row--chance', mode === 'never' && 'is-dim')}>
+              <li key={it.brainrotId} className={cx('aitems__row aitems__row--chance', mode === 'never' && 'is-dim', fresh.includes(it.brainrotId) && 'is-new')}>
                 {b && <BrainrotThumb brainrot={b} size={36} />}
                 <span className="aitems__name">
                   {b?.name ?? it.brainrotId}
@@ -652,19 +728,19 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
             );
           })}
         </ul>
-        <BrainrotPicker
-          label="Добавить предмет или монеты"
-          coins
-          value={adding}
-          onChange={(id) => {
-            setAdding(null);
-            if (!items.some((i) => i.brainrotId === id)) setItems((list) => [...list, { brainrotId: id, weight: 1 }]);
+        <CaseItemsPicker
+          inCase={items.map((i) => i.brainrotId)}
+          onAdd={(id) => {
+            setItems((list) => (list.some((i) => i.brainrotId === id) ? list : [...list, { brainrotId: id, weight: 1 }]));
+            setFresh((list) => [...list, id]);
           }}
+          onRemove={(id) => setItems((list) => list.filter((x) => x.brainrotId !== id))}
         />
       </div>
-      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || !name || !image || items.length < 2 || (!free && !p) || !!chanceError}>
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || missing.length > 0 || !!chanceError}>
         {current ? 'Сохранить кейс' : 'Создать кейс'}
       </button>
+      {missing.length > 0 && <p className="acard__text acase-missing">Чтобы {current ? 'сохранить' : 'создать'} кейс, добавь: {missing.join(', ')}.</p>}
       {current && (
         <ConfirmButton
           className="btn btn--ghost btn--block"

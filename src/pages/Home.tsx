@@ -15,7 +15,7 @@ import { openPlayer, openSheet } from '../store/ui';
 /** `event`: the Halloween event card — shown only while it runs, with the time left. */
 const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean; fresh?: boolean }[] = [
   { route: 'event', title: 'Хеллоуин-ивент', text: 'Ночной забег и «Сладость или гадость»', icon: 'pumpkin', art: '/brainrots/la-casa-boo.webp', tone: 'pumpkin', event: true },
-  { route: 'fuse', title: 'Haunted Fuse', text: '2–4 брейнрота → один случайный', icon: 'fuse', art: '/fuse/card.webp', tone: 'pumpkin', fresh: true },
+  { route: 'fuse', title: 'Haunted Fuse', text: '3–4 брейнрота → один случайный', icon: 'fuse', art: '/fuse/card.webp', tone: 'pumpkin', fresh: true },
   { route: 'upgrader', title: 'Апгрейдер', text: 'Прокачай брейнрота до дорогого', icon: 'gauge', art: '/brainrots/capitano-moby.webp', tone: 'blue' },
   { route: 'crash', title: 'Краш', text: 'Забери до взрыва ракеты', icon: 'rocket', art: '/brainrots/dragon-cannelloni.webp', tone: 'red' },
   { route: 'dice', title: 'Колор дайс', text: 'Угадай цвет — x2 и x3', icon: 'dice', art: '/brainrots/rubiko-and-kubiko.webp', tone: 'gold' },

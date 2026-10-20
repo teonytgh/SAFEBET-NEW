@@ -58,7 +58,7 @@ const brainrots = await query('SELECT id, name, price::text AS price, image, sta
 const sections = await query('SELECT id::int AS id, title, sort FROM case_sections ORDER BY id');
 const cases = await query('SELECT id, name, price::text AS price, image, kind, status, sort, mystery, bonus, section_id::int AS section_id FROM cases ORDER BY id');
 const items = await query('SELECT case_id, brainrot_id, weight, fixed_chance::text AS fixed_chance FROM case_items ORDER BY case_id, brainrot_id');
-const deposit = await query('SELECT brainrot_id, price::text AS price FROM deposit_items ORDER BY brainrot_id');
+const deposit = await query('SELECT brainrot_id, price::text AS price, section FROM deposit_items ORDER BY brainrot_id');
 const settings = await query(`SELECT key, value::text AS value FROM settings WHERE key IN (${SETTINGS.map(lit).join(', ')}) ORDER BY key`);
 for (const row of [...brainrots, ...cases]) row.image = await keepImage(row.image);
 const num = (rows, ...cols) => rows.forEach((r) => cols.forEach((c) => r[c] !== null && (r[c] = Number(r[c]))));
@@ -83,7 +83,7 @@ ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price, ima
   status = EXCLUDED.status, sort = EXCLUDED.sort, mystery = EXCLUDED.mystery, bonus = EXCLUDED.bonus, section_id = EXCLUDED.section_id;`,
   `DELETE FROM case_items;
 INSERT INTO case_items (case_id, brainrot_id, weight, fixed_chance) VALUES\n${values(items, ['case_id', 'brainrot_id', 'weight', 'fixed_chance'])};`,
-  `DELETE FROM deposit_items;${deposit.length ? `\nINSERT INTO deposit_items (brainrot_id, price) VALUES\n${values(deposit, ['brainrot_id', 'price'])};` : ''}`,
+  `DELETE FROM deposit_items;${deposit.length ? `\nINSERT INTO deposit_items (brainrot_id, price, section) VALUES\n${values(deposit, ['brainrot_id', 'price', 'section'])};` : ''}`,
   settings.length
     ? `INSERT INTO settings (key, value) VALUES\n${settings.map((s) => `  (${lit(s.key)}, ${lit(s.value)}::jsonb)`).join(',\n')}
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;`

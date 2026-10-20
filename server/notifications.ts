@@ -24,7 +24,7 @@ const AWAY_DAYS = 3;
 
 export interface Outgoing {
   html: string;
-  /** Path under the site (e.g. /promo/free.jpg) or an absolute URL. */
+  /** Path under the site (e.g. /promo/free-case.jpg) or an absolute URL. */
   photo?: string | null;
   button?: { text: string; open?: string } | null;
 }
@@ -194,10 +194,10 @@ export function announceHtml(text: string): string {
 const pick = <T>(list: readonly T[], seed: number) => list[Math.abs(seed) % list.length]!;
 const dayNumber = () => Math.floor(Date.now() / 86_400_000);
 
-/** The «free case ready» message: the same words as its photo (scripts/gen_promo.mjs → public/promo/free.jpg). */
+/** The «free case ready» message: the owner's banner (public/promo/free-case.jpg) and the same words as on it. */
 const FREE_TEXT =
   '🎁 <b>{name}, бесплатный кейс готов!</b>\nЗабирай брейнрота — открытие ничего не стоит.\nНовый бесплатный кейс — каждые 12 часов ⏰';
-const FREE_PHOTO = '/promo/free.jpg';
+const FREE_PHOTO = '/promo/free-case.jpg';
 
 const COMEBACK_TEXTS = [
   '😢 <b>{name}, ты куда пропал?</b>\nБрейнроты без тебя скучают, а бесплатный кейс пылится уже который день…',

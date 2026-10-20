@@ -1,7 +1,8 @@
 import type { Viewer } from './auth';
 import { num, one, q, tx, type Queryable } from './db';
 import { bad, notFound } from './errors';
-import { money, str, type Body } from './validate';
+import { money, oneOf, str, type Body } from './validate';
+import { DEPOSIT_SECTIONS, DEPOSIT_SECTION_LABEL, type DepositSection } from '../shared/deposit';
 import type { Brainrot, BrainrotStatus } from '../shared/types';
 
 /** Brainrots that may be deposited: active or hidden in the catalog (hidden ones stay out of cases and the shop). */
@@ -14,16 +15,17 @@ interface ListedRow {
   status: BrainrotStatus;
   catalog_price: string;
   override: string | null;
+  section: DepositSection;
 }
 
-const COLUMNS = 'b.id, b.name, b.image, b.status, b.price AS catalog_price, d.price AS override';
+const COLUMNS = 'b.id, b.name, b.image, b.status, b.price AS catalog_price, d.price AS override, d.section';
 const effective = (r: ListedRow) => num(r.override ?? r.catalog_price);
 
-/** What the deposit picker shows: the admin's list with deposit prices (an override or the catalog price). */
-export async function depositCatalog(): Promise<Brainrot[]> {
+/** What the deposit picker shows: the admin's list with deposit prices (an override or the catalog price) and tabs. */
+export async function depositCatalog(): Promise<(Brainrot & { section: DepositSection })[]> {
   const rows = await q<ListedRow>(`SELECT ${COLUMNS} ${LISTED}`);
   return rows
-    .map((r) => ({ id: r.id, name: r.name, image: r.image, status: r.status, price: effective(r), withdrawable: true, kind: 'brainrot' as const }))
+    .map((r) => ({ id: r.id, name: r.name, image: r.image, status: r.status, price: effective(r), withdrawable: true, kind: 'brainrot' as const, section: r.section }))
     .sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
 }
 
@@ -38,7 +40,15 @@ export async function depositPrices(ids: string[]): Promise<Map<string, { name: 
 export async function adminDepositItems() {
   const rows = await q<ListedRow>(`SELECT ${COLUMNS} ${LISTED}`);
   return rows
-    .map((r) => ({ brainrotId: r.id, name: r.name, image: r.image, catalogPrice: num(r.catalog_price), price: r.override === null ? null : num(r.override), effective: effective(r) }))
+    .map((r) => ({
+      brainrotId: r.id,
+      name: r.name,
+      image: r.image,
+      catalogPrice: num(r.catalog_price),
+      price: r.override === null ? null : num(r.override),
+      effective: effective(r),
+      section: r.section,
+    }))
     .sort((a, b) => b.effective - a.effective || a.name.localeCompare(b.name));
 }
 
@@ -52,25 +62,39 @@ const priceOrNull = (v: unknown) => (v === null || v === undefined || v === '' ?
 export async function addDepositItem(admin: Viewer, body: Body) {
   const brainrotId = str(body.brainrotId, 'брейнрот', 1, 80);
   const price = priceOrNull(body.price);
+  const section = body.section === undefined ? 'brainrots' : oneOf(body.section, 'раздел', DEPOSIT_SECTIONS);
   const b = await one<{ name: string }>(`SELECT name FROM brainrots WHERE id = $1 AND status IN ('active', 'hidden') AND kind = 'brainrot'`, [brainrotId]);
   if (!b) throw notFound('Брейнрот не найден в каталоге');
   await tx(async (c) => {
-    const { rows } = await c.query('INSERT INTO deposit_items (brainrot_id, price) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING 1', [brainrotId, price]);
+    const { rows } = await c.query('INSERT INTO deposit_items (brainrot_id, price, section) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1', [brainrotId, price, section]);
     if (!rows[0]) throw bad('exists', `${b.name} уже в списке пополнения`);
-    await log(c, admin, 'deposit_item_add', { id: brainrotId, name: b.name, price });
+    await log(c, admin, 'deposit_item_add', { id: brainrotId, name: b.name, price, section });
   });
   return { ok: true };
 }
 
+/** A new deposit price (`price`, empty = as in the catalog) and/or a move to another tab (`section`). */
 export async function updateDepositItem(admin: Viewer, idParam: string, body: Body) {
-  const price = priceOrNull(body.price);
+  const sets: string[] = [];
+  const params: unknown[] = [idParam];
+  if (body.price !== undefined) {
+    params.push(priceOrNull(body.price));
+    sets.push(`price = $${params.length}`);
+  }
+  const section = body.section === undefined ? null : oneOf(body.section, 'раздел', DEPOSIT_SECTIONS);
+  if (section) {
+    params.push(section);
+    sets.push(`section = $${params.length}`);
+  }
+  if (!sets.length) throw bad('invalid', 'Нечего менять');
   await tx(async (c) => {
     const { rows } = await c.query<{ name: string }>(
-      `UPDATE deposit_items d SET price = $2 FROM brainrots b WHERE d.brainrot_id = $1 AND b.id = d.brainrot_id RETURNING b.name`,
-      [idParam, price],
+      `UPDATE deposit_items d SET ${sets.join(', ')} FROM brainrots b WHERE d.brainrot_id = $1 AND b.id = d.brainrot_id RETURNING b.name`,
+      params,
     );
     if (!rows[0]) throw notFound('Этого брейнрота нет в списке пополнения');
-    await log(c, admin, 'deposit_item_price', { id: idParam, name: rows[0].name, price: price ?? 'как в каталоге' });
+    if (body.price !== undefined) await log(c, admin, 'deposit_item_price', { id: idParam, name: rows[0].name, price: params[1] ?? 'как в каталоге' });
+    if (section) await log(c, admin, 'deposit_item_section', { id: idParam, name: rows[0].name, section: DEPOSIT_SECTION_LABEL[section] });
   });
   return { ok: true };
 }

@@ -1122,18 +1122,18 @@
   background: oklch(0 0 0 / 0.3);
 }
 
-.slot img {
-  width: 64%;
-  height: 50%;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 12px oklch(0.05 0.03 264 / 0.7));
-  animation: slot-float 3s ease-in-out infinite;
-}
-
 @keyframes slot-float {
   50% {
     transform: translateY(-4px);
   }
+}
+
+/* The brainrot itself (not the coin by its price): it stands still in its slot. */
+.slot img:not(.coin) {
+  width: 64%;
+  height: 50%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px oklch(0.05 0.03 264 / 0.7));
 }
 
 .slot__name {
@@ -4546,4 +4546,31 @@ button.history-row {
   gap: 4px;
   font-family: var(--font-display);
   color: var(--gold);
+}
+
+/* Deposit picker tabs: «Брейнроты» / «Гирсы» (moved by admins). */
+.bdep__tabs {
+  margin: 4px 0 10px;
+}
+
+.bdep__tabs .tabs__tab {
+  min-height: 42px;
+}
+
+.bdep__tabs small {
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.bdep__tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
 }
