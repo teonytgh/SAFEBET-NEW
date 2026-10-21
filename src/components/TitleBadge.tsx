@@ -50,7 +50,7 @@ export function TitleBadges({ titles, owner }: { titles: Title[]; owner: string 
                 <dd>{rarity(open.holders)}</dd>
               </div>
             </dl>
-            <button type="button" className="btn btn--ghost btn--block" onClick={() => share(`${owner} получил титул «${open.name}» в BrainZone!`)}>
+            <button type="button" className="btn btn--ghost btn--block" onClick={() => share(`${owner} получил титул «${open.name}» в BrainrotCrash!`)}>
               <Icon name="arrowRight" size={18} /> Поделиться
             </button>
           </div>

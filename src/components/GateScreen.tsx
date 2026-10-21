@@ -25,7 +25,7 @@ export function SplashScreen() {
       <span className="gate__pulse">
         <BrandMark height={72} />
       </span>
-      <p className="gate__text">Загружаем BrainZone…</p>
+      <p className="gate__text">Загружаем BrainrotCrash…</p>
     </main>
   );
 }
@@ -33,7 +33,7 @@ export function SplashScreen() {
 export function TelegramOnlyScreen() {
   return (
     <Screen icon="logo" title="Открой в Telegram">
-      <p className="gate__text">BrainZone работает как мини-приложение Telegram — так мы узнаём твой аккаунт и бережём баланс.</p>
+      <p className="gate__text">BrainrotCrash работает как мини-приложение Telegram — так мы узнаём твой аккаунт и бережём баланс.</p>
       <a className="btn btn--primary btn--lg" href={BOT_LINK}>
         Открыть бота
       </a>

@@ -39,7 +39,7 @@ const CAROL = 1003;
 const DAVE = 1004;
 const EVE = 1005;
 const FRANK = 1006;
-const WEBHOOK_SECRET = createHmac('sha256', TOKEN).update('brainzone-webhook').digest('hex');
+const WEBHOOK_SECRET = createHmac('sha256', TOKEN).update('brainrotcrash-webhook').digest('hex');
 
 let db: NetlifyDB;
 let pool: pg.Pool;
@@ -112,7 +112,7 @@ beforeAll(async () => {
   const cs = await db.start();
   // Schema and seed only: the *_admin_snapshot.sql files carry production's catalog and cases, which the owner
   // reshapes at will (whole cases deleted) — the tests need the stable seed lineup.
-  const dir = mkdtempSync(path.join(tmpdir(), 'bz-migrations-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'brc-migrations-'));
   for (const f of readdirSync('./netlify/database/migrations')) if (!f.endsWith('_admin_snapshot.sql')) copyFileSync(path.join('./netlify/database/migrations', f), path.join(dir, f));
   await db.applyMigrations(dir);
   pool = new pg.Pool({ connectionString: cs, max: 1 });
@@ -229,10 +229,12 @@ describe('economy and games', () => {
     const catalog = await ok(ALICE, 'GET', '/api/catalog');
     const noobini = catalog.cases.find((c: { id: string }) => c.id === 'noobini');
     expect(noobini.items.map((i: { brainrotId: string }) => i.brainrotId)).toContain(r.result.brainrotId);
-    // The free case wants the channel and a share with a friend first.
+    // No channel out of the box; once an owner sets one, the free case wants it and a share with a friend first.
+    expect((await ok(ALICE, 'GET', '/api/free-case/gate')).channel).toBeNull();
+    await ok(OWNER, 'POST', '/api/admin/settings', { freeGate: { channel: 'https://t.me/crash_news', share: true } });
     unsubscribed.add(ALICE);
-    expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data).toMatchObject({ error: 'need_channel', channel: '@brainzonechannel' });
-    expect((await ok(ALICE, 'GET', '/api/free-case/gate')).channel).toMatchObject({ status: 'missing', url: 'https://t.me/brainzonechannel' });
+    expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data).toMatchObject({ error: 'need_channel', channel: '@crash_news' });
+    expect((await ok(ALICE, 'GET', '/api/free-case/gate')).channel).toMatchObject({ status: 'missing', url: 'https://t.me/crash_news' });
     unsubscribed.delete(ALICE);
     expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data.error).toBe('need_share');
     const share = await ok(ALICE, 'POST', '/api/free-case/share');
@@ -553,7 +555,7 @@ describe('admin', () => {
     expect(url).toMatch(/^\/api\/img\/[a-f0-9]{24}$/);
     const img = await handle(new Request(`http://local${url}`));
     expect(img.headers.get('content-type')).toBe('image/png');
-    const created = await ok(OWNER, 'POST', '/api/admin/brainrots', { name: 'Brain Zone Hero', price: 777, image: url });
+    const created = await ok(OWNER, 'POST', '/api/admin/brainrots', { name: 'Brainrot Crash Hero', price: 777, image: url });
     await ok(OWNER, 'PATCH', `/api/admin/brainrots/${created.id}`, { status: 'hidden' });
     expect((await call(ALICE, 'POST', '/api/shop/buy', { brainrotId: created.id })).data.error).toBe('unavailable');
     await ok(OWNER, 'DELETE', `/api/admin/brainrots/${created.id}`);
@@ -668,7 +670,7 @@ describe('telegram stars', () => {
     const hello = (await say(DAVE, '/start')).data;
     expect(hello).toMatchObject({ method: 'sendPhoto', chat_id: DAVE, parse_mode: 'HTML' });
     expect(hello.photo).toMatch(/\/promo\/welcome\.jpg$/);
-    expect(hello.caption).toContain('Добро пожаловать в BrainZone');
+    expect(hello.caption).toContain('Добро пожаловать в BrainrotCrash');
     expect(hello.caption.length).toBeLessThanOrEqual(1024);
     expect(hello.reply_markup.inline_keyboard).toEqual([
       ...(NEWS_URL || SUPPORT_URL ? [expect.any(Array)] : []),
@@ -1661,7 +1663,7 @@ describe('referrals and bonuses', () => {
   it('the nick case wants «@braincrashbot» at the end of the current Telegram name, every 12 hours', async () => {
     chatNames.set(NEW3, 'Ivan');
     expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: '@braincrashbot' });
-    chatNames.set(NEW3, 'Ivan BrainZone');
+    chatNames.set(NEW3, 'Ivan BrainrotCrash');
     expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data.error).toBe('need_nick');
     chatNames.set(NEW3, 'Ivan @braincrashbot');
     await ok(NEW3, 'POST', '/api/case/open', { caseId: 'nick' });

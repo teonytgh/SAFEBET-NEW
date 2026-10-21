@@ -100,7 +100,7 @@ export function Announce() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [withButton, setWithButton] = useState<'yes' | 'no'>('yes');
-  const [buttonText, setButtonText] = useState('🎮 Открыть BrainZone');
+  const [buttonText, setButtonText] = useState('🎮 Открыть BrainrotCrash');
   const [open, setOpen] = useState('');
   const body = () => ({
     text,

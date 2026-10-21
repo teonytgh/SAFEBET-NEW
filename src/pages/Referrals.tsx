@@ -160,7 +160,7 @@ function LinkCard({ s }: { s: Summary }) {
       <button
         type="button"
         className="btn btn--primary btn--lg btn--block"
-        onClick={() => share('🎁 Залетай в BrainZone: бесплатный кейс каждые 12 часов, а по моей ссылке — ещё и реферальный кейс нам обоим!', s.link)}
+        onClick={() => share('🎁 Залетай в BrainrotCrash: бесплатный кейс каждые 12 часов, а по моей ссылке — ещё и реферальный кейс нам обоим!', s.link)}
       >
         <Icon name="arrowRight" size={18} /> Отправить друзьям
       </button>

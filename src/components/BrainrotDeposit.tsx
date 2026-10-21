@@ -17,8 +17,8 @@ import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 
 const MAX_ITEMS = MAX_DEPOSIT_ITEMS;
-const NICK_KEY = 'ggbrainx:robloxNick';
-const SEEN_KEY = 'ggbrainx:depositSeen';
+const NICK_KEY = 'brainrotcrash:robloxNick';
+const SEEN_KEY = 'brainrotcrash:depositSeen';
 const OPEN = new Set(['searching', 'trading']);
 type Sort = 'desc' | 'asc' | 'name';
 

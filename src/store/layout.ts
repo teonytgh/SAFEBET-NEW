@@ -4,7 +4,7 @@ import { createStore, useStore } from './createStore';
 export type LayoutPref = 'auto' | 'phone' | 'pc';
 export type LayoutMode = 'phone' | 'pc';
 
-const KEY = 'ggbrainx:layout';
+const KEY = 'brainrotcrash:layout';
 const PC_MIN_WIDTH = 900;
 
 function readPref(): LayoutPref {

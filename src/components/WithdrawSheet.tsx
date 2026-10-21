@@ -19,8 +19,8 @@ import { toast } from '../store/toast';
 import { closeWithdraw, useUi } from '../store/ui';
 import { copyText } from '../lib/copy';
 
-const NICK_KEY = 'ggbrainx:robloxNick';
-const SEEN_KEY = 'ggbrainx:withdrawSeen';
+const NICK_KEY = 'brainrotcrash:robloxNick';
+const SEEN_KEY = 'brainrotcrash:withdrawSeen';
 
 export type Withdrawal = WithdrawalView;
 

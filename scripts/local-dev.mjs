@@ -14,7 +14,7 @@ const db = new NetlifyDB();
 const connectionString = await db.start();
 let migrations = 'netlify/database/migrations';
 if (process.env.SEED_ONLY === '1') {
-  const dir = mkdtempSync(path.join(tmpdir(), 'bz-seed-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'brc-seed-'));
   for (const f of readdirSync(migrations)) if (!f.endsWith('_admin_snapshot.sql')) copyFileSync(path.join(migrations, f), path.join(dir, f));
   migrations = dir;
 }

@@ -14,7 +14,7 @@ const initials = (name: string) =>
     .join('') || '🎉';
 
 /** Per-device «dismissed» flag, keyed by the announcement's timestamp so a new one shows again. */
-const KEY = 'ggbrainx:announce-seen';
+const KEY = 'brainrotcrash:announce-seen';
 
 function readSeen(): number {
   try {

@@ -12,7 +12,7 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'cheap', label: 'Дешевле' },
   { value: 'new', label: 'Новые' },
 ];
-const SORT_KEY = 'ggbrainx:inventorySort';
+const SORT_KEY = 'brainrotcrash:inventorySort';
 
 function savedSort(): Sort {
   try {

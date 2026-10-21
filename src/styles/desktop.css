@@ -51,16 +51,18 @@
   padding: 20px 0 64px;
 }
 
-/* Home: promo on the left, top drop and free case stacked on the right, then full-width grids. */
+/*
+ * Home: promo on the left, top drop and free case stacked on the right, then full-width grids. The case themes
+ * (one section each) and the games flow below in their own rows — one shared 'cases' area stacked every theme in
+ * the same cell.
+ */
 :root[data-layout='pc'] .home {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   grid-template-areas:
     'luck luck'
     'promo drop'
-    'promo free'
-    'cases cases'
-    'games games';
-  grid-template-rows: auto auto 1fr auto auto;
+    'promo free';
+  grid-template-rows: auto auto 1fr;
   gap: 18px;
   align-items: start;
 }
@@ -88,12 +90,9 @@
   width: 120px;
 }
 
-:root[data-layout='pc'] .home__cases {
-  grid-area: cases;
-}
-
+:root[data-layout='pc'] .home__cases,
 :root[data-layout='pc'] .home__games {
-  grid-area: games;
+  grid-column: 1 / -1;
 }
 
 :root[data-layout='pc'] .cases {
@@ -220,6 +219,6 @@
 
   :root[data-layout='pc'] .home {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'luck' 'drop' 'promo' 'free' 'cases' 'games';
+    grid-template-areas: 'luck' 'drop' 'promo' 'free';
   }
 }

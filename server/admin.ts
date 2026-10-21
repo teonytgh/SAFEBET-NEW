@@ -156,7 +156,7 @@ export async function give(admin: Viewer, body: Body) {
     });
     text = count > 1 ? `${b.name} ×${count}` : b.name;
   }
-  const notified = await notify(uid, `🎁 Тебе выдано: <b>${escapeHtml(text)}</b>\nЗагляни в профиль BrainZone.`);
+  const notified = await notify(uid, `🎁 Тебе выдано: <b>${escapeHtml(text)}</b>\nЗагляни в профиль BrainrotCrash.`);
   return { user: userBrief(user), given: text, notified };
 }
 
@@ -220,8 +220,8 @@ export async function punish(admin: Viewer, body: Body) {
   const why = reason ? `\nПричина: ${escapeHtml(reason)}` : '';
   const text =
     kind === 'ban'
-      ? `⛔️ Твой аккаунт в BrainZone заблокирован ${untilText(untilMs)}.${why}\nМини-приложение недоступно до окончания блокировки.`
-      : `❄️ Твой аккаунт в BrainZone заморожен ${untilText(untilMs)}.${why}\nМожно заходить и смотреть, но играть, продавать и выводить нельзя.`;
+      ? `⛔️ Твой аккаунт в BrainrotCrash заблокирован ${untilText(untilMs)}.${why}\nМини-приложение недоступно до окончания блокировки.`
+      : `❄️ Твой аккаунт в BrainrotCrash заморожен ${untilText(untilMs)}.${why}\nМожно заходить и смотреть, но играть, продавать и выводить нельзя.`;
   const notified = await notify(uid, text);
   return { id: num(row.id), user: userBrief(user), until: untilMs, notified };
 }
@@ -244,7 +244,7 @@ export async function revokePunishment(admin: Viewer, idParam: string) {
   });
   const notified = await notify(
     num(p.user_id),
-    p.kind === 'ban' ? '✅ Блокировка аккаунта BrainZone снята. Добро пожаловать обратно!' : '✅ Твой аккаунт BrainZone разморожен — снова можно играть.',
+    p.kind === 'ban' ? '✅ Блокировка аккаунта BrainrotCrash снята. Добро пожаловать обратно!' : '✅ Твой аккаунт BrainrotCrash разморожен — снова можно играть.',
   );
   return { ok: true, notified };
 }
@@ -349,7 +349,7 @@ export async function setMedia(admin: Viewer, body: Body) {
     await c.query('UPDATE users SET media_platform = $2 WHERE id = $1', [user.id, platform]);
     await log(c, admin, 'media_grant', num(user.id), { platform });
   });
-  const notified = await notify(num(user.id), `🎬 Тебе выдан статус «Партнёр ${PLATFORM_NAME[platform]}» в BrainZone!`);
+  const notified = await notify(num(user.id), `🎬 Тебе выдан статус «Партнёр ${PLATFORM_NAME[platform]}» в BrainrotCrash!`);
   return { user: userBrief({ ...user, media_platform: platform }), notified };
 }
 
@@ -484,7 +484,7 @@ export async function updateSettings(admin: Viewer, body: Body) {
         const prof = (await c.query<{ first_name: string; last_name: string | null; photo_url: string | null }>('SELECT first_name, last_name, photo_url FROM users WHERE id = $1', [admin.id])).rows[0];
         const value = {
           text,
-          authorName: [prof?.first_name, prof?.last_name].filter(Boolean).join(' ') || 'BrainZone',
+          authorName: [prof?.first_name, prof?.last_name].filter(Boolean).join(' ') || 'BrainrotCrash',
           authorPhoto: prof?.photo_url ?? null,
           at: Date.now(),
         };
@@ -701,7 +701,7 @@ export async function grantTitle(admin: Viewer, idParam: string, body: Body) {
     return !!rows[0];
   });
   if (!added) throw bad('exists', 'У игрока уже есть этот титул');
-  const notified = await notify(num(user.id), `🏅 Тебе выдан титул «${escapeHtml(title.name)}» в BrainZone!`);
+  const notified = await notify(num(user.id), `🏅 Тебе выдан титул «${escapeHtml(title.name)}» в BrainrotCrash!`);
   return { user: userBrief(user), notified };
 }
 
@@ -913,7 +913,7 @@ export async function addAdmin(admin: Viewer, body: Body) {
     await c.query('INSERT INTO admins (user_id, added_by) VALUES ($1, $2) ON CONFLICT DO NOTHING', [user.id, admin.id]);
     await log(c, admin, 'admin_add', num(user.id));
   });
-  const notified = await notify(num(user.id), '🛡 Тебе выдан доступ к админ-панели BrainZone.');
+  const notified = await notify(num(user.id), '🛡 Тебе выдан доступ к админ-панели BrainrotCrash.');
   return { user: userBrief(user), notified };
 }
 

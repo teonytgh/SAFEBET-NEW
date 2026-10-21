@@ -235,7 +235,7 @@ body:has(.pk-scene) .spooky__moon {
   pointer-events: none;
 }
 
-:root[data-palette='halloween'] .logo__zone {
+:root[data-palette='halloween'] .logo__accent {
   color: var(--accent-top);
   text-shadow: 0 0 12px var(--accent-glow);
 }

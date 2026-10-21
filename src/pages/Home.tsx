@@ -66,7 +66,7 @@ export function Home() {
           <NightSky />
           <div className="hw-hero__body">
             <span className="hw-hero__kicker">
-              <Icon name="pumpkin" size={14} /> Хэллоуин на BrainZone
+              <Icon name="pumpkin" size={14} /> Хэллоуин на BrainrotCrash
             </span>
             <h2 id="hw-hero-title" className="hw-hero__title">
               Страшно выгодная ночь

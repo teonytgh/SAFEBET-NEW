@@ -174,7 +174,7 @@ function CoinPrizeForm({ current, onDone }: { current: AdminBrainrot | null; onD
           <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={label} />
         </span>
       </Field>
-      <ImageInput value={image} onChange={setImage} label="Картинка (необязательно — без неё монета BZ)" />
+      <ImageInput value={image} onChange={setImage} label="Картинка (необязательно — без неё — монета)" />
       {current && (
         <>
           <Segmented label="Статус" value={status} onChange={setStatus} options={(['active', 'hidden', 'disabled'] as const).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
@@ -278,7 +278,7 @@ function FreeCaseRules() {
     <Card title="Бесплатный кейс: условия">
       <Field label="Канал для подписки (пусто — без подписки)">
         <span className="ainput">
-          <input value={value} maxLength={40} placeholder="@brainzonechannel" onChange={(e) => setChannel(e.target.value.trim())} aria-label="Канал" />
+          <input value={value} maxLength={40} placeholder="@channel" onChange={(e) => setChannel(e.target.value.trim())} aria-label="Канал" />
         </span>
       </Field>
       {gate.data?.channel && gate.data.botIsAdmin === false && (

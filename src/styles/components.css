@@ -219,33 +219,37 @@
   padding: 6px 2px;
 }
 
-/* A long balance squeezes the logo: the wordmark shrinks first, then only the BZ mark stays. */
+/*
+ * A long balance squeezes the logo. BRAINROTCRASH (13 letters, ~11.9em wide with the spacing) follows the room it
+ * has on one line down to 12px, then folds into BRAINROT / CRASH, and only the BC mark stays on the narrowest bars.
+ */
 .topbar__logo {
   container-type: inline-size;
 }
 
-@container (max-width: 185px) {
+.topbar__logo .logo {
+  font-size: clamp(12px, (100cqi - 50px) / 11.9, 16px);
+}
+
+@container (max-width: 192px) {
   .topbar__logo .logo {
-    gap: 4px;
-    font-size: 13px;
+    gap: 5px;
+    font-size: clamp(10px, (100cqi - 44px) / 7.6, 13px);
+    line-height: 0.95;
   }
-  .topbar__logo .brand-mark {
-    height: 18px;
+  .topbar__logo .logo__accent {
+    display: block;
+  }
+  .topbar__logo .logo .brand-mark {
+    height: 20px;
   }
 }
 
-@container (max-width: 132px) {
-  .topbar__logo .logo {
-    font-size: 11px;
-    letter-spacing: 0;
-  }
-}
-
-@container (max-width: 118px) {
+@container (max-width: 104px) {
   .topbar__logo .logo__name {
     display: none;
   }
-  .topbar__logo .brand-mark {
+  .topbar__logo .logo .brand-mark {
     height: 22px;
   }
 }
@@ -259,7 +263,7 @@
   white-space: nowrap;
 }
 
-.logo__zone {
+.logo__accent {
   color: var(--blue);
 }
 

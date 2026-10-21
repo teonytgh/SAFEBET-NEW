@@ -14,7 +14,7 @@ export interface FreeGateState {
   ready: boolean;
 }
 
-const VISITED_KEY = 'ggbrainx:channelVisited';
+const VISITED_KEY = 'brainrotcrash:channelVisited';
 const GATE_KEY = ['freeGate'] as const;
 
 /** Remembered for this session too: some WebViews refuse localStorage, and the step must still count. */
@@ -143,7 +143,7 @@ export function FreeGate({ gate }: { gate: FreeGateState }) {
             </span>
             <span className="free-step__text">
               <b>Поделись с другом</b>
-              <small>{shareDone ? 'Готово — можно открывать' : 'Отправь BrainZone в любой чат — перед каждым открытием'}</small>
+              <small>{shareDone ? 'Готово — можно открывать' : 'Отправь BrainrotCrash в любой чат — перед каждым открытием'}</small>
             </span>
             {!shareDone && (
               <button type="button" className="btn btn--primary btn--sm" onClick={() => void shareWithFriend()} disabled={sharing || !channelDone}>

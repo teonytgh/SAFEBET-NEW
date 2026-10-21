@@ -110,7 +110,7 @@ export async function withLiveScope<T>(fn: () => Promise<T>) {
 const TICKET_TTL_MS = 60_000;
 
 function ticketKey() {
-  return createHmac('sha256', env('BOT_TOKEN') ?? '').update('brainzone-live').digest();
+  return createHmac('sha256', env('BOT_TOKEN') ?? '').update('brainrotcrash-live').digest();
 }
 
 /** A short-lived pass for the WebSocket (browsers can't send the initData header there). */

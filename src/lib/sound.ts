@@ -1,6 +1,6 @@
 /** Synthesised UI sounds (Web Audio) — no audio files to download, works offline. */
 
-const MUTE_KEY = 'ggbrainx:muted';
+const MUTE_KEY = 'brainrotcrash:muted';
 
 function readMuted(): boolean {
   try {

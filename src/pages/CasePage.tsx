@@ -20,7 +20,7 @@ import { toast } from '../store/toast';
 import { openSheet } from '../store/ui';
 import { copyText } from '../lib/copy';
 
-const MODE_KEY = 'ggbrainx:caseMode';
+const MODE_KEY = 'brainrotcrash:caseMode';
 const MODES: { value: OpenMode; label: string }[] = [
   { value: 'slow', label: 'Медленно' },
   { value: 'fast', label: 'Быстро' },
@@ -28,7 +28,7 @@ const MODES: { value: OpenMode; label: string }[] = [
 ];
 
 /** How many paid cases one press opens. */
-const COUNT_KEY = 'ggbrainx:caseCount';
+const COUNT_KEY = 'brainrotcrash:caseCount';
 
 function readMode(): OpenMode {
   try {

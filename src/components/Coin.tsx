@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 /**
- * The BZ coin (public/coin.webp, a bigger copy for large sizes). Its size is inline so that `img` rules of the
+ * The gold BC coin (public/coin.webp, a bigger copy for large sizes; scripts/blender/brand.py). Its size is inline so that `img` rules of the
  * cards it sits in (brainrot pictures: width %, float animations) never stretch it.
  */
 export function Coin({ size = 18, className }: { size?: number; className?: string }) {

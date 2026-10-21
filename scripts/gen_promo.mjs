@@ -83,7 +83,7 @@ p.sub { font: 600 32px/1.3 'Manrope'; color: oklch(0.83 0.022 252); max-width: 5
 `;
 
 const page = (body) =>
-  `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body><div class="frame">${body}<div class="brand"><strong>BRAIN<b>ZONE</b></strong><span>@brainzonebot</span></div></div></body></html>`;
+  `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body><div class="frame">${body}<div class="brand"><strong>BRAINROT<b>CRASH</b></strong><span>@braincrashbot</span></div></div></body></html>`;
 
 const chest = (style = '') => `<div class="halo"></div><img class="chest" style="${style}" src="${file('public/cases/free.svg')}">`;
 

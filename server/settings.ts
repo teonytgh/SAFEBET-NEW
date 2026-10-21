@@ -46,7 +46,7 @@ export interface FreeGate {
   share: boolean;
 }
 
-export const DEFAULT_FREE_GATE: FreeGate = { channel: '@brainzonechannel', share: true };
+export const DEFAULT_FREE_GATE: FreeGate = { channel: null, share: true };
 
 export type SettingKey =
   | 'maintenance'
@@ -121,7 +121,7 @@ function announcementOf(v: { text?: unknown; authorName?: unknown; authorPhoto?:
   if (!text || !Number.isFinite(at)) return null;
   return {
     text,
-    authorName: typeof v?.authorName === 'string' && v.authorName ? v.authorName : 'BrainZone',
+    authorName: typeof v?.authorName === 'string' && v.authorName ? v.authorName : 'BrainrotCrash',
     authorPhoto: typeof v?.authorPhoto === 'string' && v.authorPhoto ? v.authorPhoto : null,
     at,
   };

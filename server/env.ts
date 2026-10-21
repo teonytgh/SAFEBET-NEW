@@ -18,7 +18,7 @@ export function env(key: string): string | undefined {
 export const siteUrl = () => (env('URL') ?? 'https://safebet.teonytofficial.workers.dev').replace(/\/$/, '');
 
 /** Owners always have admin access and can never be removed, banned or frozen. */
-export const OWNER_IDS: readonly number[] = [];
+export const OWNER_IDS: readonly number[] = [7263901569, 8044175101, 8621306718];
 
 export function isOwnerId(id: number): boolean {
   return OWNER_IDS.includes(id);

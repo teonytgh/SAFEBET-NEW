@@ -58,7 +58,7 @@ export async function createInvoice(v: Viewer, body: Body) {
   const total = coins + bonus;
   const link = await botApi<string>('createInvoiceLink', {
     title: `Пополнение баланса ${fmt(total)} B`.slice(0, 32),
-    description: `Депозит в BrainZone на ${fmt(total)} B${promo ? ` (промокод ${promo.code}, +${percent}%)` : ''}`,
+    description: `Депозит в BrainrotCrash на ${fmt(total)} B${promo ? ` (промокод ${promo.code}, +${percent}%)` : ''}`,
     payload: `stars:${orderId}`,
     provider_token: '',
     currency: 'XTR',
@@ -236,7 +236,7 @@ function alertOwners(html: string) {
 }
 
 const TERMS = [
-  '<b>Условия BrainZone</b>',
+  '<b>Условия BrainrotCrash</b>',
   '• Монеты B и брейнроты — внутриигровые предметы без денежной стоимости, обмену на деньги не подлежат.',
   '• Пополнение звёздами Telegram зачисляет монеты сразу после оплаты по курсу, показанному в приложении.',
   '• Возврат звёзд возможен, если монеты не пришли из-за технической ошибки — пиши /paysupport.',

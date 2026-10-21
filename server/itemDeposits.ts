@@ -43,7 +43,7 @@ interface DepositRow {
 const fmt = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
 const total = (d: DepositRow) => round2(num(d.value) + num(d.bonus));
 const playUrl = () => `${siteUrl()}/`;
-const playButton = () => ({ inline_keyboard: [[{ text: '🎮 Открыть BrainZone', web_app: { url: playUrl() } }]] });
+const playButton = () => ({ inline_keyboard: [[{ text: '🎮 Открыть BrainrotCrash', web_app: { url: playUrl() } }]] });
 
 function view(d: DepositRow) {
   return {
@@ -272,7 +272,7 @@ async function assignBot(id: number, adminId: number, nick: string): Promise<Out
     botApi('sendMessage', {
       chat_id: num(row.user_id),
       parse_mode: 'HTML',
-      text: `🔔 <b>Твоя очередь!</b> Заявка #${row.id}: открой BrainZone — там ник, на который нужно отправить трейд.\nНа отправку трейда 5 минут.`,
+      text: `🔔 <b>Твоя очередь!</b> Заявка #${row.id}: открой BrainrotCrash — там ник, на который нужно отправить трейд.\nНа отправку трейда 5 минут.`,
       reply_markup: playButton(),
     }),
   );
@@ -348,7 +348,7 @@ export async function expireOverdue(scope: { userId?: number } = {}) {
     // An admin may have credited or rejected it a moment after the expiry: then the player hears only that.
     const now = await one<DepositRow>('SELECT * FROM item_deposits WHERE id = $1', [row.id]);
     if (!now || now.status !== 'expired') continue;
-    await notify(num(row.user_id), `⌛ Время на трейд по заявке #${row.id} вышло. Создай заявку заново в BrainZone.`);
+    await notify(num(row.user_id), `⌛ Время на трейд по заявке #${row.id} вышло. Создай заявку заново в BrainrotCrash.`);
     await refreshAdminMessages(now);
   }
   return rows.length;

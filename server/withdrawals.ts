@@ -51,7 +51,7 @@ interface WithdrawalRow {
 const OPEN_SQL = `(${OPEN_WITHDRAW_STATUSES.map((s) => `'${s}'`).join(', ')})`;
 const CANCELLABLE_SQL = `(${CANCELLABLE_WITHDRAW_STATUSES.map((s) => `'${s}'`).join(', ')})`;
 const fmt = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
-const playButton = () => ({ inline_keyboard: [[{ text: '🎮 Открыть BrainZone', web_app: { url: `${siteUrl()}/` } }]] });
+const playButton = () => ({ inline_keyboard: [[{ text: '🎮 Открыть BrainrotCrash', web_app: { url: `${siteUrl()}/` } }]] });
 const itemLines = (w: WithdrawalRow) => w.items.map((i) => `• ${escapeHtml(i.name)}${i.count > 1 ? ` ×${i.count}` : ''} — ${fmt(i.price * i.count)} B`);
 
 function view(w: WithdrawalRow) {
