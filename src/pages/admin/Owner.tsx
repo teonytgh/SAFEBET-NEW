@@ -135,7 +135,7 @@ export function Announce() {
       <SiteAnnounceCard />
       <Card title="Рассылка в бота">
         <p className="acard__text">
-          Сообщение придёт от @brainzonebot в обычный чат с ботом — всем, кто его не заблокировал (сейчас {formatCoins(reachable)}). Уходит пачками по{' '}
+          Сообщение придёт от @braincrashbot в обычный чат с ботом — всем, кто его не заблокировал (сейчас {formatCoins(reachable)}). Уходит пачками по{' '}
           {perMinute} в минуту: всех охватит примерно за {minutes} мин.
         </p>
         <ImageInput value={photo} onChange={setPhoto} label="Фото (необязательно)" photo />

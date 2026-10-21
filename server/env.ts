@@ -15,7 +15,7 @@ export function env(key: string): string | undefined {
 }
 
 /** The app's public address (the URL var on Cloudflare). */
-export const siteUrl = () => (env('URL') ?? 'https://brainzone.m94946038.workers.dev').replace(/\/$/, '');
+export const siteUrl = () => (env('URL') ?? 'https://safebet.teonytofficial.workers.dev').replace(/\/$/, '');
 
 /** Owners always have admin access and can never be removed, banned or frozen. */
 export const OWNER_IDS: readonly number[] = [7263901569, 5283820522];

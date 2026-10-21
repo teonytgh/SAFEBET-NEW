@@ -18,6 +18,7 @@ import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared
 import { floor2 } from '../shared/money';
 import { MAX_UPGRADE_CHANCE, UPGRADE_RTP } from '../shared/upgrader';
 import { currentPromo } from '../shared/promo';
+import { NEWS_URL, SUPPORT_URL } from './botWelcome';
 import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../shared/halloween';
 import { knocksFromDigest, trickMessage } from '../shared/trick';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
@@ -663,14 +664,11 @@ describe('telegram stars', () => {
     expect(hello.caption).toContain('Добро пожаловать в BrainZone');
     expect(hello.caption.length).toBeLessThanOrEqual(1024);
     expect(hello.reply_markup.inline_keyboard).toEqual([
-      [
-        { text: '📢 Новости', url: 'https://t.me/brainzonechannel' },
-        { text: '💬 Поддержка', url: 'https://t.me/BrainrotZoneSupportbot' },
-      ],
+      ...(NEWS_URL || SUPPORT_URL ? [expect.any(Array)] : []),
       [{ text: '🎮 Играть', web_app: { url: expect.stringMatching(/^https?:\/\/[^/]+\/$/) } }],
       [{ text: '🎟 Ввести код', callback_data: 'code' }],
     ]);
-    expect((await say(DAVE, '/terms@brainzonebot')).data.text).toContain('Условия');
+    expect((await say(DAVE, '/terms@braincrashbot')).data.text).toContain('Условия');
     expect((await say(DAVE, '/paysupport')).data.text).toContain('Опиши проблему');
     sent.length = 0;
     expect((await say(DAVE, '/paysupport монеты не пришли')).data.text).toContain('Передали');
@@ -1485,7 +1483,7 @@ describe('referrals and bonuses', () => {
   it('a friend joining by link becomes a referral; both get a referral case right away', async () => {
     const mine = await ok(FRANK, 'GET', '/api/referrals');
     firstCode = mine.code;
-    expect(mine.link).toBe(`https://t.me/brainzonebot?start=r-${mine.code}`);
+    expect(mine.link).toBe(`https://t.me/braincrashbot?start=r-${mine.code}`);
     expect(mine).toMatchObject({ invited: 0, active: 0, percent: 5, level: 1 });
     botCalls.length = 0;
     const r = await start(NEW1, `/start r-${mine.code}`);
@@ -1653,12 +1651,12 @@ describe('referrals and bonuses', () => {
     expect((await call(FRANK, 'DELETE', `/api/referrals/promos/${kase.result.id}`)).status).toBe(404);
   });
 
-  it('the nick case wants «@BrainZonebot» at the end of the current Telegram name, every 12 hours', async () => {
+  it('the nick case wants «@braincrashbot» at the end of the current Telegram name, every 12 hours', async () => {
     chatNames.set(NEW3, 'Ivan');
-    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: '@BrainZonebot' });
+    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: '@braincrashbot' });
     chatNames.set(NEW3, 'Ivan BrainZone');
     expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data.error).toBe('need_nick');
-    chatNames.set(NEW3, 'Ivan @brainzonebot');
+    chatNames.set(NEW3, 'Ivan @braincrashbot');
     await ok(NEW3, 'POST', '/api/case/open', { caseId: 'nick' });
     expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data.error).toBe('cooldown');
     chatNames.set(NEW3, 'Ivan');

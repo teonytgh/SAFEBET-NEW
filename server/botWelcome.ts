@@ -4,9 +4,9 @@ import { HttpError } from './errors';
 import { activatePromo } from './games';
 import { escapeHtml, type TelegramUser } from './telegram';
 
-/** The /start welcome: the owner's banner, his words and four buttons. */
-export const NEWS_URL = 'https://t.me/brainzonechannel';
-export const SUPPORT_URL = 'https://t.me/BrainrotZoneSupportbot';
+/** The /start welcome: the owner's banner, his words and up to four buttons («Новости» / «Поддержка» only when set). */
+export const NEWS_URL = '';
+export const SUPPORT_URL = '';
 const WELCOME_PHOTO = '/promo/welcome.jpg';
 export const CODE_BUTTON = 'code';
 /** The bot recognises the player's answer by this prompt (a force-reply). */
@@ -32,6 +32,14 @@ const WELCOME = [
   '💎 <b>BrainZone</b> — твоя удача, твои правила!',
 ].join('\n');
 
+const links = () => {
+  const row = [
+    ...(NEWS_URL ? [{ text: '📢 Новости', url: NEWS_URL }] : []),
+    ...(SUPPORT_URL ? [{ text: '💬 Поддержка', url: SUPPORT_URL }] : []),
+  ];
+  return row.length ? [row] : [];
+};
+
 /** `intro` goes on top (a friend's invite); `open` deep-links «Играть» (e.g. to the bonuses waiting there). */
 export function welcome(chatId: number, origin: string, opts: { intro?: string; open?: string } = {}) {
   return {
@@ -42,10 +50,7 @@ export function welcome(chatId: number, origin: string, opts: { intro?: string; 
     parse_mode: 'HTML',
     reply_markup: {
       inline_keyboard: [
-        [
-          { text: '📢 Новости', url: NEWS_URL },
-          { text: '💬 Поддержка', url: SUPPORT_URL },
-        ],
+        ...links(),
         [{ text: '🎮 Играть', web_app: { url: `${origin}/${opts.open ? `?open=${opts.open}` : ''}` } }],
         [{ text: '🎟 Ввести код', callback_data: CODE_BUTTON }],
       ],

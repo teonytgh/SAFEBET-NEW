@@ -15,7 +15,7 @@ import { int, str, type Body } from './validate';
  * and players' own promo codes.
  */
 
-export const BOT_LINK = 'https://t.me/brainzonebot';
+export const BOT_LINK = 'https://t.me/braincrashbot';
 export const refLink = (code: string) => `${BOT_LINK}?start=r-${code}`;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const REFERRAL_CASE = 'referral';

@@ -20,13 +20,13 @@ interface KV {
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
   UPLOADS: KV;
-  /** Hyperdrive in front of Supabase: it pools connections and encrypts the hop to the database. */
-  HYPERDRIVE: { connectionString: string };
+  /** Hyperdrive in front of Supabase (optional: not bound in wrangler.jsonc while DATABASE_URL is set). */
+  HYPERDRIVE?: { connectionString: string };
   /**
    * Secret: Supabase's transaction pooler (port 6543) straight, without Hyperdrive. Wins when set — Hyperdrive's
    * free plan stops answering after 100 000 queries a day (the launch evening ran into it). Plain TCP: Workers
    * can't verify Supabase's own CA, so this hop is not encrypted (SCRAM keeps the password off the wire).
-   * Delete the secret to go back to Hyperdrive.
+   * To use Hyperdrive instead: bind HYPERDRIVE in wrangler.jsonc and delete this secret.
    */
   DATABASE_URL?: string;
   LIVE: DurableObjectNamespace<LiveHub>;
@@ -74,7 +74,7 @@ async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>): Pr
   const pool = new pg.Pool(
     env.DATABASE_URL
       ? { connectionString: env.DATABASE_URL, ssl: false, max: 3 }
-      : { connectionString: env.HYPERDRIVE.connectionString, max: 4 },
+      : { connectionString: env.HYPERDRIVE?.connectionString, max: 4 },
   );
   const db = <R>(f: () => Promise<R>) => runWithPool(pool as unknown as PoolLike, f);
   const scoped = await withLiveScope(() => db(fn)).catch(async (e) => {

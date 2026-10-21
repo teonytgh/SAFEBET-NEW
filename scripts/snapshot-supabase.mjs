@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIR = path.join(ROOT, 'netlify', 'database', 'migrations');
 const UPLOADS = path.join(ROOT, 'public', 'uploads');
-const SITE = process.env.SITE ?? 'https://brainzone.m94946038.workers.dev';
+const SITE = process.env.SITE ?? 'https://safebet.teonytofficial.workers.dev';
 const { SUPABASE_TOKEN, SUPABASE_REF } = process.env;
 if (!SUPABASE_TOKEN || !SUPABASE_REF) throw new Error('Set SUPABASE_TOKEN and SUPABASE_REF');
 /** Admin choices worth keeping; luck timers, RevShare progress and maintenance stay where they are. */
