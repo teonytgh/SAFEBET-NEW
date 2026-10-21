@@ -464,6 +464,34 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await setSetting(c, 'halloween', value);
       await log(c, admin, value.enabled ? 'halloween_on' : 'halloween_off', null, value);
     }
+    if (body.tacos && typeof body.tacos === 'object') {
+      const t = body.tacos as Body;
+      const endsAt = Number(t.endsAt);
+      if (!Number.isFinite(endsAt) || endsAt < Date.UTC(2020, 0, 1) || endsAt > Date.now() + 366 * 24 * 3600_000) throw bad('invalid', 'Дата окончания ивента: не дальше чем через год');
+      const value = { enabled: bool(t.enabled), endsAt: Math.round(endsAt) };
+      await setSetting(c, 'tacos', value);
+      await log(c, admin, value.enabled ? 'tacos_on' : 'tacos_off', null, value);
+    }
+    // A site-wide message with the owner's profile. Owner-only, like «Рассылка»; empty text clears it.
+    if (body.announcement !== undefined && typeof body.announcement === 'object' && body.announcement !== null) {
+      if (!admin.isOwner) throw forbidden('Глобальное сообщение публикуют только владельцы');
+      const a = body.announcement as Body;
+      const text = optStr(a.text, 'текст', 500)?.trim() ?? '';
+      if (!text) {
+        await setSetting(c, 'announcement', {});
+        await log(c, admin, 'announce_site_clear', null, {});
+      } else {
+        const prof = (await c.query<{ first_name: string; last_name: string | null; photo_url: string | null }>('SELECT first_name, last_name, photo_url FROM users WHERE id = $1', [admin.id])).rows[0];
+        const value = {
+          text,
+          authorName: [prof?.first_name, prof?.last_name].filter(Boolean).join(' ') || 'BrainZone',
+          authorPhoto: prof?.photo_url ?? null,
+          at: Date.now(),
+        };
+        await setSetting(c, 'announcement', value);
+        await log(c, admin, 'announce_site', null, { len: text.length });
+      }
+    }
     if (Array.isArray(body.tradeBots)) {
       const bots = [...new Set(body.tradeBots.map((b) => robloxNick(b)))].slice(0, 10);
       await setSetting(c, 'trade_bots', bots);

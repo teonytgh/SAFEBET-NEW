@@ -1820,4 +1820,44 @@ describe('pre-launch audit fixes', () => {
     await ok(OWNER, 'POST', '/api/admin/settings', { depositOpen: { gears: true } });
     expect((await ok(P, 'GET', '/api/catalog')).depositOpen).toEqual({ brainrots: true, gears: true });
   });
+
+  it('Raining Tacos: off until an owner starts it; catching pays 5 B and then waits out the cooldown', async () => {
+    const P = 2604;
+    await ok(P, 'GET', '/api/me');
+    // Off by default — no catching.
+    expect((await ok(P, 'GET', '/api/tacos')).endsAt).toBe(null);
+    expect((await call(P, 'POST', '/api/tacos/catch')).data.error).toBe('tacos_off');
+    // Players can't start it; an owner can.
+    expect((await call(P, 'POST', '/api/admin/settings', { tacos: { enabled: true, endsAt: Date.now() + 3600_000 } })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/settings', { tacos: { enabled: true, endsAt: Date.now() + 3600_000 } });
+    const st = await ok(P, 'GET', '/api/tacos');
+    expect(st.endsAt).toBeGreaterThan(Date.now());
+    expect(st.capPerDay).toBeGreaterThan(0);
+    // A winning catch (rng < 5%) pays exactly the coin amount.
+    fixRandom(0);
+    const before = (await ok(P, 'GET', '/api/me')).user.balance;
+    const hit = await ok(P, 'POST', '/api/tacos/catch');
+    expect(hit.result.coins).toBe(st.coinAmount);
+    expect(hit.result.caughtToday).toBe(1);
+    expect(hit.me.user.balance).toBeCloseTo(before + st.coinAmount, 2);
+    // The next catch has to wait out the cooldown.
+    expect((await call(P, 'POST', '/api/tacos/catch')).data.error).toBe('cooldown');
+    await ok(OWNER, 'POST', '/api/admin/settings', { tacos: { enabled: false, endsAt: Date.now() + 3600_000 } });
+  });
+
+  it('owners post a site-wide announcement that rides with the catalog', async () => {
+    const P = 2605;
+    await ok(P, 'GET', '/api/me');
+    expect((await ok(P, 'GET', '/api/catalog')).announcement ?? null).toBe(null);
+    // Players (even admins who aren't owners) can't post it.
+    expect((await call(P, 'POST', '/api/admin/settings', { announcement: { text: 'привет' } })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/settings', { announcement: { text: 'Розыгрыш сегодня вечером!' } });
+    const a = (await ok(P, 'GET', '/api/catalog')).announcement;
+    expect(a).toMatchObject({ text: 'Розыгрыш сегодня вечером!' });
+    expect(typeof a.authorName).toBe('string');
+    expect(a.at).toBeGreaterThan(0);
+    // Empty text clears it.
+    await ok(OWNER, 'POST', '/api/admin/settings', { announcement: { text: '' } });
+    expect((await ok(P, 'GET', '/api/catalog')).announcement ?? null).toBe(null);
+  });
 });

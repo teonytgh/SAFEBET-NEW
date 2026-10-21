@@ -3,6 +3,19 @@ import type { ReactNode } from 'react';
 const PATHS = {
   menu: <path d="M4 7h16M4 12h16M4 17h10" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  play: <path d="M7 4.5l12 7.5-12 7.5z" />,
+  volume: (
+    <>
+      <path d="M4 9v6h4l5 4V5L8 9z" />
+      <path d="M16.5 8.5a5 5 0 0 1 0 7M18.8 6.2a8.5 8.5 0 0 1 0 11.6" />
+    </>
+  ),
+  volumeOff: (
+    <>
+      <path d="M4 9v6h4l5 4V5L8 9z" />
+      <path d="M17 9.5l4 5M21 9.5l-4 5" />
+    </>
+  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="5.6" />

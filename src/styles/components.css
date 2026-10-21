@@ -1750,3 +1750,55 @@
   gap: 6px;
   margin: 2px 0 10px;
 }
+
+/* Global in-app announcement from an owner (AnnouncementBanner): their Telegram name + photo and the message,
+   shown once per device (dismissed by its timestamp). It rides with the catalog, so it appears live for everyone. */
+.announce {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 10px 12px 0;
+  padding: 11px 12px;
+  border-radius: var(--r-md, 14px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, var(--surface-1)), var(--surface-1));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.announce__ava {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+  background: var(--surface-2);
+}
+.announce__ava--text {
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--text);
+}
+.announce__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.announce__name {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent);
+}
+.announce__text {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.announce__close {
+  flex: 0 0 auto;
+  border: none;
+  background: none;
+  color: var(--text-3);
+  padding: 2px;
+  cursor: pointer;
+}

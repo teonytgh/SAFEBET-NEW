@@ -14,9 +14,10 @@ import { openPlayer, openSheet } from '../store/ui';
 import { LiveDrops, PlayerDot } from '../components/LiveDrops';
 import { tierOf } from '../lib/tier';
 
-/** `event`: the Halloween event card — shown only while it runs, with the time left. */
-const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean; fresh?: boolean }[] = [
+/** `event`: the Halloween event card; `tacos`: the Raining Tacos party — each shown only while it runs. */
+const GAMES: { route: RouteName; title: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean; tacos?: boolean; fresh?: boolean }[] = [
   { route: 'event', title: 'Хеллоуин-ивент', text: 'Ночной забег и «Сладость или гадость»', icon: 'pumpkin', art: '/brainrots/la-casa-boo.webp', tone: 'pumpkin', event: true },
+  { route: 'tacos', title: 'Raining Tacos', text: 'Тако-дискотека — лови монеты из облаков', icon: 'bolt', art: '/brainrots/rubiko-and-kubiko.webp', tone: 'gold', tacos: true },
   { route: 'fuse', title: 'Haunted Fuse', text: '3–4 брейнрота → один случайный', icon: 'fuse', art: '/fuse/card.webp', tone: 'pumpkin', fresh: true },
   { route: 'upgrader', title: 'Апгрейдер', text: 'Прокачай брейнрота до дорогого', icon: 'gauge', art: '/brainrots/capitano-moby.webp', tone: 'blue' },
   { route: 'crash', title: 'Краш', text: 'Забери до взрыва ракеты', icon: 'rocket', art: '/brainrots/dragon-cannelloni.webp', tone: 'red' },
@@ -226,7 +227,7 @@ export function Home() {
           Игры
         </h2>
         <div className="games">
-          {GAMES.filter((g) => !g.event || (me.halloween && me.halloween.endsAt > now)).map((g) => (
+          {GAMES.filter((g) => (!g.event || (me.halloween && me.halloween.endsAt > now)) && (!g.tacos || (me.tacos && me.tacos.endsAt > now))).map((g) => (
             <a key={g.route} href={routeHref(g.route)} className={cx('game-card', `game-card--${g.tone}`)}>
               <img className="game-card__art" src={g.art} alt="" loading="lazy" />
               <span className="game-card__icon">
@@ -236,6 +237,7 @@ export function Home() {
               <span className="game-card__text">{g.text}</span>
               {g.soon && <span className="game-card__soon">скоро</span>}
               {g.event && me.halloween && <span className="game-card__new">ещё {Math.max(1, Math.ceil((me.halloween.endsAt - now) / 86_400_000))} д</span>}
+              {g.tacos && me.tacos && <span className="game-card__new">🌮 ивент</span>}
               {g.fresh && <span className="game-card__new">new</span>}
             </a>
           ))}

@@ -132,6 +132,7 @@ export function Luck() {
     <>
       <LuckCard />
       <HalloweenCard />
+      <TacosCard />
     </>
   );
 }
@@ -169,6 +170,54 @@ function HalloweenCard() {
         <div>
           <p className="arow__title">Ивент включён</p>
           <p className="acard__text">Выключи, чтобы закрыть игру сразу.</p>
+        </div>
+        <Switch on={on} onChange={setEnabled} label="Ивент включён" />
+      </div>
+      <Field label="Конец ивента (МСК)">
+        <span className="ainput">
+          <input type="datetime-local" value={endsText} onChange={(e) => setEnds(e.target.value)} />
+        </span>
+      </Field>
+      <button
+        type="button"
+        className="btn btn--primary btn--block"
+        disabled={save.isPending || !Number.isFinite(endsAt)}
+        onClick={() => save.mutate({ enabled: on, endsAt }, { onSuccess: () => (setEnabled(null), setEnds(null)) })}
+      >
+        Сохранить ивент
+      </button>
+    </Card>
+  );
+}
+
+function TacosCard() {
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const now = useNow(1000);
+  const ev = settings.data?.tacos;
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [ends, setEnds] = useState<string | null>(null);
+  const save = useAdminAction((body: { enabled: boolean; endsAt: number }) => adminApi<SettingsData>('/settings', 'POST', { tacos: body }), { success: 'Ивент сохранён', catalog: true });
+  if (!ev) return null;
+  const on = enabled ?? ev.enabled;
+  const endsText = ends ?? toMskInput(ev.endsAt || Date.now() + 2 * 3600_000);
+  const endsAt = fromMskInput(endsText);
+  const running = ev.enabled && ev.endsAt > now;
+  return (
+    <Card title="Raining Tacos">
+      <div className={cx('aluck', running && 'is-on')}>
+        <img src="/brainrots/rubiko-and-kubiko.webp" alt="" />
+        <div>
+          <p className="arow__title">{running ? `Идёт · до конца ${Math.floor((ev.endsAt - now) / 86_400_000)} д ${formatCountdown((ev.endsAt - now) % 86_400_000)}` : ev.enabled ? 'Закончился' : 'Выключен'}</p>
+          <p className="acard__text">
+            Тако-дискотека: пока ивент идёт, на главной и в меню есть страница «Raining Tacos» с музыкой, падающими тако и диско. Игроки ловят золотые тако — шанс 5 %
+            поймать 5 B (не чаще раза в 12 с, до 20 раз в день на игрока). Включается на время, как хэллоуин-ивент.
+          </p>
+        </div>
+      </div>
+      <div className="arow">
+        <div>
+          <p className="arow__title">Ивент включён</p>
+          <p className="acard__text">Выключи, чтобы закрыть страницу сразу.</p>
         </div>
         <Switch on={on} onChange={setEnabled} label="Ивент включён" />
       </div>

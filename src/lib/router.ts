@@ -10,6 +10,7 @@ export const ROUTES = [
   'fuse',
   'halloween',
   'trick',
+  'tacos',
   'quests',
   'giveaways',
   'faq',

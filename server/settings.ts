@@ -1,6 +1,7 @@
 import { one, type Queryable } from './db';
 import { DEFAULT_STAR_RATE, STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
 import { DEFAULT_HALLOWEEN, type HalloweenEvent } from '../shared/halloween';
+import { DEFAULT_TACOS, type TacosEvent } from '../shared/tacos';
 import { DEFAULT_WITHDRAW_RULES, type WithdrawRules } from '../shared/withdraw';
 import { DEFAULT_DEPOSIT_OPEN, DEPOSIT_SECTIONS, type DepositOpen } from '../shared/deposit';
 
@@ -22,8 +23,21 @@ export interface Settings {
   withdrawRules: WithdrawRules;
   /** Хэллоуин-ивент «Ночной забег». */
   halloween: HalloweenEvent;
+  /** «Raining Tacos» party event. */
+  tacos: TacosEvent;
   /** Brainrot / gears deposits taking new requests. */
   depositOpen: DepositOpen;
+  /** A site-wide message from an owner, shown as a banner in the app (null = none). */
+  announcement: Announcement | null;
+}
+
+/** A global in-app message with the author's Telegram name and photo. */
+export interface Announcement {
+  text: string;
+  authorName: string;
+  authorPhoto: string | null;
+  /** When it was posted (ms) — doubles as the id the client remembers for «dismissed». */
+  at: number;
 }
 
 
@@ -34,7 +48,18 @@ export interface FreeGate {
 
 export const DEFAULT_FREE_GATE: FreeGate = { channel: '@brainzonechannel', share: true };
 
-export type SettingKey = 'maintenance' | 'stars' | 'luck' | 'trade_bots' | 'free_case_gate' | 'ref_settled_until' | 'withdraw_rules' | 'halloween' | 'deposit_open';
+export type SettingKey =
+  | 'maintenance'
+  | 'stars'
+  | 'luck'
+  | 'trade_bots'
+  | 'free_case_gate'
+  | 'ref_settled_until'
+  | 'withdraw_rules'
+  | 'halloween'
+  | 'tacos'
+  | 'deposit_open'
+  | 'announcement';
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
   const sql = `SELECT (SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
@@ -44,6 +69,8 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
             (SELECT value FROM settings WHERE key = 'free_case_gate') AS gate,
             (SELECT value FROM settings WHERE key = 'withdraw_rules') AS withdraw,
             (SELECT value FROM settings WHERE key = 'halloween') AS halloween,
+            (SELECT value FROM settings WHERE key = 'tacos') AS tacos,
+            (SELECT value FROM settings WHERE key = 'announcement') AS announcement,
             (SELECT value FROM settings WHERE key = 'deposit_open') AS deposit_open`;
   type Row = {
     maintenance: Maintenance | null;
@@ -53,6 +80,8 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
     gate: { channel?: unknown; share?: unknown } | null;
     withdraw: Partial<Record<keyof WithdrawRules, unknown>> | null;
     halloween: { enabled?: unknown; endsAt?: unknown } | null;
+    tacos: { enabled?: unknown; endsAt?: unknown } | null;
+    announcement: { text?: unknown; authorName?: unknown; authorPhoto?: unknown; at?: unknown } | null;
     deposit_open: Partial<Record<string, unknown>> | null;
   };
   const row = db ? (await db.query<Row>(sql)).rows[0] : await one<Row>(sql);
@@ -68,6 +97,8 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
       : DEFAULT_FREE_GATE,
     withdrawRules: withdrawRulesOf(row?.withdraw ?? null),
     halloween: halloweenOf(row?.halloween ?? null),
+    tacos: tacosOf(row?.tacos ?? null),
+    announcement: announcementOf(row?.announcement ?? null),
     depositOpen: Object.fromEntries(
       DEPOSIT_SECTIONS.map((s) => [s, row?.deposit_open && typeof row.deposit_open[s] === 'boolean' ? (row.deposit_open[s] as boolean) : DEFAULT_DEPOSIT_OPEN[s]]),
     ) as DepositOpen,
@@ -77,6 +108,23 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
 function halloweenOf(v: { enabled?: unknown; endsAt?: unknown } | null): HalloweenEvent {
   const endsAt = Number(v?.endsAt);
   return { enabled: v ? v.enabled !== false : DEFAULT_HALLOWEEN.enabled, endsAt: Number.isFinite(endsAt) && endsAt > 0 ? endsAt : DEFAULT_HALLOWEEN.endsAt };
+}
+
+function tacosOf(v: { enabled?: unknown; endsAt?: unknown } | null): TacosEvent {
+  const endsAt = Number(v?.endsAt);
+  return { enabled: v ? v.enabled === true : DEFAULT_TACOS.enabled, endsAt: Number.isFinite(endsAt) && endsAt > 0 ? endsAt : DEFAULT_TACOS.endsAt };
+}
+
+function announcementOf(v: { text?: unknown; authorName?: unknown; authorPhoto?: unknown; at?: unknown } | null): Announcement | null {
+  const text = typeof v?.text === 'string' ? v.text.trim() : '';
+  const at = Number(v?.at);
+  if (!text || !Number.isFinite(at)) return null;
+  return {
+    text,
+    authorName: typeof v?.authorName === 'string' && v.authorName ? v.authorName : 'BrainZone',
+    authorPhoto: typeof v?.authorPhoto === 'string' && v.authorPhoto ? v.authorPhoto : null,
+    at,
+  };
 }
 
 function withdrawRulesOf(v: Partial<Record<keyof WithdrawRules, unknown>> | null): WithdrawRules {

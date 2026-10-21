@@ -21,6 +21,7 @@ import {
 // ---------- Announcements ----------
 
 type BroadcastsData = Data<typeof AdminApi.broadcasts>;
+type SettingsData = Data<typeof AdminApi.readSettings>;
 
 /** Where the message button opens the app (server/notifications.ts ANNOUNCE_OPEN). */
 const OPEN_OPTIONS: { value: string; label: string }[] = [
@@ -52,6 +53,46 @@ function previewHtml(text: string): string {
     .replace(/__([^_]+?)__/g, '<i>$1</i>')
     .replace(/\|\|([^|]+?)\|\|/g, '<span class="atg__spoiler">$1</span>')
     .replace(/\n/g, '<br>');
+}
+
+/** A site-wide banner inside the app (not the bot), shown with the owner's Telegram name and photo. */
+function SiteAnnounceCard() {
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const [text, setText] = useState('');
+  const current = settings.data?.announcement ?? null;
+  const publish = useAdminAction((body: object) => adminApi<SettingsData>('/settings', 'POST', body), { success: 'Опубликовано — видно всем в приложении', catalog: true });
+  return (
+    <Card title="Сообщение на сайте">
+      <p className="acard__text">
+        Баннер внутри приложения (не в боте) — с твоим именем и фото из Telegram. Появляется у всех сразу и висит, пока игрок его не закроет; новое сообщение показывается
+        заново.
+      </p>
+      {current && (
+        <div className="arow">
+          <div>
+            <p className="arow__title">Сейчас висит</p>
+            <p className="acard__text">
+              {current.authorName}: {current.text}
+            </p>
+          </div>
+          <button type="button" className="btn btn--ghost btn--sm" disabled={publish.isPending} onClick={() => publish.mutate({ announcement: { text: '' } })}>
+            Снять
+          </button>
+        </div>
+      )}
+      <Field label="Текст сообщения" hint={`${text.length}/500`}>
+        <textarea className="atextarea" rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Например: Сегодня вечером розыгрыш — заходите!" />
+      </Field>
+      <button
+        type="button"
+        className="btn btn--primary btn--block"
+        disabled={publish.isPending || !text.trim()}
+        onClick={() => publish.mutate({ announcement: { text: text.trim() } }, { onSuccess: () => setText('') })}
+      >
+        Опубликовать на сайте
+      </button>
+    </Card>
+  );
 }
 
 export function Announce() {
@@ -91,6 +132,7 @@ export function Announce() {
 
   return (
     <>
+      <SiteAnnounceCard />
       <Card title="Рассылка в бота">
         <p className="acard__text">
           Сообщение придёт от @brainzonebot в обычный чат с ботом — всем, кто его не заблокировал (сейчас {formatCoins(reachable)}). Уходит пачками по{' '}

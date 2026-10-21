@@ -4,6 +4,7 @@ import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections
 import { cashOutCrash, startCrash, waitCrash } from './crash';
 import { fuseState, runFuse } from './fuse';
 import { halloweenState, runRace } from './halloween';
+import * as tacos from './tacos';
 import { trickState, walkNight } from './trick';
 import { env } from './env';
 import { getSettings } from './settings';
@@ -48,15 +49,19 @@ const routes: Route[] = [
     path: '/api/catalog',
     access: 'user',
     handler: () =>
-      cachedCatalog(async () => ({
-        brainrots: await allBrainrots(),
-        cases: await allCases(false),
-        sections: await caseSections(),
-        topDrop: await topDrop24h(),
-        // Admin «Приём пополнений»: rides with the catalog, so a switch reaches every open app at once.
-        // A toggle is an admin write, so it bumps the catalog version and busts this cache.
-        depositOpen: (await getSettings()).depositOpen,
-      })),
+      cachedCatalog(async () => {
+        const settings = await getSettings();
+        return {
+          brainrots: await allBrainrots(),
+          cases: await allCases(false),
+          sections: await caseSections(),
+          topDrop: await topDrop24h(),
+          // Admin «Приём пополнений» and the global announcement ride with the catalog, so a change reaches every
+          // open app at once. Both are admin writes, so they bump the catalog version and bust this cache.
+          depositOpen: settings.depositOpen,
+          announcement: settings.announcement,
+        };
+      }),
   },
   { method: 'GET', path: '/api/history', access: 'user', handler: ({ v }) => games.history(v) },
   { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => withdrawals.myWithdrawals(v) },
@@ -75,6 +80,8 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
   { method: 'GET', path: '/api/halloween', access: 'user', handler: ({ v }) => halloweenState(v) },
   { method: 'POST', path: '/api/halloween/race', access: 'user', withMe: true, handler: ({ v, body }) => runRace(v, body) },
+  { method: 'GET', path: '/api/tacos', access: 'user', handler: ({ v }) => tacos.tacosState(v) },
+  { method: 'POST', path: '/api/tacos/catch', access: 'user', withMe: true, handler: ({ v }) => tacos.catchTaco(v) },
   { method: 'GET', path: '/api/fuse', access: 'user', handler: ({ v }) => fuseState(v) },
   { method: 'POST', path: '/api/fuse', access: 'user', withMe: true, handler: ({ v, body }) => runFuse(v, body) },
   { method: 'GET', path: '/api/trick', access: 'user', handler: ({ v }) => trickState(v) },

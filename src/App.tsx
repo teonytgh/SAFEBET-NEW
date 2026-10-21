@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { SpookyLayer } from './components/HalloweenArt';
 import { Spiders } from './components/Spiders';
 import { useEffect } from 'react';
@@ -31,6 +32,7 @@ import { Dice } from './pages/Dice';
 import { Fuse } from './pages/Fuse';
 import { HalloweenEvent } from './pages/HalloweenEvent';
 import { Home } from './pages/Home';
+import { TacosEvent } from './pages/TacosEvent';
 import { Profile } from './pages/Profile';
 import { Upgrader } from './pages/Upgrader';
 
@@ -53,6 +55,8 @@ function Page({ route }: { route: RouteState }) {
       return <Halloween />;
     case 'trick':
       return <Trick />;
+    case 'tacos':
+      return <TacosEvent />;
     case 'profile':
       return <Profile />;
     case 'case':
@@ -96,6 +100,7 @@ function Shell() {
     <>
       <SpookyLayer />
       <Header />
+      <AnnouncementBanner />
       <div className="shell">
         {mode === 'pc' && <Sidebar />}
         <main className="page">

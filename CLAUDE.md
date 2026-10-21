@@ -177,8 +177,19 @@ big new feature → `technical-specification` first; before claiming done → `v
   on Saturdays 15:00 MSK by the tick; a losing week is carried in `users.ref_carry`. No coins for a friend's deposit
   (the old +5 B is gone; the owner found the programme too generous). The free case share message carries the
   sharer's referral link.
-- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader and dice have no
-  house edge and crash at high multipliers would turn a loss rebate into profit. Keep it that way.
+- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader has no house edge,
+  dice already keeps ~23 % (1 match x2, 4 matches x3, else lose: 77 % RTP) and crash at high multipliers would turn a
+  loss rebate into profit. Keep it that way.
+- «Raining Tacos» (`#/tacos`, `TacosEvent.tsx`, `server/tacos.ts`, rules in `shared/tacos.ts`, settings `tacos`
+  {enabled, endsAt}, admin «Ивенты»): a timed disco page — the owner's track `public/events/raining-tacos.mp3` starts
+  on a tap (autoplay rules), the scene pumps on its bass through a Web Audio analyser (`--bass`), SVG tacos rain down
+  (CSS transform/opacity only, off with reduced motion). A golden taco is caught by `POST /api/tacos/catch`: 5 % chance
+  of 5 B, one catch per 12 s, 20 a day per player (MSK day; `users.taco_*` columns, row locked) — a capped promo, never
+  a faucet. Home card / menu item only while it runs (`me.tacos`).
+- Site announcement (owner-only, admin «Рассылка» → «Сообщение на сайте»): settings `announcement`
+  {text, authorName, authorPhoto, at} — the posting owner's Telegram name and photo; rides with `/api/catalog`, so it
+  appears live in every open app as `AnnouncementBanner` under the header; each device hides it by its `at`
+  (`ggbrainx:announce-seen`), a new one shows again; empty text clears it. Not the bot broadcast.
 - «Бонусы» (`server/bonuses.ts`): bonus cases `kind='bonus'` — `referral` (a key for both sides right on
   binding — the owner's explicit choice, don't move it back to the deposit) and `nick` (name ends with «@BrainZonebot» — `NICK_TAG`, getChat on every open, 12 h);
   weekly 3 % cashback on net loss (cases, battles), collected on Fridays (MSK) only — every finished week not collected

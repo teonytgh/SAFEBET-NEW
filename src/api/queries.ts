@@ -1,5 +1,6 @@
 import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { Me } from '../../server/me';
+import type { Announcement } from '../../server/settings';
 import type { Brainrot, CaseDef, CaseSection } from '../../shared/types';
 import type { DepositOpen } from '../../shared/deposit';
 import { ApiError, api } from './client';
@@ -14,6 +15,8 @@ export interface CatalogResponse {
   topDrop: { brainrotId: string; player: string; playerId: string; photo?: string | null; at: number } | null;
   /** Deposit tabs taking new requests (admin «Приём пополнений»). */
   depositOpen?: DepositOpen;
+  /** A site-wide message from an owner, shown as a banner (null = none). */
+  announcement?: Announcement | null;
 }
 
 export interface CatalogView extends CatalogResponse {
