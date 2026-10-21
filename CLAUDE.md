@@ -12,11 +12,28 @@
 - New colours belong in tokens (both palettes), not hard-coded in component CSS.
 - Buttons, the side menu and selected states use the soft red accent `--accent*` (classic palette maps it to blue).
 
-## Skills to use (owner's standing rule)
-UI/frontend → `frontend-design` + `ux-designer`; UI check → `design-review`; TanStack Query →
-`tanstack-query`; API/backend → `api-design-principles`; security → `owasp-security`; site testing →
-`webapp-testing` / `playwright-testing`; regular review → `code-review`; deep audit → `full-review`;
-big new feature → `technical-specification` first; before claiming done → `verification-before-completion`.
+## Skills to use — ALWAYS (owner's standing rule)
+Load the matching skill (Skill tool) before doing the work, every time:
+- design and interface → `frontend-design` + `ux-designer`; interface check → `design-review`
+- API and server → `api-design-principles`; TanStack Query → `tanstack-query`
+- security → `owasp-security`
+- site tests → `webapp-testing` / `playwright-testing`
+- code review → `code-review`; deep audit → `full-review`
+- big new feature → `technical-specification` first
+- before saying «готово» → `verification-before-completion`
+- 3D graphics → Blender (MCP server `blender`, see below)
+
+Skills live in `.claude/skills/` (frontend-design, ux-designer ← github.com/Kevinchamplin/claude-skills;
+design-review, tanstack-query, api-design-principles, code-review, technical-specification, playwright-testing
+(= its `playwright` plugin) ← github.com/secondsky/claude-skills; owasp-security, full-review, webapp-testing,
+verification-before-completion ← github.com/jojojobring/claude-skills).
+
+Blender: `scripts/blender/setup.sh` installs Blender 5.2.2 LTS (blender.org, sha256-checked) and the MCP for Blender
+add-on (ahujasid/blender-mcp, pinned to mcp-for-blender 2.2.2) and runs Blender on a virtual screen (Xvfb :99; the
+add-on refuses `blender -b`) with its bridge on localhost:9876. The SessionStart hook (`.claude/settings.json`) runs
+it in the background in every cloud session; `.mcp.json` starts the server (`uvx mcp-for-blender==2.2.2`,
+telemetry off). Tools: `execute_blender_code` (any bpy, incl. renders), `get_scene_info`, `look` and the asset ones.
+Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for batch renders (`scripts/blender/*.py`).
 
 ## Project facts
 - This repo (SAFEBET-NEW) is a separate copy of a friend's BrainZone project, hosted on its own accounts: bot
@@ -125,7 +142,7 @@ big new feature → `technical-specification` first; before claiming done → `v
   `scripts/blender/haunted_fuse.py` rendered in layers (`public/fuse/*.webp`: house with shut lids, door, mouth, eye
   glow, pupils, tongue + `src/lib/fuse-layout.json`); it is alive in CSS (`src/styles/fuse.css`): breathes, sways,
   blinks, looks around, licks its lips, stares at the set on the pad, growls when poked; the fuse runs open → grab
-  (tongue out) → feed (pulled in) → gulp → chew → spit (the drop rides out on the tongue). Not in `HOUSE_GAMES`. Blender 5.2 needs installing per session.
+  (tongue out) → feed (pulled in) → gulp → chew → spit (the drop rides out on the tongue). Not in `HOUSE_GAMES`. Blender comes from `scripts/blender/setup.sh` (the SessionStart hook runs it).
 - Only brainrots «в наличии» (`brainrots.withdrawable`) go out. Others from `minItemPrice` up are exchanged in the
   withdraw sheet (`POST /api/withdrawals/exchange`, `exchangeOffers` in `shared/withdraw.ts`): catalog value → in-stock
   brainrots + change in coins (`item_exchanges`).

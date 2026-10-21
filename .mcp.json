@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "uvx",
+      "args": ["mcp-for-blender==2.2.2"],
+      "env": { "DISABLE_TELEMETRY": "true", "BLENDER_HOST": "localhost", "BLENDER_PORT": "9876" }
+    }
+  }
+}
