@@ -23,6 +23,13 @@ import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../
 import { knocksFromDigest, trickMessage } from '../shared/trick';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 
+// The tests bring their own two owners, whoever owns the real site (OWNER_IDS in env.ts).
+vi.mock('./env', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./env')>();
+  const OWNER_IDS: readonly number[] = [7263901569, 5283820522];
+  return { ...actual, OWNER_IDS, isOwnerId: (id: number) => OWNER_IDS.includes(id) };
+});
+
 const TOKEN = '777000:TEST-TOKEN';
 const OWNER = 7263901569;
 const OWNER2 = 5283820522;
