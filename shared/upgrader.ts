@@ -1,12 +1,19 @@
 import type { Brainrot } from './types';
 import { secureRandom, type Rng } from './random';
 
-/** The best chance an upgrade may have: the target costs at least stake / 0.75. */
+/** The best chance an upgrade may have: the target costs at least stake × UPGRADE_RTP / 0.75. */
 export const MAX_UPGRADE_CHANCE = 0.75;
+
+/**
+ * What an upgrade pays back on average: its chance is the stake/target price ratio times this, so the house keeps
+ * 12 % (like cases). The chance on the ring IS the chance the server rolls — the commission makes the green sector
+ * smaller, it is never a hidden number.
+ */
+export const UPGRADE_RTP = 0.88;
 
 export function upgradeChance(inputPrice: number, targetPrice: number): number {
   if (targetPrice <= 0) return 0;
-  return Math.min(1, inputPrice / targetPrice);
+  return Math.min(1, (inputPrice / targetPrice) * UPGRADE_RTP);
 }
 
 /** Brainrots an upgrade of `inputPrice` may aim at: dear enough for a chance of at most MAX_UPGRADE_CHANCE. */
@@ -33,7 +40,7 @@ export function targetForMultiplier(inputPrice: number, multiplier: number, cata
 }
 
 export function targetForChance(inputPrice: number, chance: number, catalog: readonly Brainrot[]) {
-  return closestTarget(inputPrice, inputPrice / chance, catalog);
+  return closestTarget(inputPrice, (inputPrice * UPGRADE_RTP) / chance, catalog);
 }
 
 export function rollUpgrade(chance: number, rng: Rng = secureRandom): { roll: number; win: boolean } {

@@ -62,9 +62,18 @@ export async function referrerByCode(c: Queryable, code: string): Promise<number
   return rows[0] ? num(rows[0].id) : null;
 }
 
+/**
+ * A visit by link counts only for the visitor's own referrer (or anyone while they have none yet): a player already
+ * bound to someone else who follows another link counts for nobody — no click, no binding, no case.
+ */
 export async function recordClick(referrerId: number, visitorId: number) {
   if (referrerId === visitorId) return;
-  await q('INSERT INTO ref_clicks (referrer_id, visitor_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [referrerId, visitorId]);
+  await q(
+    `INSERT INTO ref_clicks (referrer_id, visitor_id)
+     SELECT $1, $2 WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = $2 AND referred_by IS NOT NULL AND referred_by <> $1)
+     ON CONFLICT DO NOTHING`,
+    [referrerId, visitorId],
+  );
 }
 
 async function giveReferralCase(c: Queryable, userId: number) {

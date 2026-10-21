@@ -16,6 +16,7 @@ import { verifyLiveTicket, withLiveScope } from './live';
 import { dropsByIds } from './liveDrops';
 import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared/bonuses';
 import { floor2 } from '../shared/money';
+import { MAX_UPGRADE_CHANCE, UPGRADE_RTP } from '../shared/upgrader';
 import { currentPromo } from '../shared/promo';
 import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../shared/halloween';
 import { knocksFromDigest, trickMessage } from '../shared/trick';
@@ -186,7 +187,7 @@ describe('economy and games', () => {
     fixRandom(0.1);
     const r = await ok(ALICE, 'POST', '/api/upgrade', { itemId: item, targetId: 'jolly-jolly-sahur' });
     expect(r.result).toMatchObject({ win: true, targetId: 'jolly-jolly-sahur' });
-    expect(r.result.chance).toBeCloseTo(45 / 87.4, 4);
+    expect(r.result.chance).toBeCloseTo((45 / 87.4) * UPGRADE_RTP, 4);
     expect(r.me.inventory.map((i: { brainrotId: string }) => i.brainrotId)).toEqual(['jolly-jolly-sahur']);
     expect(r.me.user.stats.upgrades).toBe(1);
   });
@@ -448,14 +449,14 @@ describe('economy and games', () => {
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [], targetId: 'capitano-moby' })).data.error).toBe('invalid');
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [1, 2, 3, 4, 5, 6], targetId: 'capitano-moby' })).data.error).toBe('invalid');
     // A chance above 75 % is no upgrade: a target just a bit dearer than 90 is refused, nothing is taken.
-    const easy = (await pool.query(`SELECT id FROM brainrots WHERE status = 'active' AND price > 90 AND price < 120 ORDER BY price LIMIT 1`)).rows[0];
+    const easy = (await pool.query(`SELECT id FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND price > 90 AND price < $1 ORDER BY price LIMIT 1`, [(90 * UPGRADE_RTP) / MAX_UPGRADE_CHANCE])).rows[0];
     if (easy) expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: easy.id })).data.error).toBe('too_easy');
     expect((await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { id: number }) => i.id === a || i.id === b)).toHaveLength(2);
-    // 45 + 45 = 90 against 120.75 (74.5 %).
+    // 45 + 45 = 90 against 120.75: 74.5 % × 0.88 = 65.6 %.
     fixRandom(0.1);
     const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: 'capitano-moby' });
     expect(r.result).toMatchObject({ win: true, stakeValue: 90 });
-    expect(r.result.chance).toBeCloseTo(90 / 120.75, 6);
+    expect(r.result.chance).toBeCloseTo((90 / 120.75) * UPGRADE_RTP, 6);
     expect(r.me.user.balance).toBeCloseTo(before, 2);
     expect(r.me.inventory.some((i: { id: number }) => i.id === a || i.id === b)).toBe(false);
   });
@@ -1522,6 +1523,47 @@ describe('referrals and bonuses', () => {
     expect(friends).toHaveLength(3);
     expect(Object.keys(friends[0]).sort()).toEqual(['bets', 'brought', 'deposits', 'name', 'photo', 'since']); // no IDs or balances
   });
+
+  it('one referral per account: another link later, a bot restart, two links at once or your own link give nobody anything', async () => {
+    const NEW5 = 2005;
+    const NEW6 = 2006;
+    const frank = (await ok(FRANK, 'GET', '/api/referrals')).code;
+    const eve = (await ok(EVE, 'GET', '/api/referrals')).code;
+    const keys = async (id: number) => (await ok(id, 'GET', '/api/me')).caseKeys.referral ?? 0;
+    const stats = async (id: number) => {
+      const r = await ok(id, 'GET', '/api/referrals');
+      return { invited: r.invited, clicks: r.clicks, keys: await keys(id) };
+    };
+    // Bound to Frank by his link.
+    await start(NEW5, `/start r-${frank}`);
+    const mine = await keys(NEW5);
+    const eveBefore = await stats(EVE);
+    // Eve's link afterwards counts for nobody: no case for either side, no invite, not even a click.
+    await start(NEW5, `/start r-${eve}`);
+    expect(await keys(NEW5)).toBe(mine);
+    expect(await stats(EVE)).toEqual(eveBefore);
+    expect((await call(NEW5, 'POST', '/api/promo', { code: eve })).data.error).toBe('already_referred');
+    expect(await stats(EVE)).toEqual(eveBefore);
+    // Restarting the bot with Frank's link again: nothing new.
+    const frankBefore = await stats(FRANK);
+    await start(NEW5, `/start r-${frank}`);
+    expect(await stats(FRANK)).toEqual(frankBefore);
+    expect(await keys(NEW5)).toBe(mine);
+    // Two different links one right after the other: bound to exactly one, one case on each side. (Truly parallel
+    // requests are serialised by the row locks in bindReferral; the in-memory test database can't run two sessions.)
+    const fk = await keys(FRANK);
+    const ek = await keys(EVE);
+    await start(NEW6, `/start r-${frank}`);
+    await start(NEW6, `/start r-${eve}`);
+    const ref = String((await pool.query('SELECT referred_by FROM users WHERE id = $1', [NEW6])).rows[0].referred_by);
+    expect([String(FRANK), String(EVE)]).toContain(ref);
+    expect(await keys(NEW6)).toBe(1);
+    expect((await keys(FRANK)) - fk + ((await keys(EVE)) - ek)).toBe(1);
+    // Your own link: nothing.
+    const own = await stats(FRANK);
+    await start(FRANK, `/start r-${frank}`);
+    expect(await stats(FRANK)).toEqual(own);
+  }, 20_000);
 
   it('referrers earn their level % of every friend deposit at once (stars or brainrots, the promo bonus aside), never from bets', async () => {
     const before = await refBalance(FRANK);

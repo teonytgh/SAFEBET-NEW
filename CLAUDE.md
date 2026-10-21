@@ -83,8 +83,11 @@ big new feature → `technical-specification` first; before claiming done → `v
   `w:<id>:<t|m|c|p|b|n|d|r|u>`, admins' «📤 Очередь выводов»; the tick sends the 5-minute heads-up, opens and expires
   windows (`advanceWithdrawals`).
 - Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`.
-- Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`), chance at most 75 %
-  (`MAX_UPGRADE_CHANCE`, server refuses `too_easy`). No shop anywhere in the app: the owner removed it from the upgrader
+- Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`), chance = stake / target ×
+  `UPGRADE_RTP` 0.88 (`upgradeChance` in `shared/upgrader.ts`: the house keeps 12 %, like cases), at most 75 %
+  (`MAX_UPGRADE_CHANCE`, server refuses `too_easy`). The ring, the % on screen, the target list and the server roll all
+  use that one function — the shown chance is the rolled chance (the owner asked to show 75 % and roll 50 %; refused:
+  that would be lying to players about real-money odds). No shop anywhere in the app: the owner removed it from the upgrader
   and then from every stake picker (`StakeSheet`, `InventoryPicker`); `/api/shop/buy` is left unused.
   Its effects (stake fly-in, needle trail/sparks, win burst, lose cracks) live in `UpgradeRing.tsx` / `Upgrader.tsx`.
   Halloween skin: a Blender-rendered stone circle with a cauldron (`public/upgrader/plate.webp`) and a wand needle
@@ -171,13 +174,15 @@ big new feature → `technical-specification` first; before claiming done → `v
   (`viewerOf` in `auth.ts`: ban, maintenance, freeze). A friend's link / `friend` payload adds a line on top.
 - Referrals (`server/referrals.ts`, rules in `shared/bonuses.ts`): code + link `t.me/brainzonebot?start=r-<code>`
   (code changeable once a day; old codes stay the owner's in `ref_code_history`), partner code in «Бонус-код»,
-  players' own promo codes (paid up front, only after a real deposit). RevShare 5 / 7 / 10 / 12 / 15 % (levels at
+  players' own promo codes (paid up front, only after a real deposit). One referrer per account, forever
+  (`bindReferral`: row locks, self/loop refused); a player already bound who follows someone else's link counts for
+  nobody — no case, no invite, not even a click (`recordClick`). RevShare 5 / 7 / 10 / 12 / 15 % (levels at
   0 / 10 / 30 / 100 / 250 active friends = first deposit ≥ 10 B) of the net house result on referrals' cases and
   battles after binding (`drops.payout_value`) — a share of their losses, never of deposits; one set-based settlement
   on Saturdays 15:00 MSK by the tick; a losing week is carried in `users.ref_carry`. No coins for a friend's deposit
   (the old +5 B is gone; the owner found the programme too generous). The free case share message carries the
   sharer's referral link.
-- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader has no house edge,
+- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader keeps 12 % (`UPGRADE_RTP`),
   dice already keeps ~23 % (1 match x2, 4 matches x3, else lose: 77 % RTP) and crash at high multipliers would turn a
   loss rebate into profit. Keep it that way.
 - «Raining Tacos» (`#/tacos`, `TacosEvent.tsx`, `server/tacos.ts`, rules in `shared/tacos.ts`, settings `tacos`

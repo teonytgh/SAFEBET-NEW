@@ -3,7 +3,7 @@ import { SEED_BRAINROTS as BRAINROTS, seedBrainrot as getBrainrot } from './seed
 import { CASE_RTP, FREE_CASE_EV, MIN_RTP, PROFIT_SHARE, autoChances, composeCase, solveChances, suggestCasePrice } from './cases';
 import { round2 } from './money';
 import { payoutFor } from './payout';
-import { pointerAngle, rollUpgrade, targetForChance, targetForMultiplier, upgradeChance, upgradeTargets } from './upgrader';
+import { UPGRADE_RTP, pointerAngle, rollUpgrade, targetForChance, targetForMultiplier, upgradeChance, upgradeTargets } from './upgrader';
 import { countMatches, diceMultiplier, rollDice } from './dice';
 import { generateCrashPoint, msToReach, multiplierAt, parseAutoCashout } from './crash';
 import { PROMO_MAX_PERCENT, PROMO_MIN_PERCENT, PROMO_WINDOW_MS, currentPromo, promoForWindow } from './promo';
@@ -42,8 +42,9 @@ describe('payout', () => {
 });
 
 describe('upgrader', () => {
-  it('chance is the price ratio', () => {
-    expect(upgradeChance(50, 100)).toBe(0.5);
+  it('chance is the price ratio times the 88 % payback (the shown chance is the rolled one)', () => {
+    expect(upgradeChance(50, 100)).toBeCloseTo(0.5 * UPGRADE_RTP, 10);
+    expect(UPGRADE_RTP).toBe(0.88);
   });
 
   it('targets are strictly more expensive', () => {
@@ -54,8 +55,10 @@ describe('upgrader', () => {
     expect(targetForMultiplier(50, 2, BRAINROTS)?.id).toBe('capitano-moby');
   });
 
-  it('50% from Garama finds Capitano Moby', () => {
-    expect(targetForChance(50, 0.5, BRAINROTS)?.id).toBe('capitano-moby');
+  it('asking for 50% finds the target whose real chance is closest to 50%', () => {
+    const t = targetForChance(50, 0.5, BRAINROTS)!;
+    const best = Math.min(...upgradeTargets(50, BRAINROTS).map((b) => Math.abs(Math.log(upgradeChance(50, b.price) / 0.5))));
+    expect(Math.abs(Math.log(upgradeChance(50, t.price) / 0.5))).toBeCloseTo(best, 10);
   });
 
   it('no target above the most expensive brainrot', () => {
