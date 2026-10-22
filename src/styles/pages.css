@@ -4,6 +4,328 @@
   gap: 16px;
 }
 
+/* Phones: the top blocks flow in the page's own column; the PC layout sets them side by side (desktop.css). */
+.home__top {
+  display: contents;
+}
+
+/* The daily free case comes first: the reason to open the app every 12 hours. */
+.free-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 14px 10px;
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(60% 90% at 14% 50%, var(--blue-soft), transparent 70%),
+    linear-gradient(120deg, var(--surface-2), var(--surface-1) 62%);
+  border: 1px solid var(--line-strong);
+  animation: rise 0.5s var(--ease-out) both;
+}
+
+/* The logo's gold arrow streaks across the card. */
+.free-hero::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20% -40% 35%;
+  z-index: -1;
+  background: linear-gradient(115deg, transparent 46%, var(--accent-soft) 50%, transparent 55%);
+  pointer-events: none;
+}
+
+.free-hero.is-ready {
+  border-color: var(--accent-line);
+  box-shadow: 0 18px 40px -26px var(--accent-glow);
+}
+
+.free-hero__art {
+  width: 108px;
+  filter: drop-shadow(0 10px 14px oklch(0.05 0.03 264 / 0.7));
+}
+
+.free-hero.is-ready .free-hero__art {
+  animation: float 3.2s ease-in-out infinite;
+}
+
+.free-hero__body {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.free-hero__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 11px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.free-hero.is-ready .free-hero__label {
+  color: var(--accent);
+}
+
+.free-hero__title {
+  font: 800 17px/1.15 var(--font-display);
+  color: var(--text);
+}
+
+.free-hero__time {
+  font: 800 22px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.free-hero__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  border: 1px solid var(--line-strong);
+  font: 800 12px/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text);
+}
+
+.free-hero.is-ready .free-hero__cta {
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
+  border-color: transparent;
+  color: var(--accent-ink);
+  box-shadow: 0 10px 22px -12px var(--accent-glow);
+}
+
+/* The 2-hour deposit code as one slim line: bonus, code to copy, time left, top up. */
+.promo-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'bonus body go';
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  border: 1px dashed var(--accent-line);
+}
+
+.promo-strip__bonus {
+  grid-area: bonus;
+  display: grid;
+  place-items: center;
+  min-width: 58px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 800 17px/1 var(--font-display);
+}
+
+.promo-strip__body {
+  grid-area: body;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.promo-strip__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.promo-strip__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.promo-strip__code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font: 800 13px/1 var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+
+.promo-strip__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.promo-strip__go {
+  grid-area: go;
+  white-space: nowrap;
+}
+
+/* Narrow phones: «Пополнить» takes its own full-width row. */
+@media (max-width: 400px) {
+  .promo-strip {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'bonus body' 'go go';
+  }
+}
+
+/* Every game one tap away, as a row of icons that scrolls sideways. */
+.quick-games {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 8px var(--gutter) 2px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.quick-games::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-game {
+  --tone: var(--blue);
+  position: relative;
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: 74px;
+  scroll-snap-align: start;
+}
+
+.quick-game--red {
+  --tone: var(--red);
+}
+
+.quick-game--gold {
+  --tone: var(--accent);
+}
+
+.quick-game--pumpkin {
+  --tone: var(--pk-orange);
+}
+
+.quick-game__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background:
+    radial-gradient(80% 80% at 50% 30%, color-mix(in oklch, var(--tone) 32%, transparent), transparent 75%),
+    var(--surface-2);
+  border: 1px solid color-mix(in oklch, var(--tone) 45%, transparent);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.quick-game:active .quick-game__art {
+  transform: scale(0.94);
+}
+
+.quick-game__art img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.quick-game__icon {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--tone);
+  color: var(--ink-on-bright);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+
+.quick-game__title {
+  font: 700 11px/1.1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.quick-game__flag {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 3px 6px;
+  border-radius: var(--r-pill);
+  background: var(--red-strong);
+  color: var(--on-accent);
+  font: 800 9px/1 var(--font-display);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Case themes as chips above the grid; the search sits right under them. */
+.case-tools {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chips .chip {
+  flex: none;
+  min-height: 40px;
+  border-radius: var(--r-pill);
+  font: 700 12px/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chips .chip.is-active {
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+
+.home__cases .section-title {
+  margin: 10px 0 12px;
+}
+
 .topdrop {
   display: grid;
   width: 100%;
@@ -446,249 +768,6 @@
   .ld.is-new .ld__art {
     animation: none;
   }
-}
-
-.promo {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  padding: 22px 18px 18px;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--line);
-  background:
-    radial-gradient(130% 80% at 100% 0%, var(--blue-soft), transparent 60%),
-    radial-gradient(110% 70% at 0% 100%, var(--red-soft), transparent 62%),
-    var(--surface-1);
-  animation: rise 0.55s 0.06s var(--ease-out) both;
-}
-
-/* Racing stripes: the red / white / blue signature accent */
-.promo::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: -40%;
-  right: 34px;
-  width: 30px;
-  height: 180%;
-  transform: rotate(28deg);
-  background: linear-gradient(
-    90deg,
-    var(--red) 0 6px,
-    transparent 6px 12px,
-    var(--stripe-white) 12px 18px,
-    transparent 18px 24px,
-    var(--blue-strong) 24px 30px
-  );
-  opacity: 0.55;
-}
-
-.promo__title {
-  max-width: 14ch;
-  margin: 16px 0 20px;
-  font: 800 clamp(22px, 7vw, 30px) / 1.08 var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.005em;
-}
-
-.promo__title span {
-  display: block;
-  color: var(--blue);
-}
-
-.promo__stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--panel-deep);
-  overflow: hidden;
-}
-
-.promo__stat {
-  min-width: 0;
-  padding: 14px;
-  border-bottom: 1px solid var(--line);
-}
-
-.promo__stat:first-child {
-  border-right: 1px solid var(--line);
-}
-
-.promo__stat--wide {
-  grid-column: 1 / -1;
-  border-bottom: 0;
-}
-
-.promo__stat dt {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-
-.promo__stat dd {
-  margin-top: 8px;
-  font: 800 clamp(17px, 5vw, 22px) / 1.1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.promo__code {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  font: inherit;
-  font-size: clamp(20px, 6.4vw, 26px);
-  letter-spacing: 0.06em;
-  color: var(--blue);
-}
-
-.promo__code svg {
-  color: var(--text-3);
-}
-
-.promo__bonus {
-  color: var(--green);
-}
-
-.promo__code-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.promo__actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.promo__actions .btn {
-  min-height: 54px;
-  padding: 0 10px;
-}
-
-.games {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.game-card {
-  --tone: var(--blue-strong);
-  --tone-soft: var(--blue-soft);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  min-height: 158px;
-  padding: 14px;
-  border-radius: var(--r-md);
-  background:
-    radial-gradient(100% 80% at 100% 0%, var(--tone-soft), transparent 70%),
-    var(--surface-1);
-  border: 1px solid var(--line);
-  transition: transform 0.2s var(--ease-out), border-color 0.2s;
-  animation: rise 0.55s var(--ease-out) both;
-}
-
-.game-card:nth-child(2) {
-  animation-delay: 0.05s;
-}
-
-.game-card:nth-child(3) {
-  animation-delay: 0.1s;
-}
-
-.game-card:nth-child(4) {
-  animation-delay: 0.15s;
-}
-
-.game-card:active {
-  transform: scale(0.98);
-  border-color: var(--line-strong);
-}
-
-.game-card--red {
-  --tone: var(--red-strong);
-  --tone-soft: var(--red-soft);
-}
-
-.game-card--gold {
-  --tone: var(--gold-deep);
-  --tone-soft: var(--gold-soft);
-}
-
-.game-card--muted {
-  --tone: var(--surface-3);
-  --tone-soft: transparent;
-}
-
-.game-card__art {
-  position: absolute;
-  z-index: -1;
-  top: -4px;
-  right: -14px;
-  width: 104px;
-  height: 104px;
-  object-fit: contain;
-  transform: rotate(8deg);
-  filter: drop-shadow(0 8px 14px oklch(0.05 0.03 264 / 0.7));
-}
-
-.game-card--muted .game-card__art {
-  filter: grayscale(0.8);
-  opacity: 0.45;
-}
-
-.game-card__icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  margin-bottom: auto;
-  border-radius: var(--r-xs);
-  background: var(--tone);
-  color: var(--on-accent);
-  box-shadow: 0 8px 18px -8px var(--tone);
-}
-
-.game-card--gold .game-card__icon {
-  color: var(--ink-on-bright);
-}
-
-.game-card__title {
-  margin-top: 26px;
-  font: 800 14px/1.15 var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.game-card__text {
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-3);
-}
-
-.game-card__soon {
-  position: absolute;
-  top: 14px;
-  left: 60px;
-  padding: 4px 8px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--line-strong);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-2);
 }
 
 @keyframes rise {
@@ -2254,7 +2333,6 @@
   background: var(--blue-strong);
 }
 
-
 /* ---------- Gate screens ---------- */
 .gate {
   display: grid;
@@ -2596,7 +2674,7 @@
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  color: var(--on-accent);
+  color: var(--accent-ink);
   background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
   box-shadow: 0 10px 26px -10px var(--accent-glow);
 }

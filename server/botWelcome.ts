@@ -1,13 +1,14 @@
 import { viewerOf } from './auth';
 import { one } from './db';
 import { HttpError } from './errors';
+import { promo } from './env';
 import { activatePromo } from './games';
 import { escapeHtml, type TelegramUser } from './telegram';
 
 /** The /start welcome: the owner's banner, his words and up to four buttons («Новости» / «Поддержка» only when set). */
-export const NEWS_URL = '';
+export const NEWS_URL = 'https://t.me/BrainrotCrash';
 export const SUPPORT_URL = '';
-const WELCOME_PHOTO = '/promo/welcome.jpg';
+const WELCOME_PHOTO = promo('welcome.jpg');
 export const CODE_BUTTON = 'code';
 /** The bot recognises the player's answer by this prompt (a force-reply). */
 export const CODE_PROMPT = '🎟 Введи промокод или код друга — ответом на это сообщение.';

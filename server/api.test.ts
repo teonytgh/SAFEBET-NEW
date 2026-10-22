@@ -18,7 +18,7 @@ import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared
 import { floor2 } from '../shared/money';
 import { MAX_UPGRADE_CHANCE, UPGRADE_RTP } from '../shared/upgrader';
 import { currentPromo } from '../shared/promo';
-import { NEWS_URL, SUPPORT_URL } from './botWelcome';
+import { SUPPORT_URL } from './botWelcome';
 import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../shared/halloween';
 import { knocksFromDigest, trickMessage } from '../shared/trick';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
@@ -229,12 +229,10 @@ describe('economy and games', () => {
     const catalog = await ok(ALICE, 'GET', '/api/catalog');
     const noobini = catalog.cases.find((c: { id: string }) => c.id === 'noobini');
     expect(noobini.items.map((i: { brainrotId: string }) => i.brainrotId)).toContain(r.result.brainrotId);
-    // No channel out of the box; once an owner sets one, the free case wants it and a share with a friend first.
-    expect((await ok(ALICE, 'GET', '/api/free-case/gate')).channel).toBeNull();
-    await ok(OWNER, 'POST', '/api/admin/settings', { freeGate: { channel: 'https://t.me/crash_news', share: true } });
+    // The free case wants the project's channel and a share with a friend first.
     unsubscribed.add(ALICE);
-    expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data).toMatchObject({ error: 'need_channel', channel: '@crash_news' });
-    expect((await ok(ALICE, 'GET', '/api/free-case/gate')).channel).toMatchObject({ status: 'missing', url: 'https://t.me/crash_news' });
+    expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data).toMatchObject({ error: 'need_channel', channel: '@BrainrotCrash' });
+    expect((await ok(ALICE, 'GET', '/api/free-case/gate')).channel).toMatchObject({ status: 'missing', url: 'https://t.me/BrainrotCrash' });
     unsubscribed.delete(ALICE);
     expect((await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' })).data.error).toBe('need_share');
     const share = await ok(ALICE, 'POST', '/api/free-case/share');
@@ -669,11 +667,11 @@ describe('telegram stars', () => {
   it('bot answers /start, /terms and forwards /paysupport to owners once per 10 minutes', async () => {
     const hello = (await say(DAVE, '/start')).data;
     expect(hello).toMatchObject({ method: 'sendPhoto', chat_id: DAVE, parse_mode: 'HTML' });
-    expect(hello.photo).toMatch(/\/promo\/welcome\.jpg$/);
+    expect(hello.photo).toMatch(/\/promo\/welcome\.jpg\?v=\d+$/); // versioned: Telegram caches photos by URL
     expect(hello.caption).toContain('Добро пожаловать в BrainrotCrash');
     expect(hello.caption.length).toBeLessThanOrEqual(1024);
     expect(hello.reply_markup.inline_keyboard).toEqual([
-      ...(NEWS_URL || SUPPORT_URL ? [expect.any(Array)] : []),
+      [{ text: '📢 Новости', url: 'https://t.me/BrainrotCrash' }, ...(SUPPORT_URL ? [{ text: '💬 Поддержка', url: SUPPORT_URL }] : [])],
       [{ text: '🎮 Играть', web_app: { url: expect.stringMatching(/^https?:\/\/[^/]+\/$/) } }],
       [{ text: '🎟 Ввести код', callback_data: 'code' }],
     ]);
@@ -1318,7 +1316,7 @@ describe('bot notifications', () => {
     // Extending a running event does not message everyone again.
     await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 120 } });
     await runNotifications(NIGHT); // broadcasts ignore quiet hours
-    const luck = botCalls.filter((c) => c.method === 'sendPhoto' && String(c.params.photo).endsWith('/promo/luck.jpg'));
+    const luck = botCalls.filter((c) => c.method === 'sendPhoto' && String(c.params.photo).includes('/promo/luck.jpg'));
     expect(luck.map((c) => c.params.chat_id)).toEqual(expect.arrayContaining([ALICE, BOB, EVE, FRANK, OWNER]));
     expect(new Set(luck.map((c) => c.params.chat_id)).size).toBe(luck.length);
     expect(String(luck[0]!.params.caption)).toContain('x2 УДАЧА');
@@ -1338,7 +1336,7 @@ describe('bot notifications', () => {
     await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 0 } });
     botCalls.length = 0;
     await runNotifications(NIGHT);
-    expect(botCalls.filter((c) => String(c.params.photo).endsWith('/promo/luck.jpg'))).toHaveLength(0);
+    expect(botCalls.filter((c) => String(c.params.photo).includes('/promo/luck.jpg'))).toHaveLength(0);
     expect((await ok(OWNER, 'GET', '/api/admin/broadcasts')).list[0]).toMatchObject({ kind: 'luck', done: true, sent: 0 });
   });
 
@@ -1383,7 +1381,7 @@ describe('bot notifications', () => {
     const r = await runNotifications(DAY);
     expect(r.free).toBe(1); // DAVE blocked the bot
     const msg = photosTo(CAROL)[0]!;
-    expect(String(msg.params.photo)).toMatch(/\/promo\/free-case\.jpg$/);
+    expect(String(msg.params.photo)).toMatch(/\/promo\/free-case\.jpg\?v=\d+$/);
     expect(String(msg.params.caption)).toContain('бесплатный кейс готов');
     expect(JSON.stringify(msg.params.reply_markup)).toContain('?open=case/free');
     await runNotifications(DAY);
@@ -1660,12 +1658,12 @@ describe('referrals and bonuses', () => {
     expect((await call(FRANK, 'DELETE', `/api/referrals/promos/${kase.result.id}`)).status).toBe(404);
   });
 
-  it('the nick case wants «@braincrashbot» at the end of the current Telegram name, every 12 hours', async () => {
+  it('the nick case wants «@BrainrotCrash» at the end of the current Telegram name, every 12 hours', async () => {
     chatNames.set(NEW3, 'Ivan');
-    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: '@braincrashbot' });
+    expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data).toMatchObject({ error: 'need_nick', tag: '@BrainrotCrash' });
     chatNames.set(NEW3, 'Ivan BrainrotCrash');
     expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data.error).toBe('need_nick');
-    chatNames.set(NEW3, 'Ivan @braincrashbot');
+    chatNames.set(NEW3, 'Ivan @brainrotcrash'); // any case
     await ok(NEW3, 'POST', '/api/case/open', { caseId: 'nick' });
     expect((await call(NEW3, 'POST', '/api/case/open', { caseId: 'nick' })).data.error).toBe('cooldown');
     chatNames.set(NEW3, 'Ivan');

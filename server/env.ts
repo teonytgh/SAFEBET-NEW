@@ -17,6 +17,13 @@ export function env(key: string): string | undefined {
 /** The app's public address (the URL var on Cloudflare). */
 export const siteUrl = () => (env('URL') ?? 'https://safebet.teonytofficial.workers.dev').replace(/\/$/, '');
 
+/**
+ * Telegram caches a sent photo by its URL, so a changed picture in public/promo keeps showing the old one until its
+ * URL changes: bump this whenever a promo picture is replaced.
+ */
+export const PROMO_VERSION = 2;
+export const promo = (file: string) => `/promo/${file}?v=${PROMO_VERSION}`;
+
 /** Owners always have admin access and can never be removed, banned or frozen. */
 export const OWNER_IDS: readonly number[] = [7263901569, 8044175101, 8621306718];
 

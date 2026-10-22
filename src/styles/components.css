@@ -30,7 +30,7 @@
 }
 
 .btn--primary {
-  color: var(--on-accent);
+  color: var(--accent-ink);
   background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 0.22),
@@ -302,7 +302,7 @@
   height: 30px;
   border-radius: var(--r-pill);
   background: linear-gradient(160deg, var(--accent-top), var(--accent-strong));
-  color: var(--on-accent);
+  color: var(--accent-ink);
   box-shadow: 0 4px 12px -4px var(--accent-glow);
 }
 
@@ -349,6 +349,109 @@
     font-size: 11px;
     letter-spacing: 0;
   }
+}
+
+/* ---------- Header: your avatar opens the profile ---------- */
+.topbar__me {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.topbar__me .avatar {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent-line);
+}
+
+.topbar__me:active .avatar {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent);
+}
+
+/* Phones open the menu from the bottom bar's «Ещё». */
+:root[data-layout='phone'] .topbar__menu {
+  display: none;
+}
+
+/* ---------- Bottom navigation (phones) ---------- */
+.tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 6px env(safe-area-inset-bottom);
+  background: var(--bg-glass);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  border-top: 1px solid var(--line);
+}
+
+.tabbar__item {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  height: var(--nav-h);
+  color: var(--text-3);
+  font: 700 10px/1 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: color 0.2s, transform 0.2s var(--ease-out);
+}
+
+.tabbar__item:active {
+  transform: scale(0.94);
+}
+
+.tabbar__item[aria-current='page'],
+.tabbar__item[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+.tabbar__item[aria-current='page'] svg {
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+
+/* Crash, the game in the name: a raised gold disc in the middle. */
+.tabbar__item--main {
+  align-content: end;
+  padding-bottom: 9px;
+  color: var(--text-2);
+}
+
+.tabbar__disc {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-top: -24px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--accent-top), var(--accent-strong));
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 5px var(--bg), 0 10px 22px -8px var(--accent-glow);
+}
+
+.tabbar__item--main[aria-current='page'] .tabbar__disc {
+  box-shadow: 0 0 0 5px var(--bg), 0 0 24px var(--accent-glow);
+}
+
+.tabbar__item--main[aria-current='page'] svg {
+  filter: none;
+}
+
+/* Pages leave room for the bar; sticky action bars ride above it. */
+:root[data-layout='phone'] .page {
+  padding-bottom: calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
+}
+
+:root[data-layout='phone'] .page .action-bar {
+  bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom));
 }
 
 /* ---------- Sheets & drawer ---------- */
@@ -1735,7 +1838,7 @@
   background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
   box-shadow: 0 4px 12px -4px var(--accent-glow);
   font: 800 12px/1 var(--font-display);
-  color: var(--on-accent);
+  color: var(--accent-ink);
   animation: badge-pop 0.25s var(--ease-out);
 }
 

@@ -8,6 +8,7 @@ import '@fontsource/rubik-wet-paint/latin-400.css';
 import './styles/tokens.css';
 import './styles/palette-classic.css';
 import './styles/palette-halloween.css';
+import './styles/palette-crash.css';
 import './styles/base.css';
 import './styles/components.css';
 import './styles/pages.css';

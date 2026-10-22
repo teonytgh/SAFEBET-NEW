@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
+import { BottomNav } from './components/BottomNav';
 import { SpookyLayer } from './components/HalloweenArt';
 import { Spiders } from './components/Spiders';
 import { useEffect } from 'react';
@@ -107,6 +108,7 @@ function Shell() {
           <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
         </main>
       </div>
+      {mode === 'phone' && <BottomNav />}
       <Spiders />
       <SideMenu />
       <DepositSheet />

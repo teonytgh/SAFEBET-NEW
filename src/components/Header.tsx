@@ -1,8 +1,10 @@
+import { Avatar } from './Avatar';
 import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { useMe } from '../api/queries';
 import { formatCoins, formatCompactCoins } from '../lib/format';
+import { routeHref } from '../lib/router';
 import { openMenu, openSheet } from '../store/ui';
 
 export function Header() {
@@ -10,6 +12,7 @@ export function Header() {
   return (
     <header className="topbar">
       <div className="topbar__inner">
+        {/* Phones have «Ещё» in the bottom bar; only the PC layout on a narrow window shows this. */}
         <button type="button" className="icon-btn topbar__menu" aria-label="Открыть меню" onClick={openMenu}>
           <Icon name="menu" />
         </button>
@@ -30,9 +33,9 @@ export function Header() {
             <Icon name="plus" size={14} />
           </span>
         </button>
-        <button type="button" className="icon-btn" aria-label="Настройки" onClick={() => openSheet('settings')}>
-          <Icon name="settings" />
-        </button>
+        <a href={routeHref('profile')} className="topbar__me" aria-label="Профиль и инвентарь">
+          <Avatar user={user} size={36} />
+        </a>
       </div>
       {maintenance.enabled && (
         <a className="topbar__notice" href="#/admin/maintenance">

@@ -259,26 +259,6 @@
   --tier: var(--pk-orange);
 }
 
-/* Home: the Halloween game gets a wide night card. */
-.game-card--pumpkin {
-  --tone: var(--pk-orange-deep);
-  --tone-soft: oklch(0.62 0.2 305 / 0.3);
-  border-color: oklch(0.62 0.16 305 / 0.4);
-  background:
-    radial-gradient(18% 34% at 74% 20%, oklch(0.95 0.06 95 / 0.22), transparent 70%),
-    radial-gradient(90% 90% at 100% 0%, var(--tone-soft), transparent 70%),
-    linear-gradient(160deg, var(--pk-night-top), var(--pk-night-bottom));
-}
-
-.game-card--pumpkin .game-card__art {
-  filter: drop-shadow(0 0 18px var(--pk-glow-soft)) drop-shadow(0 10px 16px oklch(0 0 0 / 0.7));
-}
-
-.game-card--pumpkin .game-card__new {
-  top: 24px;
-  left: 58px;
-}
-
 /* Home: the Halloween hero above everything while the event runs. */
 .hw-hero {
   display: grid;
@@ -482,19 +462,6 @@
 
 .hw-back:active {
   color: var(--pk-glow);
-}
-
-.game-card__new {
-  position: absolute;
-  top: 14px;
-  left: 60px;
-  padding: 4px 8px;
-  border-radius: var(--r-pill);
-  font: 800 9px/1 var(--font-display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--pk-ink);
-  background: linear-gradient(135deg, var(--pk-glow), var(--pk-orange));
 }
 
 @keyframes pk-twinkle {

@@ -7,6 +7,7 @@ Writes (WebP, alpha, cropped to the art):
                                     glowing gold zigzag arrow — the crash multiplier going up — cutting across them;
                                     256 px and 112 px high (header, splash, gate screens)
   coin-256.webp / coin.webp        the currency: a gold coin with an embossed BC, a beaded rim; 256 and 128 px
+  brainrots/coin-prize.webp        the same coin as the picture of coin prizes in cases (COIN_PRIZE_IMAGE)
 """
 import math
 import os
@@ -366,4 +367,4 @@ softbox('fill', (4, -3, 5), (4, 4), 300, (1.0, 0.95, 0.88))
 softbox('rim', (0, 6, 1), (6, 1), 500)
 ortho_camera(scene, (0, 0, 10), 2.25, 1.0)
 scene.render.resolution_x = scene.render.resolution_y = 900
-save_cropped(scene, [('coin-256.webp', 256), ('coin.webp', 128)], pad=0.01, square=True)
+save_cropped(scene, [('coin-256.webp', 256), ('coin.webp', 128), ('brainrots/coin-prize.webp', 256)], pad=0.01, square=True)

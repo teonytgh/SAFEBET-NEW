@@ -1,16 +1,22 @@
 # BrainrotCrash — notes for Claude
 
-## Palette
-- Current skin: **Halloween** — `<html data-palette="halloween">` in `index.html` (`theme-color` #120b1b):
-  tokens in `src/styles/palette-halloween.css`, decor in `src/styles/halloween-theme.css` (cobwebs, witch hat on the
-  logo, dripping titles in Rubik Wet Paint via `--font-spooky`, slime under big buttons) and the fixed night layer
-  `SpookyLayer` (`src/components/HalloweenArt.tsx`). To end it: remove the attribute and set `theme-color` back to
-  #070e1b — the soft red / blue / white («tricolor») palette in `src/styles/tokens.css` comes back as is.
-- The previous palette is kept verbatim in `src/styles/palette-classic.css`. The owner may ask to bring it
-  back at any time: add `data-palette="classic"` to `<html>` in `index.html` (and set the
-  `theme-color` meta back to `#0b1020`). Nothing else needs to change.
-- New colours belong in tokens (both palettes), not hard-coded in component CSS.
-- Buttons, the side menu and selected states use the soft red accent `--accent*` (classic palette maps it to blue).
+## Palette & layout
+- Current skin: **Crash** — BrainrotCrash's own look (`<html data-palette="crash">` in `index.html`, `theme-color`
+  #070b15, tokens in `src/styles/palette-crash.css`): graphite-blue night, the gold of the logo's crash arrow as the
+  accent (buttons, switches, selected states, active nav), the B's red and the C's blue for red/blue. Gold is bright,
+  so text on an accent fill uses `--accent-ink` (dark here, `--on-accent` white in the other palettes) — use it for any
+  new accent-filled control. No Halloween decor with it (`halloweenSkin()` is false).
+- Other palettes stay in the repo: `data-palette="halloween"` (the friend's spooky skin: `palette-halloween.css` +
+  `halloween-theme.css`, cobwebs, spiders, witch hat, dripping titles, `theme-color` #120b1b), no attribute = the
+  soft red/blue/white «tricolor» of `tokens.css` (#070e1b), `"classic"` = `palette-classic.css` (#0b1020).
+- New colours belong in tokens (every palette), not hard-coded in component CSS.
+- Layout (iteration 25 in `docs/SPEC.md`, made so the app no longer looks like a BrainZone copy): phones get the
+  bottom bar `BottomNav` (Главная · Апгрейд · a raised gold «Краш» disc · Батлы · Ещё = the menu drawer; `--nav-h`,
+  pages pad for it, sticky `.action-bar`s ride above it); the header is logo · balance chip with «+» · your avatar →
+  profile (no burger on phones, no gear: «Настройки» is a menu item). PC keeps the sidebar (burger only on a narrow PC
+  window). Home: event hero / x2 luck → free case card (`.free-hero`) → slim auto-promo strip → games row
+  (`.quick-games`) → LIVE → theme chips + search → case grid; case cards show the art on a stage, the item count as a
+  corner badge and the price as a gold button.
 
 ## Skills to use — ALWAYS (owner's standing rule)
 Load the matching skill (Skill tool) before doing the work, every time:
@@ -41,8 +47,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/env.ts`, the `URL` var in `wrangler.jsonc`), its own Cloudflare (worker `safebet`, KV `9fa1ea5b…`) and
   Supabase (project ref `nvbdjvdvgqfwyqfpmoql`, eu-west-1). No «BrainZone» anywhere in texts, art, localStorage keys
   (`brainrotcrash:`) or signatures — only the history in `docs/SPEC.md` and already-applied migrations keep it.
-  No news channel / support bot yet: `NEWS_URL` / `SUPPORT_URL` in `server/botWelcome.ts` are empty (their /start
-  buttons hide), the free case channel (`free_case_gate.channel`) is null.
+  News channel @BrainrotCrash (`NEWS_URL` in `server/botWelcome.ts`, the /start «📢 Новости» button); no support bot
+  yet (`SUPPORT_URL` empty, its button hides).
 - Owners (permanent admins): Telegram IDs 7263901569, 8044175101 and 8621306718 (`OWNER_IDS` in `server/env.ts`).
   `server/api.test.ts` mocks its own two owners, so the list can change freely.
 - Money has two decimals (NUMERIC(16,2)); round with `shared/money.ts`.
@@ -193,14 +199,16 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (`MAX_DEPOSIT_ITEMS` in `shared/deposit.ts`, one Roblox trade). The picker has two tabs, «Брейнроты» and «Гирсы»
   (`deposit_items.section`); admins move entries between them in Пополнения → Список.
 - Free case gate (`server/freeGate.ts`): subscription to the channel in settings `free_case_gate`
-  (none by default; an owner sets one in admin; checked with getChatMember on every free opening — the bot must be a
-  channel admin)
+  (@BrainrotCrash, migration `20261103100000_free_gate_channel.sql`; checked with getChatMember on every free opening —
+  the bot must be an admin of the channel, otherwise the check can't see members and lets everyone through)
   and a share (savePreparedInlineMessage + WebApp.shareMessage) before every free opening.
 - Bot buttons deep-link with `?open=<route>/<param>` (Telegram owns the URL hash).
-- /start (`server/botWelcome.ts`): the owner's banner `public/promo/welcome.jpg` (its title says «Добро пожаловать в
-  BrainrotCrash»: `scripts/blender/welcome_title.py` + `scripts/rebrand_banners.py`, which also redrew the footer of
-  `free-case.jpg`) + his welcome text and buttons «📢 Новости», «💬 Поддержка» (only when `NEWS_URL` / `SUPPORT_URL`
-  are set), «🎮 Играть», «🎟 Ввести код».
+- /start (`server/botWelcome.ts`): the owner's own banner `public/promo/welcome.jpg` (he supplied it as is) + his
+  welcome text and buttons «📢 Новости», «💬 Поддержка» (each only when `NEWS_URL` / `SUPPORT_URL` is set), «🎮 Играть»,
+  «🎟 Ввести код».
+- Telegram caches a sent photo by its URL: every promo picture goes out as `promo('<file>')` (`server/env.ts`,
+  `/promo/<file>?v=PROMO_VERSION`). Replacing a picture in `public/promo` means bumping `PROMO_VERSION`, or players keep
+  seeing the old one (that is how the /start banner kept showing «BrainrotZone»).
   The code button (and `/code`) asks by force-reply and activates through `activatePromo` with the app's gates
   (`viewerOf` in `auth.ts`: ban, maintenance, freeze). A friend's link / `friend` payload adds a line on top.
 - Referrals (`server/referrals.ts`, rules in `shared/bonuses.ts`): code + link `t.me/braincrashbot?start=r-<code>`
@@ -227,7 +235,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   appears live in every open app as `AnnouncementBanner` under the header; each device hides it by its `at`
   (`brainrotcrash:announce-seen`), a new one shows again; empty text clears it. Not the bot broadcast.
 - «Бонусы» (`server/bonuses.ts`): bonus cases `kind='bonus'` — `referral` (a key for both sides right on
-  binding — the owner's explicit choice, don't move it back to the deposit) and `nick` (name ends with «@braincrashbot» — `NICK_TAG`, getChat on every open, 12 h);
+  binding — the owner's explicit choice, don't move it back to the deposit) and `nick` (name ends with «@BrainrotCrash», any case — `NICK_TAG`, getChat on every open, 12 h);
   weekly 3 % cashback on net loss (cases, battles), collected on Fridays (MSK) only — every finished week not collected
   yet, up to 4 back (`not_friday` otherwise); consolation spin (coins 1–30) after losing an upgrade with stake ≥ 300,
   once a day.

@@ -23,6 +23,8 @@
   --text-3: oklch(0.68 0.03 254);
   --ink-on-bright: oklch(0.2 0.03 258);
   --on-accent: oklch(0.985 0.006 250);
+  /* Text on an accent fill (primary buttons, the selected segment…): white here, dark ink on the gold «crash» accent */
+  --accent-ink: var(--on-accent);
 
   /* Brand: blue + red + white */
   --blue: oklch(0.75 0.12 248);
@@ -111,6 +113,8 @@
   --r-pill: 999px;
   --gutter: 16px;
   --page-max: 480px;
+  /* The phone's bottom navigation (BottomNav), without the safe area */
+  --nav-h: 64px;
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

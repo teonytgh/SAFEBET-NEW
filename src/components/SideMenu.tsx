@@ -92,6 +92,19 @@ function MenuContent() {
               </a>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              className="nav__link"
+              onClick={() => {
+                closeMenu();
+                openSheet('settings');
+              }}
+            >
+              <Icon name="settings" className="nav__icon" />
+              <span>Настройки</span>
+            </button>
+          </li>
           {user.isAdmin && (
             <li>
               <a href={routeHref('admin')} className="nav__link nav__link--admin" aria-current={route.name === 'admin' ? 'page' : undefined} onClick={closeMenu}>

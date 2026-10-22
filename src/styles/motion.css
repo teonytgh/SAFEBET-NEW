@@ -16,23 +16,23 @@
 }
 
 /* Staggered reveal for card grids (first 12 cards; the rest arrive with the last step). */
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > * {
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > * {
   animation: card-in 0.46s var(--ease-out) backwards;
   animation-delay: calc(min(var(--i, 12), 12) * 35ms);
 }
 
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(1) { --i: 0; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(2) { --i: 1; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(3) { --i: 2; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(4) { --i: 3; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(5) { --i: 4; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(6) { --i: 5; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(7) { --i: 6; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(8) { --i: 7; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(9) { --i: 8; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(10) { --i: 9; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(11) { --i: 10; }
-:is(.cases, .grid, .inv-grid, .games, .atiles, .ashortcuts, .player__items) > :nth-child(12) { --i: 11; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(1) { --i: 0; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(2) { --i: 1; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(3) { --i: 2; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(4) { --i: 3; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(5) { --i: 4; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(6) { --i: 5; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(7) { --i: 6; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(8) { --i: 7; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(9) { --i: 8; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(10) { --i: 9; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(11) { --i: 10; }
+:is(.cases, .grid, .inv-grid, .atiles, .ashortcuts, .player__items) > :nth-child(12) { --i: 11; }
 
 @keyframes card-in {
   from {
@@ -124,19 +124,19 @@
     border-color: var(--line-strong);
   }
 
-  :is(.case-card, .game-card, .bcard:not(:disabled), .inv-card, .ashortcut, .topdrop, .free-banner) {
+  :is(.case-card, .bcard:not(:disabled), .inv-card, .ashortcut, .topdrop) {
     transition:
       transform 0.28s var(--ease-out),
       box-shadow 0.28s var(--ease-out),
       border-color 0.28s var(--ease-out);
   }
 
-  :is(.case-card, .game-card, .bcard:not(:disabled), .inv-card, .ashortcut):hover {
+  :is(.case-card, .bcard:not(:disabled), .inv-card, .ashortcut):hover {
     transform: translateY(-4px);
     box-shadow: 0 18px 34px -18px var(--blue-glow);
   }
 
-  :is(.topdrop, .free-banner):hover {
+  :is(.topdrop):hover {
     transform: translateY(-2px);
   }
 

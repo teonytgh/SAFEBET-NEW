@@ -1,7 +1,7 @@
 import { assertActive, type Viewer } from './auth';
 import { db, num, one, q } from './db';
 import { ensureRefCode, refLink } from './referrals';
-import { env, siteUrl } from './env';
+import { env, promo, siteUrl } from './env';
 import { HttpError, bad } from './errors';
 import { appLink } from './notifications';
 import { getSettings, type FreeGate } from './settings';
@@ -80,8 +80,8 @@ export async function prepareShare(v: Viewer) {
     result: {
       type: 'photo',
       id: `share-${row.id}`,
-      photo_url: `${siteUrl()}/promo/share.jpg`,
-      thumbnail_url: `${siteUrl()}/promo/share-thumb.jpg`,
+      photo_url: `${siteUrl()}${promo('share.jpg')}`,
+      thumbnail_url: `${siteUrl()}${promo('share-thumb.jpg')}`,
       photo_width: 1280,
       photo_height: 720,
       caption,

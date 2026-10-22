@@ -46,7 +46,7 @@ export interface FreeGate {
   share: boolean;
 }
 
-export const DEFAULT_FREE_GATE: FreeGate = { channel: null, share: true };
+export const DEFAULT_FREE_GATE: FreeGate = { channel: '@BrainrotCrash', share: true };
 
 export type SettingKey =
   | 'maintenance'

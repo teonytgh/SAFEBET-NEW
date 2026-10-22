@@ -1,22 +1,4 @@
-/* ---------- Home: free case, search, case grid ---------- */
-.free-banner {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--blue-line);
-  background:
-    radial-gradient(120% 120% at 100% 0%, var(--blue-soft), transparent 60%),
-    var(--surface-1);
-  color: var(--text-2);
-}
 
-.free-banner.is-ready {
-  border-color: var(--green-line);
-  box-shadow: 0 0 0 1px var(--green-line), 0 16px 34px -22px var(--green);
-}
 
 /* ---------- Case art: our chest + the best brainrot peeking out ---------- */
 .case-art {
@@ -57,49 +39,6 @@
   }
 }
 
-.free-banner__art {
-  width: 74px;
-  filter: drop-shadow(0 8px 12px oklch(0.05 0.03 264 / 0.7));
-}
-
-.free-banner__body {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.free-banner__label {
-  font: 700 11px/1 var(--font-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--blue);
-}
-
-.free-banner.is-ready .free-banner__label {
-  color: var(--green);
-}
-
-.free-banner__name {
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--text);
-}
-
-.free-banner__time {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.section-title--center {
-  justify-content: center;
-  font-size: 18px;
-  color: var(--text);
-}
-
-.section-title--center::after {
-  display: none;
-}
-
 .search {
   display: flex;
   align-items: center;
@@ -115,7 +54,6 @@
 .home__search {
   margin-bottom: 4px;
 }
-
 
 .search:focus-within {
   border-color: var(--accent);
@@ -142,11 +80,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 12px 12px 10px;
+  gap: 8px;
+  padding: 8px 8px 10px;
   border-radius: var(--r-md);
-  background:
-    radial-gradient(80% 60% at 50% 30%, var(--blue-soft), transparent 75%),
-    var(--surface-1);
+  background: var(--surface-1);
   border: 1px solid var(--line);
   transition: transform 0.2s var(--ease-out), border-color 0.2s;
   animation: rise 0.5s var(--ease-out) both;
@@ -154,11 +91,23 @@
 
 .case-card:active {
   transform: scale(0.97);
-  border-color: var(--blue-line);
+  border-color: var(--accent-line);
+}
+
+/* The art stands on its own lit stage; the card's chrome stays quiet around it. */
+.case-card__stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1 / 0.82;
+  border-radius: calc(var(--r-md) - 4px);
+  background:
+    radial-gradient(70% 60% at 50% 42%, var(--blue-soft), transparent 72%),
+    linear-gradient(180deg, var(--surface-2), var(--bg-deep));
 }
 
 .case-card__art {
-  width: 86%;
+  width: 82%;
   margin: 0 auto;
   filter: drop-shadow(0 12px 18px oklch(0.05 0.03 264 / 0.75));
   transition: transform 0.35s var(--ease-out);
@@ -168,32 +117,42 @@
   transform: translateY(-3px) rotate(-1.5deg);
 }
 
+.case-card__count {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  padding: 3px 7px;
+  border-radius: var(--r-pill);
+  background: var(--scrim);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
 .case-card__name {
-  margin: 8px 0 10px;
-  font: 800 14px/1.1 var(--font-display);
+  max-width: 100%;
+  font: 800 13px/1.15 var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.case-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-3);
-}
-
+/* The price reads as the button it is: tap the card to open the case. */
 .case-card__price {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  font: 800 15px/1 var(--font-display);
-  color: var(--text);
+  width: 100%;
+  min-height: 34px;
+  margin-top: auto;
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
+  color: var(--accent-ink);
+  font: 800 14px/1 var(--font-display);
+  box-shadow: 0 8px 18px -12px var(--accent-glow);
 }
 
 /* ---------- Case page ---------- */
@@ -310,7 +269,7 @@
 }
 
 .segmented__opt.is-on {
-  color: var(--on-accent);
+  color: var(--accent-ink);
   background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
   box-shadow: 0 6px 16px -8px var(--accent-glow);
 }
@@ -611,8 +570,8 @@
 
 .case-card__gift {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 14px;
+  left: 14px;
   z-index: 2;
   padding: 4px 8px;
   border-radius: var(--r-pill);
@@ -1093,7 +1052,6 @@
   border-width: 10px;
   filter: drop-shadow(0 0 6px var(--gold));
 }
-
 
 .reel__card.is-center {
   transform: translateY(-3px) scale(1.04);

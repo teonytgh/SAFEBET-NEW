@@ -1,12 +1,7 @@
-"""Puts the BrainrotCrash name on the owner's two bot banners; their art stays as it is.
+"""Puts the BrainrotCrash name on pictures that came with the project; their art stays as it is.
 
-    blender -b --factory-startup --python scripts/blender/welcome_title.py -- /tmp/title.png
-    python3 scripts/rebrand_banners.py /tmp/title.png
+    python3 scripts/rebrand_banners.py
 
-welcome.jpg    «Добро пожаловать в BrainrotZone» → «… BrainrotCrash». The new 3D title (Blender, same font and stretch)
-               gets the banner's sticker outline, red rim, depth and drop shadow here and covers the old one exactly:
-               «Brainrot» lands on «Brainrot», and the sticker swallows what of the chrome «Zone» would peek out.
-               Nothing is erased (the line above shares the old sticker's top edge).
 free-case.jpg  footer «BRAINZONE @brainzonebot» → «BRAINROTCRASH @braincrashbot» in the app's fonts (Unbounded,
                Manrope from node_modules); the old one is filled along the background's diagonal stripes.
 uploads/*.webp the «BrainZone» plates on five case pictures → «BrainrotCrash» (Roboto Condensed Bold). Inside each
@@ -15,9 +10,11 @@ uploads/*.webp the «BrainZone» plates on five case pictures → «BrainrotCras
                extrusion, the inside gets a new panel in the plate's colours; the new name follows the old baseline's
                slope (the chests are seen at an angle) and cap height, «Brainrot» in the old left half's colours and
                «Crash» in the right half's, each with its bottom-to-top gradient.
+
+The /start banner (welcome.jpg) is the owner's own picture now. A changed promo picture needs PROMO_VERSION in
+server/env.ts bumped: Telegram caches photos by URL.
 """
 import os
-import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -42,81 +39,6 @@ PANEL = {'044e8e99cf509bf72c359b42.webp'}
 def grow(mask, r):
     """Round dilation of an 'L' mask by about r px (a blur, then a low threshold)."""
     return mask.filter(ImageFilter.GaussianBlur(r / 2.05)).point(lambda v: 255 if v > 5 else 0)
-
-
-def shifted(mask, dy):
-    out = Image.new('L', mask.size, 0)
-    out.paste(mask, (0, dy))
-    return out
-
-
-def solid(size, rgb):
-    return Image.new('RGB', size, rgb)
-
-
-def welcome(title_path):
-    path = os.path.join(PROMO, 'welcome.jpg')
-    base = Image.open(path).convert('RGB')
-    a = np.asarray(base).astype(np.int16)
-    W, H = base.size
-
-    # Where the old title's letters are: the chrome «Zone» (the only white there) gives the cap height and the right
-    # end; the dark sticker's left edge at mid-height gives the left end (the red background never goes below R 90).
-    X0, X1, Y0, Y1 = 520, 860, 388, 600
-    zone = np.zeros((H, W), bool)
-    zone[Y0:Y1, X0:X1] = (a[Y0:Y1, X0:X1, 1] > 140) & (a[Y0:Y1, X0:X1, 2] > 140)
-    ys, xs = np.nonzero(zone)
-    top, bottom, right = ys.min(), ys.max(), xs.max()
-    mid = (top + bottom) // 2
-    left = int(np.argmax(a[mid, :X0, 0] < 70)) + 12
-
-    # The new letters span the old ones' width, centred on their height.
-    title = Image.open(title_path).convert('RGBA')
-    tw = right - left
-    th = round(title.height * tw / title.width)
-    title = title.resize((tw, th), Image.LANCZOS)
-    tx, ty = left, round((top + bottom) / 2 - th / 2)
-    alpha = Image.new('L', (W, H), 0)
-    alpha.paste(title.getchannel('A'), (tx, ty))
-    alpha = alpha.point(lambda v: 255 if v > 100 else 0)
-
-    # The sticker also swallows whatever of the old title would peek out: its chrome, and above the new letters its
-    # dark outline and bright rim (the background there stays within R 90–215).
-    old = zone.copy()
-    band = a[382:ty + 24, 40:X1, 0]
-    old[382:ty + 24, 40:X1] |= (band < 70) | (band > 215)
-    sticker = np.asarray(grow(alpha, 14)).copy()
-    # Above the new letters the original's sticker merged with the line above's: from the top of the new sticker,
-    # walk up each column to the last dark outline pixel before the line above's white letters and fill that span.
-    for x in range(left - 14, right + 14):
-        col = np.nonzero(sticker[:, x])[0]
-        if not len(col):
-            continue
-        y_top, reach = col[0], col[0]
-        for y in range(y_top - 1, max(0, y_top - 60), -1):
-            if a[y, x, 1] > 100:
-                break
-            if a[y, x, 0] < 70:
-                reach = y
-        sticker[reach:y_top, x] = 255
-    # Single columns that reached a stray dark pixel leave streaks: a median filter evens the filled edge out.
-    sticker = np.maximum(np.asarray(Image.fromarray(sticker).filter(ImageFilter.MedianFilter(15))), np.asarray(grow(alpha, 14)))
-    union = Image.fromarray(np.maximum(sticker, np.asarray(grow(Image.fromarray(old.astype(np.uint8) * 255), 4))))
-    out = base.copy()
-    # Drop shadow, then the depth (the sticker stacked downwards, darkest at the bottom), the sticker, the red rim.
-    shadow = shifted(union, 16).filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * 0.6))
-    out.paste(solid(out.size, (20, 0, 2)), (0, 0), shadow)
-    depth = 12
-    for k in range(depth, 0, -1):
-        t = k / depth
-        rgb = tuple(int(v) for v in np.array((92, 4, 12)) * (1 - t) + np.array((44, 0, 4)) * t)
-        out.paste(solid(out.size, rgb), (0, 0), shifted(union, k))
-    out.paste(solid(out.size, (58, 0, 8)), (0, 0), union)
-    out.paste(solid(out.size, (205, 12, 26)), (0, 0), grow(alpha, 4))
-    out.paste(solid(out.size, (110, 0, 12)), (0, 0), grow(alpha, 2))
-    out.paste(title, (tx, ty), title)
-    out.save(path, quality=90)
-    print('welcome.jpg: title at', (tx, ty, tx + tw, ty + th), 'old cap height', (top, bottom), 'span', (left, right))
 
 
 def free_case():
@@ -261,9 +183,6 @@ def _blur(arr, sigma):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    welcome(sys.argv[1])
     free_case()
     for name, poly in PLATES.items():
         plate(name, poly)

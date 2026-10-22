@@ -1,5 +1,5 @@
 import { num, q, type Queryable } from './db';
-import { siteUrl } from './env';
+import { promo, siteUrl } from './env';
 import { getSettings } from './settings';
 import { BotRefusal, botCall, escapeHtml } from './telegram';
 
@@ -197,7 +197,7 @@ const dayNumber = () => Math.floor(Date.now() / 86_400_000);
 /** The «free case ready» message: the owner's banner (public/promo/free-case.jpg) and the same words as on it. */
 const FREE_TEXT =
   '🎁 <b>{name}, бесплатный кейс готов!</b>\nЗабирай брейнрота — открытие ничего не стоит.\nНовый бесплатный кейс — каждые 12 часов ⏰';
-const FREE_PHOTO = '/promo/free-case.jpg';
+const FREE_PHOTO = promo('free-case.jpg');
 
 const COMEBACK_TEXTS = [
   '😢 <b>{name}, ты куда пропал?</b>\nБрейнроты без тебя скучают, а бесплатный кейс пылится уже который день…',
@@ -266,7 +266,7 @@ export async function runNotifications(now = new Date(), deadline = Date.now() +
     claimComeback,
     (r) => ({
       html: pick(COMEBACK_TEXTS, num(r.id) + day).replace('{name}', firstName(r.first_name)),
-      photo: '/promo/comeback.jpg',
+      photo: promo('comeback.jpg'),
       button: { text: '🙏 Ладно, вернусь', open: 'case/free' },
     }),
     Math.min(60, left),
@@ -295,6 +295,6 @@ const duration = (minutes: number) => {
 
 export const luckBroadcast = (minutes: number): Outgoing => ({
   html: `🍀 <b>x2 УДАЧА ВКЛЮЧЕНА!</b>\nСледующие ${duration(minutes)} шанс окупа во всех кейсах и батлах удвоен.\nУспей открыть кейсы, пока горит таймер ⏳`,
-  photo: '/promo/luck.jpg',
+  photo: promo('luck.jpg'),
   button: { text: '🍀 Крутить с x2 удачей' },
 });
