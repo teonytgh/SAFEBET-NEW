@@ -10,7 +10,7 @@ import type * as StarsApi from '../../../server/stars';
 import type * as WithdrawApi from '../../../server/withdrawals';
 import { OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, formatMsk } from '../../../shared/withdraw';
 import { useNow } from '../../lib/useNow';
-import { Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
+import { Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, fromMskInput, toMskInput, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
 
 // ---------- Maintenance ----------
 
@@ -138,8 +138,6 @@ export function Luck() {
 }
 
 /** «YYYY-MM-DDTHH:mm» in Moscow time (the admins plan in MSK). */
-const toMskInput = (ms: number) => new Date(ms + 3 * 3600_000).toISOString().slice(0, 16);
-const fromMskInput = (v: string) => Date.parse(`${v}:00Z`) - 3 * 3600_000;
 
 function HalloweenCard() {
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');

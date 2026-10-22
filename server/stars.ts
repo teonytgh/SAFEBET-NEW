@@ -2,7 +2,19 @@ import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../shared/star
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx } from './db';
 import { addCoins } from './economy';
-import { bindReferral, markActiveReferral, notifyActiveFriend, notifyBound, notifyDepositShare, payDepositShare, recordClick, referrerByCode, type BindResult } from './referrals';
+import {
+  bindReferral,
+  markActiveReferral,
+  notifyActiveFriend,
+  notifyBound,
+  notifyDepositShare,
+  notifyMilestones,
+  payDepositShare,
+  payMilestones,
+  recordClick,
+  referrerByCode,
+  type BindResult,
+} from './referrals';
 import { OWNER_IDS } from './env';
 import { afterResponse } from './live';
 import { HttpError, bad, notFound } from './errors';
@@ -208,7 +220,8 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     const referrer = await markActiveReferral(c, userId, total);
     // The referrer's share: of what was paid for (the promo bonus on top doesn't count).
     const share = await payDepositShare(c, userId, exact ? num(o.coins) : total);
-    return { userId, total, bonus: bonusOk ? num(o.bonus) : 0, percent: bonusOk ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id, referrer, share };
+    const milestones = await payMilestones(c, userId);
+    return { userId, total, bonus: bonusOk ? num(o.bonus) : 0, percent: bonusOk ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id, referrer, share, milestones };
   });
 
   if ('unknown' in credited) {
@@ -219,6 +232,7 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
   const { referrer: becameActive, share } = credited;
   if (share) await afterResponse(() => notifyDepositShare(share, becameActive !== null));
   else if (becameActive !== null) await afterResponse(() => notifyActiveFriend(becameActive));
+  if (credited.milestones.length) await afterResponse(() => notifyMilestones(credited.milestones));
   if (credited.mismatch) {
     await alertOwners(`⚠️ Нестандартная оплата счёта #${m[1]}: ${sp.total_amount} ⭐ от ID ${from.id}, зачислено ${fmt(credited.total)} B`);
   }

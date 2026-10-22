@@ -10,12 +10,13 @@
   `halloween-theme.css`, cobwebs, spiders, witch hat, dripping titles, `theme-color` #120b1b), no attribute = the
   soft red/blue/white «tricolor» of `tokens.css` (#070e1b), `"classic"` = `palette-classic.css` (#0b1020).
 - New colours belong in tokens (every palette), not hard-coded in component CSS.
-- Layout (iterations 25–26 in `docs/SPEC.md`, made so the app no longer looks like a BrainZone copy): phones get the
-  bottom bar `BottomNav` (Главная · Краш · a raised gold «Апгрейд» disc — the owner's main game · Батлы · Ещё = the
-  menu drawer; `--nav-h`,
+- Layout (iterations 25–27 in `docs/SPEC.md`, made so the app no longer looks like a BrainZone copy): phones get the
+  bottom bar `BottomNav` (Главная · Дайсы · a raised gold «Апгрейд» disc — the owner's main game · Профиль · Ещё = the
+  menu drawer — the owner's pick; `--nav-h`,
   pages pad for it, sticky `.action-bar`s ride above it); the header is logo · balance chip with «+» · your avatar →
   profile (no burger on phones, no gear: «Настройки» is a menu item). PC keeps the sidebar (burger only on a narrow PC
-  window). Home: event hero / x2 luck → free case card (`.free-hero`) → slim auto-promo strip → LIVE → theme chips +
+  window). Home: event hero / x2 luck → free case card (`.free-hero`) → slim auto-promo strip → the running giveaway
+  closest to its results (`.gw-strip`) → LIVE → theme chips +
   search → case grid (no games row: the owner removed it, the bar and the menu lead to every game); case cards show
   the art on a stage, the item count as a corner badge and the price as a gold button.
 
@@ -125,7 +126,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (`wand.webp`) from `scripts/blender/upgrader_plate.py`; Crash skin: a vault dial (gold knurled bezel, engraved ticks,
   a groove for the chance arc — `dial.webp`) and the logo's gold arrow as the needle (`arrow.webp`) from
   `scripts/blender/upgrader_dial.py`, styled in `src/styles/crash-theme.css`. `UpgradeRing` loads only the current
-  skin's pictures. The spin takes 8 s and 7 turns (`SPIN` in `Upgrader.tsx`, the owner's choice; «быстро» 1.6 s) with
+  skin's pictures. The spin takes 5 s and 6 turns (`SPIN` in `Upgrader.tsx`, the owner's choice; «быстро» 1.6 s) with
   a cubic ease-out, so the needle keeps crawling to the very end; the result shows only when it stops.
 - The `Coin` icon is an `<img>` sized inline (`Coin.tsx`): card rules like `.slot img { width: 64% }` must never
   stretch it — style brainrot pictures with `img:not(.coin)` when a card also shows a price.
@@ -220,13 +221,35 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (code changeable once a day; old codes stay the owner's in `ref_code_history`), partner code in «Бонус-код»,
   players' own promo codes (paid up front, only after a real deposit). One referrer per account, forever
   (`bindReferral`: row locks, self/loop refused); a player already bound who follows someone else's link counts for
-  nobody — no case, no invite, not even a click (`recordClick`). RevShare 5 / 7 / 10 / 12 / 15 % (levels at
-  0 / 10 / 30 / 100 / 250 active friends = first deposit ≥ 10 B) of the net house result on referrals' cases and
-  battles after binding (`drops.payout_value`) — a share of their losses, never of deposits; one set-based settlement
-  on Saturdays 15:00 MSK by the tick; a losing week is carried in `users.ref_carry`. No coins for a friend's deposit
-  (the old +5 B is gone; the owner found the programme too generous). The free case share message carries the
-  sharer's referral link.
-- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader keeps 12 % (`UPGRADE_RTP`),
+  nobody — no case, no invite, not even a click (`recordClick`). The referrer gets 5 / 7 / 10 / 12 / 15 % (levels at
+  0 / 10 / 30 / 100 / 250 active friends = first deposit ≥ 10 B) of every friend deposit (what was paid for, the promo
+  bonus aside) at once on the referral balance (`payDepositShare`, called by `stars.ts` and `itemDeposits.ts`), never
+  from bets; there is no weekly payout any more. Risk to keep in mind: at 12–15 % a deposit cycled back out through
+  cases (~12 % loss) pays the referrer about as much as it costs — don't raise the levels. The free case share message
+  carries the sharer's referral link.
+- «Крупные приглашения» (`REF_MILESTONES` in `shared/bonuses.ts`, `payMilestones` in `server/referrals.ts`, table
+  `ref_milestones`, `ref_payouts.kind = 'milestone'`): when a friend's net deposits since binding (deposits − done
+  withdrawals) first pass 1 000 / 5 000 / 20 000 / 50 000 B, the referrer gets +20 / +80 / +300 / +600 B (2 %) once per
+  threshold, in the deposit's transaction, plus a bot message. Net deposits, so depositing and withdrawing again never
+  pays twice. The «Рефералы» page shows the ladder, each friend's progress and running invite races.
+- «Дорога» (`#/road`, menu item, `server/road.ts`, rules in `shared/road.ts`, tables `road_seeds`, `road_runs`): our
+  take on Chicken Road on brainrot stakes (1–5, coins → `items_only`). Levels Лёгкий / Средний / Сложный / Хардкор =
+  4 / 12 / 20 / 30 % crash per lane over 24 / 22 / 17 / 11 lanes; lane k pays floor2(0.94 / (1 − p)^k) (the house
+  keeps 6 % wherever the player leaves), lanes above x50 are cut, a step whose win would pass 25 000 B is refused
+  (`limit`), the last lane cashes out by itself. One active run per player (unique index); the run's key is
+  committed before the stake (sha256 shown), lane k crashes when sha256("road:" + key + ":" + k)'s first 32 bits / 2³²
+  < p, the key is revealed at the end. The tick closes runs idle for 30 min: after a step it takes the win for the
+  player, before one it returns the same brainrots. A cash-out below x1 is no win (no LIVE tile). Not a house game.
+  The scene (`src/styles/road.css`) is CSS only: lanes with manhole multipliers, CSS cars, barriers on crossed lanes.
+- «Розыгрыши» (`#/giveaways`, `#/giveaways/<id>`, `server/giveaways.ts`, rules in `shared/giveaways.ts`, admin
+  «Розыгрыши», tables `giveaways`, `giveaway_prizes|entries|winners`): admins make a «Гонка пополнений» (score = net
+  deposits in the period: Stars + brainrot deposits − done withdrawals), a «Гонка приглашений» (friends bound in the
+  period whose own net deposits reach the threshold, ≥ 10 B) or a «Розыгрыш» (join button; random winners among those
+  who meet the deposit threshold and, if set, the free-case channel subscription — rechecked at the draw). Banner,
+  title, description, conditions, start/end (MSK), 1–10 places with a catalog brainrot each (brainrots only, straight
+  to the inventory). Top-5 leaderboard with the place's prize on the row (#1 highlighted), my place, winners. Staff
+  (owners, admins) and banned/frozen players never place — an admin credits deposits himself. The minute tick
+  settles giveaways at their end (row lock: once), bot message to the winners, `giveaways` live topic. — the upgrader keeps 12 % (`UPGRADE_RTP`),
   dice already keeps ~23 % (1 match x2, 4 matches x3, else lose: 77 % RTP) and crash at high multipliers would turn a
   loss rebate into profit. Keep it that way.
 - «Raining Tacos» (`#/tacos`, `TacosEvent.tsx`, `server/tacos.ts`, rules in `shared/tacos.ts`, settings `tacos`

@@ -81,10 +81,14 @@ async function wipe(c: Queryable, userId: number | null) {
     'halloween_seeds',
     'trick_seeds',
     'fuse_seeds',
+    'road_seeds',
+    'road_runs',
+    'giveaway_entries',
   ]) {
     await c.query(`DELETE FROM ${table} ${only('user_id')}`, p);
   }
   await c.query(`DELETE FROM ref_payouts ${only('referrer_id')}`, p);
+  // ref_milestones stay: a threshold a friend already crossed must never pay twice.
   // A battle is shared history: a reset player loses only the ones nobody joined yet.
   await c.query(userId === null ? 'DELETE FROM battles' : `DELETE FROM battles WHERE status = 'waiting' AND creator_id = $1`, p);
   // Players' own promo codes were paid from the coins being wiped.

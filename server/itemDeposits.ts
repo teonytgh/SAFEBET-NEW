@@ -5,7 +5,7 @@ import { depositPrices } from './depositList';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins } from './economy';
 import { afterResponse, touch } from './live';
-import { markActiveReferral, notifyActiveFriend, notifyDepositShare, payDepositShare } from './referrals';
+import { markActiveReferral, notifyActiveFriend, notifyDepositShare, notifyMilestones, payDepositShare, payMilestones, type MilestonePaid } from './referrals';
 import { OWNER_IDS, isOwnerId, siteUrl } from './env';
 import { HttpError, bad } from './errors';
 import { getSettings, setSetting } from './settings';
@@ -282,6 +282,7 @@ async function assignBot(id: number, adminId: number, nick: string): Promise<Out
 async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
   let referrer: number | null = null;
   let share: Awaited<ReturnType<typeof payDepositShare>> = null;
+  let milestones: MilestonePaid[] = [];
   const row = await tx(async (c) => {
     const { rows } = await c.query<DepositRow>(
       `UPDATE item_deposits SET status = 'credited', credited = value + bonus, handled_by = $2, updated_at = now()
@@ -299,6 +300,7 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
     referrer = await markActiveReferral(c, num(d.user_id), total(d));
     // The referrer's share: of the brainrots' value (the promo bonus on top doesn't count).
     share = await payDepositShare(c, num(d.user_id), num(d.value));
+    milestones = await payMilestones(c, num(d.user_id));
     await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)', [
       adminId,
       'item_deposit_credit',
@@ -314,6 +316,7 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
   await afterResponse(async () => {
     if (paid) await notifyDepositShare(paid, becameActive !== null);
     else if (becameActive !== null) await notifyActiveFriend(becameActive);
+    await notifyMilestones(milestones);
     await botApi('sendMessage', {
       chat_id: num(row.user_id),
       parse_mode: 'HTML',

@@ -17,6 +17,7 @@ const TOPIC_KEYS: Record<string, readonly unknown[]> = {
   battles: ['battles'],
   bonuses: ['bonuses'],
   catalog: ['catalog'],
+  giveaways: ['giveaways'],
 };
 
 const PING_MS = 25_000;
@@ -83,9 +84,13 @@ export function useLiveUpdates(enabled: boolean) {
             if (!key) continue;
             // A game mid-animation holds `me`; the refresh is deferred and caught up when the hold releases.
             if (t === 'me' && meIsHeld()) continue;
-            // An admin edit reaches every open app at once: spread their catalog refetches over a few seconds.
-            if (t === 'catalog') setTimeout(() => void queryClient.invalidateQueries({ queryKey: key }), Math.random() * CATALOG_SPREAD_MS);
-            else void queryClient.invalidateQueries({ queryKey: key });
+            // An admin edit reaches every open app at once: spread their refetches over a few seconds. Admin writes (a new
+            // or edited giveaway among them) come as `catalog`; settled giveaways as `giveaways`.
+            if (t === 'catalog' || t === 'giveaways') {
+              const delay = Math.random() * CATALOG_SPREAD_MS;
+              if (t === 'catalog') setTimeout(() => void queryClient.invalidateQueries({ queryKey: key }), delay);
+              setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['giveaways'] }), delay);
+            } else void queryClient.invalidateQueries({ queryKey: key });
           }
         } catch {
           // Not ours.

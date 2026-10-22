@@ -29,6 +29,8 @@ import { ComingSoon } from './pages/ComingSoon';
 import { Crash } from './pages/Crash';
 import { Halloween } from './pages/Halloween';
 import { Trick } from './pages/Trick';
+import { Road } from './pages/Road';
+import { Giveaways } from './pages/Giveaways';
 import { Dice } from './pages/Dice';
 import { Fuse } from './pages/Fuse';
 import { HalloweenEvent } from './pages/HalloweenEvent';
@@ -56,6 +58,8 @@ function Page({ route }: { route: RouteState }) {
       return <Halloween />;
     case 'trick':
       return <Trick />;
+    case 'road':
+      return <Road />;
     case 'tacos':
       return <TacosEvent />;
     case 'profile':
@@ -69,7 +73,7 @@ function Page({ route }: { route: RouteState }) {
     case 'quests':
       return <ComingSoon title="Квесты" icon="quests" text="Задания с наградами скоро будут здесь." />;
     case 'giveaways':
-      return <ComingSoon title="Розыгрыши" icon="trophy" text="Розыгрыши брейнротов скоро будут здесь." />;
+      return <Giveaways key={route.param ?? 'list'} id={route.param} />;
     case 'bonuses':
       return <Bonuses />;
     case 'referrals':
@@ -83,6 +87,7 @@ function backTarget(route: RouteState): (() => void) | null {
   if (route.name === 'home') return null;
   if (route.name === 'admin' && route.param) return () => navigate('admin');
   if (route.name === 'battle' && route.param) return () => navigate('battle');
+  if (route.name === 'giveaways' && route.param) return () => navigate('giveaways');
   if (route.name === 'referrals') return () => navigate('bonuses');
   return () => navigate('home');
 }

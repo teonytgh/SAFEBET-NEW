@@ -6,6 +6,8 @@ import { fuseState, runFuse } from './fuse';
 import { halloweenState, runRace } from './halloween';
 import * as tacos from './tacos';
 import { trickState, walkNight } from './trick';
+import { cashoutRoad, roadState, startRoad, stepRoad } from './road';
+import * as giveaways from './giveaways';
 import { env } from './env';
 import { getSettings } from './settings';
 import { HttpError, forbidden } from './errors';
@@ -86,6 +88,13 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/fuse', access: 'user', withMe: true, handler: ({ v, body }) => runFuse(v, body) },
   { method: 'GET', path: '/api/trick', access: 'user', handler: ({ v }) => trickState(v) },
   { method: 'POST', path: '/api/trick/walk', access: 'user', withMe: true, handler: ({ v, body }) => walkNight(v, body) },
+  { method: 'GET', path: '/api/road', access: 'user', handler: ({ v }) => roadState(v) },
+  { method: 'POST', path: '/api/road/start', access: 'user', withMe: true, handler: ({ v, body }) => startRoad(v, body) },
+  { method: 'POST', path: '/api/road/step', access: 'user', withMe: true, handler: ({ v }) => stepRoad(v) },
+  { method: 'POST', path: '/api/road/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutRoad(v) },
+  { method: 'GET', path: '/api/giveaways', access: 'user', handler: () => giveaways.listGiveaways() },
+  { method: 'GET', path: '/api/giveaways/:id', access: 'user', handler: ({ v, params }) => giveaways.giveawayDetail(v, params.id!) },
+  { method: 'POST', path: '/api/giveaways/:id/join', access: 'user', handler: ({ v, params }) => giveaways.joinGiveaway(v, params.id!) },
   { method: 'POST', path: '/api/promo', access: 'user', withMe: true, handler: ({ v, body }) => games.activatePromo(v, body) },
   { method: 'POST', path: '/api/stars/invoice', access: 'user', handler: ({ v, body }) => stars.createInvoice(v, body) },
   { method: 'GET', path: '/api/stars/orders/:id', access: 'user', handler: ({ v, params }) => stars.orderStatus(v, params.id!) },
@@ -166,6 +175,11 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/admin/danger/reset', access: 'admin', handler: ({ v, body }) => danger.resetPlayer(v, body) },
   { method: 'POST', path: '/api/admin/danger/wipe', access: 'admin', handler: ({ v, body }) => danger.wipeAllPlayers(v, body) },
   { method: 'GET', path: '/api/admin/free-gate', access: 'admin', handler: () => freeGate.adminFreeGate() },
+  { method: 'GET', path: '/api/admin/giveaways', access: 'admin', handler: () => giveaways.adminGiveaways() },
+  { method: 'POST', path: '/api/admin/giveaways', access: 'admin', handler: ({ v, body }) => giveaways.createGiveaway(v, body) },
+  { method: 'PATCH', path: '/api/admin/giveaways/:id', access: 'admin', handler: ({ v, params, body }) => giveaways.updateGiveaway(v, params.id!, body) },
+  { method: 'POST', path: '/api/admin/giveaways/:id/settle', access: 'admin', handler: ({ v, params }) => giveaways.settleGiveawayNow(v, params.id!) },
+  { method: 'POST', path: '/api/admin/giveaways/:id/cancel', access: 'admin', handler: ({ v, params }) => giveaways.cancelGiveaway(v, params.id!) },
   { method: 'GET', path: '/api/admin/deposit-items', access: 'admin', handler: () => depositList.adminDepositItems() },
   { method: 'POST', path: '/api/admin/deposit-items', access: 'admin', handler: ({ v, body }) => depositList.addDepositItem(v, body) },
   { method: 'PATCH', path: '/api/admin/deposit-items/:id', access: 'admin', handler: ({ v, params, body }) => depositList.updateDepositItem(v, params.id!, body) },

@@ -17,6 +17,8 @@ import './styles/halloween.css';
 import './styles/trick.css';
 import './styles/fuse.css';
 import './styles/tacos.css';
+import './styles/road.css';
+import './styles/giveaways.css';
 import './styles/halloween-theme.css';
 import './styles/crash-theme.css';
 import './styles/admin.css';

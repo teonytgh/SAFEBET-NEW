@@ -5,6 +5,7 @@ import { routeHref } from '../../lib/router';
 import { Catalog, Cases, Promos, Titles } from './Content';
 import { Admins, Blacklist, Give, Media, Punish, Users } from './People';
 import { ItemDeposits } from './Deposits';
+import { AdminGiveaways } from './Giveaways';
 import { Announce, DangerZone } from './Owner';
 import { Logs, Luck, Maintenance, Payments, Withdrawals } from './System';
 import { Card, type AdminApi, type Data, useAdminQuery } from './ui';
@@ -25,6 +26,7 @@ export const SECTIONS: { id: string; label: string; icon: IconName; owner?: bool
   { id: 'payments', label: 'Платежи', icon: 'star' },
   { id: 'deposits', label: 'Пополнения', icon: 'box' },
   { id: 'luck', label: 'Ивенты', icon: 'sparkle' },
+  { id: 'giveaways', label: 'Розыгрыши', icon: 'trophy' },
   { id: 'admins', label: 'Админы', icon: 'shield' },
   { id: 'logs', label: 'Журнал', icon: 'quests' },
   { id: 'announce', label: 'Рассылка', icon: 'bot', owner: true },
@@ -69,6 +71,7 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'payments' && <Payments />}
         {current === 'deposits' && <ItemDeposits />}
         {current === 'luck' && <Luck />}
+        {current === 'giveaways' && <AdminGiveaways />}
         {current === 'admins' && <Admins />}
         {current === 'logs' && <Logs />}
         {current === 'announce' && <Announce />}

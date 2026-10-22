@@ -24,9 +24,9 @@ const QUICK = [1.5, 2, 3, 5, 10];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
 
-/** The owner wants a long spin: 8 s and 7 turns, slowing down all the way; «быстро» stays for those in a hurry. */
+/** The owner's spin: 5 s and 6 turns, slowing down all the way; «быстро» stays for those in a hurry. */
 const SPIN = {
-  normal: { ms: 8000, turns: 7 },
+  normal: { ms: 5000, turns: 6 },
   fast: { ms: 1600, turns: 3 },
 };
 

@@ -1,9 +1,12 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
 import { NightSky } from '../components/HalloweenArt';
 import { Icon } from '../components/Icon';
+import { api } from '../api/client';
 import { useCatalog, useMe } from '../api/queries';
+import { GIVEAWAY_KIND_NAMES, type GiveawayCard } from '../../shared/giveaways';
 import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref } from '../lib/router';
@@ -48,6 +51,11 @@ export function Home() {
       toast(`Промокод: ${promo.code}`);
     }
   }
+
+  const giveaways = useQuery({ queryKey: ['giveaways'], queryFn: () => api<{ active: GiveawayCard[]; finished: GiveawayCard[] }>('/api/giveaways'), staleTime: 60_000 });
+  // The running giveaway closest to its results.
+  const giveaway = giveaways.data?.active.find((g) => g.status === 'active' && g.endsAt > now) ?? null;
+  const giveawayPrize = giveaway?.prizes[0] ? catalog.byId.get(giveaway.prizes[0].brainrotId) : null;
 
   const luckLeft = me.luckUntil ? me.luckUntil - now : 0;
   const halloweenLeft = me.halloween ? me.halloween.endsAt - now : 0;
@@ -125,6 +133,20 @@ export function Home() {
             <Icon name="plus" size={16} /> Пополнить
           </button>
         </section>
+
+        {giveaway && (
+          <a className="gw-strip" href={routeHref('giveaways', String(giveaway.id))}>
+            <span className="gw-strip__prize">{giveawayPrize ? <img src={giveawayPrize.image} alt="" /> : <Icon name="trophy" size={24} />}</span>
+            <span className="gw-strip__body">
+              <small>{GIVEAWAY_KIND_NAMES[giveaway.kind]}</small>
+              <b>{giveaway.title}</b>
+              <span className="gw-strip__time">
+                <Icon name="clock" size={12} /> до итогов {timeLeft(giveaway.endsAt - now)}
+              </span>
+            </span>
+            <Icon name="chevronRight" size={18} />
+          </a>
+        )}
 
 
         <section className="live-panel" aria-label="Дропы игроков в реальном времени">

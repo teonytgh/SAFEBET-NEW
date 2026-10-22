@@ -4069,6 +4069,128 @@
   line-height: 1.35;
 }
 
+/* «Крупные приглашения»: a ladder of thresholds a friend's net deposits pass. */
+.refs-big {
+  margin-top: 4px;
+}
+
+.refs-big__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.refs-big__head .section-title {
+  flex: 1;
+  margin-bottom: 10px;
+}
+
+.refs-big__earned {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  font: 800 14px/1 var(--font-display);
+  color: var(--green);
+}
+
+.refs-big__text {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.refs-big__ladder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.refs-big__step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--gold-line);
+  background: linear-gradient(180deg, var(--gold-soft), var(--surface-1));
+  text-align: center;
+}
+
+.refs-big__step small {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.refs-big__step b {
+  font: 800 13px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.refs-big__step span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 800 14px/1 var(--font-display);
+  color: var(--gold);
+}
+
+.refs-big__race {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--blue-line);
+  background: linear-gradient(90deg, var(--blue-soft), var(--surface-1));
+  color: var(--text);
+}
+
+.refs-big__race > svg:first-child {
+  color: var(--blue);
+}
+
+.refs-big__race span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.refs-big__race small {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.refs-friend__goal {
+  display: grid;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.refs-friend__bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+
+.refs-friend__bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold));
+  transform-origin: left;
+}
+
 .refs__panel {
   display: grid;
   gap: 12px;

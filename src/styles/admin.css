@@ -1594,3 +1594,113 @@
 .adlist__move:active:not(:disabled) {
   transform: scale(0.96);
 }
+
+/* ---------- Розыгрыши ---------- */
+
+.agw-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.agw-quick,
+.agw-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.agw-quick {
+  margin: -4px 0 12px;
+}
+
+.agw-places .chip {
+  min-width: 36px;
+  justify-content: center;
+}
+
+.agw-prizes {
+  display: grid;
+  gap: 2px;
+}
+
+.agw-pool {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.agw-pool b {
+  font-family: var(--font-display);
+  color: var(--gold);
+}
+
+.agw-pool__sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.agw-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agw-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+}
+
+.agw-item.is-closed {
+  opacity: 0.75;
+}
+
+.agw-item__img {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+}
+
+.agw-item__img > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.agw-item__what {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.agw-item__what small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.agw-item__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 420px) {
+  .agw-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -359,6 +359,10 @@ export function ImageInput({
   );
 }
 
+/** `<input type="datetime-local">` values in Moscow time (the owner's clock), whatever the phone's zone. */
+export const toMskInput = (ms: number) => new Date(ms + 3 * 3600_000).toISOString().slice(0, 16);
+export const fromMskInput = (v: string) => Date.parse(`${v}:00Z`) - 3 * 3600_000;
+
 const when = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const formatWhen = (ms: number | null | undefined) => (ms ? when.format(ms) : '—');
 

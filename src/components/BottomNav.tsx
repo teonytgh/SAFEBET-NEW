@@ -3,8 +3,9 @@ import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { openMenu, useUi } from '../store/ui';
 
 /**
- * The phone's main sections within the thumb's reach. The upgrader — the owner's main game — sits raised in the
- * middle; «Ещё» opens the full menu (everything else, bonuses, settings). The PC layout has the sidebar instead.
+ * The phone's main sections within the thumb's reach (the owner's pick): Главная · Колор дайс · the upgrader — his
+ * main game — raised in the middle · Профиль · Ещё (the full menu: every other game, bonuses, settings). The PC
+ * layout has the sidebar instead.
  */
 interface Tab {
   route: RouteName;
@@ -16,9 +17,9 @@ interface Tab {
 
 const LEFT: Tab[] = [
   { route: 'home', label: 'Главная', icon: 'home', also: ['case'] },
-  { route: 'crash', label: 'Краш', icon: 'rocket' },
+  { route: 'dice', label: 'Дайсы', icon: 'dice' },
 ];
-const RIGHT: Tab[] = [{ route: 'battle', label: 'Батлы', icon: 'shield' }];
+const RIGHT: Tab[] = [{ route: 'profile', label: 'Профиль', icon: 'user' }];
 
 export function BottomNav() {
   const route = useRoute();

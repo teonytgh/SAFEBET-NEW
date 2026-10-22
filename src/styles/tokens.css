@@ -59,6 +59,12 @@
   --overlay-bg: oklch(0.08 0.02 258 / 0.96);
   --reel-bg: oklch(0.13 0.026 258 / 0.9);
   --stripe-white: oklch(0.96 0.01 250 / 0.85);
+  /* «Дорога»: asphalt, lane paint and the kerb stones (every palette inherits these) */
+  --road-top: oklch(0.25 0.02 258);
+  --road-bottom: oklch(0.17 0.018 258);
+  --road-paint: oklch(0.93 0.01 250 / 0.55);
+  --road-kerb: oklch(0.36 0.015 258);
+  --road-kerb-alt: oklch(0.29 0.015 258);
   --brand-line: linear-gradient(90deg, transparent, var(--red) 20%, var(--on-accent) 50%, var(--blue) 80%, transparent);
   /* Telegram header/background accept hex only */
   --tg-color: #070e1b;

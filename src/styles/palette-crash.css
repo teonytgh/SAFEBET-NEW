@@ -54,6 +54,10 @@
   --overlay-bg: oklch(0.08 0.02 268 / 0.96);
   --reel-bg: oklch(0.13 0.022 268 / 0.9);
   --stripe-white: oklch(0.97 0.006 270 / 0.85);
+  --road-top: oklch(0.24 0.018 268);
+  --road-bottom: oklch(0.16 0.016 268);
+  --road-kerb: oklch(0.34 0.014 268);
+  --road-kerb-alt: oklch(0.27 0.014 268);
   --brand-line: linear-gradient(90deg, transparent, var(--red) 18%, var(--accent) 50%, var(--blue) 82%, transparent);
   /* Telegram header/background accept hex only (= --bg) */
   --tg-color: #070b15;

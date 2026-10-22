@@ -8,7 +8,8 @@ import { Tabs } from '../components/Tabs';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { referralFriends, referralSummary, userPromos } from '../../server/referrals';
-import { REF_DEPOSIT_MIN, REF_LEVELS } from '../../shared/bonuses';
+import { REF_DEPOSIT_MIN, REF_LEVELS, REF_MILESTONES } from '../../shared/bonuses';
+import type { GiveawayCard } from '../../shared/giveaways';
 import { round2 } from '../../shared/money';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
@@ -54,6 +55,7 @@ export function Referrals() {
           <Level s={s} />
           <LinkCard s={s} />
           <Wallet s={s} />
+          <BigInvites s={s} />
           <Tabs<Tab>
             label="Разделы рефералов"
             value={tab}
@@ -206,6 +208,51 @@ function Wallet({ s }: { s: Summary }) {
   );
 }
 
+/**
+ * «Крупные приглашения»: a friend whose net deposits pass a threshold pays the referrer once per threshold, on top of
+ * the share of every deposit; running invite races are one tap away.
+ */
+function BigInvites({ s }: { s: Summary }) {
+  const races = useQuery({ queryKey: ['giveaways'], queryFn: () => api<{ active: GiveawayCard[]; finished: GiveawayCard[] }>('/api/giveaways'), staleTime: 30_000 });
+  const running = (races.data?.active ?? []).filter((g) => g.kind === 'referral_race');
+  return (
+    <section className="refs-big" aria-labelledby="refs-big-title">
+      <div className="refs-big__head">
+        <h2 id="refs-big-title" className="section-title">
+          Крупные приглашения
+        </h2>
+        {s.milestones > 0 && (
+          <span className="refs-big__earned">
+            +{formatCoins(s.milestones)} <Coin size={13} />
+          </span>
+        )}
+      </div>
+      <p className="refs-big__text">Друг пополнил по-крупному — тебе бонус сверх процента. Один раз за каждый порог, считаются пополнения минус выводы.</p>
+      <ol className="refs-big__ladder">
+        {REF_MILESTONES.map((m) => (
+          <li key={m.step} className="refs-big__step">
+            <small>друг пополнил</small>
+            <b>{formatCoins(m.from)} B</b>
+            <span>
+              +{formatCoins(m.reward)} <Coin size={12} />
+            </span>
+          </li>
+        ))}
+      </ol>
+      {running.map((g) => (
+        <a key={g.id} className="refs-big__race" href={routeHref('giveaways', String(g.id))}>
+          <Icon name="trophy" size={18} />
+          <span>
+            <b>{g.title}</b>
+            <small>Гонка приглашений идёт — приводи друзей и забирай призы</small>
+          </span>
+          <Icon name="chevronRight" size={16} />
+        </a>
+      ))}
+    </section>
+  );
+}
+
 function Stats({ s }: { s: Summary }) {
   const tiles: [string, number, boolean, string?][] = [
     ['Переходы', s.clicks, false],
@@ -256,6 +303,16 @@ function Friends() {
             <small>
               с {f.since ? day.format(f.since) : '—'} · пополнил {formatCoins(f.deposits)}
             </small>
+            {f.nextMilestone && (
+              <span className="refs-friend__goal" title="До следующего бонуса за крупное приглашение">
+                <span className="refs-friend__bar">
+                  <i style={{ transform: `scaleX(${Math.min(1, f.net / f.nextMilestone.from)})` }} />
+                </span>
+                <small>
+                  {formatCoins(f.net)} / {formatCoins(f.nextMilestone.from)} → +{formatCoins(f.nextMilestone.reward)} B
+                </small>
+              </span>
+            )}
           </span>
           <span className={cx('refs-friend__brought', f.brought > 0 && 'is-plus')}>
             +{formatCoins(f.brought)}

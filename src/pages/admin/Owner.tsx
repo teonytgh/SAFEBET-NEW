@@ -27,6 +27,8 @@ type SettingsData = Data<typeof AdminApi.readSettings>;
 const OPEN_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'Главная' },
   { value: 'case/free', label: 'Бесплатный кейс' },
+  { value: 'giveaways', label: 'Розыгрыши' },
+  { value: 'road', label: 'Дорога' },
   { value: 'event', label: 'Хеллоуин-ивент' },
   { value: 'fuse', label: 'Haunted Fuse' },
   { value: 'trick', label: 'Сладость или гадость' },

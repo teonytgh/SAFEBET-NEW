@@ -18,7 +18,7 @@ type ChannelStatus = 'ok' | 'missing' | 'unverifiable';
 const SHARE_LIMIT = 10; // prepared messages per 10 minutes
 
 /** getChatMember works for channels only when the bot is an admin there; otherwise we cannot tell. */
-async function channelStatus(channel: string, userId: number): Promise<ChannelStatus> {
+export async function channelStatus(channel: string, userId: number): Promise<ChannelStatus> {
   const r = await botCall<{ status: string; is_member?: boolean }>('getChatMember', { chat_id: channel, user_id: userId });
   if (r instanceof BotRefusal) return /user not found|participant_id_invalid/i.test(r.description) ? 'missing' : 'unverifiable';
   if (!r) return 'unverifiable';
@@ -26,7 +26,7 @@ async function channelStatus(channel: string, userId: number): Promise<ChannelSt
   return 'missing';
 }
 
-const channelUrl = (channel: string) => `https://t.me/${channel.replace(/^@/, '')}`;
+export const channelUrl = (channel: string) => `https://t.me/${channel.replace(/^@/, '')}`;
 
 async function sharedSinceLastOpen(userId: number): Promise<boolean> {
   const u = await one<{ ok: boolean }>('SELECT free_share_at IS NOT NULL AND (free_case_at IS NULL OR free_share_at > free_case_at) AS ok FROM users WHERE id = $1', [userId]);

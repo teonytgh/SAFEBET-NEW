@@ -22,6 +22,8 @@ import { SUPPORT_URL } from './botWelcome';
 import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../shared/halloween';
 import { knocksFromDigest, trickMessage } from '../shared/trick';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
+import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
+import { REF_MILESTONES } from '../shared/bonuses';
 
 // The tests bring their own two owners, whoever owns the real site (OWNER_IDS in env.ts).
 vi.mock('./env', async (importOriginal) => {
@@ -1526,7 +1528,7 @@ describe('referrals and bonuses', () => {
     expect((await ok(FRANK, 'GET', '/api/referrals')).invited).toBe(3);
     const friends = await ok(FRANK, 'GET', '/api/referrals/friends');
     expect(friends).toHaveLength(3);
-    expect(Object.keys(friends[0]).sort()).toEqual(['bets', 'brought', 'deposits', 'name', 'photo', 'since']); // no IDs or balances
+    expect(Object.keys(friends[0]).sort()).toEqual(['bets', 'brought', 'deposits', 'name', 'net', 'nextMilestone', 'photo', 'since']); // no IDs or balances
   });
 
   it('one referral per account: another link later, a bot restart, two links at once or your own link give nobody anything', async () => {
@@ -1906,5 +1908,272 @@ describe('pre-launch audit fixes', () => {
     // Empty text clears it.
     await ok(OWNER, 'POST', '/api/admin/settings', { announcement: { text: '' } });
     expect((await ok(P, 'GET', '/api/catalog')).announcement ?? null).toBe(null);
+  });
+});
+
+describe('iteration 27: road, giveaways, big invites', () => {
+  const sha = (x: string) => createHash('sha256').update(x).digest('hex');
+  /** A key whose first `safe` lanes are clear (and whose next lane crashes or not, when asked). */
+  const roadSeedFor = (level: RoadLevel, safe: number, crashNext?: boolean) => {
+    for (let i = 0; ; i++) {
+      const seed = `road-test-${level}-${safe}-${crashNext}-${i}`;
+      const crashes = Array.from({ length: safe + 1 }, (_, k) => laneCrashes(level, sha(roadMessage(seed, k + 1))));
+      if (crashes.slice(0, safe).every((c) => !c) && (crashNext === undefined || crashes[safe] === crashNext)) return seed;
+    }
+  };
+  const plantRoadSeed = (user: number, seed: string) =>
+    pool.query('INSERT INTO road_seeds (user_id, seed, hash) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET seed = EXCLUDED.seed, hash = EXCLUDED.hash', [user, seed, sha(seed)]);
+  const ROADY = 3001;
+
+  it('road rules: lanes as long as Chicken Road\'s, never above x50, the house keeps 6 % wherever you leave', () => {
+    expect(ROAD_LEVELS.map((l) => roadLanes(l.id).length)).toEqual([24, 22, 17, 11]);
+    for (const l of ROAD_LEVELS) {
+      const lanes = roadLanes(l.id);
+      expect(Math.max(...lanes)).toBeLessThanOrEqual(50);
+      lanes.forEach((m, i) => expect((1 - l.risk) ** (i + 1) * m).toBeLessThanOrEqual(ROAD_RTP + 1e-9));
+    }
+    expect(laneMultiplier('medium', 2)).toBe(1.21);
+    expect(nextLaneProblem('hardcore', 11, 1)).toBe('end');
+    expect(nextLaneProblem('hardcore', 10, 1000)).toBe('limit');
+    expect(nextLaneProblem('easy', 0, 45)).toBe(null);
+  });
+
+  it('Дорога: lanes follow the pre-committed key; a crash burns the stake, «Забрать» pays the lane multiplier', async () => {
+    await ok(ROADY, 'GET', '/api/me');
+    await pool.query('UPDATE users SET balance = balance + 1000 WHERE id = $1', [ROADY]);
+    const s = await ok(ROADY, 'GET', '/api/road');
+    expect(s.nextHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(s.run).toBeNull();
+    expect((await call(ROADY, 'POST', '/api/road/start', { level: 'easy', coins: 10 })).data.error).toBe('items_only');
+    expect((await call(ROADY, 'POST', '/api/road/start', { level: 'easy', itemIds: [] })).data.error).toBe('invalid');
+    expect((await call(ROADY, 'POST', '/api/road/start', { level: 'insane', itemIds: [1] })).data.error).toBe('invalid');
+    expect((await call(ROADY, 'POST', '/api/road/step')).data.error).toBe('no_run');
+
+    // Two clear lanes, a crash on the third: the player leaves after two.
+    const seed1 = roadSeedFor('medium', 2, true);
+    await plantRoadSeed(ROADY, seed1);
+    const a = await buy(ROADY, 'garama-and-madundung');
+    const started = await ok(ROADY, 'POST', '/api/road/start', { level: 'medium', itemIds: [a] });
+    expect(started.result.run).toMatchObject({ level: 'medium', step: 0, status: 'active', stakeValue: 45, seed: null, hash: sha(seed1) });
+    expect(started.result.nextHash).not.toBe(sha(seed1));
+    expect(started.me.inventory.some((i: { id: number }) => i.id === a)).toBe(false);
+    expect((await call(ROADY, 'POST', '/api/road/start', { level: 'easy', itemIds: [await buy(ROADY, 'garama-and-madundung')] })).data.error).toBe('run_active');
+    expect((await call(ROADY, 'POST', '/api/road/cashout')).data.error).toBe('no_step');
+    const st1 = await ok(ROADY, 'POST', '/api/road/step');
+    expect(st1.result).toMatchObject({ crashed: false, run: { step: 1, status: 'active', multiplier: laneMultiplier('medium', 1), seed: null } });
+    await ok(ROADY, 'POST', '/api/road/step');
+    const before = (await ok(ROADY, 'GET', '/api/me')).user.balance;
+    const out = await ok(ROADY, 'POST', '/api/road/cashout');
+    expect(out.result.run).toMatchObject({ status: 'cashed', step: 2, multiplier: 1.21, seed: seed1 });
+    expect(out.result.run.payout.value).toBeCloseTo(45 * 1.21, 2);
+    expect(out.me.user.balance).toBeCloseTo(before + out.result.run.payout.coins, 2);
+    if (out.result.run.payout.itemId) expect(out.me.inventory.some((i: { id: number }) => i.id === out.result.run.payout.itemId)).toBe(true);
+    expect((await call(ROADY, 'POST', '/api/road/cashout')).data.error).toBe('no_run');
+
+    // A crash on the first lane: the stake is gone and the key is shown.
+    const seed2 = roadSeedFor('hardcore', 0, true);
+    await plantRoadSeed(ROADY, seed2);
+    await ok(ROADY, 'POST', '/api/road/start', { level: 'hardcore', itemIds: [await buy(ROADY, 'garama-and-madundung')] });
+    const crash = await ok(ROADY, 'POST', '/api/road/step');
+    expect(crash.result).toMatchObject({ crashed: true, run: { status: 'crashed', step: 0, seed: seed2 } });
+    const s2 = await ok(ROADY, 'GET', '/api/road');
+    expect(s2.run).toBeNull();
+    expect(s2.mine.slice(0, 2)).toMatchObject([
+      { level: 'hardcore', won: false, value: 0 },
+      { level: 'medium', step: 2, won: true, multiplier: 1.21 },
+    ]);
+    expect(s2.top[0]).toMatchObject({ name: `u${ROADY}`, level: 'medium', step: 2, multiplier: 1.21 });
+
+    // The last lane takes the win by itself.
+    const seed3 = roadSeedFor('hardcore', 11);
+    await plantRoadSeed(ROADY, seed3);
+    await ok(ROADY, 'POST', '/api/road/start', { level: 'hardcore', itemIds: [await buy(ROADY, 'garama-and-madundung')] });
+    let last;
+    for (let k = 0; k < 11; k++) last = await ok(ROADY, 'POST', '/api/road/step');
+    expect(last.result.run).toMatchObject({ status: 'cashed', step: 11, multiplier: laneMultiplier('hardcore', 11) });
+    expect(last.result.run.payout.value).toBeCloseTo(45 * laneMultiplier('hardcore', 11), 2);
+  }, 30_000);
+
+  it('the tick closes a road run left alone for 30 minutes: the win after a step, the stake back before one', async () => {
+    await plantRoadSeed(ROADY, roadSeedFor('easy', 1));
+    await ok(ROADY, 'POST', '/api/road/start', { level: 'easy', itemIds: [await buy(ROADY, 'garama-and-madundung')] });
+    await ok(ROADY, 'POST', '/api/road/step');
+    const idle = () => pool.query(`UPDATE road_runs SET updated_at = now() - interval '31 minutes' WHERE user_id = $1 AND status = 'active'`, [ROADY]);
+    await idle();
+    sent.length = 0;
+    await runTick();
+    const r1 = (await pool.query(`SELECT status, payout FROM road_runs WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, [ROADY])).rows[0];
+    expect(r1.status).toBe('cashed');
+    expect(Number(r1.payout.value)).toBeCloseTo(45 * laneMultiplier('easy', 1), 2);
+    expect(sent.some((m) => m.chatId === ROADY && m.html.includes('полосе 1'))).toBe(true);
+
+    await ok(ROADY, 'POST', '/api/road/start', { level: 'easy', itemIds: [await buy(ROADY, 'garama-and-madundung')] });
+    await idle();
+    await runTick();
+    expect((await pool.query(`SELECT status FROM road_runs WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, [ROADY])).rows[0].status).toBe('refunded');
+    expect((await pool.query(`SELECT count(*)::int AS n FROM inventory WHERE user_id = $1 AND source = 'road_refund' AND brainrot_id = 'garama-and-madundung'`, [ROADY])).rows[0].n).toBe(1);
+    expect((await ok(ROADY, 'GET', '/api/road')).run).toBeNull();
+  }, 20_000);
+
+  const G = [3101, 3102, 3103, 3104, 3105, 3106, 3107];
+  const [G1, G2, G3, G4, G5, F1, F2] = G as [number, number, number, number, number, number, number];
+  const deposit = (user: number, amount: number, at = new Date()) =>
+    pool.query(`INSERT INTO item_deposits (user_id, items, value, roblox_nick, status, credited, created_at, updated_at) VALUES ($1, '[]', $2, 'Test_Nick', 'credited', $2, $3, $3)`, [user, amount, at]);
+  const withdrawn = (user: number, amount: number, at = new Date()) =>
+    pool.query(`INSERT INTO withdrawals (user_id, value, roblox_nick, status, processed_at) VALUES ($1, $2, 'Test_Nick', 'done', $3)`, [user, amount, at]);
+  /** The giveaways' start: set when the first giveaway test begins, so earlier tests' deposits stay out. */
+  let t0 = 0;
+  const giveaway = (over: Record<string, unknown>) => ({
+    kind: 'deposit_race',
+    title: 'Гонка недели',
+    description: 'Кто больше пополнит — тот и забирает',
+    conditions: 'Считаются пополнения минус выводы',
+    startsAt: t0,
+    endsAt: Date.now() + 86_400_000,
+    prizes: ['capitano-moby', 'garama-and-madundung'],
+    ...over,
+  });
+
+  it('giveaways: admins make a deposit race; net deposits score, the top gets the prizes in the inventory', { timeout: 30_000 }, async () => {
+    t0 = Date.now();
+    for (const id of G) await ok(id, 'GET', '/api/me');
+    expect((await call(G1, 'POST', '/api/admin/giveaways', giveaway({}))).status).toBe(403);
+    expect((await call(OWNER, 'POST', '/api/admin/giveaways', giveaway({ endsAt: Date.now() - 1000 }))).data.error).toBe('invalid');
+    expect((await call(OWNER, 'POST', '/api/admin/giveaways', giveaway({ prizes: [] }))).data.error).toBe('invalid');
+    expect((await call(OWNER, 'POST', '/api/admin/giveaways', giveaway({ prizes: ['nope'] }))).data.error).toBe('invalid');
+    expect((await call(OWNER, 'POST', '/api/admin/giveaways', giveaway({ banner: 'https://evil.example/x.png' }))).data.error).toBe('invalid');
+    // Invite races need a deposit threshold: empty accounts must never count.
+    expect((await call(OWNER, 'POST', '/api/admin/giveaways', giveaway({ kind: 'referral_race', minDeposit: 0 }))).data.error).toBe('invalid');
+    const { id } = await ok(OWNER, 'POST', '/api/admin/giveaways', giveaway({}));
+
+    await deposit(G4, 900, new Date(t0 - 3600_000)); // before the start: doesn't count
+    await deposit(G1, 500);
+    await deposit(G2, 800);
+    await withdrawn(G2, 400); // deposited and took half back: 400 net
+    await deposit(G3, 300);
+    // Staff never place: an admin credits deposits himself.
+    await ok(OWNER2, 'GET', '/api/me');
+    await deposit(OWNER2, 5000);
+    const list = await ok(G3, 'GET', '/api/giveaways');
+    expect(list.active.find((g: { id: number }) => g.id === id)).toMatchObject({ kind: 'deposit_race', status: 'active', entries: null, prizes: [{ place: 1 }, { place: 2 }] });
+    const d = await ok(G3, 'GET', `/api/giveaways/${id}`);
+    expect(d.top.map((p: { name: string; score: number }) => [p.name, p.score])).toEqual([
+      [`u${G1}`, 500],
+      [`u${G2}`, 400],
+      [`u${G3}`, 300],
+    ]);
+    expect(d.me).toMatchObject({ place: 3, score: 300, eligible: true });
+    expect(d.field).toBe(3);
+    expect((await ok(G4, 'GET', `/api/giveaways/${id}`)).me.place).toBe(null);
+    expect((await call(G1, 'POST', `/api/giveaways/${id}/join`)).data.error).toBe('invalid');
+
+    botCalls.length = 0;
+    const r = await ok(OWNER, 'POST', `/api/admin/giveaways/${id}/settle`);
+    expect(r).toMatchObject({ id, winners: 2 });
+    expect((await call(OWNER, 'POST', `/api/admin/giveaways/${id}/settle`)).data.error).toBe('finished');
+    const prize = async (user: number) => (await pool.query(`SELECT brainrot_id FROM inventory WHERE user_id = $1 AND source = 'giveaway'`, [user])).rows.map((x) => x.brainrot_id);
+    expect(await prize(G1)).toEqual(['capitano-moby']);
+    expect(await prize(G2)).toEqual(['garama-and-madundung']);
+    expect(await prize(G3)).toEqual([]);
+    expect(botCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === G1 && String(c.params.text).includes('1 место'))).toBe(true);
+    const done = await ok(G2, 'GET', `/api/giveaways/${id}`);
+    expect(done.status).toBe('finished');
+    expect(done.winners.map((w: { place: number; name: string; brainrotId: string }) => [w.place, w.name, w.brainrotId])).toEqual([
+      [1, `u${G1}`, 'capitano-moby'],
+      [2, `u${G2}`, 'garama-and-madundung'],
+    ]);
+    expect(done.me).toMatchObject({ place: 2, score: 400 });
+    expect((await ok(G2, 'GET', '/api/giveaways')).finished[0]).toMatchObject({ id, winner: { name: `u${G1}`, brainrotId: 'capitano-moby' } });
+  });
+
+  it('a draw: players join after meeting the requirements; the tick draws winners among those who still do', { timeout: 30_000 }, async () => {
+    const { id } = await ok(OWNER, 'POST', '/api/admin/giveaways', giveaway({ kind: 'draw', title: 'Розыгрыш', minDeposit: 100, needChannel: true, prizes: ['bupin-bani'] }));
+    const join = (u: number) => call(u, 'POST', `/api/giveaways/${id}/join`);
+    expect((await join(G4)).data).toMatchObject({ error: 'need_deposit', need: 100 });
+    unsubscribed.add(G3);
+    expect((await join(G3)).data).toMatchObject({ error: 'need_channel', channel: '@BrainrotCrash' });
+    unsubscribed.delete(G3);
+    expect((await join(OWNER)).data.error).toBe('staff');
+    expect((await join(G1)).status).toBe(200);
+    expect((await join(G1)).status).toBe(200);
+    expect((await join(G3)).status).toBe(200);
+    const d = await ok(G1, 'GET', `/api/giveaways/${id}`);
+    expect(d).toMatchObject({ kind: 'draw', entries: 2, field: 2, top: [], channel: { username: '@BrainrotCrash' } });
+    expect(d.me).toMatchObject({ joined: true, eligible: true });
+    // G3 leaves the channel before the end: the draw skips them.
+    unsubscribed.add(G3);
+    await pool.query(`UPDATE giveaways SET ends_at = now() - interval '1 second' WHERE id = $1`, [id]);
+    await runTick();
+    unsubscribed.delete(G3);
+    const done = await ok(G1, 'GET', `/api/giveaways/${id}`);
+    expect(done.status).toBe('finished');
+    expect(done.winners).toMatchObject([{ place: 1, name: `u${G1}`, brainrotId: 'bupin-bani' }]);
+    expect((await join(G1)).data.error).toBe('finished');
+  });
+
+  it('an invite race counts friends bound in the period who deposited enough; admins edit and cancel', { timeout: 30_000 }, async () => {
+    const { id } = await ok(OWNER, 'POST', '/api/admin/giveaways', giveaway({ kind: 'referral_race', title: 'Гонка приглашений', minDeposit: 50 }));
+    await pool.query(`UPDATE users SET referred_by = $1, referred_at = now() WHERE id = ANY($2)`, [G5, [F1, F2]]);
+    await deposit(F1, 100);
+    await deposit(F2, 20); // below the threshold
+    const d = await ok(G5, 'GET', `/api/giveaways/${id}`);
+    expect(d.top).toMatchObject([{ name: `u${G5}`, score: 1 }]);
+    expect(d.me).toMatchObject({ place: 1, score: 1 });
+    await ok(OWNER, 'PATCH', `/api/admin/giveaways/${id}`, { minDeposit: 10, title: 'Гонка друзей', prizes: ['jolly-jolly-sahur'] });
+    const e = await ok(G5, 'GET', `/api/giveaways/${id}`);
+    expect(e).toMatchObject({ title: 'Гонка друзей', minDeposit: 10, prizes: [{ place: 1, brainrotId: 'jolly-jolly-sahur' }] });
+    expect(e.top[0].score).toBe(2);
+    expect((await call(OWNER, 'PATCH', `/api/admin/giveaways/${id}`, { minDeposit: 5 })).data.error).toBe('invalid');
+    expect((await ok(OWNER, 'GET', '/api/admin/giveaways')).find((g: { id: number }) => g.id === id)).toMatchObject({ kind: 'referral_race', minDeposit: 10 });
+    await ok(OWNER, 'POST', `/api/admin/giveaways/${id}/cancel`);
+    expect((await call(G5, 'GET', `/api/giveaways/${id}`)).status).toBe(404);
+    expect((await ok(G5, 'GET', '/api/giveaways')).active.some((g: { id: number }) => g.id === id)).toBe(false);
+    expect((await call(OWNER, 'POST', `/api/admin/giveaways/${id}/settle`)).data.error).toBe('finished');
+  });
+
+  it('big invites: a friend\'s net deposits passing 1 000 / 5 000 B pay the referrer once per threshold', { timeout: 30_000 }, async () => {
+    const M1 = 3201;
+    const M2 = 3202;
+    const refBalance = async (id: number) => Number((await pool.query('SELECT ref_balance FROM users WHERE id = $1', [id])).rows[0].ref_balance);
+    const { code } = await ok(M1, 'GET', '/api/referrals');
+    await hook({ update_id: 3202, message: { message_id: 3202, from: { id: M2, first_name: 'm2' }, chat: { id: M2, type: 'private' }, text: `/start r-${code}` } });
+    let n = 0;
+    const pay = async (stars: number) => {
+      const inv = await ok(M2, 'POST', '/api/stars/invoice', { stars });
+      n++;
+      await hook({
+        update_id: 3300 + n,
+        message: {
+          message_id: 3300 + n,
+          from: { id: M2, first_name: 'm2' },
+          chat: { id: M2, type: 'private' },
+          successful_payment: { currency: 'XTR', total_amount: stars, invoice_payload: `stars:${inv.orderId}`, telegram_payment_charge_id: `big-${n}`, provider_payment_charge_id: '' },
+        },
+      });
+      return inv.coins as number;
+    };
+    const milestones = async () => (await pool.query('SELECT step, amount FROM ref_milestones WHERE referral_id = $1 ORDER BY step', [M2])).rows.map((r) => [r.step, Number(r.amount)]);
+    const before = await refBalance(M1);
+    botCalls.length = 0;
+    const c1 = await pay(1000);
+    expect(c1).toBeGreaterThanOrEqual(1000);
+    expect(await milestones()).toEqual([[1, REF_MILESTONES[0].reward]]);
+    expect(await refBalance(M1)).toBeCloseTo(before + Math.floor(c1 * 5) / 100 + 20, 2);
+    expect(botCalls.some((c) => c.params.chat_id === M1 && String(c.params.text).includes('Крупное приглашение'))).toBe(true);
+    // Withdrawals take the net back down: gross over 5 000 isn't enough.
+    const big = 3000;
+    await withdrawn(M2, c1 + Math.round(big * 1.35) - 4990);
+    await pay(big);
+    expect(await milestones()).toEqual([[1, 20]]);
+    await pay(100);
+    expect(await milestones()).toEqual([
+      [1, 20],
+      [2, 80],
+    ]);
+    const s = await ok(M1, 'GET', '/api/referrals');
+    expect(s.milestones).toBe(100);
+    const friends = await ok(M1, 'GET', '/api/referrals/friends');
+    expect(friends[0]).toMatchObject({ nextMilestone: { from: 20_000, reward: 300 } });
+    expect(friends[0].net).toBeGreaterThanOrEqual(5000);
   });
 });

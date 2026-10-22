@@ -23,6 +23,22 @@ export function refLevel(active: number) {
 /** A friend becomes active (counts towards the level) with a first real deposit of at least this many coins. */
 export const REF_DEPOSIT_MIN = 10;
 
+/**
+ * «Крупные приглашения»: when a friend's net deposits since binding (deposits − finished withdrawals) first pass a
+ * threshold, the referrer gets its reward on the referral balance, once per friend and threshold — 2 % of that money,
+ * on top of the share of each deposit. Small and fake accounts never reach them; depositing and withdrawing again
+ * doesn't move the net.
+ */
+export const REF_MILESTONES = [
+  { step: 1, from: 1_000, reward: 20 },
+  { step: 2, from: 5_000, reward: 80 },
+  { step: 3, from: 20_000, reward: 300 },
+  { step: 4, from: 50_000, reward: 600 },
+] as const;
+
+/** The next threshold a friend with this net deposit hasn't reached yet. */
+export const nextMilestone = (net: number) => REF_MILESTONES.find((m) => net < m.from) ?? null;
+
 /** A personal referral code can be changed once a day; old codes keep pointing at their owner. */
 export const REF_CODE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 

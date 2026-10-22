@@ -20,8 +20,8 @@ interface Props {
 
 const TICK_DEG = 7.5;
 /**
- * Cubic ease-out, like a wheel that is braking: on an 8-second spin the needle still covers about a full turn in
- * the last half, so it crawls past the marks to the very end instead of stopping dead after two seconds.
+ * Cubic ease-out, like a wheel that is braking: the needle still covers most of a turn in the last half of the spin,
+ * so it crawls past the marks to the very end instead of stopping dead early.
  */
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
