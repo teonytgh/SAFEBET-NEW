@@ -176,7 +176,7 @@ export async function stopBroadcast(id: number): Promise<boolean> {
 // ---------- Admin announcements ----------
 
 /** Where an announcement button may open the app (deep links of src/lib/router.ts; '' is the home page). */
-export const ANNOUNCE_OPEN = ['', 'case/free', 'giveaways', 'road', 'event', 'fuse', 'trick', 'halloween', 'upgrader', 'battle', 'bonuses', 'referrals', 'profile'] as const;
+export const ANNOUNCE_OPEN = ['', 'case/free', 'giveaways', 'mines', 'road', 'event', 'fuse', 'trick', 'halloween', 'upgrader', 'battle', 'bonuses', 'referrals', 'profile'] as const;
 /** Telegram's limits: a photo caption and a plain message. */
 export const CAPTION_MAX = 1024;
 export const MESSAGE_MAX = 4096;

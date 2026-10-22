@@ -4,6 +4,8 @@ import { DEFAULT_HALLOWEEN, type HalloweenEvent } from '../shared/halloween';
 import { DEFAULT_TACOS, type TacosEvent } from '../shared/tacos';
 import { DEFAULT_WITHDRAW_RULES, type WithdrawRules } from '../shared/withdraw';
 import { DEFAULT_DEPOSIT_OPEN, DEPOSIT_SECTIONS, type DepositOpen } from '../shared/deposit';
+import { EVENT_IDS, eventOn, type EventId, type EventsState, type Snap } from '../shared/events';
+import { tacosActive } from '../shared/tacos';
 
 export interface Maintenance {
   enabled: boolean;
@@ -16,6 +18,11 @@ export interface Settings {
   starRate: number;
   /** x2 luck event end (ms) while it runs, else null. */
   luckUntil: number | null;
+  /** The FUSE and upgrader events (the look only): their end while they run, else null. */
+  fuseEventUntil: number | null;
+  upgradeEventUntil: number | null;
+  /** The last «Щелчок» while its events run, else null. */
+  snap: Snap | null;
   /** Roblox accounts admins send brainrot-deposit trades to, saved from the bot. */
   tradeBots: string[];
   /** Free case conditions: subscription to this channel (null = none) and a share before every opening. */
@@ -59,10 +66,13 @@ export type SettingKey =
   | 'halloween'
   | 'tacos'
   | 'deposit_open'
-  | 'announcement';
+  | 'announcement'
+  | 'fuse_event'
+  | 'upgrade_event'
+  | 'snap';
 
-export async function getSettings(db?: Queryable): Promise<Settings> {
-  const sql = `SELECT (SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
+/** Every setting as one row of columns — also folded into the profile query (`buildMe`), saving a round trip. */
+export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
             (SELECT value FROM settings WHERE key = 'stars') AS stars,
             (SELECT value FROM settings WHERE key = 'luck') AS luck,
             (SELECT value FROM settings WHERE key = 'trade_bots') AS bots,
@@ -71,26 +81,43 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
             (SELECT value FROM settings WHERE key = 'halloween') AS halloween,
             (SELECT value FROM settings WHERE key = 'tacos') AS tacos,
             (SELECT value FROM settings WHERE key = 'announcement') AS announcement,
-            (SELECT value FROM settings WHERE key = 'deposit_open') AS deposit_open`;
-  type Row = {
-    maintenance: Maintenance | null;
-    stars: { rate?: unknown } | null;
-    luck: { until?: unknown } | null;
-    bots: unknown;
-    gate: { channel?: unknown; share?: unknown } | null;
-    withdraw: Partial<Record<keyof WithdrawRules, unknown>> | null;
-    halloween: { enabled?: unknown; endsAt?: unknown } | null;
-    tacos: { enabled?: unknown; endsAt?: unknown } | null;
-    announcement: { text?: unknown; authorName?: unknown; authorPhoto?: unknown; at?: unknown } | null;
-    deposit_open: Partial<Record<string, unknown>> | null;
-  };
-  const row = db ? (await db.query<Row>(sql)).rows[0] : await one<Row>(sql);
+            (SELECT value FROM settings WHERE key = 'deposit_open') AS deposit_open,
+            (SELECT value FROM settings WHERE key = 'fuse_event') AS fuse_event,
+            (SELECT value FROM settings WHERE key = 'upgrade_event') AS upgrade_event,
+            (SELECT value FROM settings WHERE key = 'snap') AS snap`;
+
+export type SettingsRow = {
+  maintenance: Maintenance | null;
+  stars: { rate?: unknown } | null;
+  luck: { until?: unknown } | null;
+  bots: unknown;
+  gate: { channel?: unknown; share?: unknown } | null;
+  withdraw: Partial<Record<keyof WithdrawRules, unknown>> | null;
+  halloween: { enabled?: unknown; endsAt?: unknown } | null;
+  tacos: { enabled?: unknown; endsAt?: unknown } | null;
+  announcement: { text?: unknown; authorName?: unknown; authorPhoto?: unknown; at?: unknown } | null;
+  deposit_open: Partial<Record<string, unknown>> | null;
+  fuse_event: { until?: unknown } | null;
+  upgrade_event: { until?: unknown } | null;
+  snap: { at?: unknown; endsAt?: unknown; events?: unknown } | null;
+};
+
+export async function getSettings(db?: Queryable): Promise<Settings> {
+  const sql = `SELECT ${SETTINGS_COLUMNS}`;
+  const row = db ? (await db.query<SettingsRow>(sql)).rows[0] : await one<SettingsRow>(sql);
+  return settingsFromRow(row);
+}
+
+export function settingsFromRow(row: SettingsRow | undefined | null): Settings {
   const rate = Number(row?.stars?.rate);
   const until = Number(row?.luck?.until);
   return {
     maintenance: { enabled: !!row?.maintenance?.enabled, message: row?.maintenance?.message ?? '' },
     starRate: Number.isFinite(rate) && rate >= STAR_RATE_MIN && rate <= STAR_RATE_MAX ? rate : DEFAULT_STAR_RATE,
     luckUntil: Number.isFinite(until) && until > Date.now() ? until : null,
+    fuseEventUntil: untilOf(row?.fuse_event),
+    upgradeEventUntil: untilOf(row?.upgrade_event),
+    snap: snapOf(row?.snap ?? null),
     tradeBots: Array.isArray(row?.bots) ? (row.bots as unknown[]).filter((b): b is string => typeof b === 'string') : [],
     freeGate: row?.gate
       ? { channel: typeof row.gate.channel === 'string' && row.gate.channel ? row.gate.channel : null, share: row.gate.share !== false }
@@ -102,6 +129,29 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
     depositOpen: Object.fromEntries(
       DEPOSIT_SECTIONS.map((s) => [s, row?.deposit_open && typeof row.deposit_open[s] === 'boolean' ? (row.deposit_open[s] as boolean) : DEFAULT_DEPOSIT_OPEN[s]]),
     ) as DepositOpen,
+  };
+}
+
+const untilOf = (v: { until?: unknown } | null | undefined) => {
+  const until = Number(v?.until);
+  return Number.isFinite(until) && until > Date.now() ? until : null;
+};
+
+function snapOf(v: { at?: unknown; endsAt?: unknown; events?: unknown } | null): Snap | null {
+  const at = Number(v?.at);
+  const endsAt = Number(v?.endsAt);
+  if (!Number.isFinite(at) || !Number.isFinite(endsAt) || endsAt <= Date.now()) return null;
+  const events = Array.isArray(v?.events) ? (v.events as unknown[]).filter((e): e is EventId => (EVENT_IDS as readonly unknown[]).includes(e)) : [];
+  return { at, endsAt, events };
+}
+
+/** Every event's end while it runs (what the app shows). */
+export function eventsOf(s: Settings, now = Date.now()): EventsState {
+  return {
+    cases: eventOn(s.luckUntil, now) ? s.luckUntil : null,
+    fuse: eventOn(s.fuseEventUntil, now) ? s.fuseEventUntil : null,
+    upgrade: eventOn(s.upgradeEventUntil, now) ? s.upgradeEventUntil : null,
+    tacos: tacosActive(s.tacos, now) ? s.tacos.endsAt : null,
   };
 }
 

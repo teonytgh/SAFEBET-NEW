@@ -24,6 +24,7 @@ import { knocksFromDigest, trickMessage } from '../shared/trick';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
 import { REF_MILESTONES } from '../shared/bonuses';
+import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, minesMultiplier, nextPickProblem } from '../shared/mines';
 
 // The tests bring their own two owners, whoever owns the real site (OWNER_IDS in env.ts).
 vi.mock('./env', async (importOriginal) => {
@@ -2175,5 +2176,144 @@ describe('iteration 27: road, giveaways, big invites', () => {
     const friends = await ok(M1, 'GET', '/api/referrals/friends');
     expect(friends[0]).toMatchObject({ nextMilestone: { from: 20_000, reward: 300 } });
     expect(friends[0].net).toBeGreaterThanOrEqual(5000);
+  });
+});
+
+describe('iteration 28: mines, events, snap', () => {
+  const sha = (x: string) => createHash('sha256').update(x).digest('hex');
+  const field = (seed: string, mines: number) => minesFromDigests(mines, Array.from({ length: mines }, (_, i) => sha(minesMessage(seed, i))));
+  const plant = (user: number, seed: string) =>
+    pool.query('INSERT INTO mines_seeds (user_id, seed, hash) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET seed = EXCLUDED.seed, hash = EXCLUDED.hash', [user, seed, sha(seed)]);
+  const MINER = 3301;
+
+  it('mines rules: the house keeps 6 % wherever you stop; x100 and 25 000 B are the ceiling', () => {
+    expect(minesMultiplier(1, 1)).toBe(0.97);
+    expect(minesMultiplier(24, 1)).toBe(23.5);
+    expect(minesMultiplier(3, 0)).toBe(0);
+    for (let m = 1; m <= 24; m++) {
+      for (let k = 1; k <= MINES_TILES - m; k++) expect(clearChance(m, k) * minesMultiplier(m, k)).toBeLessThanOrEqual(MINES_RTP + 1e-9);
+    }
+    expect(nextPickProblem(24, 1, 1)).toBe('end');
+    expect(nextPickProblem(10, 0, 1)).toBe(null);
+    // 10 mines: the 8th tile would pay more than x100.
+    expect(minesMultiplier(10, 7)).toBeLessThan(100);
+    expect(minesMultiplier(10, 8)).toBeGreaterThan(100);
+    expect(nextPickProblem(10, 7, 1)).toBe('limit');
+    expect(nextPickProblem(1, 0, 30_000)).toBe('limit');
+    const f = field('some-key', 5);
+    expect(f).toHaveLength(5);
+    expect(new Set(f).size).toBe(5);
+    expect(f.every((t) => t >= 0 && t < 25)).toBe(true);
+    expect(field('some-key', 5)).toEqual(f);
+  });
+
+  it('Мины: the field follows the pre-committed key; a mine burns the stake, «Забрать» pays the multiplier', async () => {
+    await ok(MINER, 'GET', '/api/me');
+    await pool.query('UPDATE users SET balance = balance + 1000 WHERE id = $1', [MINER]);
+    const s = await ok(MINER, 'GET', '/api/mines');
+    expect(s.nextHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(s.run).toBeNull();
+    expect((await call(MINER, 'POST', '/api/mines/start', { mines: 3, coins: 10 })).data.error).toBe('items_only');
+    expect((await call(MINER, 'POST', '/api/mines/start', { mines: 0, itemIds: [1] })).data.error).toBe('invalid');
+    expect((await call(MINER, 'POST', '/api/mines/start', { mines: 25, itemIds: [1] })).data.error).toBe('invalid');
+    expect((await call(MINER, 'POST', '/api/mines/pick', { tile: 0 })).data.error).toBe('no_run');
+
+    const seed1 = 'mines-test-one';
+    const mines1 = field(seed1, 3);
+    const safe = Array.from({ length: 25 }, (_, i) => i).filter((t) => !mines1.includes(t));
+    await plant(MINER, seed1);
+    const a = await buy(MINER, 'garama-and-madundung');
+    const started = await ok(MINER, 'POST', '/api/mines/start', { mines: 3, itemIds: [a] });
+    expect(started.result.run).toMatchObject({ mines: 3, picks: [], status: 'active', stakeValue: 45, seed: null, minesAt: null, hash: sha(seed1) });
+    expect(started.result.nextHash).not.toBe(sha(seed1));
+    expect((await call(MINER, 'POST', '/api/mines/start', { mines: 3, itemIds: [await buy(MINER, 'garama-and-madundung')] })).data.error).toBe('run_active');
+    expect((await call(MINER, 'POST', '/api/mines/cashout')).data.error).toBe('no_step');
+    expect((await call(MINER, 'POST', '/api/mines/pick', { tile: 25 })).data.error).toBe('invalid');
+    const p1 = await ok(MINER, 'POST', '/api/mines/pick', { tile: safe[0] });
+    expect(p1.result).toMatchObject({ busted: false, run: { picks: [safe[0]], multiplier: minesMultiplier(3, 1), minesAt: null } });
+    expect((await call(MINER, 'POST', '/api/mines/pick', { tile: safe[0] })).data.error).toBe('taken');
+    await ok(MINER, 'POST', '/api/mines/pick', { tile: safe[1] });
+    const before = (await ok(MINER, 'GET', '/api/me')).user.balance;
+    const out = await ok(MINER, 'POST', '/api/mines/cashout');
+    expect(out.result.run).toMatchObject({ status: 'cashed', picks: [safe[0], safe[1]], multiplier: minesMultiplier(3, 2), seed: seed1, minesAt: mines1 });
+    expect(out.result.run.payout.value).toBeCloseTo(45 * minesMultiplier(3, 2), 2);
+    expect(out.me.user.balance).toBeCloseTo(before + out.result.run.payout.coins, 2);
+
+    // A mine: the stake is gone and the whole field is shown.
+    const seed2 = 'mines-test-two';
+    const mines2 = field(seed2, 5);
+    await plant(MINER, seed2);
+    await ok(MINER, 'POST', '/api/mines/start', { mines: 5, itemIds: [await buy(MINER, 'garama-and-madundung')] });
+    const boom = await ok(MINER, 'POST', '/api/mines/pick', { tile: mines2[0] });
+    expect(boom.result).toMatchObject({ busted: true, run: { status: 'busted', bust: mines2[0], seed: seed2, minesAt: mines2 } });
+
+    // 24 mines: the one clear tile cashes out by itself at x23.5.
+    const seed3 = 'mines-test-three';
+    const mines3 = field(seed3, 24);
+    await plant(MINER, seed3);
+    await ok(MINER, 'POST', '/api/mines/start', { mines: 24, itemIds: [await buy(MINER, 'garama-and-madundung')] });
+    const lucky = await ok(MINER, 'POST', '/api/mines/pick', { tile: Array.from({ length: 25 }, (_, i) => i).find((t) => !mines3.includes(t)) });
+    expect(lucky.result.run).toMatchObject({ status: 'cashed', multiplier: 23.5 });
+    expect(lucky.result.run.payout.value).toBeCloseTo(45 * 23.5, 2);
+    const s2 = await ok(MINER, 'GET', '/api/mines');
+    expect(s2.mine.slice(0, 3)).toMatchObject([
+      { mines: 24, picks: 1, won: true, multiplier: 23.5 },
+      { mines: 5, picks: 0, won: false },
+      { mines: 3, picks: 2, won: true },
+    ]);
+    expect(s2.top[0]).toMatchObject({ name: `u${MINER}`, mines: 24, multiplier: 23.5 });
+  }, 30_000);
+
+  it('the tick closes a mines round left alone for 30 minutes', async () => {
+    const seed = 'mines-test-idle';
+    const mines = field(seed, 2);
+    await plant(MINER, seed);
+    await ok(MINER, 'POST', '/api/mines/start', { mines: 2, itemIds: [await buy(MINER, 'garama-and-madundung')] });
+    await ok(MINER, 'POST', '/api/mines/pick', { tile: Array.from({ length: 25 }, (_, i) => i).find((t) => !mines.includes(t)) });
+    await pool.query(`UPDATE mines_runs SET updated_at = now() - interval '31 minutes' WHERE user_id = $1 AND status = 'active'`, [MINER]);
+    await runTick();
+    const r = (await pool.query(`SELECT status, payout FROM mines_runs WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, [MINER])).rows[0];
+    expect(r.status).toBe('cashed');
+    expect(Number(r.payout.value)).toBeCloseTo(45 * minesMultiplier(2, 1), 2);
+  }, 20_000);
+
+  it('events: admins switch FUSE and upgrader events on one by one; «Щелчок» switches every event on until one moment', { timeout: 30_000 }, async () => {
+    const P = 3401;
+    await ok(P, 'GET', '/api/me');
+    expect((await call(P, 'POST', '/api/admin/settings', { snap: { minutes: 5 } })).status).toBe(403);
+    expect((await call(OWNER, 'POST', '/api/admin/settings', { snap: { minutes: 0 } })).data.error).toBe('invalid');
+    expect((await call(OWNER, 'POST', '/api/admin/settings', { snap: { minutes: 181 } })).data.error).toBe('invalid');
+    expect((await call(OWNER, 'POST', '/api/admin/settings', { snap: { minutes: 5, events: ['nope'] } })).data.error).toBe('invalid');
+
+    await ok(OWNER, 'POST', '/api/admin/settings', { fuseEvent: { minutes: 60 } });
+    let c = await ok(P, 'GET', '/api/catalog');
+    expect(c.events.fuse).toBeGreaterThan(Date.now() + 59 * 60_000);
+    expect(c.events.upgrade).toBe(null);
+    expect(c.snap).toBe(null);
+
+    const t = Date.now();
+    await ok(OWNER, 'POST', '/api/admin/settings', { snap: { minutes: 5 } });
+    c = await ok(P, 'GET', '/api/catalog');
+    expect(c.snap.events.sort()).toEqual(['cases', 'fuse', 'tacos', 'upgrade']);
+    expect(c.snap.at).toBeGreaterThanOrEqual(t);
+    expect(c.snap.endsAt).toBe(c.snap.at + 5 * 60_000);
+    expect(c.events.cases).toBe(c.snap.endsAt);
+    expect(c.events.upgrade).toBe(c.snap.endsAt);
+    expect(c.events.tacos).toBe(c.snap.endsAt);
+    // A longer event keeps its end.
+    expect(c.events.fuse).toBeGreaterThan(Date.now() + 59 * 60_000);
+    const me = await ok(P, 'GET', '/api/me');
+    expect(me.luckUntil).toBe(c.snap.endsAt);
+    expect(me.tacos).toMatchObject({ endsAt: c.snap.endsAt });
+
+    // Only the chosen ones.
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 0 }, fuseEvent: { minutes: 0 }, upgradeEvent: { minutes: 0 }, tacos: { enabled: false, endsAt: Date.now() } });
+    await ok(OWNER, 'POST', '/api/admin/settings', { snap: { minutes: 3, events: ['upgrade'] } });
+    c = await ok(P, 'GET', '/api/catalog');
+    expect(c.events).toMatchObject({ cases: null, fuse: null, tacos: null });
+    expect(c.events.upgrade).toBe(c.snap.endsAt);
+    expect(c.snap.events).toEqual(['upgrade']);
+    await ok(OWNER, 'POST', '/api/admin/settings', { upgradeEvent: { minutes: 0 } });
+    expect((await ok(P, 'GET', '/api/catalog')).events.upgrade).toBe(null);
   });
 });

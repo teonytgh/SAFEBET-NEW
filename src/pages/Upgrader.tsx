@@ -4,6 +4,7 @@ import { Coin } from '../components/Coin';
 import { ConsolationSheet } from '../components/ConsolationSheet';
 import { Confetti, Crack } from '../components/Fx';
 import { Icon } from '../components/Icon';
+import { EventBanner, useEvents } from '../components/Events';
 import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
 import { Tabs } from '../components/Tabs';
 import { FastToggle } from '../components/Toggle';
@@ -12,6 +13,7 @@ import { errorMessage } from '../api/client';
 import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { Brainrot } from '../../shared/types';
 import { MAX_UPGRADE_CHANCE, pointerAngle, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
+import { useNow } from '../lib/useNow';
 import { cx, formatChance, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -69,6 +71,7 @@ const cents = (x: number) => Math.floor(x * 100 + 1e-6) / 100;
 export function Upgrader() {
   const me = useMe();
   const catalog = useCatalog();
+  const upgradeEvent = useEvents(useNow(5000)).some((e) => e.id === 'upgrade');
   const [picked, setPicked] = useState<number[]>([]);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [fast, setFast] = useState(false);
@@ -244,7 +247,8 @@ export function Upgrader() {
             : null;
 
   return (
-    <section className="game upgrader" aria-labelledby="upgrader-title">
+    <section className={cx('game upgrader', upgradeEvent && 'is-event')} aria-labelledby="upgrader-title">
+      <EventBanner id="upgrade" />
       <div className="up-head">
         <h1 id="upgrader-title" className="page-title">
           Апгрейдер

@@ -3,6 +3,7 @@ import type { Me } from '../../server/me';
 import type { Announcement } from '../../server/settings';
 import type { Brainrot, CaseDef, CaseSection } from '../../shared/types';
 import type { DepositOpen } from '../../shared/deposit';
+import type { EventsState, Snap } from '../../shared/events';
 import { ApiError, api } from './client';
 import { liveSocketOpen } from '../lib/socketState';
 
@@ -17,6 +18,10 @@ export interface CatalogResponse {
   depositOpen?: DepositOpen;
   /** A site-wide message from an owner, shown as a banner (null = none). */
   announcement?: Announcement | null;
+  /** Each event's end while it runs (cases x2 luck, FUSE, upgrader, Raining Tacos). */
+  events?: EventsState;
+  /** The last «Щелчок» while its events run. */
+  snap?: Snap | null;
 }
 
 export interface CatalogView extends CatalogResponse {

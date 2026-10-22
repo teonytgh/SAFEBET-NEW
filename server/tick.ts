@@ -7,6 +7,7 @@ import { broadcast } from './live';
 import { bumpCatalogVersion } from './catalog';
 import { settleDueGiveaways } from './giveaways';
 import { closeIdleRoads } from './road';
+import { closeIdleMines } from './mines';
 
 /** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
 const NOTIFY_UNTIL_MS = 20_000;
@@ -23,7 +24,7 @@ async function job<T>(name: string, fn: () => Promise<T>): Promise<T | { error: 
 
 /**
  * Work that must happen even when nobody has the app open: cases re-balanced after price edits (first, so
- * battles below roll healthy tables), overdue trades, abandoned battles and road runs, giveaways whose time is up
+ * battles below roll healthy tables), overdue trades, abandoned battles, road runs and mines rounds, giveaways whose time is up
  * and bot notifications. (Referrers are
  * paid on each friend's deposit, at once — there is no weekly payout any more.)
  */
@@ -41,7 +42,8 @@ export async function runTick() {
   const withdrawals = await job('withdrawals', () => advanceWithdrawals());
   const soloBattles = await job('battles', () => resolveStaleBattles());
   const roads = await job('roads', () => closeIdleRoads());
+  const mines = await job('mines', () => closeIdleMines());
   const giveaways = await job('giveaways', () => settleDueGiveaways());
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { healed, expiredTrades, withdrawals, soloBattles, roads, giveaways, notified };
+  return { healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, notified };
 }

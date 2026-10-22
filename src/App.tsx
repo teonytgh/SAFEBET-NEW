@@ -3,7 +3,7 @@ import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
 import { SpookyLayer } from './components/HalloweenArt';
 import { Spiders } from './components/Spiders';
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { DepositSheet } from './components/DepositSheet';
 import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnlyScreen } from './components/GateScreen';
 import { Header } from './components/Header';
@@ -12,6 +12,7 @@ import { PromoSheet } from './components/PromoSheet';
 import { SettingsSheet } from './components/SettingsSheet';
 import { SideMenu, Sidebar } from './components/SideMenu';
 import { Toaster } from './components/Toaster';
+import { SnapOverlay } from './components/Events';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
 import { catalogQuery, meQuery, useMe } from './api/queries';
@@ -19,25 +20,55 @@ import { useLiveUpdates } from './lib/live';
 import { navigate, useRoute, type RouteState } from './lib/router';
 import { bindBackButton, getInitData } from './lib/telegram';
 import { useLayout } from './store/layout';
-import { Admin } from './pages/admin/Admin';
-import { Battles } from './pages/Battles';
 import { CasePage } from './pages/CasePage';
-import { Bonuses } from './pages/Bonuses';
-import { Faq } from './pages/Faq';
-import { Referrals } from './pages/Referrals';
-import { ComingSoon } from './pages/ComingSoon';
-import { Crash } from './pages/Crash';
-import { Halloween } from './pages/Halloween';
-import { Trick } from './pages/Trick';
-import { Road } from './pages/Road';
-import { Giveaways } from './pages/Giveaways';
 import { Dice } from './pages/Dice';
-import { Fuse } from './pages/Fuse';
-import { HalloweenEvent } from './pages/HalloweenEvent';
 import { Home } from './pages/Home';
-import { TacosEvent } from './pages/TacosEvent';
 import { Profile } from './pages/Profile';
 import { Upgrader } from './pages/Upgrader';
+
+/**
+ * Speed: the bottom bar's pages (and a case) come with the app; every other page is its own chunk, so the first
+ * download is smaller — and all of them are fetched as soon as the app is idle, so opening one is still instant.
+ */
+const LOADERS = {
+  admin: () => import('./pages/admin/Admin'),
+  battles: () => import('./pages/Battles'),
+  bonuses: () => import('./pages/Bonuses'),
+  faq: () => import('./pages/Faq'),
+  referrals: () => import('./pages/Referrals'),
+  comingSoon: () => import('./pages/ComingSoon'),
+  crash: () => import('./pages/Crash'),
+  halloween: () => import('./pages/Halloween'),
+  trick: () => import('./pages/Trick'),
+  road: () => import('./pages/Road'),
+  mines: () => import('./pages/Mines'),
+  giveaways: () => import('./pages/Giveaways'),
+  fuse: () => import('./pages/Fuse'),
+  event: () => import('./pages/HalloweenEvent'),
+  tacos: () => import('./pages/TacosEvent'),
+};
+const Admin = lazy(() => LOADERS.admin().then((m) => ({ default: m.Admin })));
+const Battles = lazy(() => LOADERS.battles().then((m) => ({ default: m.Battles })));
+const Bonuses = lazy(() => LOADERS.bonuses().then((m) => ({ default: m.Bonuses })));
+const Faq = lazy(() => LOADERS.faq().then((m) => ({ default: m.Faq })));
+const Referrals = lazy(() => LOADERS.referrals().then((m) => ({ default: m.Referrals })));
+const ComingSoon = lazy(() => LOADERS.comingSoon().then((m) => ({ default: m.ComingSoon })));
+const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
+const Halloween = lazy(() => LOADERS.halloween().then((m) => ({ default: m.Halloween })));
+const Trick = lazy(() => LOADERS.trick().then((m) => ({ default: m.Trick })));
+const Road = lazy(() => LOADERS.road().then((m) => ({ default: m.Road })));
+const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
+const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
+const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
+const HalloweenEvent = lazy(() => LOADERS.event().then((m) => ({ default: m.HalloweenEvent })));
+const TacosEvent = lazy(() => LOADERS.tacos().then((m) => ({ default: m.TacosEvent })));
+
+function prefetchPages() {
+  const all = () => Object.values(LOADERS).forEach((load) => void load().catch(() => {}));
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  if (idle) idle(all, { timeout: 3000 });
+  else setTimeout(all, 1500);
+}
 
 function Page({ route }: { route: RouteState }) {
   const me = useMe();
@@ -60,6 +91,8 @@ function Page({ route }: { route: RouteState }) {
       return <Trick />;
     case 'road':
       return <Road />;
+    case 'mines':
+      return <Mines />;
     case 'tacos':
       return <TacosEvent />;
     case 'profile':
@@ -96,6 +129,8 @@ function Shell() {
   const route = useRoute();
   const { mode } = useLayout();
 
+  useEffect(prefetchPages, []);
+
   useEffect(() => {
     window.scrollTo(0, 0);
     const back = backTarget(route);
@@ -110,7 +145,9 @@ function Shell() {
       <div className="shell">
         {mode === 'pc' && <Sidebar />}
         <main className="page">
-          <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
+          <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
+            <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
+          </Suspense>
         </main>
       </div>
       {mode === 'phone' && <BottomNav />}
@@ -122,6 +159,7 @@ function Shell() {
       <PlayerSheet />
       <WithdrawSheet />
       <WithdrawalWatcher />
+      <SnapOverlay />
       <Toaster />
     </>
   );
@@ -131,7 +169,8 @@ export function App() {
   const inTelegram = !!getInitData();
   const gate = useGate();
   const me = useQuery({ ...meQuery, enabled: inTelegram });
-  const catalog = useQuery({ ...catalogQuery, enabled: inTelegram && me.isSuccess });
+  // Both at once (index.html has already started both): the catalog doesn't wait for the profile.
+  const catalog = useQuery({ ...catalogQuery, enabled: inTelegram });
   useLiveUpdates(inTelegram && me.isSuccess);
 
   if (!inTelegram) return <TelegramOnlyScreen />;

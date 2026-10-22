@@ -5,6 +5,7 @@ import { Coin } from '../components/Coin';
 import { Burst, Confetti } from '../components/Fx';
 import { NightSky } from '../components/HalloweenArt';
 import { Icon } from '../components/Icon';
+import { EventBanner, useEvents } from '../components/Events';
 import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
 import { Sheet } from '../components/Sheet';
 import { FastToggle } from '../components/Toggle';
@@ -14,6 +15,7 @@ import { MAX_FUSE_ITEMS, MIN_FUSE_ITEMS, fuseMessage, fuseOutcome, fuseTable, pi
 import { round2 } from '../../shared/money';
 import type { Brainrot } from '../../shared/types';
 import layout from '../lib/fuse-layout.json';
+import { useNow } from '../lib/useNow';
 import { cx, formatCoins } from '../lib/format';
 import { sha256Hex, sleep } from '../lib/halloween';
 import { sfx } from '../lib/sound';
@@ -57,6 +59,7 @@ const STATUS: Partial<Record<Phase, string>> = {
 export function Fuse() {
   const me = useMe();
   const catalog = useCatalog();
+  const fuseEvent = useEvents(useNow(5000)).some((e) => e.id === 'fuse');
   const state = useQuery({ queryKey: STATE_KEY, queryFn: () => api<FuseState>('/api/fuse'), staleTime: 30_000 });
   const [picked, setPicked] = useState<number[]>([]);
   const [fast, setFast] = useState(false);
@@ -289,7 +292,8 @@ export function Fuse() {
   const plate = feeding?.images ?? (phase === 'idle' || (phase === 'done' && !drop) ? pickedItems.map((p) => p.b.image) : []);
 
   return (
-    <section className="game fuse" aria-labelledby="fuse-title">
+    <section className={cx('game fuse', fuseEvent && 'is-event')} aria-labelledby="fuse-title">
+      <EventBanner id="fuse" />
       <div className="pk-head">
         <div className="fuse-title">
           <span className="fuse-title__new">Новый режим</span>

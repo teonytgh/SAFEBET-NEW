@@ -7,9 +7,10 @@ import { halloweenState, runRace } from './halloween';
 import * as tacos from './tacos';
 import { trickState, walkNight } from './trick';
 import { cashoutRoad, roadState, startRoad, stepRoad } from './road';
+import { cashoutMines, minesState, pickMines, startMines } from './mines';
 import * as giveaways from './giveaways';
 import { env } from './env';
-import { getSettings } from './settings';
+import { eventsOf, getSettings } from './settings';
 import { HttpError, forbidden } from './errors';
 import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
@@ -52,16 +53,20 @@ const routes: Route[] = [
     access: 'user',
     handler: () =>
       cachedCatalog(async () => {
-        const settings = await getSettings();
+        // In parallel: every await here is a round trip to the database.
+        const [settings, brainrots, cases, sections, topDrop] = await Promise.all([getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h()]);
         return {
-          brainrots: await allBrainrots(),
-          cases: await allCases(false),
-          sections: await caseSections(),
-          topDrop: await topDrop24h(),
-          // Admin «Приём пополнений» and the global announcement ride with the catalog, so a change reaches every
-          // open app at once. Both are admin writes, so they bump the catalog version and bust this cache.
+          brainrots,
+          cases,
+          sections,
+          topDrop,
+          // Admin «Приём пополнений», the global announcement, the events and «Щелчок» ride with the catalog, so a
+          // change reaches every open app at once. All are admin writes: they bump the catalog version and bust this
+          // cache. (An event's end is a time: the app compares it with its clock.)
           depositOpen: settings.depositOpen,
           announcement: settings.announcement,
+          events: eventsOf(settings),
+          snap: settings.snap,
         };
       }),
   },
@@ -92,6 +97,10 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/road/start', access: 'user', withMe: true, handler: ({ v, body }) => startRoad(v, body) },
   { method: 'POST', path: '/api/road/step', access: 'user', withMe: true, handler: ({ v }) => stepRoad(v) },
   { method: 'POST', path: '/api/road/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutRoad(v) },
+  { method: 'GET', path: '/api/mines', access: 'user', handler: ({ v }) => minesState(v) },
+  { method: 'POST', path: '/api/mines/start', access: 'user', withMe: true, handler: ({ v, body }) => startMines(v, body) },
+  { method: 'POST', path: '/api/mines/pick', access: 'user', withMe: true, handler: ({ v, body }) => pickMines(v, body) },
+  { method: 'POST', path: '/api/mines/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutMines(v) },
   { method: 'GET', path: '/api/giveaways', access: 'user', handler: () => giveaways.listGiveaways() },
   { method: 'GET', path: '/api/giveaways/:id', access: 'user', handler: ({ v, params }) => giveaways.giveawayDetail(v, params.id!) },
   { method: 'POST', path: '/api/giveaways/:id/join', access: 'user', handler: ({ v, params }) => giveaways.joinGiveaway(v, params.id!) },

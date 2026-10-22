@@ -18,6 +18,8 @@ import './styles/trick.css';
 import './styles/fuse.css';
 import './styles/tacos.css';
 import './styles/road.css';
+import './styles/mines.css';
+import './styles/events.css';
 import './styles/giveaways.css';
 import './styles/halloween-theme.css';
 import './styles/crash-theme.css';

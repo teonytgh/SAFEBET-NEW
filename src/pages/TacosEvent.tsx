@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
+import { takeTacosAutoplay } from '../components/Events';
 import { api, errorMessage } from '../api/client';
 import { act, setMe, useMe } from '../api/queries';
 import type { CaughtTaco, TacosState } from '../../server/tacos';
@@ -136,6 +137,12 @@ export function TacosEvent() {
     setMuted(audio.muted);
     sfx.tap();
   }
+
+  // Came here from the «Щелчок» card: that tap already allows the music.
+  useEffect(() => {
+    if (takeTacosAutoplay()) void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(
     () => () => {

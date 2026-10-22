@@ -1,0 +1,28 @@
+# Speed: Cloudflare serves these headers with the static files (Workers static assets read this file).
+# Vite's hashed bundles never change under the same name — the browser keeps them for good.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Pictures keep their names when replaced: an hour fresh, then the old copy shows while the new one loads.
+/brainrots/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/cases/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/fuse/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/upgrader/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/uploads/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/events/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/coin.webp
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/coin-256.webp
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/logo-bc.webp
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/logo-bc-256.webp
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/luck-clover.webp
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800

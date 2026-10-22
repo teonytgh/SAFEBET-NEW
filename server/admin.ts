@@ -14,6 +14,8 @@ import { promoKey } from './games';
 import { touch } from './live';
 import { codeTaken } from './referrals';
 import { getSettings, setSetting } from './settings';
+import { EVENT_IDS, MAX_EVENT_MINUTES, MAX_SNAP_MINUTES, type EventId } from '../shared/events';
+import { tacosActive } from '../shared/tacos';
 import { isImageUrl, saveUpload } from './storage';
 import { escapeHtml, notify } from './telegram';
 import { displayName, getUser, resolveUser, type UserRow } from './users';
@@ -429,6 +431,37 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await log(c, admin, until ? 'luck_on' : 'luck_off', null, until ? { minutes } : {});
       // Switching it on (not extending) tells every player in the bot; the tick sends it in batches.
       if (until && !wasOn && luck.notify !== false) await queueBroadcast(c, admin.id, 'luck', luckBroadcast(minutes));
+    }
+    // The FUSE and upgrader events: the look only (the owner's call) — nothing about chances changes.
+    for (const [field, setting, action] of [
+      ['fuseEvent', 'fuse_event', 'fuse_event'],
+      ['upgradeEvent', 'upgrade_event', 'upgrade_event'],
+    ] as const) {
+      const e = body[field];
+      if (!e || typeof e !== 'object') continue;
+      const minutes = (e as Body).minutes === 0 || (e as Body).minutes === null ? 0 : int((e as Body).minutes, 'длительность', 1, MAX_EVENT_MINUTES);
+      const until = minutes ? Date.now() + minutes * 60_000 : null;
+      await setSetting(c, setting, { until });
+      await log(c, admin, until ? `${action}_on` : `${action}_off`, null, until ? { minutes } : {});
+    }
+    // «Щелчок»: every chosen event runs until the same moment (none ends earlier than it was going to), and every
+    // open app plays the cutscene once.
+    if (body.snap && typeof body.snap === 'object') {
+      const b = body.snap as Body;
+      const minutes = int(b.minutes, 'длительность', 1, MAX_SNAP_MINUTES);
+      const events = Array.isArray(b.events) && b.events.length ? [...new Set(b.events.map((e) => oneOf<EventId>(e, 'ивент', EVENT_IDS)))] : [...EVENT_IDS];
+      const now = Date.now();
+      const endsAt = now + minutes * 60_000;
+      const current = await getSettings(c);
+      const later = (until: number | null) => Math.max(until ?? 0, endsAt);
+      if (events.includes('cases')) await setSetting(c, 'luck', { until: later(current.luckUntil) });
+      if (events.includes('fuse')) await setSetting(c, 'fuse_event', { until: later(current.fuseEventUntil) });
+      if (events.includes('upgrade')) await setSetting(c, 'upgrade_event', { until: later(current.upgradeEventUntil) });
+      if (events.includes('tacos')) {
+        await setSetting(c, 'tacos', { enabled: true, endsAt: tacosActive(current.tacos, now) ? later(current.tacos.endsAt) : endsAt });
+      }
+      await setSetting(c, 'snap', { at: now, endsAt, events });
+      await log(c, admin, 'snap', null, { minutes, events });
     }
     if (body.freeGate && typeof body.freeGate === 'object') {
       const g = body.freeGate as Body;

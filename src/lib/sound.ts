@@ -116,6 +116,12 @@ export const sfx = {
     tone({ freq: 880, to: 1760, type: 'sine', dur: 0.35, vol: 0.05, delay: 0.1 });
   },
   land: () => tone({ freq: 190, to: 80, type: 'sine', dur: 0.16, vol: 0.14 }),
+  /** Fingers snapping: a dry, bright click with a little room. */
+  snap: () => {
+    burst({ dur: 0.05, vol: 0.55, from: 9000, to: 2500, type: 'bandpass' });
+    tone({ freq: 1900, to: 700, type: 'triangle', dur: 0.04, vol: 0.12 });
+    burst({ dur: 0.25, vol: 0.06, from: 4000, to: 900, type: 'bandpass', delay: 0.03 });
+  },
   boom: () => {
     burst({ dur: 0.9, vol: 0.35, from: 1800, to: 60 });
     tone({ freq: 120, to: 40, type: 'sine', dur: 0.7, vol: 0.25 });

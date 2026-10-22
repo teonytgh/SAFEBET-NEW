@@ -70,13 +70,13 @@ const hub = (env: Env) => env.LIVE.get(env.LIVE.idFromName('all'));
  * One request or tick with its own database pool (Workers can't keep sockets between requests; Hyperdrive
  * keeps the real ones). Bot messages queued with afterResponse and the live pushes run after the answer.
  */
-async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>): Promise<T> {
+async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>, timing?: Timing): Promise<T> {
   const pool = new pg.Pool(
     env.DATABASE_URL
       ? { connectionString: env.DATABASE_URL, ssl: false, max: 3 }
       : { connectionString: env.HYPERDRIVE?.connectionString, max: 4 },
   );
-  const db = <R>(f: () => Promise<R>) => runWithPool(pool as unknown as PoolLike, f);
+  const db = <R>(f: () => Promise<R>) => runWithPool((timing ? timed(pool, timing) : pool) as unknown as PoolLike, f);
   const scoped = await withLiveScope(() => db(fn)).catch(async (e) => {
     await pool.end().catch(() => {});
     throw e;
@@ -97,6 +97,41 @@ async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>): Pr
   return scoped.result;
 }
 
+/** Where a request's time went, for the Server-Timing header: database round trips and new connections. */
+interface Timing {
+  queries: number;
+  db: number;
+  connect: number;
+}
+
+type Query = (text: string, params?: unknown[]) => Promise<unknown>;
+
+function timed(pool: pg.Pool, t: Timing) {
+  const query =
+    (f: Query): Query =>
+    async (text, params) => {
+      const start = performance.now();
+      try {
+        return await f(text, params);
+      } finally {
+        t.queries++;
+        t.db += performance.now() - start;
+      }
+    };
+  return {
+    query: query(pool.query.bind(pool) as Query),
+    async connect() {
+      const start = performance.now();
+      const client = await pool.connect();
+      t.connect += performance.now() - start;
+      return { query: query(client.query.bind(client) as Query), release: () => client.release() };
+    },
+  };
+}
+
+const serverTiming = (t: Timing, total: number) =>
+  `app;dur=${Math.round(total)}, db;dur=${Math.round(t.db)};desc="${t.queries} queries", connect;dur=${Math.round(t.connect)}`;
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
@@ -111,7 +146,12 @@ export default {
     }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     setup(env);
-    return run(env, ctx, () => handle(req));
+    const timing: Timing = { queries: 0, db: 0, connect: 0 };
+    const start = performance.now();
+    const res = await run(env, ctx, () => handle(req), timing);
+    const out = new Response(res.body, res);
+    out.headers.set('Server-Timing', serverTiming(timing, performance.now() - start));
+    return out;
   },
 
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {

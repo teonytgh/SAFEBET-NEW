@@ -1704,3 +1704,50 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Ивенты: «Щелчок» ---------- */
+
+.asnap__events {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.asnap__event {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  color: var(--text-3);
+}
+
+.asnap__event img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  opacity: 0.5;
+}
+
+.asnap__event.is-on {
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--text);
+}
+
+.asnap__event.is-on img {
+  opacity: 1;
+}
+
+.asnap__event.is-on svg {
+  color: var(--gold);
+}

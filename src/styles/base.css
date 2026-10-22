@@ -164,3 +164,16 @@ dd {
     scroll-behavior: auto !important;
   }
 }
+
+/* A page chunk still on its way (usually a split second: they are prefetched while the app is idle). */
+.page-loading {
+  min-height: 50vh;
+  background: radial-gradient(circle at 50% 30%, var(--surface-1), transparent 60%);
+  animation: page-loading 1s ease-in-out infinite;
+}
+
+@keyframes page-loading {
+  50% {
+    opacity: 0.4;
+  }
+}

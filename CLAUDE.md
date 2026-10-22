@@ -173,7 +173,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `halloween` {enabled, endsAt}, admin «Ивенты»): a race of 6 Halloween brainrots; bet up to 5 brainrots on one
   runner «Победит» at odds = 95 % of the fair price («В тройке» was taken off by the owner; old top3 tickets stay in the history); lineup and finish order come from the player's
   pre-committed key (`halloween_seeds`, sha256 shown first). The owner rejected a mines clone and a plinko clone —
-  keep this game its own thing. Not a house game for cashback/RevShare. Night palette tokens `--pk-*`.
+  keep this game its own thing (Mines came later as a separate game, at the owner's request). Not a house game for
+  cashback/RevShare. Night palette tokens `--pk-*`.
 - Other players see a player by the Telegram first/last name only (`publicName`): top drop, public profile, battles,
   the LIVE feed.
 - «LIVE» on the home page (`LiveDrops.tsx`, `server/liveDrops.ts`): one frame with «Топ дроп дня» and a strip of the
@@ -241,6 +242,31 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   < p, the key is revealed at the end. The tick closes runs idle for 30 min: after a step it takes the win for the
   player, before one it returns the same brainrots. A cash-out below x1 is no win (no LIVE tile). Not a house game.
   The scene (`src/styles/road.css`) is CSS only: lanes with manhole multipliers, CSS cars, barriers on crossed lanes.
+- «Мины» (`#/mines`, menu item, `server/mines.ts`, rules in `shared/mines.ts`, tables `mines_seeds`, `mines_runs`): a
+  5×5 field, 1–24 mines, brainrot stakes 1–5 (coins → `items_only`). After k clear tiles with m mines it pays
+  floor2(0.94 · C(25,k) / C(25−m,k)) — the house keeps 6 % wherever the player stops; a tile past x100 or 25 000 B is
+  refused (`limit`), and when nothing more can be opened the win is taken by itself. The field is the first m places of a
+  Fisher–Yates shuffle drawn from sha256("mines:" + key + ":" + i), committed before the stake, stored in
+  `mines_runs.mines_at` and never sent before the round ends. The tick closes rounds idle for 30 min (after a tile: the
+  win; before: the stake back). Not a house game. UI reuses the road's result/summary classes (`src/styles/mines.css`).
+- Events (`shared/events.ts`, admin «Ивенты»): x2 luck in cases (`luck`, real: окуп chance ×2, average 88 %), the FUSE
+  and upgrader events (`fuse_event`, `upgrade_event`) and Raining Tacos. The FUSE/upgrader events are the LOOK only —
+  the owner said so explicitly — so their texts never promise better odds (no «x2 шанс» where nothing changes; same
+  line as the refused «show 75 %, roll 50 %»). Icons are the owner's art in `public/events/luck-*.webp`. They ride with
+  `/api/catalog` (`events`, `snap`) so a switch reaches every open app live; `EventBanner` / `EventsStrip` in
+  `src/components/Events.tsx`.
+- «Щелчок» (admin «Ивенты» → Щелчок, `snap` setting): our take on Sammy's Snap from Steal a Brainrot. The admin picks
+  1–180 minutes and the events; every chosen event runs until the same moment (a longer one keeps its end) and every
+  open app — or one opened within 10 minutes — plays the 10-second cutscene once (`SnapOverlay`, seen-mark
+  `brainrotcrash:snap-seen`), then the «ИВЕНТЫ ВКЛЮЧЕНЫ» card (a «Raining Tacos» button starts the music: the tap allows
+  it). The film is `public/events/snap.mp4|webm` rendered by `scripts/blender/snap_cutscene.py` (Cycles, voxel
+  brainrots built from the sprites, Sammyni Fatini with a growing red aura on the red carpet, the snap at frame 181 =
+  `SNAP_AT_SECONDS`, where the app plays `sfx.snap`). Headless Blender needs `libegl1` (apt) in this container.
+- Speed: index.html starts `/api/me` and `/api/catalog` before the JS arrives (`window.__boot`, used once by `api()`);
+  the catalog doesn't wait for the profile; the bottom bar's pages ship with the app and every other page is a lazy
+  chunk prefetched when the app is idle (`LOADERS` in `App.tsx`); `buildMe` is one SQL round trip (`ME_SQL`); the
+  catalog's reads run in parallel; `public/_headers` caches hashed bundles for good and pictures for an hour (SWR);
+  every API answer carries `Server-Timing` (app / db with query count / connect).
 - «Розыгрыши» (`#/giveaways`, `#/giveaways/<id>`, `server/giveaways.ts`, rules in `shared/giveaways.ts`, admin
   «Розыгрыши», tables `giveaways`, `giveaway_prizes|entries|winners`): admins make a «Гонка пополнений» (score = net
   deposits in the period: Stars + brainrot deposits − done withdrawals), a «Гонка приглашений» (friends bound in the
@@ -249,7 +275,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   title, description, conditions, start/end (MSK), 1–10 places with a catalog brainrot each (brainrots only, straight
   to the inventory). Top-5 leaderboard with the place's prize on the row (#1 highlighted), my place, winners. Staff
   (owners, admins) and banned/frozen players never place — an admin credits deposits himself. The minute tick
-  settles giveaways at their end (row lock: once), bot message to the winners, `giveaways` live topic. — the upgrader keeps 12 % (`UPGRADE_RTP`),
+  settles giveaways at their end (row lock: once), bot message to the winners, `giveaways` live topic.
+- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader keeps 12 % (`UPGRADE_RTP`),
   dice already keeps ~23 % (1 match x2, 4 matches x3, else lose: 77 % RTP) and crash at high multipliers would turn a
   loss rebate into profit. Keep it that way.
 - «Raining Tacos» (`#/tacos`, `TacosEvent.tsx`, `server/tacos.ts`, rules in `shared/tacos.ts`, settings `tacos`

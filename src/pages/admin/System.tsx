@@ -3,6 +3,7 @@ import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
 import { Icon } from '../../components/Icon';
 import { Switch } from '../../components/Toggle';
+import { EVENT_INFO, MAX_SNAP_MINUTES, type EventId } from '../../../shared/events';
 import { useCatalog } from '../../api/queries';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { toast } from '../../store/toast';
@@ -130,10 +131,117 @@ export function Payments() {
 export function Luck() {
   return (
     <>
+      <SnapCard />
       <LuckCard />
-      <HalloweenCard />
+      <LookEventCard kind="fuse" />
+      <LookEventCard kind="upgrade" />
       <TacosCard />
+      <HalloweenCard />
     </>
+  );
+}
+
+const SNAP_EVENTS: EventId[] = ['cases', 'fuse', 'upgrade', 'tacos'];
+
+/** «Щелчок»: every chosen event at once for N minutes, with the cutscene in every open app. */
+function SnapCard() {
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const now = useNow(1000);
+  const [minutes, setMinutes] = useState('5');
+  const [events, setEvents] = useState<EventId[]>(SNAP_EVENTS);
+  const save = useAdminAction((body: { minutes: number; events: EventId[] }) => adminApi<SettingsData>('/settings', 'POST', { snap: body }), {
+    success: 'Щелчок! У всех открытых приложений пошла катсцена',
+    catalog: true,
+  });
+  const snap = settings.data?.snap ?? null;
+  const left = snap ? Math.max(0, snap.endsAt - now) : 0;
+  const n = Number(minutes) || 0;
+  const toggle = (id: EventId) => setEvents((list) => (list.includes(id) ? list.filter((e) => e !== id) : [...list, id]));
+  return (
+    <Card title="Щелчок">
+      <div className={cx('aluck asnap', left > 0 && 'is-on')}>
+        <img src="/brainrots/sammyni-fatini.webp" alt="" />
+        <div>
+          <p className="arow__title">{left > 0 ? `Идёт · осталось ${formatCountdown(left)}` : 'Все ивенты одним щелчком'}</p>
+          <p className="acard__text">
+            У всех, у кого открыто приложение (и кто откроет его в ближайшие 10 минут), один раз проиграется 10-секундная катсцена: Sammyni Fatini с красной
+            аурой идёт по красной дорожке и щёлкает пальцами — и выбранные ивенты включаются до одного времени. Ивент, который уже идёт дольше, не
+            укорачивается.
+          </p>
+        </div>
+      </div>
+      <div className="asnap__events" role="group" aria-label="Какие ивенты включить">
+        {SNAP_EVENTS.map((id) => (
+          <button key={id} type="button" className={cx('asnap__event', events.includes(id) && 'is-on')} onClick={() => toggle(id)} aria-pressed={events.includes(id)}>
+            <img src={EVENT_INFO[id].icon} alt="" />
+            <span>{EVENT_INFO[id].name}</span>
+            <Icon name={events.includes(id) ? 'check' : 'plus'} size={14} />
+          </button>
+        ))}
+      </div>
+      <Field label="На сколько минут">
+        <span className="ainput ainput--short">
+          <input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-label="Минут" />
+        </span>
+      </Field>
+      <div className="achips">
+        {[5, 15, 30, 60].map((m) => (
+          <button key={m} type="button" className={cx('chip', n === m && 'is-active')} onClick={() => setMinutes(String(m))}>
+            {m} мин
+          </button>
+        ))}
+      </div>
+      <ConfirmButton
+        className="btn btn--primary btn--lg btn--block"
+        confirmText="Щёлкнуть?"
+        disabled={save.isPending || n < 1 || n > MAX_SNAP_MINUTES || !events.length}
+        onConfirm={() => save.mutate({ minutes: n, events })}
+      >
+        ⚡ Щёлкнуть на {n || 0} мин
+      </ConfirmButton>
+    </Card>
+  );
+}
+
+/** The FUSE / upgrader event: the page's party look only — chances stay what they are. */
+function LookEventCard({ kind }: { kind: 'fuse' | 'upgrade' }) {
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const now = useNow(1000);
+  const [minutes, setMinutes] = useState('30');
+  const field = kind === 'fuse' ? 'fuseEvent' : 'upgradeEvent';
+  const save = useAdminAction((m: number) => adminApi<SettingsData>('/settings', 'POST', { [field]: { minutes: m } }), { success: 'Готово', catalog: true });
+  const until = (kind === 'fuse' ? settings.data?.fuseEventUntil : settings.data?.upgradeEventUntil) ?? null;
+  const left = until ? Math.max(0, until - now) : 0;
+  const n = Number(minutes) || 0;
+  const info = EVENT_INFO[kind];
+  return (
+    <Card title={info.name}>
+      <div className={cx('aluck', left > 0 && 'is-on')}>
+        <img src={info.icon} alt="" />
+        <div>
+          <p className="arow__title">{left > 0 ? `Идёт · осталось ${formatCountdown(left)}` : 'Выключен'}</p>
+          <p className="acard__text">
+            Праздничное оформление {kind === 'fuse' ? 'FUSE' : 'апгрейдера'}: баннер с иконкой и таймером, свечение, плашка на главной. Шансы не меняются —
+            поэтому в текстах нет обещаний «x2».
+          </p>
+        </div>
+      </div>
+      <div className="achips">
+        {[15, 30, 60, 180].map((m) => (
+          <button key={m} type="button" className={cx('chip', n === m && 'is-active')} onClick={() => setMinutes(String(m))}>
+            {m >= 60 ? `${m / 60} ч` : `${m} мин`}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="btn btn--primary btn--block" disabled={save.isPending || n < 1} onClick={() => save.mutate(n)}>
+        {left > 0 ? 'Перезапустить' : 'Включить'} на {n >= 60 ? `${n / 60} ч` : `${n} мин`}
+      </button>
+      {left > 0 && (
+        <button type="button" className="btn btn--danger btn--block" disabled={save.isPending} onClick={() => save.mutate(0)}>
+          Выключить сейчас
+        </button>
+      )}
+    </Card>
   );
 }
 

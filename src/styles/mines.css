@@ -1,0 +1,257 @@
+/* ---------- «Мины» (#/mines): a 5×5 field. Only transform/opacity animate. ---------- */
+
+.mn {
+  min-width: 0;
+}
+
+.mn-count {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+
+.mn-count__presets {
+  margin: 0;
+}
+
+.mn-count__presets .segmented__opt {
+  min-height: 44px;
+  font: 800 15px/1 var(--font-display);
+}
+
+.mn-count__step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+}
+
+.mn-count__step .icon-btn {
+  width: 36px;
+  height: 36px;
+  font: 800 18px/1 var(--font-display);
+}
+
+.mn-count__step span {
+  min-width: 58px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.mn-count__step b {
+  font: 800 15px/1 var(--font-display);
+  color: var(--text);
+}
+
+/* ---------- The field ---------- */
+
+.mn-field {
+  position: relative;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(80% 60% at 50% 0%, var(--stage-glow), transparent 70%),
+    linear-gradient(180deg, var(--stage-top), var(--stage-bottom));
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mn-field.is-live {
+  border-color: var(--gold-line);
+}
+
+.mn-field.is-boom {
+  border-color: var(--red-line);
+  animation: mn-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.mn-field.is-won {
+  border-color: var(--gold-line);
+  box-shadow: 0 0 0 1px var(--gold-soft), 0 24px 60px -30px var(--gold);
+}
+
+.mn-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.mn-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background:
+    linear-gradient(180deg, oklch(1 0 0 / 0.07), transparent 55%),
+    var(--surface-2);
+  box-shadow: inset 0 -4px 0 oklch(0 0 0 / 0.35), 0 4px 10px -6px oklch(0 0 0 / 0.7);
+  transition: transform 0.12s var(--ease-out), border-color 0.2s;
+}
+
+.mn-field.is-live .mn-tile:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) {
+  .mn-field.is-live .mn-tile:not(:disabled):hover {
+    border-color: var(--gold-line);
+    transform: translateY(-2px);
+  }
+}
+
+.mn-tile:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.mn-tile.is-pending {
+  animation: mn-wait 0.6s ease-in-out infinite;
+}
+
+.mn-tile.is-open {
+  border-color: var(--gold-line);
+  background: radial-gradient(circle at 50% 45%, var(--gold-soft), var(--surface-1) 75%);
+  box-shadow: inset 0 0 0 1px var(--gold-soft);
+}
+
+.mn-tile.is-revealed {
+  background: var(--surface-1);
+  box-shadow: none;
+}
+
+.mn-tile.is-revealed > * {
+  opacity: 0.4;
+}
+
+.mn-tile.is-mine.is-revealed > * {
+  opacity: 0.75;
+}
+
+.mn-tile.is-bust {
+  border-color: var(--red);
+  background: radial-gradient(circle at 50% 50%, var(--red-soft), var(--surface-1) 75%);
+}
+
+.mn-gem {
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px oklch(0 0 0 / 0.5));
+  animation: mn-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.mn-bomb {
+  width: 66%;
+  height: 66%;
+  fill: var(--bg-deep);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  animation: mn-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.mn-bomb__fuse {
+  fill: none;
+  stroke: var(--gold-deep);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.mn-bomb__spark {
+  fill: var(--gold);
+  stroke: none;
+}
+
+.mn-bomb__shine {
+  fill: oklch(1 0 0 / 0.35);
+  stroke: none;
+}
+
+.mn-tile.is-bust .mn-bomb {
+  fill: var(--red-strong);
+  stroke: var(--red);
+}
+
+.mn-blast {
+  position: absolute;
+  inset: -40%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--gold) 0 18%, var(--red) 40%, transparent 70%);
+  pointer-events: none;
+  animation: mn-blast 0.55s ease-out both;
+}
+
+.mn-field .road-result {
+  border-radius: var(--r-md);
+}
+
+.mn-cash small,
+.mn .road-actions .btn--ghost small {
+  white-space: nowrap;
+}
+
+@keyframes mn-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-12deg);
+  }
+}
+
+@keyframes mn-blast {
+  from {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@keyframes mn-wait {
+  50% {
+    transform: scale(0.95);
+  }
+}
+
+@keyframes mn-shake {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(4px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-7px);
+  }
+  40%,
+  60% {
+    transform: translateX(7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mn-field.is-boom,
+  .mn-tile.is-pending,
+  .mn-gem,
+  .mn-bomb,
+  .mn-blast {
+    animation: none;
+  }
+}

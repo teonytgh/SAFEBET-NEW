@@ -20,6 +20,15 @@ export type Gate =
 const gate = createStore<Gate>({ kind: 'ok' });
 export const useGate = () => useStore(gate);
 
+/** Answers index.html started before the JS arrived (the profile and the catalog), each used once. */
+function bootResponse(path: string): Promise<Response> | null {
+  const boot = (window as unknown as { __boot?: Record<string, Promise<Response> | undefined> }).__boot;
+  const res = boot?.[path];
+  if (!res) return null;
+  delete boot[path];
+  return res;
+}
+
 /** Every call is signed with Telegram's initData; ban/maintenance answers switch the whole app to a gate screen. */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const initData = getInitData();
@@ -27,11 +36,13 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const method = init.method ?? (init.body === undefined ? 'GET' : 'POST');
   let res: Response;
   try {
-    res = await fetch(path, {
-      method,
-      headers: { authorization: `tma ${initData}`, 'content-type': 'application/json' },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    });
+    res =
+      (method === 'GET' ? await bootResponse(path)?.catch(() => null) : null) ??
+      (await fetch(path, {
+        method,
+        headers: { authorization: `tma ${initData}`, 'content-type': 'application/json' },
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      }));
   } catch {
     throw new ApiError(0, 'network', 'Нет соединения — проверь интернет', {});
   }

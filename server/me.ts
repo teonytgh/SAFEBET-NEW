@@ -5,7 +5,7 @@ import { currentPromo } from '../shared/promo';
 import type { Viewer } from './auth';
 import type { UserRow } from './users';
 import { resolveStaleCrash } from './crash';
-import { getSettings } from './settings';
+import { SETTINGS_COLUMNS, settingsFromRow, type SettingsRow } from './settings';
 
 export interface TitleView {
   id: number;
@@ -36,31 +36,69 @@ export async function userTitles(userId: number): Promise<TitleView[]> {
   }));
 }
 
+interface MeRow {
+  user: UserRow;
+  inventory: { id: number; brainrot_id: string; withdrawal_id: number | null }[];
+  titles: { id: number; name: string; description: string; icon: string; color: string; created_at: string; holders: number }[];
+  bonus: { status: string; percent: number } | null;
+  crash: { id: number; brainrot_id: string; stake_value: number; auto_cashout: number | null; started_at: string } | null;
+  best: string | null;
+  keys: { case_id: string; count: number }[];
+  consolations: number[];
+  settings: SettingsRow;
+}
+
+/**
+ * Everything about the player in ONE round trip: on Workers every query is a trip to the database, and the profile
+ * comes back with every game action.
+ */
+const ME_SQL = `
+  SELECT row_to_json(u) AS user,
+    (SELECT coalesce(json_agg(json_build_object('id', i.id, 'brainrot_id', i.brainrot_id, 'withdrawal_id', i.withdrawal_id) ORDER BY i.id DESC), '[]'::json)
+       FROM inventory i WHERE i.user_id = u.id) AS inventory,
+    (SELECT coalesce(json_agg(json_build_object('id', t.id, 'name', t.name, 'description', t.description, 'icon', t.icon, 'color', t.color,
+        'created_at', ut.created_at, 'holders', (SELECT count(*) FROM user_titles x WHERE x.title_id = t.id)) ORDER BY ut.created_at), '[]'::json)
+       FROM user_titles ut JOIN titles t ON t.id = ut.title_id WHERE ut.user_id = u.id) AS titles,
+    (SELECT json_build_object('status', a.status, 'percent', a.percent) FROM auto_promo_uses a WHERE a.user_id = u.id AND a.window_index = $2) AS bonus,
+    (SELECT json_build_object('id', c.id, 'brainrot_id', c.brainrot_id, 'stake_value', c.stake_value, 'auto_cashout', c.auto_cashout, 'started_at', c.started_at)
+       FROM crash_rounds c WHERE c.user_id = u.id AND c.status = 'flying' LIMIT 1) AS crash,
+    (SELECT d.brainrot_id FROM drops d JOIN brainrots b ON b.id = d.brainrot_id
+       WHERE d.user_id = u.id AND d.result = 'win' ORDER BY b.price DESC, d.created_at DESC LIMIT 1) AS best,
+    (SELECT coalesce(json_agg(json_build_object('case_id', k.case_id, 'count', k.count)), '[]'::json) FROM case_keys k WHERE k.user_id = u.id AND k.count > 0) AS keys,
+    (SELECT coalesce(json_agg(x.id ORDER BY x.id), '[]'::json)
+       FROM (SELECT id FROM consolations WHERE user_id = u.id AND opened_at IS NULL ORDER BY id LIMIT 10) x) AS consolations,
+    (SELECT row_to_json(s) FROM (SELECT ${SETTINGS_COLUMNS}) s) AS settings
+  FROM users u WHERE u.id = $1`;
+
 export async function buildMe(v: Viewer) {
-  await resolveStaleCrash(v.id);
-  const [user, inventory, titles, bonus, crash, settings, best, keys, consolations] = await Promise.all([
-    one<UserRow>('SELECT * FROM users WHERE id = $1', [v.id]),
-    q<{ id: string; brainrot_id: string; withdrawal_id: string | null }>('SELECT id, brainrot_id, withdrawal_id FROM inventory WHERE user_id = $1 ORDER BY id DESC', [v.id]),
-    userTitles(v.id),
-    one<{ status: string; percent: number }>('SELECT status, percent FROM auto_promo_uses WHERE user_id = $1 AND window_index = $2', [
-      v.id,
-      currentPromo().windowIndex,
-    ]),
-    one<{ id: string; brainrot_id: string; stake_value: string; auto_cashout: string | null; started_at: string }>(
-      `SELECT id, brainrot_id, stake_value, auto_cashout, started_at FROM crash_rounds WHERE user_id = $1 AND status = 'flying'`,
-      [v.id],
-    ),
-    getSettings(),
-    one<{ brainrot_id: string }>(
-      `SELECT d.brainrot_id FROM drops d JOIN brainrots b ON b.id = d.brainrot_id
-       WHERE d.user_id = $1 AND d.result = 'win' ORDER BY b.price DESC, d.created_at DESC LIMIT 1`,
-      [v.id],
-    ),
-    q<{ case_id: string; count: number }>('SELECT case_id, count FROM case_keys WHERE user_id = $1 AND count > 0', [v.id]),
-    q<{ id: string }>('SELECT id FROM consolations WHERE user_id = $1 AND opened_at IS NULL ORDER BY id LIMIT 10', [v.id]),
-  ]);
-  if (!user) throw new Error('user vanished');
   const promo = currentPromo();
+  const load = () => one<MeRow>(ME_SQL, [v.id, promo.windowIndex]);
+  // The settings ride in the same statement: a second query in parallel would open a second connection to the
+  // database (a handshake costs more than the query).
+  let row = await load();
+  // A crash round still «flying» may have crashed long ago (the player left): settle it, then read again.
+  if (row?.crash) {
+    await resolveStaleCrash(v.id);
+    row = await load();
+  }
+  const user = row?.user;
+  const settings = settingsFromRow(row?.settings);
+  const inventory = row?.inventory ?? [];
+  const titles: TitleView[] = (row?.titles ?? []).map((t) => ({
+    id: num(t.id),
+    name: t.name,
+    description: t.description,
+    icon: t.icon,
+    color: t.color,
+    grantedAt: ms(t.created_at)!,
+    holders: num(t.holders),
+  }));
+  const bonus = row?.bonus ?? null;
+  const crash = row?.crash ?? null;
+  const best = row?.best ? { brainrot_id: row.best } : null;
+  const keys = row?.keys ?? [];
+  const consolations = (row?.consolations ?? []).map((id) => ({ id }));
+  if (!user) throw new Error('user vanished');
   return {
     user: {
       id: num(user.id),

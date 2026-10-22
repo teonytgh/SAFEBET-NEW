@@ -83,6 +83,8 @@ async function wipe(c: Queryable, userId: number | null) {
     'fuse_seeds',
     'road_seeds',
     'road_runs',
+    'mines_seeds',
+    'mines_runs',
     'giveaway_entries',
   ]) {
     await c.query(`DELETE FROM ${table} ${only('user_id')}`, p);
