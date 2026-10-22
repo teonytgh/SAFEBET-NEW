@@ -43,9 +43,11 @@ interface ToneOptions {
   dur?: number;
   vol?: number;
   delay?: number;
+  /** Where it plays into (a score's own gain, so it can be cut short); the speakers by default. */
+  out?: AudioNode;
 }
 
-function tone({ freq, to, type = 'sine', dur = 0.12, vol = 0.12, delay = 0 }: ToneOptions) {
+function tone({ freq, to, type = 'sine', dur = 0.12, vol = 0.12, delay = 0, out }: ToneOptions) {
   const ac = audio();
   if (!ac) return;
   const t = ac.currentTime + delay;
@@ -57,12 +59,12 @@ function tone({ freq, to, type = 'sine', dur = 0.12, vol = 0.12, delay = 0 }: To
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(vol, t + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(gain).connect(ac.destination);
+  osc.connect(gain).connect(out ?? ac.destination);
   osc.start(t);
   osc.stop(t + dur + 0.02);
 }
 
-function burst({ dur = 0.4, vol = 0.2, from = 2000, to = 300, type = 'lowpass' as BiquadFilterType, delay = 0 }) {
+function burst({ dur = 0.4, vol = 0.2, from = 2000, to = 300, type = 'lowpass' as BiquadFilterType, delay = 0, out = undefined as AudioNode | undefined }) {
   const ac = audio();
   if (!ac) return;
   const t = ac.currentTime + delay;
@@ -75,7 +77,7 @@ function burst({ dur = 0.4, vol = 0.2, from = 2000, to = 300, type = 'lowpass' a
   const gain = ac.createGain();
   gain.gain.setValueAtTime(vol, t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(filter).connect(gain).connect(ac.destination);
+  src.connect(filter).connect(gain).connect(out ?? ac.destination);
   src.start(t);
   src.stop(t + dur + 0.05);
 }
@@ -129,10 +131,57 @@ export const sfx = {
   cashout: () => [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.12, vol: 0.04, delay: i * 0.05 })),
   error: () => tone({ freq: 200, type: 'square', dur: 0.12, vol: 0.05 }),
   /** The case gathering power before it bursts open: a rising hum and a swelling hiss. */
-  charge: (seconds: number) => {
-    tone({ freq: 110, to: 440, type: 'sawtooth', dur: seconds, vol: 0.035 });
-    tone({ freq: 220, to: 880, type: 'sine', dur: seconds, vol: 0.05 });
-    burst({ dur: seconds, vol: 0.06, from: 300, to: 5000, type: 'bandpass' });
+  charge: (seconds: number, delay = 0, out?: AudioNode) => {
+    tone({ freq: 110, to: 440, type: 'sawtooth', dur: seconds, vol: 0.035, delay, out });
+    tone({ freq: 220, to: 880, type: 'sine', dur: seconds, vol: 0.05, delay, out });
+    burst({ dur: seconds, vol: 0.06, from: 300, to: 5000, type: 'bandpass', delay, out });
+  },
+  /**
+   * «Щелчок»'s walk: a dark drone that swells with Sammyni's aura, a heavy footstep on every step (`steps`, seconds
+   * from now; every other one lands on an aura pulse and flares with an eerie chord and a whoosh), then the build-up
+   * hum climbs from `walkEnd` to the snap at `snapAt`. Returns stop() for a skipped cutscene.
+   */
+  snapScore: (steps: number[], walkEnd: number, snapAt: number): { stop(): void } => {
+    const ac = audio();
+    if (!ac) return { stop() {} };
+    const t0 = ac.currentTime;
+    const master = ac.createGain();
+    master.connect(ac.destination);
+    // The drone: two detuned saws and a fifth below, through a low-pass that opens as the aura grows.
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(120, t0);
+    lp.frequency.exponentialRampToValueAtTime(900, t0 + walkEnd);
+    const drone = ac.createGain();
+    drone.gain.setValueAtTime(0.0001, t0);
+    drone.gain.exponentialRampToValueAtTime(0.06, t0 + 1.4);
+    drone.gain.setValueAtTime(0.06, t0 + walkEnd - 0.3);
+    drone.gain.exponentialRampToValueAtTime(0.0001, t0 + snapAt + 0.2);
+    lp.connect(drone).connect(master);
+    for (const [freq, type] of [[55, 'sawtooth'], [55.6, 'sawtooth'], [36.7, 'triangle']] as const) {
+      const osc = ac.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      osc.connect(lp);
+      osc.start(t0);
+      osc.stop(t0 + snapAt + 0.3);
+    }
+    steps.forEach((at, i) => {
+      const heavy = i % 2 === 0;
+      tone({ freq: heavy ? 74 : 92, to: 30, type: 'sine', dur: heavy ? 0.42 : 0.24, vol: heavy ? 0.26 : 0.14, delay: at, out: master });
+      burst({ dur: 0.14, vol: heavy ? 0.12 : 0.06, from: 900, to: 110, type: 'lowpass', delay: at, out: master });
+      if (heavy) {
+        // The aura flares: a low diminished chord and a dark whoosh.
+        [110, 130.8, 155.6].forEach((f) => tone({ freq: f, type: 'sine', dur: 0.7, vol: 0.022 + i * 0.0012, delay: at + 0.02, out: master }));
+        burst({ dur: 0.55, vol: 0.035 + i * 0.002, from: 2600, to: 380, type: 'bandpass', delay: at + 0.03, out: master });
+      }
+    });
+    sfx.charge(snapAt - walkEnd + 0.4, walkEnd - 0.4, master);
+    return {
+      stop() {
+        master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
+      },
+    };
   },
   /** The lid flies open: a deep thump, a bright crack and a shimmer. */
   burstOpen: () => {
@@ -323,7 +372,11 @@ export function setMuted(value: boolean) {
   } catch {
     // Preference just won't persist.
   }
+  // The tacos track follows the app's sound switch (src/lib/tacosMusic.ts).
+  window.dispatchEvent(new Event(SOUND_EVENT));
 }
+
+export const SOUND_EVENT = 'brainrotcrash:sound';
 
 /** Browsers only allow audio after a user gesture; warm the context on the first tap. */
 export function unlockAudioOnFirstTap() {

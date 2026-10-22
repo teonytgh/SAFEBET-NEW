@@ -447,11 +447,11 @@
 
 /* Pages leave room for the bar; sticky action bars ride above it. */
 :root[data-layout='phone'] .page {
-  padding-bottom: calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--nav-h) + var(--hud-h, 0px) + 28px + env(safe-area-inset-bottom));
 }
 
 :root[data-layout='phone'] .page .action-bar {
-  bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-h) + var(--hud-h, 0px) + 10px + env(safe-area-inset-bottom));
 }
 
 /* ---------- Sheets & drawer ---------- */
@@ -1349,7 +1349,8 @@
 /* ---------- Shop action bar ---------- */
 .action-bar {
   position: sticky;
-  bottom: calc(12px + env(safe-area-inset-bottom));
+  /* Above the events row when one runs (--hud-h, src/styles/events.css). */
+  bottom: calc(12px + var(--hud-h, 0px) + env(safe-area-inset-bottom));
   z-index: 5;
   display: flex;
   align-items: center;

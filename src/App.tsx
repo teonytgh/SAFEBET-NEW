@@ -12,7 +12,8 @@ import { PromoSheet } from './components/PromoSheet';
 import { SettingsSheet } from './components/SettingsSheet';
 import { SideMenu, Sidebar } from './components/SideMenu';
 import { Toaster } from './components/Toaster';
-import { SnapOverlay } from './components/Events';
+import { EventsHud, SnapOverlay } from './components/Events';
+import { TacosRain } from './components/TacosRain';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
 import { catalogQuery, meQuery, useMe } from './api/queries';
@@ -45,7 +46,6 @@ const LOADERS = {
   giveaways: () => import('./pages/Giveaways'),
   fuse: () => import('./pages/Fuse'),
   event: () => import('./pages/HalloweenEvent'),
-  tacos: () => import('./pages/TacosEvent'),
 };
 const Admin = lazy(() => LOADERS.admin().then((m) => ({ default: m.Admin })));
 const Battles = lazy(() => LOADERS.battles().then((m) => ({ default: m.Battles })));
@@ -61,7 +61,6 @@ const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
 const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
 const HalloweenEvent = lazy(() => LOADERS.event().then((m) => ({ default: m.HalloweenEvent })));
-const TacosEvent = lazy(() => LOADERS.tacos().then((m) => ({ default: m.TacosEvent })));
 
 function prefetchPages() {
   const all = () => Object.values(LOADERS).forEach((load) => void load().catch(() => {}));
@@ -94,7 +93,8 @@ function Page({ route }: { route: RouteState }) {
     case 'mines':
       return <Mines />;
     case 'tacos':
-      return <TacosEvent />;
+      // Raining Tacos has no page any more: it rains over every page while it runs. Old links land home.
+      return <Home />;
     case 'profile':
       return <Profile />;
     case 'case':
@@ -150,6 +150,8 @@ function Shell() {
           </Suspense>
         </main>
       </div>
+      <TacosRain />
+      <EventsHud phone={mode === 'phone'} />
       {mode === 'phone' && <BottomNav />}
       <Spiders />
       <SideMenu />

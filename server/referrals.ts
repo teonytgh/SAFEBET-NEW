@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { REF_CODE_COOLDOWN_MS, REF_DEPOSIT_MIN, REF_MILESTONES, nextMilestone, refLevel } from '../shared/bonuses';
+import { HOUSE_GAMES, REF_CODE_COOLDOWN_MS, REF_DEPOSIT_MIN, REF_MILESTONE_TURNOVER, REF_MILESTONES, nextMilestone, refLevel } from '../shared/bonuses';
 import { floor2, round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
@@ -191,6 +191,11 @@ const FRIEND_NET = `
   + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d WHERE d.user_id = u.id AND d.status = 'credited' AND d.updated_at >= u.referred_at)
   - (SELECT coalesce(sum(w.value), 0) FROM withdrawals w WHERE w.user_id = u.id AND w.status = 'done' AND w.processed_at >= u.referred_at)`;
 
+/** What a referred player has played since binding in cases and battles (the games that keep 12 %). */
+const FRIEND_PLAYED = `
+  (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr
+    WHERE dr.user_id = u.id AND dr.game IN (${HOUSE_GAMES.map((g) => `'${g}'`).join(', ')}) AND dr.stake_value > 0 AND dr.created_at >= u.referred_at)`;
+
 export interface MilestonePaid {
   referrer: number;
   friend: number;
@@ -198,33 +203,62 @@ export interface MilestonePaid {
   reward: number;
 }
 
+const STEPS = REF_MILESTONES.map((m) => `(${m.step}, ${m.from}, ${m.reward})`).join(', ');
+
 /**
- * After a friend's deposit (in its transaction): every threshold of REF_MILESTONES their net deposits passed for the
- * first time pays the referrer once (the primary key makes a second payment impossible).
+ * Pays every milestone the chosen friends (`where` on users u) have reached and not been paid for: net deposits past
+ * the threshold and REF_MILESTONE_TURNOVER × it played. One statement; the primary key (friend, step) makes a second
+ * payment impossible even when a deposit and the tick race.
  */
-export async function payMilestones(c: Queryable, userId: number): Promise<MilestonePaid[]> {
-  const { rows } = await c.query<{ referrer: string | null; net: string }>(
-    `SELECT u.referred_by AS referrer, ${FRIEND_NET} AS net FROM users u WHERE u.id = $1 AND u.referred_at IS NOT NULL`,
-    [userId],
+async function payDue(c: Queryable, where: string, params: unknown[]): Promise<MilestonePaid[]> {
+  const { rows } = await c.query<{ referral_id: string; step: number; referrer_id: string; amount: string }>(
+    `WITH cand AS (
+       SELECT u.id, u.referred_by AS referrer, ${FRIEND_NET} AS net, ${FRIEND_PLAYED} AS played
+       FROM users u WHERE u.referred_by IS NOT NULL AND u.referred_at IS NOT NULL AND ${where}
+     ), ins AS (
+       INSERT INTO ref_milestones (referral_id, step, referrer_id, amount)
+       SELECT c.id, m.step, c.referrer, m.reward
+       FROM cand c JOIN (VALUES ${STEPS}) AS m (step, from_value, reward)
+         ON c.net >= m.from_value AND c.played >= m.from_value * ${REF_MILESTONE_TURNOVER}
+       ON CONFLICT DO NOTHING
+       RETURNING referral_id, step, referrer_id, amount
+     ), credit AS (
+       UPDATE users r SET ref_balance = r.ref_balance + s.total
+       FROM (SELECT referrer_id, sum(amount) AS total FROM ins GROUP BY referrer_id) s
+       WHERE r.id = s.referrer_id
+     ), logged AS (
+       INSERT INTO ref_payouts (referrer_id, referral_id, kind, amount) SELECT referrer_id, referral_id, 'milestone', amount FROM ins
+     )
+     SELECT referral_id, step, referrer_id, amount FROM ins ORDER BY referral_id, step`,
+    params,
   );
-  const r = rows[0];
-  if (!r?.referrer) return [];
-  const referrer = num(r.referrer);
-  const net = num(r.net);
-  const paid: MilestonePaid[] = [];
-  for (const m of REF_MILESTONES) {
-    if (net < m.from) break;
-    const ins = await c.query(
-      'INSERT INTO ref_milestones (referral_id, step, referrer_id, amount) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING 1',
-      [userId, m.step, referrer, m.reward],
-    );
-    if (!ins.rows.length) continue;
-    await c.query('UPDATE users SET ref_balance = ref_balance + $2 WHERE id = $1', [referrer, m.reward]);
-    await c.query(`INSERT INTO ref_payouts (referrer_id, referral_id, kind, amount) VALUES ($1, $2, 'milestone', $3)`, [referrer, userId, m.reward]);
-    paid.push({ referrer, friend: userId, from: m.from, reward: m.reward });
-  }
-  if (paid.length) touch(referrer, 'me');
+  const paid = rows.map((r) => ({
+    referrer: num(r.referrer_id),
+    friend: num(r.referral_id),
+    from: REF_MILESTONES.find((m) => m.step === Number(r.step))?.from ?? 0,
+    reward: num(r.amount),
+  }));
+  for (const referrer of new Set(paid.map((p) => p.referrer))) touch(referrer, 'me');
   return paid;
+}
+
+/** After a friend's deposit (in its transaction). */
+export function payMilestones(c: Queryable, userId: number): Promise<MilestonePaid[]> {
+  return payDue(c, 'u.id = $1', [userId]);
+}
+
+/**
+ * The minute tick: friends who played in the last 10 minutes may have reached the turnover. A missed tick is caught
+ * up by their next game or deposit.
+ */
+export async function payPlayedMilestones(): Promise<number> {
+  const paid = await tx((c) =>
+    payDue(c, `EXISTS (SELECT 1 FROM drops d WHERE d.user_id = u.id AND d.created_at > now() - interval '10 minutes')`, []),
+  );
+  if (paid.length) {
+    for (const friend of new Set(paid.map((p) => p.friend))) await notifyMilestones(paid.filter((p) => p.friend === friend));
+  }
+  return paid.length;
 }
 
 export async function notifyMilestones(paid: MilestonePaid[]) {
@@ -292,8 +326,11 @@ export async function referralFriends(v: Viewer) {
     bets: string;
     brought: string;
     net: string;
+    played: string;
+    paid_step: number | null;
   }>(
-    `SELECT u.id, u.username, u.first_name, u.last_name, u.photo_url, u.referred_at, ${FRIEND_NET} AS net,
+    `SELECT u.id, u.username, u.first_name, u.last_name, u.photo_url, u.referred_at, ${FRIEND_NET} AS net, ${FRIEND_PLAYED} AS played,
+       (SELECT max(rm.step) FROM ref_milestones rm WHERE rm.referral_id = u.id) AS paid_step,
        (SELECT coalesce(sum(p.credited), 0) FROM star_payments p WHERE p.user_id = u.id)
          + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d WHERE d.user_id = u.id AND d.status = 'credited') AS deposits,
        (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr WHERE dr.user_id = u.id AND dr.stake_value > 0) AS bets,
@@ -309,9 +346,10 @@ export async function referralFriends(v: Viewer) {
     deposits: num(r.deposits),
     bets: num(r.bets),
     brought: num(r.brought),
-    // «Крупные приглашения»: how far the friend is from the next threshold.
+    // «Крупные приглашения»: how far the friend is from the next threshold (both conditions).
     net: Math.max(0, num(r.net)),
-    nextMilestone: nextMilestone(num(r.net)),
+    played: num(r.played),
+    nextMilestone: nextMilestone(Number(r.paid_step ?? 0)),
   }));
 }
 

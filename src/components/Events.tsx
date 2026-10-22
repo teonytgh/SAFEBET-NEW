@@ -3,8 +3,9 @@ import { useCatalog } from '../api/queries';
 import { EVENT_IDS, EVENT_INFO, SNAP_AT_SECONDS, SNAP_REPLAY_MS, SNAP_VIDEO_SECONDS, eventOn, type EventId } from '../../shared/events';
 import { cx } from '../lib/format';
 import { timeLeft } from '../lib/halloween';
-import { navigate, routeHref, type RouteName } from '../lib/router';
+import { routeHref, type RouteName } from '../lib/router';
 import { sfx } from '../lib/sound';
+import { tacosMusic, useTacosMusic } from '../lib/tacosMusic';
 import { haptic } from '../lib/telegram';
 import { useNow } from '../lib/useNow';
 import { Icon } from './Icon';
@@ -17,7 +18,7 @@ const LINES: Record<EventId, string> = {
   cases: 'Шанс окупа в кейсах и батлах удвоен',
   fuse: 'FUSE в праздничном режиме',
   upgrade: 'Апгрейдер в праздничном режиме',
-  tacos: 'Музыка и дождь из тако',
+  tacos: 'Музыка и дождь из тако по всему сайту',
 };
 
 /** Events running right now, with their ends. */
@@ -34,7 +35,7 @@ export function EventBanner({ id }: { id: EventId }) {
   if (!ev) return null;
   const info = EVENT_INFO[id];
   return (
-    <div className={cx('ev-banner', `ev-banner--${id}`)} role="status">
+    <div className={cx('ev-banner', `ev-banner--${id}`)}>
       <img src={info.icon} alt="" />
       <span>
         <b className="ev-banner__title">{info.name}</b>
@@ -53,28 +54,90 @@ export function EventBanner({ id }: { id: EventId }) {
   );
 }
 
-/** Home: every running event (but the x2 luck, which has its own banner), each leading to its game. */
-export function EventsStrip() {
+/** Short names under the icons of the events row. */
+const SHORT: Record<EventId, string> = { cases: 'Удача', fuse: 'FUSE', upgrade: 'Апгрейд', tacos: 'Тако' };
+
+/** 4:59 under an hour, 2:05:00 above. */
+function clock(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = String(total % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+}
+
+/**
+ * Running events on every page, like the luck boosts at the bottom of Steal a Brainrot: one square per event, its
+ * icon and the time left. On phones the row sits on the bottom bar, split around the upgrader disc; a tap leads to
+ * the event's game, the tacos square switches its music on and off. While it shows, pages and sticky action bars
+ * make room for it (--hud-h).
+ */
+export function EventsHud({ phone }: { phone: boolean }) {
   const now = useNow(1000);
-  const running = useEvents(now).filter((e) => e.id !== 'cases');
-  if (!running.length) return null;
-  return (
-    <div className="ev-strip" aria-label="Ивенты">
-      {running.map((e) => (
-        <a key={e.id} className={cx('ev-chip', `ev-chip--${e.id}`)} href={routeHref(EVENT_INFO[e.id].route as RouteName)}>
-          <img src={EVENT_INFO[e.id].icon} alt="" />
-          <span>
-            <b>{EVENT_INFO[e.id].name}</b>
-            <small>{timeLeft(e.endsAt - now)}</small>
+  const running = useEvents(now);
+  const music = useTacosMusic();
+  const shown = running.length > 0;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (shown) root.dataset.hud = '';
+    else delete root.dataset.hud;
+    return () => {
+      delete root.dataset.hud;
+    };
+  }, [shown]);
+
+  if (!shown) return null;
+  const chip = (e: { id: EventId; endsAt: number }) => {
+    const info = EVENT_INFO[e.id];
+    const left = clock(e.endsAt - now);
+    const body = (
+      <>
+        <img src={info.icon} alt="" />
+        <b>{left}</b>
+        <small>{SHORT[e.id]}</small>
+      </>
+    );
+    if (e.id === 'tacos') {
+      return (
+        <button
+          key={e.id}
+          type="button"
+          className={cx('ev-hud__chip', 'ev-hud__chip--tacos', music.muted && 'is-muted', music.playing && 'is-playing')}
+          onClick={() => tacosMusic.toggleMute()}
+          aria-pressed={!music.muted}
+          aria-label={`${info.name}, ещё ${left}. ${music.muted ? 'Включить музыку' : 'Выключить музыку'}`}
+        >
+          {body}
+          <span className="ev-hud__sound" aria-hidden="true">
+            <Icon name={music.muted ? 'volumeOff' : 'volume'} size={11} />
           </span>
-        </a>
-      ))}
+        </button>
+      );
+    }
+    return (
+      <a key={e.id} className={cx('ev-hud__chip', `ev-hud__chip--${e.id}`)} href={routeHref(info.route as RouteName)} aria-label={`${info.name}, ещё ${left}`}>
+        {body}
+      </a>
+    );
+  };
+  const half = phone ? Math.ceil(running.length / 2) : running.length;
+  return (
+    // A group, not a live region: the timers tick every second and would chatter in a screen reader.
+    <div className={cx('ev-hud', phone && 'ev-hud--phone')} role="group" aria-label="Идут ивенты">
+      <div className="ev-hud__side">{running.slice(0, half).map(chip)}</div>
+      {phone && <div className="ev-hud__side ev-hud__side--right">{running.slice(half).map(chip)}</div>}
     </div>
   );
 }
 
 const SEEN_KEY = 'brainrotcrash:snap-seen';
-const TACOS_AUTOPLAY = 'brainrotcrash:tacos-autoplay';
+/**
+ * Sammyni's footsteps in the cutscene, in video seconds: one every 7.5 frames from frame 24 to 144 at 24 fps (the
+ * STRIDE in scripts/blender/snap_cutscene.py); the walk ends on frame 150.
+ */
+const STEP_SECONDS = Array.from({ length: 17 }, (_, k) => (24 + 7.5 * k - 1) / 24);
+const WALK_END_SECONDS = 149 / 24;
 
 function seenSnap(): number {
   try {
@@ -92,17 +155,6 @@ function markSeen(at: number) {
   }
 }
 
-/** Raining Tacos starts its music on the tap that led there (autoplay rules want a tap). */
-export function takeTacosAutoplay(): boolean {
-  try {
-    const on = sessionStorage.getItem(TACOS_AUTOPLAY) === '1';
-    sessionStorage.removeItem(TACOS_AUTOPLAY);
-    return on;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * «Щелчок»: when an admin snaps, every open app (and every one opened in the next minutes) plays the 10-second cutscene
  * once, then shows which events are on and for how long.
@@ -114,7 +166,21 @@ export function SnapOverlay() {
   const [stage, setStage] = useState<'loading' | 'video' | 'card'>('loading');
   const video = useRef<HTMLVideoElement>(null);
   const snapped = useRef(false);
+  const score = useRef<{ stop(): void } | null>(null);
   const now = useNow(1000);
+  const watching = playing !== null && stage !== 'card';
+
+  // The tacos track waits for the card: the cutscene has its own sound.
+  useEffect(() => {
+    tacosMusic.hold(watching);
+  }, [watching]);
+  useEffect(
+    () => () => {
+      tacosMusic.hold(false);
+      score.current?.stop();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!snap || playing === snap.at) return;
@@ -122,6 +188,8 @@ export function SnapOverlay() {
     if (snap.endsAt <= t || t - snap.at > SNAP_REPLAY_MS || seenSnap() >= snap.at) return;
     markSeen(snap.at);
     snapped.current = false;
+    score.current?.stop();
+    score.current = null;
     setStage('loading');
     setPlaying(snap.at);
   }, [snap, playing]);
@@ -150,22 +218,17 @@ export function SnapOverlay() {
 
   function close() {
     setPlaying(null);
+    // A tap: where the browser held the tacos track back, it may start now.
+    tacosMusic.hold(false);
+    tacosMusic.kick();
   }
 
   function toCard() {
     if (stage === 'card') return;
+    score.current?.stop();
+    score.current = null;
     setStage('card');
     sfx.bigWin();
-  }
-
-  function goTacos() {
-    try {
-      sessionStorage.setItem(TACOS_AUTOPLAY, '1');
-    } catch {
-      // The tacos page still has its own play button.
-    }
-    close();
-    navigate('tacos');
   }
 
   const left = Math.max(0, snap.endsAt - now);
@@ -183,8 +246,14 @@ export function SnapOverlay() {
             poster="/events/snap-poster.webp"
             onPlaying={() => {
               setStage('video');
-              // The build-up hum climbs until the fingers snap.
-              sfx.charge(SNAP_AT_SECONDS);
+              // The dark aura walk, then the build-up hum until the fingers snap (once, even after a stall).
+              if (score.current) return;
+              const at = video.current?.currentTime ?? 0;
+              score.current = sfx.snapScore(
+                STEP_SECONDS.filter((t) => t >= at).map((t) => t - at),
+                Math.max(0, WALK_END_SECONDS - at),
+                Math.max(0.5, SNAP_AT_SECONDS - at),
+              );
             }}
             onTimeUpdate={onTime}
             onEnded={toCard}
@@ -223,11 +292,6 @@ export function SnapOverlay() {
             ))}
           </ul>
           <div className="snap-card__actions">
-            {snap.events.includes('tacos') && (
-              <button type="button" className="btn btn--ghost btn--lg btn--block" onClick={goTacos}>
-                🌮 Включить Raining Tacos
-              </button>
-            )}
             <button type="button" className="btn btn--primary btn--lg btn--block" onClick={close}>
               Играть
             </button>

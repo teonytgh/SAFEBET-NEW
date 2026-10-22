@@ -8,7 +8,7 @@ import { Tabs } from '../components/Tabs';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { referralFriends, referralSummary, userPromos } from '../../server/referrals';
-import { REF_DEPOSIT_MIN, REF_LEVELS, REF_MILESTONES } from '../../shared/bonuses';
+import { REF_DEPOSIT_MIN, REF_LEVELS, REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../../shared/bonuses';
 import type { GiveawayCard } from '../../shared/giveaways';
 import { round2 } from '../../shared/money';
 import { cx, formatCoins } from '../lib/format';
@@ -227,18 +227,28 @@ function BigInvites({ s }: { s: Summary }) {
           </span>
         )}
       </div>
-      <p className="refs-big__text">Друг пополнил по-крупному — тебе бонус сверх процента. Один раз за каждый порог, считаются пополнения минус выводы.</p>
+      <p className="refs-big__text">
+        Друг пополнил на {formatCoins(REF_MILESTONES[0].from)} — тебе +{formatCoins(REF_MILESTONES[0].reward)} B, на {formatCoins(REF_MILESTONES[1].from)} — ещё +
+        {formatCoins(REF_MILESTONES[1].reward)} B, и так дальше. Это сверх процента с каждого пополнения.
+      </p>
       <ol className="refs-big__ladder">
         {REF_MILESTONES.map((m) => (
           <li key={m.step} className="refs-big__step">
-            <small>друг пополнил</small>
-            <b>{formatCoins(m.from)} B</b>
             <span>
-              +{formatCoins(m.reward)} <Coin size={12} />
+              +{formatCoins(m.reward)} <Coin size={16} />
             </span>
+            <b>{formatCoins(m.from)} B</b>
+            <small>пополнил друг</small>
           </li>
         ))}
       </ol>
+      <p className="refs-big__rule">
+        <Icon name="info" size={14} />
+        <span>
+          Каждый порог — один раз за друга. Считаются пополнения минус выводы, и друг должен сыграть в кейсах и батлах на
+          сумму в {REF_MILESTONE_TURNOVER} раза больше порога — так бонус не накрутить.
+        </span>
+      </p>
       {running.map((g) => (
         <a key={g.id} className="refs-big__race" href={routeHref('giveaways', String(g.id))}>
           <Icon name="trophy" size={18} />
@@ -306,10 +316,12 @@ function Friends() {
             {f.nextMilestone && (
               <span className="refs-friend__goal" title="До следующего бонуса за крупное приглашение">
                 <span className="refs-friend__bar">
-                  <i style={{ transform: `scaleX(${Math.min(1, f.net / f.nextMilestone.from)})` }} />
+                  <i style={{ transform: `scaleX(${Math.min(1, f.net / f.nextMilestone.from, f.played / f.nextMilestone.turnover)})` }} />
                 </span>
                 <small>
-                  {formatCoins(f.net)} / {formatCoins(f.nextMilestone.from)} → +{formatCoins(f.nextMilestone.reward)} B
+                  пополнил {formatCoins(Math.min(f.net, f.nextMilestone.from))} / {formatCoins(f.nextMilestone.from)} · сыграл{' '}
+                  {formatCoins(Math.min(f.played, f.nextMilestone.turnover))} / {formatCoins(f.nextMilestone.turnover)} → +
+                  {formatCoins(f.nextMilestone.reward)} B
                 </small>
               </span>
             )}

@@ -23,7 +23,7 @@ import { finishOrder, lineupFromDigest, lineupMessage, resultMessage } from '../
 import { knocksFromDigest, trickMessage } from '../shared/trick';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
-import { REF_MILESTONES } from '../shared/bonuses';
+import { REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../shared/bonuses';
 import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, minesMultiplier, nextPickProblem } from '../shared/mines';
 
 // The tests bring their own two owners, whoever owns the real site (OWNER_IDS in env.ts).
@@ -1529,7 +1529,7 @@ describe('referrals and bonuses', () => {
     expect((await ok(FRANK, 'GET', '/api/referrals')).invited).toBe(3);
     const friends = await ok(FRANK, 'GET', '/api/referrals/friends');
     expect(friends).toHaveLength(3);
-    expect(Object.keys(friends[0]).sort()).toEqual(['bets', 'brought', 'deposits', 'name', 'net', 'nextMilestone', 'photo', 'since']); // no IDs or balances
+    expect(Object.keys(friends[0]).sort()).toEqual(['bets', 'brought', 'deposits', 'name', 'net', 'nextMilestone', 'photo', 'played', 'since']); // no IDs or balances
   });
 
   it('one referral per account: another link later, a bot restart, two links at once or your own link give nobody anything', async () => {
@@ -2132,7 +2132,7 @@ describe('iteration 27: road, giveaways, big invites', () => {
     expect((await call(OWNER, 'POST', `/api/admin/giveaways/${id}/settle`)).data.error).toBe('finished');
   });
 
-  it('big invites: a friend\'s net deposits passing 1 000 / 5 000 B pay the referrer once per threshold', { timeout: 30_000 }, async () => {
+  it('big invites: a friend\'s net deposits passing 1 000 / 5 000 B pay 10 % once per threshold, after 3× played in cases and battles', { timeout: 30_000 }, async () => {
     const M1 = 3201;
     const M2 = 3202;
     const refBalance = async (id: number) => Number((await pool.query('SELECT ref_balance FROM users WHERE id = $1', [id])).rows[0].ref_balance);
@@ -2154,27 +2154,44 @@ describe('iteration 27: road, giveaways, big invites', () => {
       return inv.coins as number;
     };
     const milestones = async () => (await pool.query('SELECT step, amount FROM ref_milestones WHERE referral_id = $1 ORDER BY step', [M2])).rows.map((r) => [r.step, Number(r.amount)]);
+    // What the friend «played»: case and battle stakes count, other games don't.
+    const play = (game: string, value: number) =>
+      pool.query(`INSERT INTO drops (user_id, game, result, stake_value) VALUES ($1, $2, 'lose', $3)`, [M2, game, value]);
     const before = await refBalance(M1);
     botCalls.length = 0;
     const c1 = await pay(1000);
     expect(c1).toBeGreaterThanOrEqual(1000);
-    expect(await milestones()).toEqual([[1, REF_MILESTONES[0].reward]]);
-    expect(await refBalance(M1)).toBeCloseTo(before + Math.floor(c1 * 5) / 100 + 20, 2);
+    // Deposited 1 000, played nothing yet: only the deposit share.
+    expect(await milestones()).toEqual([]);
+    expect(await refBalance(M1)).toBeCloseTo(before + Math.floor(c1 * 5) / 100, 2);
+    await play('upgrade', 5000);
+    await play('case', REF_MILESTONES[0].from * REF_MILESTONE_TURNOVER - 1);
+    await runTick();
+    expect(await milestones()).toEqual([]);
+    await play('battle', 1);
+    await runTick();
+    expect(await milestones()).toEqual([[1, 100]]);
+    expect(await refBalance(M1)).toBeCloseTo(before + Math.floor(c1 * 5) / 100 + 100, 2);
     expect(botCalls.some((c) => c.params.chat_id === M1 && String(c.params.text).includes('Крупное приглашение'))).toBe(true);
+    await runTick();
+    expect(await milestones()).toEqual([[1, 100]]); // once
     // Withdrawals take the net back down: gross over 5 000 isn't enough.
+    await play('case', 20_000);
     const big = 3000;
     await withdrawn(M2, c1 + Math.round(big * 1.35) - 4990);
     await pay(big);
-    expect(await milestones()).toEqual([[1, 20]]);
+    expect(await milestones()).toEqual([[1, 100]]);
+    // Played enough already: the deposit that passes 5 000 pays at once.
     await pay(100);
     expect(await milestones()).toEqual([
-      [1, 20],
-      [2, 80],
+      [1, 100],
+      [2, 500],
     ]);
     const s = await ok(M1, 'GET', '/api/referrals');
-    expect(s.milestones).toBe(100);
+    expect(s.milestones).toBe(600);
     const friends = await ok(M1, 'GET', '/api/referrals/friends');
-    expect(friends[0]).toMatchObject({ nextMilestone: { from: 20_000, reward: 300 } });
+    expect(friends[0]).toMatchObject({ nextMilestone: { step: 3, from: 20_000, reward: 2_000, turnover: 60_000 } });
+    expect(friends[0].played).toBe(REF_MILESTONES[0].from * REF_MILESTONE_TURNOVER + 20_000);
     expect(friends[0].net).toBeGreaterThanOrEqual(5000);
   });
 });
@@ -2215,6 +2232,8 @@ describe('iteration 28: mines, events, snap', () => {
     expect(s.run).toBeNull();
     expect((await call(MINER, 'POST', '/api/mines/start', { mines: 3, coins: 10 })).data.error).toBe('items_only');
     expect((await call(MINER, 'POST', '/api/mines/start', { mines: 0, itemIds: [1] })).data.error).toBe('invalid');
+    // The owner's floor: at least 3 mines.
+    expect((await call(MINER, 'POST', '/api/mines/start', { mines: 2, itemIds: [1] })).data.error).toBe('invalid');
     expect((await call(MINER, 'POST', '/api/mines/start', { mines: 25, itemIds: [1] })).data.error).toBe('invalid');
     expect((await call(MINER, 'POST', '/api/mines/pick', { tile: 0 })).data.error).toBe('no_run');
 
@@ -2266,15 +2285,15 @@ describe('iteration 28: mines, events, snap', () => {
 
   it('the tick closes a mines round left alone for 30 minutes', async () => {
     const seed = 'mines-test-idle';
-    const mines = field(seed, 2);
+    const mines = field(seed, 3);
     await plant(MINER, seed);
-    await ok(MINER, 'POST', '/api/mines/start', { mines: 2, itemIds: [await buy(MINER, 'garama-and-madundung')] });
+    await ok(MINER, 'POST', '/api/mines/start', { mines: 3, itemIds: [await buy(MINER, 'garama-and-madundung')] });
     await ok(MINER, 'POST', '/api/mines/pick', { tile: Array.from({ length: 25 }, (_, i) => i).find((t) => !mines.includes(t)) });
     await pool.query(`UPDATE mines_runs SET updated_at = now() - interval '31 minutes' WHERE user_id = $1 AND status = 'active'`, [MINER]);
     await runTick();
     const r = (await pool.query(`SELECT status, payout FROM mines_runs WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, [MINER])).rows[0];
     expect(r.status).toBe('cashed');
-    expect(Number(r.payout.value)).toBeCloseTo(45 * minesMultiplier(2, 1), 2);
+    expect(Number(r.payout.value)).toBeCloseTo(45 * minesMultiplier(3, 1), 2);
   }, 20_000);
 
   it('events: admins switch FUSE and upgrader events on one by one; «Щелчок» switches every event on until one moment', { timeout: 30_000 }, async () => {

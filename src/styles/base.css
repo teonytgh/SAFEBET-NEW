@@ -79,7 +79,7 @@ dd {
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 16px var(--gutter) calc(40px + env(safe-area-inset-bottom));
+  padding: 16px var(--gutter) calc(40px + var(--hud-h, 0px) + env(safe-area-inset-bottom));
 }
 
 /*

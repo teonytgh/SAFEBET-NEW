@@ -3,9 +3,11 @@
     blender -b -y --factory-startup --python scripts/blender/snap_cutscene.py -- OUT_DIR [--preview] [--frames 1,90,181]
 
 Our take on Sammy's Snap from Steal a Brainrot: a dark arena with a red carpet; Sammyni Fatini (red top hat, red suit)
-walks down the carpet with a red aura that grows at every step while the crowd of brainrots bounces on both sides;
-he stops, a voxel hand snaps its fingers in close-up — white flash, a gold shockwave, coins burst, tacos rain, the
-crowd jumps, Dragon Cannelloni flies over — and the picture fades to gold for the app's «ИВЕНТЫ ВКЛЮЧЕНЫ» card.
+and the owner's sleepy white Roblox avatar walk down the carpet side by side, Sammyni's red aura and the avatar's
+dream-blue one growing at every step, while the crowd of brainrots dances on both sides (hops, headbangs, sways,
+spins, shuffles) and turns to watch them pass; they stop, a voxel hand snaps its fingers in close-up — white flash,
+a gold shockwave, coins burst, tacos rain, everyone goes wild, Dragon Cannelloni flies over — and the picture fades
+to gold for the app's «ИВЕНТЫ ВКЛЮЧЕНЫ» card.
 
 Every brainrot is a voxel model built from its sprite in public/brainrots (a pixel → a column of cubes, thicker
 towards the middle), so the cast matches the app's art. Portrait 9:16, 24 fps, 240 frames; PNG frames go to OUT_DIR
@@ -160,8 +162,11 @@ def load_pixels(path):
     return px
 
 
-def voxelize(sprite, name, height, grid=44, depth=7, crop=None):
-    """A sprite as cubes: one column per opaque cell, thicker away from the outline. Origin at the feet."""
+def voxelize(sprite, name, height, grid=44, depth=7, crop=None, legs=None):
+    """A sprite as cubes: one column per opaque cell, thicker away from the outline. Origin at the feet.
+
+    `legs` = (hip, gap): cells below `hip` (a share of the height from the top) and left / right of `gap` (a share of
+    the width) become two more objects, each pivoting at the hip, so the model can walk. Returns (body, left, right)."""
     px = load_pixels(os.path.join(SPRITES, sprite + '.webp'))
     if crop:
         h, w = px.shape[:2]
@@ -207,14 +212,21 @@ def voxelize(sprite, name, height, grid=44, depth=7, crop=None):
                     best = min(best, nb + 1)
                 dist[r, c] = best
     s = height / gh
-    verts, faces, cols = [], [], []
+    hip_r = int(gh * legs[0]) if legs else gh
+    gap_c = int(gw * legs[1]) if legs else 0
+    hip_z = (gh - hip_r) * s
+    parts = {'body': ([], [], []), 'left': ([], [], []), 'right': ([], [], [])}
     for r in range(gh):
         for c in range(gw):
             if not solid[r, c]:
                 continue
+            part = 'body' if r < hip_r else 'left' if c < gap_c else 'right'
+            verts, faces, cols = parts[part]
             t = min(depth, 1 + 0.75 * (dist[r, c] - 1))
             x0, x1 = (c - gw / 2) * s, (c + 1 - gw / 2) * s
             z0, z1 = (gh - r - 1) * s, (gh - r) * s
+            if part != 'body':
+                z0, z1 = z0 - hip_z, z1 - hip_z  # legs pivot at the hip
             y0, y1 = -t * s / 2, t * s / 2
             b = len(verts)
             verts += [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
@@ -223,14 +235,41 @@ def voxelize(sprite, name, height, grid=44, depth=7, crop=None):
                 # Side faces a touch darker, so the cubes read as cubes.
                 shade = 1.0 if f[0] == 0 else 0.82 if f[0] in (1, 3) else 0.9
                 cols.append(tuple(float(min(1, v * shade)) for v in color[r, c]))
-    mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata(verts, [], faces)
-    attr = mesh.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
-    for poly, col in zip(mesh.polygons, cols):
-        for li in poly.loop_indices:
-            attr.data[li].color_srgb = (*col, 1.0)
-    obj = link(bpy.data.objects.new(name, mesh), VOXEL)
-    return obj
+
+    def build(part_name, verts, faces, cols):
+        mesh = bpy.data.meshes.new(part_name)
+        mesh.from_pydata(verts, [], faces)
+        attr = mesh.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+        for poly, col in zip(mesh.polygons, cols):
+            for li in poly.loop_indices:
+                attr.data[li].color_srgb = (*col, 1.0)
+        return link(bpy.data.objects.new(part_name, mesh), VOXEL)
+
+    body = build(name, *parts['body'])
+    if not legs:
+        return body
+    left = build(name + '-legL', *parts['left'])
+    right = build(name + '-legR', *parts['right'])
+    for leg in (left, right):
+        leg.parent = body
+        leg.location = (0, 0, hip_z)
+    return body, left, right
+
+
+def block(name, size, loc, mat, parent=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
+    o = bpy.context.object
+    o.name = name
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    o.location = loc
+    o.data.materials.append(mat)
+    bev = o.modifiers.new('bevel', 'BEVEL')
+    bev.width = 0.035
+    bev.segments = 2
+    if parent:
+        o.parent = parent
+    return o
 
 
 # ---------- Render setup ----------
@@ -375,33 +414,209 @@ for i, (x, y, col) in enumerate(((-6, 8, (1, 0.85, 0.6)), (6, 14, (1, 0.85, 0.6)
 
 # ---------- The host: Sammyni Fatini ----------
 
-host = voxelize('sammyni-fatini', 'host', 2.5, grid=56, depth=9)
+HOST_X = -0.5  # Sammyni on the left of the carpet, the owner's avatar on the right
+AVATAR_X = 0.95
+# One step every 7.5 frames; the feet land on frames 24, 31.5, 39… so every other step meets an aura pulse (every 15
+# frames). The app plays its footsteps on the same frames (STEP_FRAMES in src/components/Events.tsx).
+STRIDE = 'sin((frame-20.25)*0.4189)'
+host, host_l, host_r = voxelize('sammyni-fatini', 'host', 2.5, grid=56, depth=9, legs=(0.79, 0.63))
 host.rotation_euler = (0, 0, 0)
 host['amp'] = 0.0
 for f, y in ((1, HOST_FROM), (WALK[0], HOST_FROM), (WALK[1], HOST_TO), (FRAMES, HOST_TO)):
-    host.location = (0, y, 0)
+    host.location = (HOST_X, y, 0)
     key(host, 'location', f, interp='LINEAR')
-# Walking bob and sway (drivers on top of the keyed path: delta transforms).
+# Walking (drivers on top of the keyed path: delta transforms); after the snap he dances.
 for f, a in ((1, 0.0), (WALK[0], 0.0), (WALK[0] + 4, 1.0), (WALK[1] - 4, 1.0), (WALK[1], 0.0), (FRAMES, 0.0)):
     host['amp'] = a
     host.keyframe_insert('["amp"]', frame=f)
+host['party'] = 0.0
+for f, a in ((1, 0.0), (SNAP_FRAME + 4, 0.0), (SNAP_FRAME + 12, 1.0), (FRAMES, 1.0)):
+    host['party'] = a
+    host.keyframe_insert('["party"]', frame=f)
 
 
-def drive(obj, path, index, expr, amp_owner=None):
+def drive(obj, path, index, expr, amp_owner=None, props=('amp',), extra=None):
+    """A scripted driver; `amp_owner`'s custom props (amp, party…) and `extra` {name: (object, data path)} as variables."""
     fc = obj.driver_add(path, index)
     drv = fc.driver
     drv.type = 'SCRIPTED'
     if amp_owner is not None:
+        for name in props:
+            v = drv.variables.new()
+            v.name = name
+            v.type = 'SINGLE_PROP'
+            v.targets[0].id = amp_owner
+            v.targets[0].data_path = f'["{name}"]'
+    for name, (target, data_path) in (extra or {}).items():
         v = drv.variables.new()
-        v.name = 'amp'
+        v.name = name
         v.type = 'SINGLE_PROP'
-        v.targets[0].id = amp_owner
-        v.targets[0].data_path = '["amp"]'
+        v.targets[0].id = target
+        v.targets[0].data_path = data_path
     drv.expression = expr
 
 
-drive(host, 'delta_location', 2, 'abs(sin(frame*0.42))*0.22*amp', host)
-drive(host, 'delta_rotation_euler', 1, 'sin(frame*0.42)*0.07*amp', host)
+HOST_PROPS = ('amp', 'party')
+drive(host, 'delta_location', 2, f'abs(cos((frame-20.25)*0.4189))*0.16*amp + abs(sin(frame*0.33))*0.55*party', host, HOST_PROPS)
+drive(host, 'delta_rotation_euler', 1, f'{STRIDE}*0.06*amp + sin(frame*0.2)*0.12*party', host, HOST_PROPS)
+drive(host, 'delta_rotation_euler', 2, 'sin(frame*0.11)*0.35*party', host, HOST_PROPS)
+drive(host_l, 'rotation_euler', 0, f'{STRIDE}*0.5*amp + sin(frame*0.66)*0.25*party', host, HOST_PROPS)
+drive(host_r, 'rotation_euler', 0, f'-{STRIDE}*0.5*amp - sin(frame*0.66)*0.25*party', host, HOST_PROPS)
+
+# ---------- The second hero: the owner's Roblox avatar ----------
+# A classic R6 body (legs, torso, arms 2 units tall, the head 1.2) in white: sleepy face, a «Zzz...» sleep mask on the
+# forehead, spiky white hair, the «i love sleep» tee and grey plaid pyjama pants (textures in scripts/blender/avatar,
+# made from his screenshots). He walks beside Sammyni, little Zs float up from his head until the snap wakes him up,
+# then he jumps with both arms in the air.
+
+AVATAR = os.path.join(os.path.dirname(__file__), 'avatar')
+U = 0.44  # one Roblox unit
+
+
+def textured(name, file, roughness=0.6, box=None):
+    """A material from an image: on a plane's own UVs, or projected on all sides of a box (`box` = repeat scale)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = roughness
+    tex = nt.nodes.new('ShaderNodeTexImage')
+    tex.image = bpy.data.images.load(os.path.join(AVATAR, file), check_existing=True)
+    if box:
+        tex.projection = 'BOX'
+        tex.projection_blend = 0.2
+        coord = nt.nodes.new('ShaderNodeTexCoord')
+        scale = nt.nodes.new('ShaderNodeVectorMath')
+        scale.operation = 'SCALE'
+        scale.inputs['Scale'].default_value = box
+        nt.links.new(coord.outputs['Object'], scale.inputs[0])
+        nt.links.new(scale.outputs['Vector'], tex.inputs['Vector'])
+    nt.links.new(tex.outputs['Color'], b.inputs['Base Color'])
+    return m
+
+
+AV_SKIN = principled('av-skin', (240, 240, 243), roughness=0.55)
+AV_SHIRT = principled('av-shirt', (232, 232, 237), roughness=0.7)
+AV_HAIR = principled('av-hair', (246, 246, 250), roughness=0.45)
+AV_FACE = textured('av-face', 'face_tex.png', 0.55)
+AV_TEE = textured('av-tee', 'shirt_tex.png', 0.7)
+AV_MASK = textured('av-mask', 'mask_tex.png', 0.6)
+AV_PANTS = textured('av-pants', 'plaid.png', 0.75, box=1.6)
+
+
+def box(name, size, loc, mat, parent, bevel=0.02):
+    o = block(name, size, loc, mat, parent)
+    o.modifiers['bevel'].width = bevel
+    return o
+
+
+def decal(name, size, loc, mat, parent):
+    """A textured plane facing the camera side (-Y), just in front of a box."""
+    bpy.ops.mesh.primitive_plane_add(size=1, rotation=(math.pi / 2, 0, 0))
+    o = bpy.context.object
+    o.name = name
+    o.scale = (size[0], size[1], 1)
+    bpy.ops.object.transform_apply(rotation=True, scale=True)
+    o.location = loc
+    o.data.materials.append(mat)
+    o.parent = parent
+    return o
+
+
+def pivot(name, loc, parent):
+    e = bpy.data.objects.new(name, None)
+    link(e)
+    e.parent = parent
+    e.location = loc
+    return e
+
+
+avatar = bpy.data.objects.new('avatar', None)
+link(avatar)
+avatar['amp'] = 0.0
+avatar['party'] = 0.0
+avatar['sleepy'] = 1.0
+for f, y in ((1, HOST_FROM + 0.4), (WALK[0], HOST_FROM + 0.4), (WALK[1], HOST_TO + 0.4), (FRAMES, HOST_TO + 0.4)):
+    avatar.location = (AVATAR_X, y, 0)
+    key(avatar, 'location', f, interp='LINEAR')
+for prop, frames_values in (
+    ('amp', ((1, 0.0), (WALK[0], 0.0), (WALK[0] + 4, 1.0), (WALK[1] - 4, 1.0), (WALK[1], 0.0), (FRAMES, 0.0))),
+    ('party', ((1, 0.0), (SNAP_FRAME + 2, 0.0), (SNAP_FRAME + 8, 1.0), (FRAMES, 1.0))),
+    ('sleepy', ((1, 1.0), (SNAP_FRAME - 1, 1.0), (SNAP_FRAME + 1, 0.0), (FRAMES, 0.0))),
+):
+    for f, a in frames_values:
+        avatar[prop] = a
+        avatar.keyframe_insert(f'["{prop}"]', frame=f)
+AV_PROPS = ('amp', 'party')
+AV_STRIDE = 'sin((frame-20.25)*0.4189)'
+drive(avatar, 'delta_location', 2, 'abs(cos((frame-20.25)*0.4189))*0.1*amp + abs(sin(frame*0.36+0.8))*0.7*party', avatar, AV_PROPS)
+drive(avatar, 'delta_rotation_euler', 2, f'{AV_STRIDE}*0.05*amp + sin(frame*0.18)*0.25*party', avatar, AV_PROPS)
+
+torso = box('av-torso', (2 * U, 1 * U, 2 * U), (0, 0, 3 * U), AV_SHIRT, avatar)
+decal('av-tee', (1.9 * U, 1.9 * U), (0, -0.5 * U - 0.004, 3 * U), AV_TEE, avatar)
+neck = pivot('av-neck', (0, 0, 4 * U), avatar)
+drive(neck, 'rotation_euler', 0, '0.18*sleepy + sin(frame*0.36)*0.12*party', avatar, ('sleepy', 'party'))
+head = box('av-head', (1.25 * U, 1.15 * U, 1.2 * U), (0, 0, 0.62 * U), AV_SKIN, neck, bevel=0.06)
+decal('av-face', (1.15 * U, 1.1 * U), (0, -0.575 * U - 0.004, 0.55 * U), AV_FACE, neck)
+decal('av-mask', (1.2 * U, 0.38 * U), (0, -0.575 * U - 0.008, 1.02 * U), AV_MASK, neck)
+# Spiky hair: low pyramids fanned over the top and the back.
+for i, (x, y, z, rx, ry, h) in enumerate((
+    (0.0, 0.0, 1.25, 0, 0, 0.55), (-0.35, -0.15, 1.2, -0.3, -0.55, 0.5), (0.35, -0.15, 1.2, -0.3, 0.55, 0.5),
+    (-0.2, 0.3, 1.2, 0.5, -0.3, 0.55), (0.2, 0.3, 1.2, 0.5, 0.3, 0.55), (0.0, -0.4, 1.18, -0.75, 0, 0.42),
+    (-0.5, 0.15, 1.05, 0.2, -1.0, 0.45), (0.5, 0.15, 1.05, 0.2, 1.0, 0.45), (0.0, 0.5, 1.0, 1.1, 0, 0.5),
+)):
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.32 * U, radius2=0.0, depth=h * U, location=(0, 0, h * U / 2))
+    spike = bpy.context.object
+    spike.name = f'av-hair{i}'
+    bpy.ops.object.transform_apply(location=True)
+    spike.location = (x * U, y * U, z * U)
+    spike.rotation_euler = (rx, ry, math.radians(45))
+    spike.data.materials.append(AV_HAIR)
+    spike.parent = neck
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.05 * U, 1.22 * U))
+cap = bpy.context.object
+cap.name = 'av-hair-cap'
+cap.scale = (1.32 * U, 1.25 * U, 0.28 * U)
+cap.data.materials.append(AV_HAIR)
+cap.parent = neck
+
+LIMBS = {}
+for side, sx in (('L', -1), ('R', 1)):
+    sh = pivot(f'av-shoulder{side}', (sx * 1.5 * U, 0, 3.8 * U), avatar)
+    box(f'av-arm{side}', (1 * U, 1 * U, 2 * U), (0, 0, -0.8 * U), AV_SKIN, sh)
+    hip = pivot(f'av-hip{side}', (sx * 0.5 * U, 0, 2 * U), avatar)
+    box(f'av-leg{side}', (0.98 * U, 0.98 * U, 2 * U), (0, 0, -1 * U), AV_PANTS, hip)
+    LIMBS[side] = (sh, hip)
+    sign = 1 if side == 'L' else -1
+    # Walk: legs and the opposite arms swing; party: arms up in a V, waving, legs kick.
+    drive(hip, 'rotation_euler', 0, f'{sign}*{AV_STRIDE}*0.55*amp + {sign}*sin(frame*0.72)*0.2*party', avatar, AV_PROPS)
+    drive(sh, 'rotation_euler', 0, f'{-sign}*{AV_STRIDE}*0.5*amp', avatar, AV_PROPS)
+    drive(sh, 'rotation_euler', 1, f'{-sx}*(2.55 + sin(frame*0.5+{sign})*0.25)*party', avatar, AV_PROPS)
+
+# Little Zs float up from his head while he sleepwalks; the snap wakes him (they pop).
+Z_MAT, _, _ = glow_material('zzz', (190, 215, 255), 6)
+for i in range(3):
+    zc = bpy.data.curves.new(f'z{i}', 'FONT')
+    zc.body = 'Z' if i == 0 else 'z'
+    zc.align_x = 'CENTER'
+    zc.extrude = 0.02
+    zo = link(bpy.data.objects.new(f'z{i}', zc), Z_MAT)
+    zo.parent = avatar
+    zo.rotation_euler = (math.pi / 2, 0, 0)
+    ph = f'((frame*0.022 + {i / 3:.3f}) % 1.0)'
+    drive(zo, 'location', 0, f'0.35 + {ph}*0.5 + sin(frame*0.1+{i})*0.06')
+    drive(zo, 'location', 2, f'{4.6 * U + 0.35:.3f} + {ph}*0.9')
+    for axis in range(3):
+        drive(zo, 'scale', axis, f'sin({ph}*3.1416)*0.32*sleepy', avatar, ('sleepy',))
+
+# His own aura: a cool dream-blue halo that grows with Sammyni's red one.
+dream_mat, dream_em, _ = glow_material('dream', (110, 160, 255), 0.0, gradient='radial')
+bpy.ops.mesh.primitive_plane_add(size=1, rotation=(math.pi / 2, 0, 0))
+dream = bpy.context.object
+dream.scale = (3.4, 3.8, 1)
+dream.location = (0, 0.6, 1.25)
+dream.data.materials.append(dream_mat)
+dream.parent = avatar
 
 # The aura: a red halo behind him, a red light and sparks — all growing step by step.
 halo_mat, halo_em, _ = glow_material('aura', (255, 30, 40), 0.0, gradient='radial')
@@ -416,11 +631,12 @@ aura = [(1, 0.0), (WALK[0], 0.4)]
 for i, f in enumerate(steps):
     aura.append((f, 0.6 + i * 0.9))
     aura.append((f + 3, 1.1 + i * 0.9))
-aura = [(f, v * 0.35) for f, v in aura] + [(170, 3.2), (181, 6.0), (190, 1.6), (FRAMES, 1.6)]
+aura = [(f, v * 0.25) for f, v in aura] + [(170, 2.3), (181, 4.5), (190, 1.2), (FRAMES, 1.2)]
 socket_keys(halo_em.inputs['Strength'], aura)
-red_light = light('aura-light', 'POINT', (0, -0.6, 1.6), 0, (1, 0.12, 0.1), size=0.6)
+socket_keys(dream_em.inputs['Strength'], [(f, v * 0.6) for f, v in aura])
+red_light = light('aura-light', 'POINT', (-0.3, 0.9, 1.8), 0, (1, 0.12, 0.1), size=0.6)
 red_light.parent = host
-keys(red_light.data, 'energy', [(1, 0), (WALK[0], 80), (WALK[1], 900), (178, 1400), (182, 3000), (200, 800), (FRAMES, 800)])
+keys(red_light.data, 'energy', [(1, 0), (WALK[0], 60), (WALK[1], 600), (178, 900), (182, 2200), (200, 600), (FRAMES, 600)])
 
 SPARK_MAT, _, _ = glow_material('spark', (255, 60, 50), 12)
 bpy.ops.mesh.primitive_cube_add(size=0.05)
@@ -451,22 +667,51 @@ ps.rotation_factor_random = 1.0
 # ---------- The crowd ----------
 
 CROWD = [
-    ('los-tacoritas', -3.7, 7.5, 1.4), ('skibidi-toilet', 3.7, 8.5, 1.9), ('john-pork', -3.6, 11.5, 2.0),
-    ('meowl', 3.6, 12.5, 1.8), ('strawberry-elephant', -3.8, 16.0, 2.0), ('garama-and-madundung', 3.7, 17.0, 2.1),
-    ('los-admins', -3.7, 20.5, 1.8), ('chillin-chili', 3.6, 21.5, 1.7), ('tralaledon', -3.9, 25.5, 1.6),
-    ('capitano-moby', 3.8, 26.0, 2.0),
+    ('los-tacoritas', -3.7, 7.5, 1.4, 'hop'), ('skibidi-toilet', 3.7, 8.5, 1.9, 'headbang'),
+    ('john-pork', -3.6, 11.5, 2.0, 'sway'), ('meowl', 3.6, 12.5, 1.8, 'spin'),
+    ('strawberry-elephant', -3.8, 16.0, 2.0, 'bounce'), ('garama-and-madundung', 3.7, 17.0, 2.1, 'shuffle'),
+    ('los-admins', -3.7, 20.5, 1.8, 'headbang'), ('chillin-chili', 3.6, 21.5, 1.7, 'hop'),
+    ('tralaledon', -3.9, 25.5, 1.6, 'spin'), ('capitano-moby', 3.8, 26.0, 2.0, 'sway'),
 ]
-for i, (sprite, x, y, h) in enumerate(CROWD):
+for i, (sprite, x, y, h, style) in enumerate(CROWD):
     o = voxelize(sprite, f'crowd{i}', h, grid=38, depth=6)
     o.location = (x, y, 0.5)
-    # Face the carpet and a little towards the camera.
     o.rotation_euler = (0, 0, math.radians(-28 if x < 0 else 28))
     o['amp'] = 0.0
-    for f, a in ((1, 0.12), (150, 0.18), (179, 0.05), (182, 0.75), (FRAMES, 0.55)):
+    # Lively from the start, wild after the snap.
+    for f, a in ((1, 0.3), (150, 0.4), (179, 0.2), (182, 1.0), (FRAMES, 0.8)):
         o['amp'] = a
         o.keyframe_insert('["amp"]', frame=f)
-    drive(o, 'delta_location', 2, f'abs(sin(frame*{0.28 + (i % 4) * 0.05:.2f}+{i * 1.3:.1f}))*amp', o)
-    drive(o, 'delta_rotation_euler', 2, f'sin(frame*0.12+{i:.1f})*0.12*amp', o)
+    w = 0.3 + (i % 4) * 0.05
+    ph = i * 1.3
+    side = -1 if x < 0 else 1
+    # Heads turn after the heroes as they pass (host y from the keyed walk), until the snap.
+    look = f'max(-0.6, min(0.6, (hy-{y})*0.09))*{side}*(frame<181)'
+    hy = {'hy': (host, 'location[1]')}
+    jump = f'abs(sin(frame*{w:.2f}+{ph:.1f}))'
+    if style == 'hop':
+        drive(o, 'delta_location', 2, f'{jump}*1.2*amp', o)
+        drive(o, 'delta_scale', 2, f'1 - (1-{jump})*0.28*amp', o)
+        drive(o, 'delta_scale', 0, f'1 + (1-{jump})*0.16*amp', o)
+        drive(o, 'delta_rotation_euler', 2, look, o, extra=hy)
+    elif style == 'headbang':
+        drive(o, 'delta_location', 2, f'{jump}*0.35*amp', o)
+        drive(o, 'delta_rotation_euler', 0, f'sin(frame*0.62+{ph:.1f})*0.45*amp', o)
+        drive(o, 'delta_rotation_euler', 2, look, o, extra=hy)
+    elif style == 'sway':
+        drive(o, 'delta_location', 2, f'{jump}*0.3*amp', o)
+        drive(o, 'delta_rotation_euler', 1, f'sin(frame*0.19+{ph:.1f})*0.42*amp', o)
+        drive(o, 'delta_rotation_euler', 2, look, o, extra=hy)
+    elif style == 'spin':
+        drive(o, 'delta_location', 2, f'{jump}*0.6*amp', o)
+        drive(o, 'delta_rotation_euler', 2, f'{look} + sin(frame*0.15+{ph:.1f})*0.2*amp*(frame<181) + (frame>=181)*(frame-181)*0.32', o, extra=hy)
+    elif style == 'shuffle':
+        drive(o, 'delta_location', 0, f'sin(frame*0.24+{ph:.1f})*0.45*amp', o)
+        drive(o, 'delta_location', 2, f'{jump}*0.4*amp', o)
+        drive(o, 'delta_rotation_euler', 2, f'{look} + sin(frame*0.48)*0.18*amp', o, extra=hy)
+    else:  # bounce
+        drive(o, 'delta_location', 2, f'{jump}*amp', o)
+        drive(o, 'delta_rotation_euler', 2, f'{look} + sin(frame*0.12+{ph:.1f})*0.12*amp', o, extra=hy)
 
 # Dragon Cannelloni flies over after the snap.
 dragon = voxelize('dragon-cannelloni', 'dragon', 3.2, grid=40, depth=5)
@@ -481,22 +726,6 @@ drive(dragon, 'delta_location', 2, 'sin(frame*0.3)*0.4')
 SKIN = principled('skin', (247, 196, 40), roughness=0.45)
 CUFF = principled('cuff', (200, 18, 30), roughness=0.6)
 WHITE = principled('white', (240, 240, 245), roughness=0.5)
-
-
-def block(name, size, loc, mat, parent=None):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
-    o = bpy.context.object
-    o.name = name
-    o.scale = size
-    bpy.ops.object.transform_apply(scale=True)
-    o.location = loc
-    o.data.materials.append(mat)
-    bev = o.modifiers.new('bevel', 'BEVEL')
-    bev.width = 0.035
-    bev.segments = 2
-    if parent:
-        o.parent = parent
-    return o
 
 
 hand = bpy.data.objects.new('hand', None)
@@ -575,7 +804,8 @@ for f, d in ((1, aim_dir), (SNAP_FRAME - 1, aim_dir), (SNAP_FRAME + 1, flick), (
     key(thumb_root, 'rotation_quaternion', f)
 
 # It rises into the close-up, trembles with tension, snaps, and drops away as the camera pulls back.
-HAND_AT = Vector((0.55, HOST_TO - 1.6, 1.2))
+HX = HOST_X + 0.25  # in front of Sammyni
+HAND_AT = Vector((HX, HOST_TO - 1.6, 1.2))
 hand.location = HAND_AT
 # Palm towards the camera (turned 140°): the thumb crossing to the middle finger reads as a snap.
 hand.rotation_euler = (math.radians(6), 0, math.radians(140))
@@ -592,17 +822,20 @@ for o in HAND_PARTS:
 # ---------- After the snap: shockwave, coins, tacos ----------
 
 WAVE_MAT, wave_em, _ = glow_material('wave', (255, 200, 80), 0.0)
-bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.05, location=(0, HOST_TO, 0.15))
+bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.05, location=(HOST_X, HOST_TO, 0.15))
 wave = bpy.context.object
 wave.data.materials.append(WAVE_MAT)
 keys(wave, 'scale', [(1, (0.01, 0.01, 0.01)), (SNAP_FRAME, (0.2, 0.2, 0.6)), (SNAP_FRAME + 16, (26, 26, 3))])
 socket_keys(wave_em.inputs['Strength'], [(1, 0), (SNAP_FRAME - 1, 0), (SNAP_FRAME, 60), (SNAP_FRAME + 16, 0)])
+for f, hidden in ((1, True), (SNAP_FRAME, False), (SNAP_FRAME + 17, True)):
+    wave.hide_render = hidden
+    key(wave, 'hide_render', f, interp='CONSTANT')
 
 COIN = principled('coin', (255, 184, 40), roughness=0.2, metallic=1.0, emission=(255, 170, 40), strength=1.2)
 bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.11, depth=0.03, location=(0, -100, 0), rotation=(math.pi / 2, 0, 0))
 coin = bpy.context.object
 coin.data.materials.append(COIN)
-bpy.ops.mesh.primitive_uv_sphere_add(radius=0.25, location=(0.45, HOST_TO - 1.3, 3.1))
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.25, location=(HX - 0.1, HOST_TO - 1.3, 3.1))
 burst = bpy.context.object
 burst.show_instancer_for_render = False  # the emitter stays unseen, its particles render
 burst.modifiers.new('coins', 'PARTICLE_SYSTEM')
@@ -667,10 +900,10 @@ SHOTS = [
     (100, (-1.2, 1.5, 3.2), (0.0, 16.0, 1.5), 22),
     (150, (-1.0, 3.6, 2.2), (0.0, HOST_TO, 1.5), 16),
     # Close-up on the hand (it rises in from below between 150 and 160).
-    (151, (0.25, HOST_TO - 4.1, 2.75), (0.55, HOST_TO - 1.6, 2.6), 2.8),
-    (178, (0.4, HOST_TO - 3.8, 2.8), (0.55, HOST_TO - 1.6, 2.65), 2.8),
-    (SNAP_FRAME + 2, (0.42, HOST_TO - 3.95, 2.85), (0.55, HOST_TO - 1.6, 2.7), 2.8),
-    (196, (0.3, HOST_TO - 4.6, 3.0), (0.4, HOST_TO, 2.2), 5.6),
+    (151, (HX - 0.3, HOST_TO - 4.1, 2.75), (HX, HOST_TO - 1.6, 2.6), 2.8),
+    (178, (HX - 0.15, HOST_TO - 3.8, 2.8), (HX, HOST_TO - 1.6, 2.65), 2.8),
+    (SNAP_FRAME + 2, (HX - 0.13, HOST_TO - 3.95, 2.85), (HX, HOST_TO - 1.6, 2.7), 2.8),
+    (196, (0.0, HOST_TO - 4.6, 3.0), (0.15, HOST_TO, 2.0), 5.6),
     (FRAMES, (0.0, -4.5, 6.8), (0.0, 14.0, 2.5), 22),
 ]
 for i, (f, c, a, fstop) in enumerate(SHOTS):

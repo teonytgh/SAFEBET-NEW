@@ -15,7 +15,6 @@ import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
 import { LiveDrops, PlayerDot } from '../components/LiveDrops';
-import { EventsStrip } from '../components/Events';
 import { tierOf } from '../lib/tier';
 
 
@@ -134,8 +133,6 @@ export function Home() {
             <Icon name="plus" size={16} /> Пополнить
           </button>
         </section>
-
-        <EventsStrip />
 
         {giveaway && (
           <a className="gw-strip" href={routeHref('giveaways', String(giveaway.id))}>

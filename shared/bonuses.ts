@@ -24,20 +24,27 @@ export function refLevel(active: number) {
 export const REF_DEPOSIT_MIN = 10;
 
 /**
- * «Крупные приглашения»: when a friend's net deposits since binding (deposits − finished withdrawals) first pass a
- * threshold, the referrer gets its reward on the referral balance, once per friend and threshold — 2 % of that money,
- * on top of the share of each deposit. Small and fake accounts never reach them; depositing and withdrawing again
- * doesn't move the net.
+ * «Крупные приглашения»: when a friend's net deposits since binding (deposits − finished withdrawals) pass a
+ * threshold, the referrer gets 10 % of it on the referral balance, once per friend and threshold (1 000 → 100 B …) —
+ * on top of the share of each deposit. The owner asked for big rewards; what keeps them from bankrupting the house is
+ * the second condition: the friend has also played REF_MILESTONE_TURNOVER × the threshold in cases and battles
+ * (HOUSE_GAMES) since binding. Those keep 12 %, so 3× the threshold played earns the house ~36 % of it on average —
+ * more than this 10 % plus the deposit share (5–15 %), and two accounts depositing and withdrawing can't farm it
+ * (withdrawals take the net back down, turnover costs them 12 % of everything played).
  */
+export const REF_MILESTONE_TURNOVER = 3;
 export const REF_MILESTONES = [
-  { step: 1, from: 1_000, reward: 20 },
-  { step: 2, from: 5_000, reward: 80 },
-  { step: 3, from: 20_000, reward: 300 },
-  { step: 4, from: 50_000, reward: 600 },
+  { step: 1, from: 1_000, reward: 100 },
+  { step: 2, from: 5_000, reward: 500 },
+  { step: 3, from: 20_000, reward: 2_000 },
+  { step: 4, from: 50_000, reward: 5_000 },
 ] as const;
 
-/** The next threshold a friend with this net deposit hasn't reached yet. */
-export const nextMilestone = (net: number) => REF_MILESTONES.find((m) => net < m.from) ?? null;
+/** The first threshold not paid yet (`paidStep` = the highest step paid for this friend, 0 if none). */
+export const nextMilestone = (paidStep: number) => {
+  const m = REF_MILESTONES.find((x) => x.step > paidStep);
+  return m ? { step: m.step, from: m.from, reward: m.reward, turnover: m.from * REF_MILESTONE_TURNOVER } : null;
+};
 
 /** A personal referral code can be changed once a day; old codes keep pointing at their owner. */
 export const REF_CODE_COOLDOWN_MS = 24 * 60 * 60 * 1000;

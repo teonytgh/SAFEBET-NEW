@@ -228,11 +228,16 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   from bets; there is no weekly payout any more. Risk to keep in mind: at 12–15 % a deposit cycled back out through
   cases (~12 % loss) pays the referrer about as much as it costs — don't raise the levels. The free case share message
   carries the sharer's referral link.
-- «Крупные приглашения» (`REF_MILESTONES` in `shared/bonuses.ts`, `payMilestones` in `server/referrals.ts`, table
+- «Крупные приглашения» (`REF_MILESTONES` in `shared/bonuses.ts`, `payDue` in `server/referrals.ts`, table
   `ref_milestones`, `ref_payouts.kind = 'milestone'`): when a friend's net deposits since binding (deposits − done
-  withdrawals) first pass 1 000 / 5 000 / 20 000 / 50 000 B, the referrer gets +20 / +80 / +300 / +600 B (2 %) once per
-  threshold, in the deposit's transaction, plus a bot message. Net deposits, so depositing and withdrawing again never
-  pays twice. The «Рефералы» page shows the ladder, each friend's progress and running invite races.
+  withdrawals) pass 1 000 / 5 000 / 20 000 / 50 000 B AND the friend has played `REF_MILESTONE_TURNOVER` (3) × that in
+  cases and battles since binding, the referrer gets +100 / +500 / +2 000 / +5 000 B (10 %, the owner's «друг пополнил
+  1000 — ему 100») once per threshold, plus a bot message. Paid in the deposit's transaction (`payMilestones`) and by
+  the tick for friends who played in the last 10 min (`payPlayedMilestones`, one set-based statement). The turnover is
+  what keeps it from bankrupting the house: 3× played at 12 % edge ≈ 36 % of the threshold, more than 10 % + the 5–15 %
+  deposit share — never drop it or lower it below ~2.5. Net deposits, so depositing and withdrawing again never pays
+  twice. The «Рефералы» page shows the ladder (reward first), the rule, each friend's progress on both conditions and
+  running invite races.
 - «Дорога» (`#/road`, menu item, `server/road.ts`, rules in `shared/road.ts`, tables `road_seeds`, `road_runs`): our
   take on Chicken Road on brainrot stakes (1–5, coins → `items_only`). Levels Лёгкий / Средний / Сложный / Хардкор =
   4 / 12 / 20 / 30 % crash per lane over 24 / 22 / 17 / 11 lanes; lane k pays floor2(0.94 / (1 − p)^k) (the house
@@ -243,7 +248,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   player, before one it returns the same brainrots. A cash-out below x1 is no win (no LIVE tile). Not a house game.
   The scene (`src/styles/road.css`) is CSS only: lanes with manhole multipliers, CSS cars, barriers on crossed lanes.
 - «Мины» (`#/mines`, menu item, `server/mines.ts`, rules in `shared/mines.ts`, tables `mines_seeds`, `mines_runs`): a
-  5×5 field, 1–24 mines, brainrot stakes 1–5 (coins → `items_only`). After k clear tiles with m mines it pays
+  5×5 field, 3–24 mines (the owner set the floor at 3; presets 3/5/10/15/24), brainrot stakes 1–5 (coins → `items_only`). After k clear tiles with m mines it pays
   floor2(0.94 · C(25,k) / C(25−m,k)) — the house keeps 6 % wherever the player stops; a tile past x100 or 25 000 B is
   refused (`limit`), and when nothing more can be opened the win is taken by itself. The field is the first m places of a
   Fisher–Yates shuffle drawn from sha256("mines:" + key + ":" + i), committed before the stake, stored in
@@ -253,15 +258,24 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   and upgrader events (`fuse_event`, `upgrade_event`) and Raining Tacos. The FUSE/upgrader events are the LOOK only —
   the owner said so explicitly — so their texts never promise better odds (no «x2 шанс» where nothing changes; same
   line as the refused «show 75 %, roll 50 %»). Icons are the owner's art in `public/events/luck-*.webp`. They ride with
-  `/api/catalog` (`events`, `snap`) so a switch reaches every open app live; `EventBanner` / `EventsStrip` in
-  `src/components/Events.tsx`.
+  `/api/catalog` (`events`, `snap`) so a switch reaches every open app live; `EventBanner` on the game pages and
+  `EventsHud` on every page (`src/components/Events.tsx`): the owner's «как ивенты удачи в SAB» — one square per
+  running event (icon + time left + short name) on the phone's bottom bar, split around the upgrader disc (PC: bottom
+  centre); a tap leads to the event's game, the tacos square mutes / unmutes the music. While it shows,
+  `<html data-hud>` sets `--hud-h`, so pages and sticky `.action-bar`s make room.
 - «Щелчок» (admin «Ивенты» → Щелчок, `snap` setting): our take on Sammy's Snap from Steal a Brainrot. The admin picks
   1–180 minutes and the events; every chosen event runs until the same moment (a longer one keeps its end) and every
   open app — or one opened within 10 minutes — plays the 10-second cutscene once (`SnapOverlay`, seen-mark
-  `brainrotcrash:snap-seen`), then the «ИВЕНТЫ ВКЛЮЧЕНЫ» card (a «Raining Tacos» button starts the music: the tap allows
-  it). The film is `public/events/snap.mp4|webm` rendered by `scripts/blender/snap_cutscene.py` (Cycles, voxel
-  brainrots built from the sprites, Sammyni Fatini with a growing red aura on the red carpet, the snap at frame 181 =
-  `SNAP_AT_SECONDS`, where the app plays `sfx.snap`). Headless Blender needs `libegl1` (apt) in this container.
+  `brainrotcrash:snap-seen`), then the «ИВЕНТЫ ВКЛЮЧЕНЫ» card; the Raining Tacos music starts by itself when the card
+  comes up. The film is `public/events/snap.mp4|webm` rendered by `scripts/blender/snap_cutscene.py` (Cycles, voxel
+  brainrots built from the sprites): Sammyni Fatini (walking legs, a growing red aura) and — the second hero, the
+  owner's wish — the owner's own Roblox avatar (white R6 body, sleepy face, «Zzz...» sleep mask, spiky white hair,
+  «i love sleep» tee, grey plaid pyjama pants; textures in `scripts/blender/avatar/`, Zs float from his head until the
+  snap wakes him) walk the red carpet side by side; the crowd each dance their own way (hop, headbang, sway, spin,
+  shuffle, bounce) and turn to watch them pass; the snap at frame 181 = `SNAP_AT_SECONDS`, where the app plays
+  `sfx.snap`. The app scores the walk itself (`sfx.snapScore`): a dark aura drone and a heavy footstep on each of
+  Sammyni's steps (`STEP_SECONDS` in Events.tsx = the script's STRIDE: every 7.5 frames from frame 24), the charge
+  hum after the walk. Headless Blender needs `libegl1` (apt) in this container; a full render is ~50 min.
 - Speed: index.html starts `/api/me` and `/api/catalog` before the JS arrives (`window.__boot`, used once by `api()`);
   the catalog doesn't wait for the profile; the bottom bar's pages ship with the app and every other page is a lazy
   chunk prefetched when the app is idle (`LOADERS` in `App.tsx`); `buildMe` is one SQL round trip (`ME_SQL`); the
@@ -279,12 +293,14 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader keeps 12 % (`UPGRADE_RTP`),
   dice already keeps ~23 % (1 match x2, 4 matches x3, else lose: 77 % RTP) and crash at high multipliers would turn a
   loss rebate into profit. Keep it that way.
-- «Raining Tacos» (`#/tacos`, `TacosEvent.tsx`, `server/tacos.ts`, rules in `shared/tacos.ts`, settings `tacos`
-  {enabled, endsAt}, admin «Ивенты»): a timed disco page — the owner's track `public/events/raining-tacos.mp3` starts
-  on a tap (autoplay rules), the scene pumps on its bass through a Web Audio analyser (`--bass`), SVG tacos rain down
-  (CSS transform/opacity only, off with reduced motion). A golden taco is caught by `POST /api/tacos/catch`: 5 % chance
-  of 5 B, one catch per 12 s, 20 a day per player (MSK day; `users.taco_*` columns, row locked) — a capped promo, never
-  a faucet. Home card / menu item only while it runs (`me.tacos`).
+- «Raining Tacos» (`TacosRain.tsx`, `src/lib/tacosMusic.ts`, settings `tacos` {enabled, endsAt}, admin «Ивенты» or
+  «Щелчок»): while it runs, SVG tacos fall over every page (fixed layer under the header / bars / sheets, never takes a
+  tap, off with reduced motion) and the owner's track `public/events/raining-tacos.mp3` plays by itself everywhere —
+  nobody has to switch it on (the owner's wish). Browsers may refuse sound before the first touch: then it starts on
+  the first tap anywhere. It waits for the snap cutscene's card, follows the app's sound switch, pauses in the
+  background; the tacos square of the events row mutes it (`brainrotcrash:tacos-muted`). The owner had the old disco
+  page removed («вечеринку убери, просто ивент»): `#/tacos` lands home; `server/tacos.ts` (`/api/tacos`, the golden
+  taco catch, 5 % of 5 B, capped) is left unused.
 - Site announcement (owner-only, admin «Рассылка» → «Сообщение на сайте»): settings `announcement`
   {text, authorName, authorPhoto, at} — the posting owner's Telegram name and photo; rides with `/api/catalog`, so it
   appears live in every open app as `AnnouncementBanner` under the header; each device hides it by its `at`

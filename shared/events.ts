@@ -4,7 +4,7 @@
  *  - cases: x2 luck — real: the chance of a drop dearer than the case doubles, the 88 % average stays;
  *  - fuse, upgrade: the owner's party look for FUSE and the upgrader (banner, glow, effects) — chances don't change,
  *    so their texts never promise any (the owner's call: the look only);
- *  - tacos: the «Raining Tacos» party.
+ *  - tacos: «Raining Tacos» — tacos fall over every page and its track plays by itself.
  */
 export const EVENT_IDS = ['cases', 'fuse', 'upgrade', 'tacos'] as const;
 export type EventId = (typeof EVENT_IDS)[number];
@@ -13,7 +13,7 @@ export const EVENT_INFO: Record<EventId, { name: string; icon: string; route: st
   cases: { name: 'x2 удача в кейсах', icon: '/events/luck-cases.webp', route: 'home' },
   fuse: { name: 'Ивент FUSE', icon: '/events/luck-fuse.webp', route: 'fuse' },
   upgrade: { name: 'Ивент апгрейдера', icon: '/events/luck-upgrade.webp', route: 'upgrader' },
-  tacos: { name: 'Raining Tacos', icon: '/events/tacos-icon.webp', route: 'tacos' },
+  tacos: { name: 'Raining Tacos', icon: '/events/tacos-icon.webp', route: 'home' },
 };
 
 /** When each event ends (ms), or null when it is off. */

@@ -2,7 +2,8 @@ import { floor2 } from './money';
 
 /**
  * «Мины» — the classic 5×5 field on brainrot stakes (1–5, coins never). The player picks how many of the 25 tiles
- * hide a mine (1–24), then opens tiles one by one: every clear tile raises the multiplier, a mine burns the stake,
+ * hide a mine (3–24: the owner's floor — with fewer mines a tile pays next to nothing), then opens tiles one by one:
+ * every clear tile raises the multiplier (the fewer the mines, the smaller each step), a mine burns the stake,
  * «Забрать» is there after the first tile.
  *
  * After k clear tiles with m mines the chance of having got that far is C(25−m, k) / C(25, k); the multiplier is
@@ -14,7 +15,7 @@ import { floor2 } from './money';
  * The key and every mine are shown when the round ends.
  */
 export const MINES_TILES = 25;
-export const MIN_MINES = 1;
+export const MIN_MINES = 3;
 export const MAX_MINES = 24;
 export const MINES_RTP = 0.94;
 export const MAX_MINES_MULT = 100;
@@ -22,7 +23,7 @@ export const MAX_MINES_PAYOUT = 25_000;
 export const MAX_MINES_ITEMS = 5;
 export const MIN_MINES_STAKE = 1;
 /** Quick picks for the mine count. */
-export const MINES_PRESETS = [1, 3, 5, 10, 24] as const;
+export const MINES_PRESETS = [3, 5, 10, 15, 24] as const;
 
 /** Chance that k tiles in a row are clear with `mines` mines on the field. */
 export function clearChance(mines: number, k: number): number {

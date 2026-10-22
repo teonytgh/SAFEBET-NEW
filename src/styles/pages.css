@@ -4103,7 +4103,8 @@
 
 .refs-big__ladder {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Two by two: the rewards (up to «+5 000») get room to be big. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -4129,17 +4130,34 @@
 }
 
 .refs-big__step b {
-  font: 800 13px/1 var(--font-display);
+  font: 800 12px/1 var(--font-display);
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  color: var(--text-2);
 }
 
+/* The reward leads: it is what the owner wants players to see. */
 .refs-big__step span {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font: 800 14px/1 var(--font-display);
+  gap: 4px;
+  font: 800 21px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
   color: var(--gold);
+  text-shadow: 0 0 14px var(--gold-soft);
+}
+
+.refs-big__rule {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.refs-big__rule svg {
+  margin-top: 2px;
 }
 
 .refs-big__race {
