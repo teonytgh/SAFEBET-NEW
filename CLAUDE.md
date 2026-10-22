@@ -10,13 +10,14 @@
   `halloween-theme.css`, cobwebs, spiders, witch hat, dripping titles, `theme-color` #120b1b), no attribute = the
   soft red/blue/white «tricolor» of `tokens.css` (#070e1b), `"classic"` = `palette-classic.css` (#0b1020).
 - New colours belong in tokens (every palette), not hard-coded in component CSS.
-- Layout (iteration 25 in `docs/SPEC.md`, made so the app no longer looks like a BrainZone copy): phones get the
-  bottom bar `BottomNav` (Главная · Апгрейд · a raised gold «Краш» disc · Батлы · Ещё = the menu drawer; `--nav-h`,
+- Layout (iterations 25–26 in `docs/SPEC.md`, made so the app no longer looks like a BrainZone copy): phones get the
+  bottom bar `BottomNav` (Главная · Краш · a raised gold «Апгрейд» disc — the owner's main game · Батлы · Ещё = the
+  menu drawer; `--nav-h`,
   pages pad for it, sticky `.action-bar`s ride above it); the header is logo · balance chip with «+» · your avatar →
   profile (no burger on phones, no gear: «Настройки» is a menu item). PC keeps the sidebar (burger only on a narrow PC
-  window). Home: event hero / x2 luck → free case card (`.free-hero`) → slim auto-promo strip → games row
-  (`.quick-games`) → LIVE → theme chips + search → case grid; case cards show the art on a stage, the item count as a
-  corner badge and the price as a gold button.
+  window). Home: event hero / x2 luck → free case card (`.free-hero`) → slim auto-promo strip → LIVE → theme chips +
+  search → case grid (no games row: the owner removed it, the bar and the menu lead to every game); case cards show
+  the art on a stage, the item count as a corner badge and the price as a gold button.
 
 ## Skills to use — ALWAYS (owner's standing rule)
 Load the matching skill (Skill tool) before doing the work, every time:
@@ -121,7 +122,11 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   and then from every stake picker (`StakeSheet`, `InventoryPicker`); `/api/shop/buy` is left unused.
   Its effects (stake fly-in, needle trail/sparks, win burst, lose cracks) live in `UpgradeRing.tsx` / `Upgrader.tsx`.
   Halloween skin: a Blender-rendered stone circle with a cauldron (`public/upgrader/plate.webp`) and a wand needle
-  (`wand.webp`) from `scripts/blender/upgrader_plate.py`; shown only with `data-palette="halloween"`.
+  (`wand.webp`) from `scripts/blender/upgrader_plate.py`; Crash skin: a vault dial (gold knurled bezel, engraved ticks,
+  a groove for the chance arc — `dial.webp`) and the logo's gold arrow as the needle (`arrow.webp`) from
+  `scripts/blender/upgrader_dial.py`, styled in `src/styles/crash-theme.css`. `UpgradeRing` loads only the current
+  skin's pictures. The spin takes 8 s and 7 turns (`SPIN` in `Upgrader.tsx`, the owner's choice; «быстро» 1.6 s) with
+  a cubic ease-out, so the needle keeps crawling to the very end; the result shows only when it stops.
 - The `Coin` icon is an `<img>` sized inline (`Coin.tsx`): card rules like `.slot img { width: 64% }` must never
   stretch it — style brainrot pictures with `img:not(.coin)` when a card also shows a price.
 - Brand art (`scripts/blender/brand.py`, Unbounded Black in `scripts/blender/fonts`): the BC mark — a glossy red B, a

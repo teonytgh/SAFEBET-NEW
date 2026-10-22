@@ -189,104 +189,6 @@
   }
 }
 
-/* Every game one tap away, as a row of icons that scrolls sideways. */
-.quick-games {
-  display: flex;
-  gap: 8px;
-  margin: 0 calc(-1 * var(--gutter));
-  padding: 8px var(--gutter) 2px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.quick-games::-webkit-scrollbar {
-  display: none;
-}
-
-.quick-game {
-  --tone: var(--blue);
-  position: relative;
-  flex: none;
-  display: grid;
-  justify-items: center;
-  gap: 7px;
-  width: 74px;
-  scroll-snap-align: start;
-}
-
-.quick-game--red {
-  --tone: var(--red);
-}
-
-.quick-game--gold {
-  --tone: var(--accent);
-}
-
-.quick-game--pumpkin {
-  --tone: var(--pk-orange);
-}
-
-.quick-game__art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
-  background:
-    radial-gradient(80% 80% at 50% 30%, color-mix(in oklch, var(--tone) 32%, transparent), transparent 75%),
-    var(--surface-2);
-  border: 1px solid color-mix(in oklch, var(--tone) 45%, transparent);
-  transition: transform 0.2s var(--ease-out);
-}
-
-.quick-game:active .quick-game__art {
-  transform: scale(0.94);
-}
-
-.quick-game__art img {
-  width: 52px;
-  height: 52px;
-  object-fit: contain;
-}
-
-.quick-game__icon {
-  position: absolute;
-  right: -5px;
-  bottom: -5px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--tone);
-  color: var(--ink-on-bright);
-  box-shadow: 0 0 0 3px var(--bg);
-}
-
-.quick-game__title {
-  font: 700 11px/1.1 var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  text-align: center;
-  color: var(--text-2);
-}
-
-.quick-game__flag {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  translate: -50% 0;
-  padding: 3px 6px;
-  border-radius: var(--r-pill);
-  background: var(--red-strong);
-  color: var(--on-accent);
-  font: 800 9px/1 var(--font-display);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
 /* Case themes as chips above the grid; the search sits right under them. */
 .case-tools {
   display: grid;
@@ -860,9 +762,11 @@
   grid-area: 1 / 1;
 }
 
-/* Art for the Halloween skin only (halloween-theme.css shows it). */
+/* Skin art: Halloween's (halloween-theme.css) and Crash's (crash-theme.css) — each skin shows its own. */
 .uring__plate,
-.uring__wand {
+.uring__wand,
+.uring__dial,
+.uring__arrow {
   display: none;
 }
 

@@ -52,17 +52,16 @@
 }
 
 /*
- * Home: the free case and the deposit code on the left, LIVE on the right, the games row under them, then the case
- * themes full width (each theme its own row).
+ * Home: the free case and the deposit code on the left, LIVE on the right, then the case themes full width (each
+ * theme its own row).
  */
 :root[data-layout='pc'] .home__top {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   grid-template-areas:
     'free live'
-    'promo live'
-    'games games';
-  grid-template-rows: auto 1fr auto;
+    'promo live';
+  grid-template-rows: auto 1fr;
   gap: 18px;
   align-items: start;
 }
@@ -77,12 +76,6 @@
 
 :root[data-layout='pc'] .home__top > .live-panel {
   grid-area: live;
-}
-
-:root[data-layout='pc'] .home__top > .quick-games {
-  grid-area: games;
-  margin: 0;
-  padding: 8px 0 2px;
 }
 
 :root[data-layout='pc'] .cases {
@@ -221,7 +214,7 @@
 
   :root[data-layout='pc'] .home__top {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'free' 'promo' 'games' 'live';
+    grid-template-areas: 'free' 'promo' 'live';
     grid-template-rows: none;
   }
 }

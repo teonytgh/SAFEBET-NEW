@@ -1,0 +1,64 @@
+/*
+ * «Crash» skin decor (on with <html data-palette="crash">, tokens in palette-crash.css).
+ * Upgrader: a Blender vault dial under the chance ring and the logo's gold arrow as the needle
+ * (scripts/blender/upgrader_dial.py → public/upgrader/dial.webp, arrow.webp). The dial's groove (0.60–0.86 of the
+ * radius) holds the CSS chance arc (0.63–0.83), its own engraved ticks replace the CSS ones.
+ */
+
+:root[data-palette='crash'] .uring {
+  --size: min(82vw, 310px);
+}
+
+:root[data-palette='crash'] .uring__dial {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 30px oklch(0 0 0 / 0.6));
+}
+
+:root[data-palette='crash'] .uring__bezel,
+:root[data-palette='crash'] .uring__ticks,
+:root[data-palette='crash'] .uring__needle span {
+  display: none;
+}
+
+/* The gold of the bezel glows while the needle runs; win and lose keep their green and red. */
+:root[data-palette='crash'] .uring__halo {
+  background: radial-gradient(closest-side, transparent 74%, var(--accent-glow) 92%, transparent);
+}
+
+:root[data-palette='crash'] .uring__marks span {
+  color: var(--accent);
+  background: oklch(0.13 0.02 268 / 0.92);
+  border: 1px solid var(--accent-line);
+}
+
+/* The needle: tip on the tick band (0.87 of the radius), its tail hidden under the chance. */
+:root[data-palette='crash'] .uring__arrow {
+  display: block;
+  position: absolute;
+  top: 6.5%;
+  left: 50%;
+  width: auto;
+  height: 40%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 6px var(--accent-glow)) drop-shadow(0 3px 3px oklch(0 0 0 / 0.6));
+}
+
+:root[data-palette='crash'] .uring.is-spinning .uring__arrow {
+  filter: drop-shadow(0 0 12px var(--accent)) drop-shadow(0 3px 3px oklch(0 0 0 / 0.6));
+}
+
+:root[data-palette='crash'] .uring__spark {
+  top: 6%;
+}
+
+/* The chance sits on smoked glass over the brushed face. */
+:root[data-palette='crash'] .uring__core {
+  width: 56%;
+  height: 56%;
+  border: 0;
+  background: radial-gradient(closest-side, oklch(0.13 0.02 268 / 0.9), oklch(0.13 0.02 268 / 0.6) 80%, transparent);
+  box-shadow: none;
+}

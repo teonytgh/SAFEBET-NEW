@@ -418,7 +418,7 @@
   filter: drop-shadow(0 0 8px var(--accent-glow));
 }
 
-/* Crash, the game in the name: a raised gold disc in the middle. */
+/* The upgrader, the main game: a raised gold disc in the middle. */
 .tabbar__item--main {
   align-content: end;
   padding-bottom: 9px;

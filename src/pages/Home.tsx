@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
 import { NightSky } from '../components/HalloweenArt';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { useCatalog, useMe } from '../api/queries';
 import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
-import { routeHref, type RouteName } from '../lib/router';
+import { routeHref } from '../lib/router';
 import { timeLeft } from '../lib/halloween';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
@@ -14,16 +14,6 @@ import { openPlayer, openSheet } from '../store/ui';
 import { LiveDrops, PlayerDot } from '../components/LiveDrops';
 import { tierOf } from '../lib/tier';
 
-/** `event`: the Halloween event card; `tacos`: the Raining Tacos party — each shown only while it runs. */
-const GAMES: { route: RouteName; title: string; short: string; text: string; icon: IconName; art: string; tone: string; soon?: boolean; event?: boolean; tacos?: boolean; fresh?: boolean }[] = [
-  { route: 'event', title: 'Хеллоуин-ивент', short: 'Ивент', text: 'Ночной забег и «Сладость или гадость»', icon: 'pumpkin', art: '/brainrots/la-casa-boo.webp', tone: 'pumpkin', event: true },
-  { route: 'tacos', title: 'Raining Tacos', short: 'Тако', text: 'Тако-дискотека — лови монеты из облаков', icon: 'bolt', art: '/brainrots/rubiko-and-kubiko.webp', tone: 'gold', tacos: true },
-  { route: 'fuse', title: 'Haunted Fuse', short: 'Fuse', text: '3–4 брейнрота → один случайный', icon: 'fuse', art: '/fuse/card.webp', tone: 'pumpkin', fresh: true },
-  { route: 'upgrader', title: 'Апгрейдер', short: 'Апгрейд', text: 'Прокачай брейнрота до дорогого', icon: 'gauge', art: '/brainrots/capitano-moby.webp', tone: 'blue' },
-  { route: 'crash', title: 'Краш', short: 'Краш', text: 'Забери до взрыва ракеты', icon: 'rocket', art: '/brainrots/dragon-cannelloni.webp', tone: 'red' },
-  { route: 'dice', title: 'Колор дайс', short: 'Дайсы', text: 'Угадай цвет — x2 и x3', icon: 'dice', art: '/brainrots/rubiko-and-kubiko.webp', tone: 'gold' },
-  { route: 'battle', title: 'Батлы', short: 'Батлы', text: 'Кейс против кейса — дороже дроп забирает всё', icon: 'shield', art: '/brainrots/cerberus.webp', tone: 'blue' },
-];
 
 export function Home() {
   const me = useMe();
@@ -49,7 +39,6 @@ export function Home() {
     }))
     .filter((g) => g.cases.length);
   const shown = theme === 'all' || query ? groups : groups.filter((g) => g.key === theme);
-  const games = GAMES.filter((g) => (!g.event || (me.halloween && me.halloween.endsAt > now)) && (!g.tacos || (me.tacos && me.tacos.endsAt > now)));
 
   async function copyCode() {
     try {
@@ -137,22 +126,6 @@ export function Home() {
           </button>
         </section>
 
-        <nav className="quick-games" aria-label="Игры">
-          {games.map((g) => (
-            <a key={g.route} href={routeHref(g.route)} className={cx('quick-game', `quick-game--${g.tone}`)} title={g.text}>
-              <span className="quick-game__art">
-                <img src={g.art} alt="" loading="lazy" />
-                <span className="quick-game__icon">
-                  <Icon name={g.icon} size={14} />
-                </span>
-              </span>
-              <span className="quick-game__title">{g.short}</span>
-              {g.event && me.halloween && <span className="quick-game__flag">{Math.max(1, Math.ceil((me.halloween.endsAt - now) / 86_400_000))} д</span>}
-              {g.tacos && me.tacos && <span className="quick-game__flag">ивент</span>}
-              {g.fresh && <span className="quick-game__flag">new</span>}
-            </a>
-          ))}
-        </nav>
 
         <section className="live-panel" aria-label="Дропы игроков в реальном времени">
           <span className="live-panel__badge" aria-hidden="true">

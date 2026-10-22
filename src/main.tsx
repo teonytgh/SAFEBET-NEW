@@ -18,6 +18,7 @@ import './styles/trick.css';
 import './styles/fuse.css';
 import './styles/tacos.css';
 import './styles/halloween-theme.css';
+import './styles/crash-theme.css';
 import './styles/admin.css';
 import './styles/desktop.css';
 import './styles/motion.css';

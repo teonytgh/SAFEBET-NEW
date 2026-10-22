@@ -3,8 +3,8 @@ import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { openMenu, useUi } from '../store/ui';
 
 /**
- * The phone's main sections within the thumb's reach. Crash — the game in the name — sits raised in the middle;
- * «Ещё» opens the full menu (everything else, bonuses, settings). The PC layout has the sidebar instead.
+ * The phone's main sections within the thumb's reach. The upgrader — the owner's main game — sits raised in the
+ * middle; «Ещё» opens the full menu (everything else, bonuses, settings). The PC layout has the sidebar instead.
  */
 interface Tab {
   route: RouteName;
@@ -16,7 +16,7 @@ interface Tab {
 
 const LEFT: Tab[] = [
   { route: 'home', label: 'Главная', icon: 'home', also: ['case'] },
-  { route: 'upgrader', label: 'Апгрейд', icon: 'gauge' },
+  { route: 'crash', label: 'Краш', icon: 'rocket' },
 ];
 const RIGHT: Tab[] = [{ route: 'battle', label: 'Батлы', icon: 'shield' }];
 
@@ -39,11 +39,11 @@ export function BottomNav() {
   return (
     <nav className="tabbar" aria-label="Основные разделы">
       {LEFT.map(link)}
-      <a href={routeHref('crash')} className="tabbar__item tabbar__item--main" aria-current={route.name === 'crash' ? 'page' : undefined}>
+      <a href={routeHref('upgrader')} className="tabbar__item tabbar__item--main" aria-current={route.name === 'upgrader' ? 'page' : undefined}>
         <span className="tabbar__disc" aria-hidden="true">
-          <Icon name="rocket" size={26} />
+          <Icon name="gauge" size={26} />
         </span>
-        <span>Краш</span>
+        <span>Апгрейд</span>
       </a>
       {RIGHT.map(link)}
       <button type="button" className="tabbar__item" onClick={openMenu} aria-expanded={menuOpen} aria-haspopup="dialog">

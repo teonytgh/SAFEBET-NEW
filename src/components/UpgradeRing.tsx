@@ -4,6 +4,9 @@ import { cx, formatChance } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 
+/** Skins with their own Blender art for the ring: only the current one's pictures are loaded. */
+const skin = () => (typeof document === 'undefined' ? '' : document.documentElement.dataset.palette ?? '');
+
 export interface UpgradeRingHandle {
   /** Spins the needle forward to `angle` (0° = top, clockwise) over `ms`, several full turns first. */
   spin(angle: number, ms: number, turns: number): Promise<void>;
@@ -16,7 +19,11 @@ interface Props {
 }
 
 const TICK_DEG = 7.5;
-const easeOut = (t: number) => 1 - (1 - t) ** 4;
+/**
+ * Cubic ease-out, like a wheel that is braking: on an 8-second spin the needle still covers about a full turn in
+ * the last half, so it crawls past the marks to the very end instead of stopping dead after two seconds.
+ */
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /** A number that glides to its new value instead of jumping (the chance in the middle of the ring). */
 function useGlide(value: number | null, ms = 380) {
@@ -55,6 +62,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
   const angle = useRef(0);
   const frame = useRef(0);
   const spinning = useRef(false);
+  const [art] = useState(skin);
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
@@ -68,8 +76,8 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       let lastTick = Math.floor(from / TICK_DEG);
       let lastA = from;
       let lastT = started;
-      // Fastest at the start: 4 × the distance per duration with this easing.
-      const top = (4 * (to - from)) / ms;
+      // Fastest at the start: 3 × the distance per duration with this easing.
+      const top = (3 * (to - from)) / ms;
       spinning.current = true;
       root.current?.classList.add('is-spinning');
       return new Promise((resolve) => {
@@ -106,8 +114,9 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
 
   return (
     <div className={cx('uring', chance === null && 'is-empty', result && `is-${result}`)} style={style} ref={root}>
-      {/* The Halloween skin: a Blender-rendered stone circle and a wand for the needle (hidden in other palettes). */}
-      <img className="uring__plate" src="/upgrader/plate.webp" alt="" aria-hidden="true" />
+      {/* Skin art from Blender: Halloween's stone circle and wand, Crash's vault dial and gold arrow. */}
+      {art === 'halloween' && <img className="uring__plate" src="/upgrader/plate.webp" alt="" aria-hidden="true" />}
+      {art === 'crash' && <img className="uring__dial" src="/upgrader/dial.webp" alt="" aria-hidden="true" />}
       <span className="uring__halo" aria-hidden="true" />
       <span className="uring__bezel" aria-hidden="true" />
       <span className="uring__arc" aria-hidden="true" />
@@ -125,7 +134,8 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       </span>
       <div className="uring__needle" ref={needle} aria-hidden="true">
         <span />
-        <img className="uring__wand" src="/upgrader/wand.webp" alt="" />
+        {art === 'halloween' && <img className="uring__wand" src="/upgrader/wand.webp" alt="" />}
+        {art === 'crash' && <img className="uring__arrow" src="/upgrader/arrow.webp" alt="" />}
         <i className="uring__spark" />
       </div>
       {result && (

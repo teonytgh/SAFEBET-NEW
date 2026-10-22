@@ -24,8 +24,9 @@ const QUICK = [1.5, 2, 3, 5, 10];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
 
+/** The owner wants a long spin: 8 s and 7 turns, slowing down all the way; «быстро» stays for those in a hurry. */
 const SPIN = {
-  normal: { ms: 4500, turns: 5 },
+  normal: { ms: 8000, turns: 7 },
   fast: { ms: 1600, turns: 3 },
 };
 
@@ -320,7 +321,7 @@ export function Upgrader() {
               : 'Проигрыш — ставка сгорела'
             : spinning
               ? `Крутим… шанс ${formatChance(spinChance ?? 0)}`
-              : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро, 1.6 с' : 'обычно, 4.5 с'}`}
+              : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро' : 'обычно'}, ${((fast ? SPIN.fast : SPIN.normal).ms / 1000).toLocaleString('ru-RU')} с`}
         </p>
       </div>
 
