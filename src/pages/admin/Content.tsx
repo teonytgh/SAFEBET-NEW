@@ -1,3 +1,4 @@
+import type * as ConfigApi from '../../../server/caseConfigs';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
@@ -305,6 +306,85 @@ function FreeCaseRules() {
   );
 }
 
+type CaseConfig = Data<typeof ConfigApi.listCaseConfigs>[number];
+
+/**
+ * «Конфиги кейсов»: save everything about the cases under a name and load it back whenever («поменял шансы — не
+ * зашло — вернул»). A load first saves the current state as an automatic copy (so it can be undone too); cases made
+ * after the save are hidden, not deleted; brainrot prices come back only with the box ticked.
+ */
+function CaseConfigs() {
+  const list = useAdminQuery<CaseConfig[]>(['case-configs'], '/case-configs');
+  const [name, setName] = useState('');
+  const [prices, setPrices] = useState(false);
+  const save = useAdminAction((body: { name: string }) => adminApi('/case-configs', 'POST', body), { success: 'Конфиг сохранён' });
+  const load = useAdminAction(
+    (id: number) => adminApi<{ name: string; cases: number; hidden: number; skipped: number; prices: number; healed: { name: string }[] }>(`/case-configs/${id}/load`, 'POST', { prices }),
+    {
+      success: (r) =>
+        `Загружен «${r.name}»: кейсов ${r.cases}${r.hidden ? `, скрыто новых ${r.hidden}` : ''}${r.skipped ? `, пропущено удалённых брейнротов ${r.skipped}` : ''}${r.prices ? `, цен ${r.prices}` : ''}. Прошлое состояние — в автокопии${healedText(r)}`,
+      catalog: true,
+    },
+  );
+  const remove = useAdminAction((id: number) => adminApi(`/case-configs/${id}`, 'DELETE'), { success: 'Конфиг удалён' });
+  const busy = save.isPending || load.isPending || remove.isPending;
+  const when = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return (
+    <Card title="Конфиги кейсов">
+      <p className="acard__text">
+        Сохраняет всё про кейсы: цены, цены в тикетах, составы, ручные шансы, темы, монетные призы и цены брейнротов. Загрузить можно в
+        любой момент — перед загрузкой текущее состояние само сохранится как автокопия.
+      </p>
+      <form
+        className="aform aform--inline"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) save.mutate({ name: name.trim() }, { onSuccess: () => setName('') });
+        }}
+      >
+        <span className="ainput">
+          <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Название, например «до x2 удачи»" aria-label="Название конфига" />
+        </span>
+        <button type="submit" className="btn btn--primary btn--sm" disabled={!name.trim() || busy}>
+          Сохранить текущий
+        </button>
+      </form>
+      <label className="acheck">
+        <input type="checkbox" checked={prices} onChange={(e) => setPrices(e.target.checked)} />
+        <span>При загрузке вернуть и цены брейнротов (меняет апгрейдер, выводы и стоимость инвентарей)</span>
+      </label>
+      {!list.data ? (
+        <Empty>Загружаем…</Empty>
+      ) : !list.data.length ? (
+        <Empty>Конфигов пока нет. Сохрани текущий — и к нему всегда можно будет вернуться.</Empty>
+      ) : (
+        <ul className="alist alist--compact">
+          {list.data.map((c) => (
+            <li key={c.id} className={cx('alist__row acfg', c.auto && 'is-auto')}>
+              <span className="acfg__text">
+                <b>{c.name}</b>
+                <small>
+                  {c.auto ? 'автокопия · ' : ''}
+                  {c.at ? when.format(c.at) : ''}
+                  {c.author ? ` · ${c.author}` : ''} · кейсов {c.cases}, предметов {c.items}
+                </small>
+              </span>
+              <span className="abuttons">
+                <ConfirmButton className="btn btn--primary btn--sm" disabled={busy} confirmText="Загрузить?" onConfirm={() => load.mutate(c.id)}>
+                  Загрузить
+                </ConfirmButton>
+                <ConfirmButton className="btn btn--ghost btn--sm" disabled={busy} confirmText="Удалить?" onConfirm={() => remove.mutate(c.id)}>
+                  <Icon name="trash" size={16} />
+                </ConfirmButton>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export function Cases() {
   const list = useAdminQuery<AdminCase[]>(['cases'], '/cases');
   const sections = useAdminQuery<SectionRow[]>(['sections'], '/sections');
@@ -314,6 +394,7 @@ export function Cases() {
     <>
       <FreeCaseRules />
       <Sections />
+      <CaseConfigs />
       <Card
         title={`Кейсы · ${list.data?.length ?? 0}`}
         actions={

@@ -1751,3 +1751,56 @@
 .asnap__event.is-on svg {
   color: var(--gold);
 }
+
+/* «Конфиги кейсов» (iteration 33). */
+.aform--inline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.acheck {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.acheck input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--accent);
+}
+
+.acfg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.acfg.is-auto {
+  opacity: 0.75;
+}
+
+.acfg__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.acfg__text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acfg__text small {
+  font-size: 12px;
+  color: var(--text-3);
+}

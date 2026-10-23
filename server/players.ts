@@ -3,6 +3,9 @@ import { notFound } from './errors';
 import { publicName } from './catalog';
 import { userTitles } from './me';
 import type { UserRow } from './users';
+import type { Viewer } from './auth';
+import { SEARCH_LIMIT, rateLimit } from './rateLimit';
+import { notStaff } from './staff';
 
 /** What any player may see about another one: no balance, no Telegram ID. */
 export async function publicProfile(publicId: string) {
@@ -44,3 +47,25 @@ export async function publicProfile(publicId: string) {
 }
 
 export type PublicProfile = Awaited<ReturnType<typeof publicProfile>>;
+
+/**
+ * «Найти игрока» in the profile: by the Telegram name (part of it), the profile ID or the exact @username — the
+ * username only finds, it is never sent back (others see the name, photo and profile ID, as the privacy policy says).
+ * Staff aren't players, so they never show up. 10 searches per 10 seconds per player.
+ */
+export async function searchPlayers(v: Viewer, raw: string | null) {
+  rateLimit(`search:${v.id}`, SEARCH_LIMIT);
+  const s = (raw ?? '').trim().replace(/^@/, '').slice(0, 40);
+  if (s.length < 2) return [];
+  const like = `%${s.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const rows = await q<{ public_id: string; first_name: string; last_name: string | null; photo_url: string | null }>(
+    `SELECT u.public_id, u.first_name, u.last_name, u.photo_url FROM users u
+     WHERE ${notStaff('u.id')} AND (
+       u.public_id = upper($1) OR u.username_lc = lower($1)
+       OR lower(u.first_name || ' ' || coalesce(u.last_name, '')) LIKE $2)
+     ORDER BY (u.public_id = upper($1) OR u.username_lc = lower($1)) DESC, u.last_seen_at DESC NULLS LAST
+     LIMIT 10`,
+    [s, like],
+  );
+  return rows.map((r) => ({ publicId: r.public_id, name: publicName(r), photoUrl: r.photo_url }));
+}

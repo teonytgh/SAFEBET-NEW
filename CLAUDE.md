@@ -91,7 +91,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets). Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
+  (so far: brainflip_refund, growth, tickets, case_configs). Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
   The old Netlify site (netlify/functions, netlify.toml) is no longer used.
@@ -369,6 +369,41 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   withdrawals, played, what the games kept, every bonus (incl. admin gifts at catalog prices) — and the verdict: all-time
   deposits − done withdrawals − what players hold now (coins, referral balances, brainrots at catalog prices). Above
   zero = no bonus cost more than it brought.
+- Anti-spam (iteration 33, `server/rateLimit.ts`): every non-GET action of a signed-in player goes through
+  `rateLimit('act:<id>', ACTION_LIMIT)` in the router — 8 actions a second, then 429 `too_fast` «Не спамь — подожди
+  N сек.»; player search 10 per 10 s. The counter lives in the Worker isolate's memory (cheap, no DB), so it stops
+  bursts on one isolate, not a determined spread across several — the money paths keep their own row locks. `api()`
+  holds the same 8/s on the client (no request is sent), and the toaster drops a toast whose text is already showing.
+  Tests turn it off with `RATE_LIMIT=off` (the anti-spam test freezes `Date.now`).
+- «Конфиги кейсов» (admin Кейсы, `server/caseConfigs.ts`, table `case_configs`, Worker-applied migration
+  `case_configs`): «Сохранить текущий» stores every case (price, ticket price, kind, status, theme, order, mystery),
+  the compositions with hand-set chances, the themes, the coin prizes and the brainrot prices as one JSONB; «Загрузить»
+  first saves an automatic copy («Автокопия перед …», the last 10 are kept), then upserts it all set-based under the
+  healer's advisory lock; cases newer than the config are hidden, never deleted; brainrot prices come back only with
+  the checkbox (they move upgrades, withdrawals and inventories); brainrots deleted since are skipped and counted; then
+  the healer runs, as after any admin save (a case that no longer fits today's prices is completed at once).
+  Max 60 named configs; every save/load/delete is in `admin_log`.
+- Staff are not players (iteration 33): `notStaff(col)` (`server/staff.ts`: not in `admins`, not an owner) keeps admins
+  and owners out of the LIVE strip, «Топ дроп дня», player search, the admin stats (players, active, coins held) and
+  «Экономика» (played, house result, holdings, admin gifts to staff). They still play everything for tests; their
+  own history, profile and inventory are untouched.
+- Режим стримера (Настройки, `src/store/streamer.ts`, `src/styles/streamer.css`, device-local
+  `brainrotcrash:streamer`): blurs the streamer's OWN private things — balance and history, deposit/withdraw buttons
+  (also stop taking taps), own stakes, the profile ID and @username — with a static blur (Слабо / Средне / Сильно) and
+  «показывать под курсором» (hover un-blurs on a PC). Mark a new private element with `data-private="balance|money|
+  stakes|account"`. Deliberately NOT done (the competitor's screenshot had them): trigger-word filters, hiding the case
+  spin, blurring case art, hiding prices/amounts — those exist to slip gambling past TikTok/YouTube moderation in front
+  of a mostly underage audience. Don't add them.
+- Titles: a tap on a title icon opens a card anchored under it (`TitleBadges` in `TitleBadge.tsx`, portalled into the
+  open `<dialog>` or body): picture, name, description, «Получен», «Редкость» = share of all players holding it
+  (`percent` from `PERCENT_SQL` in `server/me.ts`; «Единственный в игре», «меньше чем у 1%»), «Поделиться».
+- «Найти игрока» on the profile (`GET /api/players/search?q=`, `searchPlayers` in `server/players.ts`): ≥ 2 characters,
+  by public ID, the exact @username or part of the Telegram name; staff never show; the answer carries only the public
+  ID, name and photo (never the username) — the privacy policy says so. A result opens the public profile.
+- Background music (`src/lib/bgMusic.ts`, `public/music/`): a CC0 playlist from OpenGameArt — «The Arplands»
+  (LordZintick) and «Champloo Loop» (omfgdude), volume 0.28 — starts on the first tap and loops forever; its own switch
+  in Настройки («Фоновая музыка», `brainrotcrash:music`, on by default); silent when the app's sounds are off, the page
+  is hidden, the Snap cutscene plays or Raining Tacos is audible. New tracks must be CC0 / free for commercial use.
 - Every button/tab/switch press gets a soft click + haptic (`src/lib/feedback.ts`); crash reaches x2 in 8 s.
 - GitHub Pages is not an option: the app needs the server (DB, payments, webhook). Production is Cloudflare + Supabase
   (Netlify's free credits ran out).

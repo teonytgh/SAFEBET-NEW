@@ -6,6 +6,7 @@ import { timeLeft } from '../lib/halloween';
 import { routeHref, type RouteName } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { tacosMusic, useTacosMusic } from '../lib/tacosMusic';
+import { bgMusic } from '../lib/bgMusic';
 import { haptic } from '../lib/telegram';
 import { useNow } from '../lib/useNow';
 import { Icon } from './Icon';
@@ -174,9 +175,14 @@ export function SnapOverlay() {
   useEffect(() => {
     tacosMusic.hold(watching);
   }, [watching]);
+  // The background music keeps quiet for the whole cutscene and its card.
+  useEffect(() => {
+    bgMusic.hold(playing !== null);
+  }, [playing]);
   useEffect(
     () => () => {
       tacosMusic.hold(false);
+      bgMusic.hold(false);
       score.current?.stop();
     },
     [],

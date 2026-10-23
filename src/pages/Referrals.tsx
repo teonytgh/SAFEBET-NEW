@@ -189,7 +189,7 @@ function Wallet({ s }: { s: Summary }) {
     }
   }
   return (
-    <div className="refs-wallet">
+    <div className="refs-wallet" data-private="balance">
       <div className="refs-wallet__cell">
         <span>Реферальный баланс</span>
         <strong>

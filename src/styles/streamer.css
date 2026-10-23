@@ -1,0 +1,70 @@
+/* Режим стримера (src/store/streamer.ts): <html data-streamer="balance money stakes account"> blurs the streamer's
+   own private things. A static blur (no animated filter); a hover shows them again when «показывать под курсором» is
+   on. Money buttons also stop taking taps. */
+
+:root {
+  --sm-blur: 7px;
+}
+
+:root[data-sm-blur='low'] {
+  --sm-blur: 4px;
+}
+
+:root[data-sm-blur='high'] {
+  --sm-blur: 12px;
+}
+
+:root[data-streamer~='balance'] :is([data-private~='balance'], .balance-chip__value, .profile__coins, .pcard__coins, .history-row, .stats dd),
+:root[data-streamer~='stakes'] :is([data-private~='stakes'], .hw-stake .select__price, .up-hud__flow, .up-summary dd, .fuse-sum),
+:root[data-streamer~='account'] :is([data-private~='account'], .pcard__id, .profile__name),
+:root[data-streamer~='money'] :is([data-private~='money'], .balance-chip__plus, .wallet-btn, .case-page__short, .promo-strip__go) {
+  filter: blur(var(--sm-blur));
+  user-select: none;
+}
+
+/* Blurred money buttons don't take taps (the chip in the header opens the deposit: it goes quiet too). */
+:root[data-streamer~='money'] :is([data-private~='money'], .balance-chip, .balance-chip__plus, .wallet-btn, .case-page__short, .promo-strip__go) {
+  pointer-events: none;
+}
+
+:root[data-sm-reveal] :is([data-private], .balance-chip__value, .profile__coins, .pcard__coins, .history-row, .stats dd, .hw-stake .select__price,
+  .up-hud__flow, .up-summary dd, .fuse-sum, .pcard__id, .profile__name):hover {
+  filter: none;
+}
+
+/* The settings block. */
+.sm {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 8px;
+  padding: 4px 0 4px 14px;
+  border-left: 2px solid var(--line);
+}
+
+.sm__head {
+  margin: 6px 0 2px;
+  font: 700 12px/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+
+.sm__blur {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.sm__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}

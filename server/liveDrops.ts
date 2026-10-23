@@ -1,5 +1,6 @@
 import { num, q } from './db';
 import { publicName } from './catalog';
+import { notStaff } from './staff';
 
 /**
  * «LIVE» on the home page: the newest winning drops of all players, right under the top drop. New ones are pushed
@@ -28,9 +29,10 @@ interface Row {
   photo_url: string | null;
 }
 
-const SELECT = `SELECT d.id, d.brainrot_id, d.game, d.created_at, u.public_id, u.first_name, u.last_name, u.photo_url
+// Staff aren't players: their test drops never reach the feed.
+const SELECT = () => `SELECT d.id, d.brainrot_id, d.game, d.created_at, u.public_id, u.first_name, u.last_name, u.photo_url
   FROM drops d JOIN users u ON u.id = d.user_id
-  WHERE d.result = 'win' AND d.brainrot_id IS NOT NULL`;
+  WHERE d.result = 'win' AND d.brainrot_id IS NOT NULL AND ${notStaff('d.user_id')}`;
 
 const toDrop = (r: Row): LiveDrop => ({
   id: num(r.id),
@@ -41,13 +43,13 @@ const toDrop = (r: Row): LiveDrop => ({
 });
 
 export async function recentDrops(): Promise<LiveDrop[]> {
-  const rows = await q<Row>(`${SELECT} ORDER BY d.id DESC LIMIT ${LIVE_DROPS}`);
+  const rows = await q<Row>(`${SELECT()} ORDER BY d.id DESC LIMIT ${LIVE_DROPS}`);
   return rows.map(toDrop);
 }
 
 /** The drops a request recorded, read after it committed (a rolled-back drop simply isn't found). */
 export async function dropsByIds(ids: number[]): Promise<LiveDrop[]> {
   if (!ids.length) return [];
-  const rows = await q<Row>(`${SELECT} AND d.id = ANY($1::bigint[]) ORDER BY d.id`, [ids]);
+  const rows = await q<Row>(`${SELECT()} AND d.id = ANY($1::bigint[]) ORDER BY d.id`, [ids]);
   return rows.map(toDrop);
 }

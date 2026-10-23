@@ -69,7 +69,7 @@ function MenuContent() {
             <Coin size={22} />
             {formatCoins(user.balance)}
           </a>
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => openSheet('deposit')}>
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => openSheet('deposit')} data-private="money">
             Пополнить
           </button>
         </div>

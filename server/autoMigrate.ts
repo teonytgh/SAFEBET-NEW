@@ -1,6 +1,7 @@
 import brainflipRefund from '../netlify/database/migrations/20261107100000_brainflip_refund.sql';
 import growth from '../netlify/database/migrations/20261107100001_growth.sql';
 import tickets from '../netlify/database/migrations/20261108100000_tickets.sql';
+import caseConfigs from '../netlify/database/migrations/20261109100000_case_configs.sql';
 import { q, tx } from './db';
 
 /**
@@ -15,6 +16,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261107100000_brainflip_refund.sql', sql: brainflipRefund },
   { name: '20261107100001_growth.sql', sql: growth },
   { name: '20261108100000_tickets.sql', sql: tickets },
+  { name: '20261109100000_case_configs.sql', sql: caseConfigs },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

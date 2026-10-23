@@ -21,7 +21,7 @@ import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
-import { openSheet, openWithdraw } from '../store/ui';
+import { openPlayer, openSheet, openWithdraw } from '../store/ui';
 import { copyText } from '../lib/copy';
 
 const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', dice: 'Дайс', crash: 'Краш', battle: 'Батл', pumpkins: 'Тыквы', halloween: 'Забег', trick: 'Сладость или гадость', fuse: 'Haunted Fuse' };
@@ -57,6 +57,59 @@ function ProfileRank({ rank: level, deposited }: { rank: number; deposited: numb
       </span>
       <Icon name="chevronRight" size={18} />
     </a>
+  );
+}
+
+/** «Найти игрока»: by name, profile ID or the exact @username; a tap opens their public profile. */
+function PlayerSearch() {
+  const [text, setText] = useState('');
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(text.trim()), 350);
+    return () => clearTimeout(t);
+  }, [text]);
+  const enabled = query.replace(/^@/, '').length >= 2;
+  const found = useQuery({
+    queryKey: ['player-search', query],
+    queryFn: () => api<{ publicId: string; name: string; photoUrl: string | null }[]>(`/api/players/search?q=${encodeURIComponent(query)}`),
+    enabled,
+    staleTime: 30_000,
+  });
+  return (
+    <div className="panel psearch">
+      <h2 className="panel__title">Найти игрока</h2>
+      <label className="search">
+        <Icon name="users" size={18} />
+        <input
+          type="search"
+          placeholder="Имя, ID профиля или @username"
+          value={text}
+          onChange={(e) => setText(e.target.value.slice(0, 40))}
+          aria-label="Найти игрока"
+          autoCapitalize="off"
+          spellCheck={false}
+        />
+      </label>
+      {enabled && found.isPending && <p className="hint hint--left">Ищем…</p>}
+      {enabled && found.isError && <p className="hint hint--left">{errorMessage(found.error)}</p>}
+      {enabled && found.data?.length === 0 && <p className="hint hint--left">Никого не нашли — проверь имя или ID</p>}
+      {!!found.data?.length && enabled && (
+        <ul className="psearch__results">
+          {found.data.map((p) => (
+            <li key={p.publicId}>
+              <button type="button" className="psearch__row" onClick={() => openPlayer(p.publicId)}>
+                <Avatar user={{ name: p.name, photoUrl: p.photoUrl }} size={40} />
+                <span>
+                  <b>{p.name}</b>
+                  <small>ID: {p.publicId}</small>
+                </span>
+                <Icon name="chevronRight" size={18} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -133,7 +186,7 @@ export function Profile() {
           <div className="pcard__who">
             <span className="pcard__source">Telegram</span>
             <span className="pcard__name">
-              {display}
+              <span data-private="account">{display}</span>
               <TitleBadges titles={user.titles} owner={display} />
             </span>
             {user.media && <MediaBadge platform={user.media} />}
@@ -172,7 +225,7 @@ export function Profile() {
           <Icon name="users" size={20} />
           <span>
             Рефералы
-            {user.refBalance > 0 && <small>на реф. балансе {formatCoins(user.refBalance)} B</small>}
+            {user.refBalance > 0 && <small data-private="balance">на реф. балансе {formatCoins(user.refBalance)} B</small>}
           </span>
           <Icon name="chevronRight" size={18} />
         </a>
@@ -182,6 +235,8 @@ export function Profile() {
           </a>
         )}
       </div>
+
+      <PlayerSearch />
 
       <div className="panel panel--half">
         <h2 className="panel__title">Лучший дроп</h2>
@@ -263,12 +318,18 @@ export function Profile() {
         <div className="panel__row">
           <div>
             <h2 className="panel__title">Инвентарь</h2>
-            <p className="panel__sub">
+            <p className="panel__sub" data-private="balance">
               {items.length} шт. · {formatCoins(inventoryValue)} <Coin size={13} />
             </p>
           </div>
           <div className="panel__actions">
-            <button type="button" className={cx('btn btn--sm', openWd ? 'btn--primary' : 'btn--ghost')} disabled={(!items.length && !openWd) || frozen} onClick={() => openWithdraw()}>
+            <button
+              type="button"
+              className={cx('btn btn--sm', openWd ? 'btn--primary' : 'btn--ghost')}
+              disabled={(!items.length && !openWd) || frozen}
+              onClick={() => openWithdraw()}
+              data-private="money"
+            >
               {openWd ? `Вывод · ${WITHDRAW_STATUS_LABEL[openWd.status]}` : 'Вывод'}
             </button>
             <button type="button" className="btn btn--ghost btn--sm" disabled={!sellable.length || frozen || busy} onClick={() => setConfirmSellAll(true)}>
@@ -329,7 +390,7 @@ export function Profile() {
                   <button type="button" className="btn btn--primary btn--sm btn--block" disabled={frozen || busy} onClick={() => sell({ itemIds: [item.id] })}>
                     Продать
                   </button>
-                  <button type="button" className="btn btn--ghost btn--sm btn--block" disabled={frozen || !!openWd} onClick={() => openWithdraw(item.id)}>
+                  <button type="button" className="btn btn--ghost btn--sm btn--block" disabled={frozen || !!openWd} onClick={() => openWithdraw(item.id)} data-private="money">
                     Вывод
                   </button>
                 </div>

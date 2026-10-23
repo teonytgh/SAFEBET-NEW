@@ -15,6 +15,7 @@ import { Toaster } from './components/Toaster';
 import { EventsHud, SnapOverlay } from './components/Events';
 import { ConsentScreen } from './components/Consent';
 import { useTour } from './store/tour';
+import { bgMusic } from './lib/bgMusic';
 import { TacosRain } from './components/TacosRain';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
@@ -133,6 +134,7 @@ function Shell() {
   const tourState = useTour();
 
   useEffect(prefetchPages, []);
+  useEffect(() => bgMusic.start(), []);
 
   useEffect(() => {
     window.scrollTo(0, 0);

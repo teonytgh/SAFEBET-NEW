@@ -9,6 +9,7 @@ import { promo, siteUrl } from './env';
 import { ensureRefCode, refLink } from './referrals';
 import { BotRefusal, botCall, escapeHtml } from './telegram';
 import { int, str, type Body } from './validate';
+import { notStaff } from './staff';
 
 // ---------- 18+ ----------
 
@@ -217,9 +218,9 @@ const ECONOMY_SQL = (since: string) => `
     (SELECT coalesce(sum(CASE WHEN l.action = 'give_coins' THEN (l.details->>'amount')::numeric
          ELSE b.price * coalesce((l.details->>'count')::int, 1) END), 0)
        FROM admin_log l LEFT JOIN brainrots b ON b.id = l.details->>'brainrotId'
-       WHERE l.action IN ('give_coins', 'give_brainrot') AND l.created_at >= ${since}) AS admin,
-    (SELECT coalesce(sum(stake_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND created_at >= ${since}) AS played,
-    (SELECT coalesce(sum(stake_value - payout_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND created_at >= ${since}) AS house`;
+       WHERE l.action IN ('give_coins', 'give_brainrot') AND l.created_at >= ${since} AND ${notStaff('l.target_user')}) AS admin,
+    (SELECT coalesce(sum(stake_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND created_at >= ${since} AND ${notStaff('user_id')}) AS played,
+    (SELECT coalesce(sum(stake_value - payout_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND created_at >= ${since} AND ${notStaff('user_id')}) AS house`;
 
 function economyOf(r: EconomyRow) {
   const deposits = round2(num(r.star_coins) + num(r.item_deposits));
@@ -264,9 +265,11 @@ export async function economyReport(v: Viewer) {
     one<EconomyRow>(ECONOMY_SQL(`now() - interval '30 days'`)),
     one<EconomyRow>(ECONOMY_SQL(`'-infinity'::timestamptz`)),
     one<{ coins: string; ref: string; items: string; players: string }>(
-      `SELECT (SELECT coalesce(sum(balance), 0) FROM users) AS coins, (SELECT coalesce(sum(ref_balance), 0) FROM users) AS ref,
-         (SELECT coalesce(sum(b.price), 0) FROM inventory i JOIN brainrots b ON b.id = i.brainrot_id) AS items,
-         (SELECT count(*) FROM users) AS players`,
+      // Staff aren't players: what admins and owners hold (test coins included) is not the project's debt.
+      `SELECT (SELECT coalesce(sum(balance), 0) FROM users u WHERE ${notStaff('u.id')}) AS coins,
+         (SELECT coalesce(sum(ref_balance), 0) FROM users u WHERE ${notStaff('u.id')}) AS ref,
+         (SELECT coalesce(sum(b.price), 0) FROM inventory i JOIN brainrots b ON b.id = i.brainrot_id WHERE ${notStaff('i.user_id')}) AS items,
+         (SELECT count(*) FROM users u WHERE ${notStaff('u.id')}) AS players`,
     ),
   ]);
   const total = economyOf(all!);

@@ -29,11 +29,23 @@ function bootResponse(path: string): Promise<Response> | null {
   return res;
 }
 
+/** Anti-spam (the server's rule, checked here first): at most 8 actions a second leave this app. */
+const ACTIONS_PER_SECOND = 8;
+const recentActions: number[] = [];
+
+function spamGuard() {
+  const now = performance.now();
+  while (recentActions.length && now - recentActions[0]! >= 1000) recentActions.shift();
+  if (recentActions.length >= ACTIONS_PER_SECOND) throw new ApiError(429, 'too_fast', 'Не спамь — подожди секунду', {});
+  recentActions.push(now);
+}
+
 /** Every call is signed with Telegram's initData; ban/maintenance answers switch the whole app to a gate screen. */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const initData = getInitData();
   if (!initData) throw new ApiError(401, 'no_telegram', 'Открой приложение через Telegram', {});
   const method = init.method ?? (init.body === undefined ? 'GET' : 'POST');
+  if (method !== 'GET') spamGuard();
   let res: Response;
   try {
     res =

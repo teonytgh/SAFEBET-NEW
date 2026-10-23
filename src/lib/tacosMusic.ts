@@ -85,6 +85,18 @@ export const tacosMusic = {
     wanted = on;
     if (!on && audio) audio.currentTime = 0;
     sync();
+    emit();
+  },
+  /** The tacos track has the stage (the event runs and it isn't muted): the background music steps aside. */
+  audible() {
+    return wanted && !muted;
+  },
+  /** Plain subscription for non-React code (the background music). */
+  subscribe(l: () => void) {
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
   },
   /** The snap cutscene plays: keep quiet until its card. */
   hold(on: boolean) {

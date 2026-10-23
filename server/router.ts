@@ -1,3 +1,5 @@
+import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
+import { ACTION_LIMIT, rateLimit } from './rateLimit';
 import * as admin from './admin';
 import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections, topDrop24h } from './catalog';
@@ -19,7 +21,7 @@ import * as games from './games';
 import { broadcast, liveTicket, markViewer } from './live';
 import { buildMe } from './me';
 import { recentDrops } from './liveDrops';
-import { publicProfile } from './players';
+import { publicProfile, searchPlayers } from './players';
 import * as battles from './battles';
 import * as danger from './danger';
 import * as depositList from './depositList';
@@ -111,6 +113,8 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/promo', access: 'user', withMe: true, handler: ({ v, body }) => games.activatePromo(v, body) },
   { method: 'POST', path: '/api/stars/invoice', access: 'user', handler: ({ v, body }) => stars.createInvoice(v, body) },
   { method: 'GET', path: '/api/stars/orders/:id', access: 'user', handler: ({ v, params }) => stars.orderStatus(v, params.id!) },
+  // Before /:publicId: «search» would match it too.
+  { method: 'GET', path: '/api/players/search', access: 'user', handler: ({ v, url }) => searchPlayers(v, url.searchParams.get('q')) },
   { method: 'GET', path: '/api/players/:publicId', access: 'user', handler: ({ params }) => publicProfile(params.publicId!) },
   { method: 'POST', path: '/api/item-deposits', access: 'user', handler: ({ v, body }) => deposits.createItemDeposit(v, body) },
   { method: 'GET', path: '/api/item-deposits/current', access: 'user', handler: ({ v }) => deposits.currentItemDeposit(v) },
@@ -172,6 +176,10 @@ const routes: Route[] = [
   { method: 'PATCH', path: '/api/admin/cases/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateCase(v, params.id!, body) },
   { method: 'DELETE', path: '/api/admin/cases/:id', access: 'admin', handler: ({ v, params }) => admin.deleteCase(v, params.id!) },
   { method: 'POST', path: '/api/admin/cases/:id/recompose', access: 'admin', handler: ({ v, params }) => admin.recomposeCase(v, params.id!) },
+  { method: 'GET', path: '/api/admin/case-configs', access: 'admin', handler: () => listCaseConfigs() },
+  { method: 'POST', path: '/api/admin/case-configs', access: 'admin', handler: ({ v, body }) => saveCaseConfig(v, body) },
+  { method: 'POST', path: '/api/admin/case-configs/:id/load', access: 'admin', handler: ({ v, params, body }) => loadCaseConfig(v, params.id!, body) },
+  { method: 'DELETE', path: '/api/admin/case-configs/:id', access: 'admin', handler: ({ v, params }) => deleteCaseConfig(v, params.id!) },
   { method: 'GET', path: '/api/admin/sections', access: 'admin', handler: () => admin.adminSections() },
   { method: 'POST', path: '/api/admin/sections', access: 'admin', handler: ({ v, body }) => admin.createSection(v, body) },
   { method: 'PATCH', path: '/api/admin/sections/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateSection(v, params.id!, body) },
@@ -249,6 +257,8 @@ export async function handle(req: Request): Promise<Response> {
     }
     const v = await authenticate(req, { refreshProfile: url.pathname === '/api/me' });
     markViewer(v.id);
+    // Anti-spam: every action (not a read) counts against the player's per-second budget.
+    if (req.method !== 'GET') rateLimit(`act:${v.id}`, ACTION_LIMIT);
     if (route.access === 'admin' && !v.isAdmin) throw forbidden();
     // A frozen admin keeps the account but not the panel (owners can't be punished).
     if (route.access === 'admin' && v.frozen && !v.isOwner) throw forbidden('Аккаунт заморожен — админка недоступна');

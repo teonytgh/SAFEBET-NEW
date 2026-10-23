@@ -15,12 +15,18 @@ export interface TitleView {
   color: string;
   grantedAt: number;
   holders: number;
+  /** Share of all players who hold it, % (the card says «Есть у N% игроков»). */
+  percent: number;
 }
 
+/** A title's share of players, % with one decimal under 10 %. */
+const PERCENT_SQL = (holders: string) => `round(100.0 * ${holders} / greatest(1, (SELECT count(*) FROM users)), 1)`;
+
 export async function userTitles(userId: number): Promise<TitleView[]> {
-  const rows = await q<{ id: string; name: string; description: string; icon: string; color: string; created_at: string; holders: string }>(
+  const rows = await q<{ id: string; name: string; description: string; icon: string; color: string; created_at: string; holders: string; percent: string }>(
     `SELECT t.id, t.name, t.description, t.icon, t.color, ut.created_at,
-       (SELECT count(*) FROM user_titles x WHERE x.title_id = t.id) AS holders
+       (SELECT count(*) FROM user_titles x WHERE x.title_id = t.id) AS holders,
+       ${PERCENT_SQL('(SELECT count(*) FROM user_titles x WHERE x.title_id = t.id)')} AS percent
      FROM user_titles ut JOIN titles t ON t.id = ut.title_id
      WHERE ut.user_id = $1 ORDER BY ut.created_at`,
     [userId],
@@ -33,6 +39,7 @@ export async function userTitles(userId: number): Promise<TitleView[]> {
     color: r.color,
     grantedAt: ms(r.created_at)!,
     holders: num(r.holders),
+    percent: num(r.percent),
   }));
 }
 
@@ -41,7 +48,7 @@ interface MeRow {
   /** Everything ever deposited (Stars + brainrot deposits, credited coins): the brainrot rank. */
   deposited: string | number;
   inventory: { id: number; brainrot_id: string; withdrawal_id: number | null }[];
-  titles: { id: number; name: string; description: string; icon: string; color: string; created_at: string; holders: number }[];
+  titles: { id: number; name: string; description: string; icon: string; color: string; created_at: string; holders: number; percent: number }[];
   bonus: { status: string; percent: number } | null;
   crash: { id: number; brainrot_id: string; stake_value: number; auto_cashout: number | null; started_at: string } | null;
   best: string | null;
@@ -61,7 +68,8 @@ const ME_SQL = `
     (SELECT coalesce(json_agg(json_build_object('id', i.id, 'brainrot_id', i.brainrot_id, 'withdrawal_id', i.withdrawal_id) ORDER BY i.id DESC), '[]'::json)
        FROM inventory i WHERE i.user_id = u.id) AS inventory,
     (SELECT coalesce(json_agg(json_build_object('id', t.id, 'name', t.name, 'description', t.description, 'icon', t.icon, 'color', t.color,
-        'created_at', ut.created_at, 'holders', (SELECT count(*) FROM user_titles x WHERE x.title_id = t.id)) ORDER BY ut.created_at), '[]'::json)
+        'created_at', ut.created_at, 'holders', (SELECT count(*) FROM user_titles x WHERE x.title_id = t.id),
+        'percent', ${PERCENT_SQL('(SELECT count(*) FROM user_titles x WHERE x.title_id = t.id)')}) ORDER BY ut.created_at), '[]'::json)
        FROM user_titles ut JOIN titles t ON t.id = ut.title_id WHERE ut.user_id = u.id) AS titles,
     (SELECT json_build_object('status', a.status, 'percent', a.percent) FROM auto_promo_uses a WHERE a.user_id = u.id AND a.window_index = $2) AS bonus,
     (SELECT json_build_object('id', c.id, 'brainrot_id', c.brainrot_id, 'stake_value', c.stake_value, 'auto_cashout', c.auto_cashout, 'started_at', c.started_at)
@@ -96,6 +104,7 @@ export async function buildMe(v: Viewer) {
     color: t.color,
     grantedAt: ms(t.created_at)!,
     holders: num(t.holders),
+    percent: num(t.percent),
   }));
   const bonus = row?.bonus ?? null;
   const crash = row?.crash ?? null;

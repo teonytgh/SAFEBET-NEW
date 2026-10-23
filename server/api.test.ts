@@ -25,6 +25,9 @@ import { RANKS, RANK_GIFT_TURNOVER } from '../shared/ranks';
 import { DEPOSIT_QUEST, FRIEND_QUEST_REWARD, type Quest } from '../shared/quests';
 import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, minesMultiplier, nextPickProblem } from '../shared/mines';
 
+// Anti-spam is off for the suite (it fires requests back to back on purpose); its own test switches it on.
+process.env.RATE_LIMIT = 'off';
+
 // The tests bring their own two owners, whoever owns the real site (OWNER_IDS in env.ts).
 vi.mock('./env', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./env')>();
@@ -482,8 +485,9 @@ describe('admin', () => {
     expect(admin.items.length).toBeGreaterThan(2);
     const logs = await ok(OWNER, 'GET', '/api/admin/logs');
     expect(logs.find((l: { action: string }) => l.action === 'case_update')).toMatchObject({ admin: '@owner' });
+    // Players only: the owner and the admin aren't counted.
     const stats = await ok(OWNER, 'GET', '/api/admin/stats');
-    expect(stats.users).toBe(5);
+    expect(stats.users).toBe(3);
   });
 });
 
@@ -2419,9 +2423,12 @@ describe('iteration 31: 18+, ranks, quests, partners, sources, economy, clean-up
     const AD = 3608;
     expect((await call(AD, 'GET', '/api/admin/economy')).status).toBe(403);
     const before = await ok(OWNER, 'GET', '/api/admin/economy');
-    // What admins hand out by hand is a cost too: coins at face value, brainrots at catalog prices.
-    await ok(OWNER, 'POST', '/api/admin/give', { user: String(AD), type: 'coins', amount: 50 });
-    await ok(OWNER, 'POST', '/api/admin/give', { user: String(AD), type: 'brainrot', brainrotId: 'garama-and-madundung', amount: 2 });
+    // What admins hand out by hand to players is a cost too: coins at face value, brainrots at catalog prices.
+    const FR = 3607;
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(FR), type: 'coins', amount: 50 });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(FR), type: 'brainrot', brainrotId: 'garama-and-madundung', amount: 2 });
+    // …to staff (tests) it isn't.
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(AD), type: 'coins', amount: 70 });
     const price = Number((await pool.query(`SELECT price FROM brainrots WHERE id = 'garama-and-madundung'`)).rows[0].price);
     const e = await ok(OWNER, 'GET', '/api/admin/economy');
     expect(e.all.bonuses.admin).toBeCloseTo(before.all.bonuses.admin + 50 + 2 * price, 2);
@@ -2506,6 +2513,125 @@ describe('iteration 32: tickets, ticket cases, the Meowl tour', () => {
     expect(RANK_GIFT_TURNOVER).toBe(2);
     // Never in the red: a gift stays a small share of what the required turnover leaves the house (12 %).
     for (const r of RANKS.slice(1)) expect(r.gift).toBeLessThan(r.from * RANK_GIFT_TURNOVER * 0.12 * 0.15);
+  });
+});
+
+describe('iteration 33: anti-spam, case configs, staff are not players, search, titles', () => {
+  it('anti-spam: more than 8 actions a second → «Не спамь», reads are never limited', async () => {
+    const U = 3801;
+    await ok(U, 'GET', '/api/me');
+    process.env.RATE_LIMIT = 'on';
+    // One frozen second: the requests themselves take longer than that in the test database.
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    try {
+      for (let i = 0; i < 8; i++) expect((await call(U, 'POST', '/api/onboarding')).status).toBe(200);
+      const r = await call(U, 'POST', '/api/onboarding');
+      expect(r.status).toBe(429);
+      expect(r.data.error).toBe('too_fast');
+      expect(r.data.message).toMatch(/Не спамь/);
+      // Reads go through.
+      for (let i = 0; i < 12; i++) expect((await call(U, 'GET', '/api/me')).status).toBe(200);
+      // Another player isn't affected.
+      expect((await call(3802, 'POST', '/api/onboarding')).status).toBe(200);
+    } finally {
+      now.mockRestore();
+      process.env.RATE_LIMIT = 'off';
+    }
+  });
+
+  it('case configs: save everything, change things, load it back (with an automatic copy first), delete', { timeout: 30_000 }, async () => {
+    expect((await call(3803, 'GET', '/api/admin/case-configs')).status).toBe(403);
+    const saved = await ok(OWNER, 'POST', '/api/admin/case-configs', { name: 'Базовый' });
+    const base = saved.configs.find((c: { id: number }) => c.id === saved.id);
+    expect(base).toMatchObject({ name: 'Базовый', auto: false });
+    expect(base.cases).toBeGreaterThan(5);
+    expect(base.items).toBeGreaterThan(10);
+    const before = (await pool.query(`SELECT price FROM cases WHERE id = 'toxic'`)).rows[0].price;
+    const item = (await pool.query(`SELECT brainrot_id FROM case_items WHERE case_id = 'toxic' ORDER BY brainrot_id LIMIT 1`)).rows[0].brainrot_id;
+    const brainrot = (await pool.query(`SELECT id, price FROM brainrots WHERE kind = 'brainrot' AND status = 'active' ORDER BY id LIMIT 1`)).rows[0];
+    // Change the price, a chance, the catalog, and add a case.
+    await pool.query(`UPDATE cases SET price = 999 WHERE id = 'toxic'`);
+    await pool.query(`UPDATE case_items SET fixed_chance = 0.5 WHERE case_id = 'toxic' AND brainrot_id = $1`, [item]);
+    await pool.query(`UPDATE brainrots SET price = price + 7 WHERE id = $1`, [brainrot.id]);
+    await pool.query(`INSERT INTO cases (id, name, price, image, kind, status, sort) VALUES ('tmp-case', 'Временный', 10, '/cases/free.svg', 'paid', 'active', 999)`);
+    // Load without the brainrot prices.
+    const loaded = await ok(OWNER, 'POST', `/api/admin/case-configs/${saved.id}/load`, {});
+    expect(loaded.result ?? loaded).toBeTruthy();
+    const r = loaded.result ?? loaded;
+    expect(r.hidden).toBe(1);
+    expect(r.skipped).toBe(0);
+    expect(r.prices).toBe(0);
+    expect(Number((await pool.query(`SELECT price FROM cases WHERE id = 'toxic'`)).rows[0].price)).toBe(Number(before));
+    expect((await pool.query(`SELECT fixed_chance FROM case_items WHERE case_id = 'toxic' AND brainrot_id = $1`, [item])).rows[0].fixed_chance).toBeNull();
+    expect((await pool.query(`SELECT status FROM cases WHERE id = 'tmp-case'`)).rows[0].status).toBe('hidden');
+    expect(Number((await pool.query('SELECT price FROM brainrots WHERE id = $1', [brainrot.id])).rows[0].price)).toBe(Number(brainrot.price) + 7);
+    // The automatic copy holds what was replaced: loading it brings the changes back.
+    const backup = r.configs.find((c: { id: number }) => c.id === r.backup);
+    expect(backup.auto).toBe(true);
+    expect(backup.name).toMatch(/Автокопия перед «Базовый»/);
+    await ok(OWNER, 'POST', `/api/admin/case-configs/${r.backup}/load`, {});
+    expect(Number((await pool.query(`SELECT price FROM cases WHERE id = 'toxic'`)).rows[0].price)).toBe(999);
+    // Load again, now with the brainrot prices.
+    const withPrices = await ok(OWNER, 'POST', `/api/admin/case-configs/${saved.id}/load`, { prices: true });
+    expect((withPrices.result ?? withPrices).prices).toBeGreaterThanOrEqual(1);
+    expect(Number((await pool.query('SELECT price FROM brainrots WHERE id = $1', [brainrot.id])).rows[0].price)).toBe(Number(brainrot.price));
+    expect((await ok(OWNER, 'GET', '/api/admin/logs')).some((l: { action: string }) => l.action === 'case_config_load')).toBe(true);
+    const del = await ok(OWNER, 'DELETE', `/api/admin/case-configs/${saved.id}`);
+    expect((del.result ?? del).configs.some((c: { id: number }) => c.id === saved.id)).toBe(false);
+    expect((await call(OWNER, 'POST', `/api/admin/case-configs/${saved.id}/load`, {})).status).toBe(404);
+    await pool.query(`DELETE FROM cases WHERE id = 'tmp-case'`);
+  });
+
+  it('staff are not players: their drops stay out of LIVE and the top drop, they are not found, not counted', { timeout: 30_000 }, async () => {
+    const U = 3804;
+    await ok(U, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 500 });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(OWNER), type: 'coins', amount: 500 });
+    const ownerId = (await ok(OWNER, 'GET', '/api/me')).user.publicId;
+    const userId = (await ok(U, 'GET', '/api/me')).user.publicId;
+    // An earlier test left noobini at 25 B, below everything in the catalog now: give it a price it can be built for.
+    await pool.query(`UPDATE cases SET price = 150 WHERE id = 'noobini'`);
+    await healCases({ caseId: 'noobini' });
+    await ok(OWNER, 'POST', '/api/case/open', { caseId: 'noobini' });
+    await ok(U, 'POST', '/api/case/open', { caseId: 'noobini' });
+    const live = (await ok(U, 'GET', '/api/drops/live')) as { player: { publicId: string } }[];
+    expect(live.some((d) => d.player.publicId === userId)).toBe(true);
+    expect(live.some((d) => d.player.publicId === ownerId)).toBe(false);
+    // An admin's huge drop never becomes the top drop.
+    const top = (await pool.query(`SELECT id FROM brainrots WHERE kind = 'brainrot' ORDER BY price DESC LIMIT 1`)).rows[0].id;
+    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, brainrot_id, payout_value) VALUES ($1, 'case', 'win', 10, $2, 0)`, [OWNER, top]);
+    const cat = await ok(U, 'GET', '/api/catalog');
+    expect(cat.topDrop?.playerId).not.toBe(ownerId);
+    // Not in the player counts.
+    const users = Number((await pool.query('SELECT count(*) AS n FROM users')).rows[0].n);
+    const staff = Number((await pool.query(`SELECT count(*) AS n FROM users u WHERE u.id IN (SELECT user_id FROM admins) OR u.id = ANY($1::bigint[])`, [[OWNER, OWNER2]])).rows[0].n);
+    expect((await ok(OWNER, 'GET', '/api/admin/stats')).users).toBe(users - staff);
+  });
+
+  it('player search: by name, profile ID or exact @username; never shows the username; no staff', async () => {
+    const U = 3805;
+    await ok(U, 'GET', '/api/me');
+    const id = (await ok(U, 'GET', '/api/me')).user.publicId;
+    const byName = await ok(3806, 'GET', '/api/players/search?q=u380');
+    expect(byName.some((p: { publicId: string }) => p.publicId === id)).toBe(true);
+    expect(byName[0]).not.toHaveProperty('username');
+    expect((await ok(3806, 'GET', `/api/players/search?q=${id.toLowerCase()}`))[0].publicId).toBe(id);
+    expect((await ok(3806, 'GET', '/api/players/search?q=%40u3805'))[0].publicId).toBe(id);
+    expect(await ok(3806, 'GET', '/api/players/search?q=owner')).toEqual([]);
+    expect(await ok(3806, 'GET', '/api/players/search?q=a')).toEqual([]);
+    // «%» is a letter here, not a wildcard.
+    expect(await ok(3806, 'GET', '/api/players/search?q=%25%25')).toEqual([]);
+  });
+
+  it('titles: the card says which share of players holds the title', async () => {
+    const U = 3807;
+    await ok(U, 'GET', '/api/me');
+    const t = await ok(OWNER, 'POST', '/api/admin/titles', { name: 'Редкий гость', description: 'Тест', icon: '/brainrots/meowl.webp', color: '#22ccff' });
+    await ok(OWNER, 'POST', `/api/admin/titles/${t.id}/grant`, { user: String(U) });
+    const title = (await ok(U, 'GET', '/api/me')).user.titles.find((x: { id: number }) => x.id === t.id);
+    const users = Number((await pool.query('SELECT count(*) AS n FROM users')).rows[0].n);
+    expect(title.holders).toBe(1);
+    expect(title.percent).toBeCloseTo(Math.round((1000 / users)) / 10, 1);
   });
 });
 

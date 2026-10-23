@@ -14,6 +14,7 @@ import { HttpError, bad, forbidden, notFound } from './errors';
 import { promoKey } from './games';
 import { touch } from './live';
 import { codeTaken } from './referrals';
+import { notStaff } from './staff';
 import { getSettings, setSetting } from './settings';
 import { EVENT_IDS, MAX_EVENT_MINUTES, MAX_SNAP_MINUTES, type EventId } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
@@ -65,9 +66,9 @@ async function isAdminId(id: number) {
 export async function stats() {
   const r = await one<Record<string, string>>(
     `SELECT
-       (SELECT count(*) FROM users) AS users,
-       (SELECT count(*) FROM users WHERE last_seen_at > now() - interval '24 hours') AS active24,
-       (SELECT coalesce(sum(balance), 0) FROM users) AS coins,
+       (SELECT count(*) FROM users u WHERE ${notStaff('u.id')}) AS users,
+       (SELECT count(*) FROM users u WHERE last_seen_at > now() - interval '24 hours' AND ${notStaff('u.id')}) AS active24,
+       (SELECT coalesce(sum(balance), 0) FROM users u WHERE ${notStaff('u.id')}) AS coins,
        (SELECT count(*) FROM inventory) AS items,
        (SELECT count(*) FROM drops WHERE created_at > now() - interval '24 hours') AS games24,
        (SELECT count(*) FROM drops WHERE game = 'case') AS cases_total,
