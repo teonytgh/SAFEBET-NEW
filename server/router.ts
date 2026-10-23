@@ -8,6 +8,7 @@ import * as tacos from './tacos';
 import { trickState, walkNight } from './trick';
 import { cashoutRoad, roadState, startRoad, stepRoad } from './road';
 import { cashoutMines, minesState, pickMines, startMines } from './mines';
+import { botFlip, cancelFlip, createFlip, flipsState, joinFlip } from './flip';
 import * as giveaways from './giveaways';
 import { env } from './env';
 import { eventsOf, getSettings } from './settings';
@@ -101,6 +102,11 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/mines/start', access: 'user', withMe: true, handler: ({ v, body }) => startMines(v, body) },
   { method: 'POST', path: '/api/mines/pick', access: 'user', withMe: true, handler: ({ v, body }) => pickMines(v, body) },
   { method: 'POST', path: '/api/mines/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutMines(v) },
+  { method: 'GET', path: '/api/flips', access: 'user', handler: ({ v }) => flipsState(v) },
+  { method: 'POST', path: '/api/flips', access: 'user', withMe: true, handler: ({ v, body }) => createFlip(v, body) },
+  { method: 'POST', path: '/api/flips/:id/join', access: 'user', withMe: true, handler: ({ v, params, body }) => joinFlip(v, params.id!, body) },
+  { method: 'POST', path: '/api/flips/:id/bot', access: 'user', withMe: true, handler: ({ v, params, body }) => botFlip(v, params.id!, body) },
+  { method: 'POST', path: '/api/flips/:id/cancel', access: 'user', withMe: true, handler: ({ v, params }) => cancelFlip(v, params.id!) },
   { method: 'GET', path: '/api/giveaways', access: 'user', handler: () => giveaways.listGiveaways() },
   { method: 'GET', path: '/api/giveaways/:id', access: 'user', handler: ({ v, params }) => giveaways.giveawayDetail(v, params.id!) },
   { method: 'POST', path: '/api/giveaways/:id/join', access: 'user', handler: ({ v, params }) => giveaways.joinGiveaway(v, params.id!) },

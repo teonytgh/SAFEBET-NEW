@@ -8,6 +8,7 @@ export const ROUTES = [
   'crash',
   'road',
   'mines',
+  'flip',
   'event',
   'fuse',
   'halloween',

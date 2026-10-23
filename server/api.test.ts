@@ -25,6 +25,7 @@ import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
 import { REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../shared/bonuses';
 import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, minesMultiplier, nextPickProblem } from '../shared/mines';
+import { BOT_MIN_SHARE, BOT_SHARE, botStake, flipMessage, flipRange, flipSide, inFlipRange } from '../shared/flip';
 
 // The tests bring their own two owners, whoever owns the real site (OWNER_IDS in env.ts).
 vi.mock('./env', async (importOriginal) => {
@@ -2334,5 +2335,141 @@ describe('iteration 28: mines, events, snap', () => {
     expect(c.snap.events).toEqual(['upgrade']);
     await ok(OWNER, 'POST', '/api/admin/settings', { upgradeEvent: { minutes: 0 } });
     expect((await ok(P, 'GET', '/api/catalog')).events.upgrade).toBe(null);
+  });
+});
+
+describe('iteration 30: BrainFlip', () => {
+  const sha = (x: string) => createHash('sha256').update(x).digest('hex');
+  const A = 3501;
+  const B = 3502;
+  const C = 3503;
+  const count = async (user: number, brainrotId: string) =>
+    Number((await pool.query('SELECT count(*) AS n FROM inventory WHERE user_id = $1 AND brainrot_id = $2', [user, brainrotId])).rows[0].n);
+  const seedOf = async (id: number) => (await pool.query('SELECT seed FROM flips WHERE id = $1', [id])).rows[0].seed as string;
+  const catalogNow = async () =>
+    (await pool.query(`SELECT id, name, price, image, status, withdrawable, kind FROM brainrots WHERE status = 'active' AND kind = 'brainrot'`)).rows.map((r) => ({
+      ...r,
+      price: Number(r.price),
+    }));
+
+  it('rules: a fair coin from the key, ±10 % to join, the bot stakes 60–90 % of the player', async () => {
+    const sides = Array.from({ length: 400 }, (_, i) => flipSide(sha(flipMessage(`k${i}`, 'p7'))));
+    const b = sides.filter((x) => x === 'b').length;
+    expect(b).toBeGreaterThan(150);
+    expect(b).toBeLessThan(250);
+    expect(flipRange(100)).toEqual({ min: 90, max: 110 });
+    expect(inFlipRange(100, 89.99)).toBe(false);
+    expect(inFlipRange(100, 110)).toBe(true);
+    const catalog = await catalogNow();
+    for (const value of [10, 45, 120, 999, 5000]) {
+      const offer = botStake(value, catalog);
+      if (!offer) continue;
+      expect(offer.items.length).toBeLessThanOrEqual(5);
+      expect(offer.value).toBeLessThanOrEqual(value * BOT_SHARE + 1e-9);
+      expect(offer.value).toBeGreaterThanOrEqual(value * BOT_MIN_SHARE - 1e-9);
+    }
+    expect(botStake(1, [{ id: 'x', name: 'x', price: 5, image: '', status: 'active', withdrawable: true, kind: 'brainrot' }])).toBeNull();
+  });
+
+  it('PvP: the joiner matches within ±10 %, the coin follows the key, the winner takes both stakes', { timeout: 30_000 }, async () => {
+    for (const p of [A, B, C]) {
+      await ok(p, 'GET', '/api/me');
+      await pool.query('UPDATE users SET balance = balance + 5000 WHERE id = $1', [p]);
+    }
+    const g = 'garama-and-madundung';
+    const price = Number((await pool.query('SELECT price FROM brainrots WHERE id = $1', [g])).rows[0].price);
+    const dear = (await pool.query(`SELECT id FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND price > $1 ORDER BY price LIMIT 1`, [price * 1.2])).rows[0].id as string;
+
+    expect((await call(A, 'POST', '/api/flips', { side: 'b', coins: 10 })).data.error).toBe('items_only');
+    expect((await call(A, 'POST', '/api/flips', { side: 'x', itemIds: [1] })).data.error).toBe('invalid');
+    const a1 = await buy(A, g);
+    const created = await ok(A, 'POST', '/api/flips', { side: 'b', itemIds: [a1] });
+    const flip = created.result.flip;
+    expect(flip).toMatchObject({ status: 'open', side: 'b', creatorItems: [g], creatorValue: price, key: null, mine: 'creator' });
+    expect(flip.hash).toBe(sha(await seedOf(flip.id)));
+    expect(await count(A, g)).toBe(0);
+    // One open flip at a time; the stake of the refused one stays in the inventory.
+    const a2 = await buy(A, g);
+    expect((await call(A, 'POST', '/api/flips', { side: 'c', itemIds: [a2] })).data.error).toBe('flip_open');
+    expect(await count(A, g)).toBe(1);
+
+    const lobby = await ok(B, 'GET', '/api/flips');
+    expect(lobby.open.map((f: { id: number }) => f.id)).toContain(flip.id);
+    expect(lobby.open.find((f: { id: number }) => f.id === flip.id).key).toBeNull();
+    expect((await ok(A, 'GET', '/api/flips')).mine.id).toBe(flip.id);
+
+    expect((await call(A, 'POST', `/api/flips/${flip.id}/join`, { itemIds: [a2] })).data.error).toBe('own_flip');
+    const bDear = await buy(B, dear);
+    expect((await call(B, 'POST', `/api/flips/${flip.id}/join`, { itemIds: [bDear] })).data.error).toBe('out_of_range');
+    expect(await count(B, dear)).toBe(1);
+    expect((await call(B, 'POST', `/api/flips/${flip.id}/bot`, { expect: 1 })).data.error).toBe('not_yours');
+
+    const b1 = await buy(B, g);
+    const bTag = (await pool.query('SELECT public_id FROM users WHERE id = $1', [B])).rows[0].public_id as string;
+    const expected = flipSide(sha(flipMessage(await seedOf(flip.id), bTag)));
+    const joined = (await ok(B, 'POST', `/api/flips/${flip.id}/join`, { itemIds: [b1] })).result.flip;
+    expect(joined).toMatchObject({ status: 'done', result: expected, joinerValue: price, mine: 'joiner', bot: false });
+    expect(joined.key).toBe(await seedOf(flip.id));
+    // Players see public ids only, never Telegram ids.
+    expect(joined.joinerTag).toBe(bTag);
+    expect(joined).not.toHaveProperty('joinerId');
+    expect(joined.joinerTag).not.toBe(String(B));
+    const creatorWon = expected === 'b';
+    expect(joined.winner).toBe(creatorWon ? 'creator' : 'joiner');
+    expect(await count(A, g)).toBe(creatorWon ? 3 : 1);
+    expect(await count(B, g)).toBe(creatorWon ? 0 : 2);
+    const drops = (await pool.query(`SELECT user_id, result, payout_value FROM drops WHERE game = 'flip' AND (meta->>'flip')::int = $1 ORDER BY user_id`, [flip.id])).rows;
+    expect(drops.map((d) => [Number(d.user_id), d.result, Number(d.payout_value)])).toEqual([
+      [A, creatorWon ? 'win' : 'lose', creatorWon ? price * 2 : 0],
+      [B, creatorWon ? 'lose' : 'win', creatorWon ? 0 : price * 2],
+    ]);
+    // Too late for anyone else.
+    const c1 = await buy(C, g);
+    expect((await call(C, 'POST', `/api/flips/${flip.id}/join`, { itemIds: [c1] })).data.error).toBe('taken');
+    const after = await ok(A, 'GET', '/api/flips');
+    expect(after.mine).toBeNull();
+    expect(after.myRecent[0]).toMatchObject({ id: flip.id, status: 'done', mine: 'creator' });
+    expect(after.recent.map((f: { id: number }) => f.id)).toContain(flip.id);
+    // The Worker applied the migration itself and noted it like the migrate script does.
+    expect((await pool.query(`SELECT 1 FROM _migrations WHERE name = '20261106100000_brainflip.sql'`)).rows.length).toBe(1);
+  });
+
+  it('the bot plays with its shown, smaller stake; a changed offer is refused', { timeout: 30_000 }, async () => {
+    // A stake the seed catalog can answer (its cheapest brainrots cost more than 90 % of the cheap ones).
+    const catalog = await catalogNow();
+    const pick = [...catalog].sort((a, b) => a.price - b.price).find((b) => b.price <= 4000 && botStake(b.price, catalog));
+    expect(pick).toBeTruthy();
+    await pool.query('UPDATE users SET balance = balance + $2 WHERE id = $1', [C, pick!.price]);
+    const flip = (await ok(C, 'POST', '/api/flips', { side: 'c', itemIds: [await buy(C, pick!.id)] })).result.flip;
+    const offer = botStake(flip.creatorValue, catalog)!;
+    expect(offer.value).toBeLessThanOrEqual(flip.creatorValue * 0.9 + 1e-9);
+    const wrong = await call(C, 'POST', `/api/flips/${flip.id}/bot`, { expect: offer.value + 1 });
+    expect(wrong.data.error).toBe('offer_changed');
+    expect(wrong.data.offer.value).toBe(offer.value);
+    const expected = flipSide(sha(flipMessage(await seedOf(flip.id), 'bot')));
+    const ids = [...new Set([pick!.id, ...offer.items.map((b) => b.id)])];
+    const before = new Map(await Promise.all(ids.map(async (id) => [id, await count(C, id)] as const)));
+    const done = (await ok(C, 'POST', `/api/flips/${flip.id}/bot`, { expect: offer.value })).result.flip;
+    expect(done).toMatchObject({ status: 'done', bot: true, result: expected, joinerValue: offer.value, joiner: { name: 'Бот' } });
+    for (const id of ids) {
+      // A win brings the stake back with the bot's brainrots; a loss leaves nothing.
+      const gained = expected === 'c' ? (id === pick!.id ? 1 : 0) + offer.items.filter((b) => b.id === id).length : 0;
+      expect(await count(C, id)).toBe(before.get(id)! + gained);
+    }
+    expect(Number((await pool.query(`SELECT count(*) AS n FROM drops WHERE game = 'flip' AND (meta->>'flip')::int = $1`, [flip.id])).rows[0].n)).toBe(1);
+  });
+
+  it('the creator cancels before anyone joins; the tick cancels a flip nobody joined in 30 minutes', { timeout: 30_000 }, async () => {
+    const g = 'garama-and-madundung';
+    const before = await count(A, g);
+    const f1 = (await ok(A, 'POST', '/api/flips', { side: 'b', itemIds: [await buy(A, g)] })).result.flip;
+    expect((await call(B, 'POST', `/api/flips/${f1.id}/cancel`)).data.error).toBe('not_yours');
+    expect((await ok(A, 'POST', `/api/flips/${f1.id}/cancel`)).result.flip.status).toBe('cancelled');
+    expect(await count(A, g)).toBe(before + 1);
+    const f2 = (await ok(A, 'POST', '/api/flips', { side: 'c', itemIds: [await buy(A, g)] })).result.flip;
+    await pool.query(`UPDATE flips SET created_at = now() - interval '31 minutes' WHERE id = $1`, [f2.id]);
+    await runTick();
+    expect((await pool.query('SELECT status FROM flips WHERE id = $1', [f2.id])).rows[0].status).toBe('cancelled');
+    expect(await count(A, g)).toBe(before + 2);
   });
 });

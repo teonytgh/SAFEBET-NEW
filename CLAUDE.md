@@ -87,7 +87,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   here; `npm run deploy` still works with CLOUDFLARE_API_TOKEN/ACCOUNT_ID. Migrations stay in
   `netlify/database/migrations` (local dev applies them too); production gets them with
   `node scripts/migrate-supabase.mjs` (SUPABASE_TOKEN + SUPABASE_REF) — run it BEFORE deploying code that needs
-  them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
+  them. Without a Supabase token here, new migrations (from iteration 30) are applied by the Worker itself:
+  `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
+  vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
+  in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS). Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
   The old Netlify site (netlify/functions, netlify.toml) is no longer used.
@@ -127,8 +130,13 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Halloween skin: a Blender-rendered stone circle with a cauldron (`public/upgrader/plate.webp`) and a wand needle
   (`wand.webp`) from `scripts/blender/upgrader_plate.py`; Crash skin: a vault dial (gold knurled bezel, engraved ticks,
   a groove for the chance arc — `dial.webp`) and the logo's gold arrow as the needle (`arrow.webp`) from
-  `scripts/blender/upgrader_dial.py`, styled in `src/styles/crash-theme.css`. `UpgradeRing` loads only the current
-  skin's pictures. The spin takes 5 s and 6 turns (`SPIN` in `Upgrader.tsx`, the owner's choice; «быстро» 1.6 s) with
+  `scripts/blender/upgrader_dial.py` — retired in iteration 30: the owner wanted no picture under the ring («фон не
+  было, png без фона», like skin sites' open gauges), so the Crash skin draws the gauge over the page itself
+  (`src/styles/crash-theme.css`: a glassy track with engraved ticks, the green win arc in the same band, a gold pointer
+  `.uring__tip` riding the ring, «?%» / the chance large in the open middle) and lights the stage instead of boxing it
+  (a spotlight cone with drifting dust, a glow that wakes up while the needle turns, a shadow pool, green/red on the
+  result). Above the ring the HUD `.up-hud`: sound (the app's switch), «быстро», and «x2.00 · 310 → 620» with a bar of the
+  chance against the 75 % cap. `UpgradeRing` loads only the current skin's pictures (Halloween's still). The spin takes 5 s and 6 turns (`SPIN` in `Upgrader.tsx`, the owner's choice; «быстро» 1.6 s) with
   a cubic ease-out, so the needle keeps crawling to the very end; the result shows only when it stops.
 - The `Coin` icon is an `<img>` sized inline (`Coin.tsx`): card rules like `.slot img { width: 64% }` must never
   stretch it — style brainrot pictures with `img:not(.coin)` when a card also shows a price.
@@ -249,6 +257,17 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   < p, the key is revealed at the end. The tick closes runs idle for 30 min: after a step it takes the win for the
   player, before one it returns the same brainrots. A cash-out below x1 is no win (no LIVE tile). Not a house game.
   The scene (`src/styles/road.css`) is CSS only: lanes with manhole multipliers, CSS cars, barriers on crossed lanes.
+- «BrainFlip» (`#/flip`, menu item, `server/flip.ts`, rules in `shared/flip.ts`, table `flips`, migration
+  `20261106100000_brainflip.sql` applied by the Worker): CoinFlip on brainrot stakes. A player opens a flip with 1–5
+  brainrots (1…25 000 B, coins → `items_only`) and a side — B (red) or C (blue), the logo's letters; one open flip per
+  player. Another joins with brainrots worth within ±10 % (`FLIP_RANGE`), the coin is 50/50 and the winner takes every
+  brainrot of both sides; no rake between players (brainrots can't be split; the house isn't in that game). Nobody
+  around → «С ботом»: the bot stakes catalog brainrots worth ≤ 90 % (≥ 60 %) of the player's (`botStake`, shown before,
+  the server re-checks it: `offer_changed`) — that smaller stake is the house's ≥ 5 % edge. Each flip has its own key
+  (sha256 shown when it opens); the coin shows B when sha256("brainflip:" + key + ":" + joiner's public_id, «bot» for the
+  bot)'s first 32 bits < 2³¹ — public ids only, players never see Telegram ids. The creator's app learns of a join by the
+  `flips` live topic and tosses the coin too (Web Animations, transform only); the tick cancels flips nobody joined in
+  30 min and returns the brainrots. Not a house game.
 - «Мины» (`#/mines`, menu item, `server/mines.ts`, rules in `shared/mines.ts`, tables `mines_seeds`, `mines_runs`): a
   5×5 field, 3–24 mines (the owner set the floor at 3; presets 3/5/10/15/24), brainrot stakes 1–5 (coins → `items_only`). After k clear tiles with m mines it pays
   floor2(0.94 · C(25,k) / C(25−m,k)) — the house keeps 6 % wherever the player stops; a tile past x100 or 25 000 B is

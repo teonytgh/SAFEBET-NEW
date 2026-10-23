@@ -18,6 +18,7 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'battle', label: 'Батлы', icon: 'shield' },
   { route: 'dice', label: 'Дайсы', icon: 'dice' },
   { route: 'crash', label: 'Краш', icon: 'rocket' },
+  { route: 'flip', label: 'BrainFlip', icon: 'flip', fresh: true },
   { route: 'mines', label: 'Мины', icon: 'bomb', fresh: true },
   { route: 'road', label: 'Дорога', icon: 'road', fresh: true },
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },

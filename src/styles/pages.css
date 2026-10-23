@@ -691,6 +691,133 @@
   margin-bottom: 8px;
 }
 
+/* The HUD on top of the stage: sound and «быстро» on the left, what is being played on the right. */
+.up-hud {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.up-hud__tools {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--bg-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.up-hud__btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  transition:
+    color 0.2s,
+    background 0.2s,
+    transform 0.15s;
+}
+
+.up-hud__btn:active {
+  transform: scale(0.92);
+}
+
+.up-hud__btn.is-on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.up-hud__btn:disabled {
+  opacity: 0.45;
+}
+
+.up-hud__info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 12px 6px 8px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--bg-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.up-hud__info.is-set {
+  border-color: var(--accent-line);
+  background: linear-gradient(90deg, var(--accent-soft), var(--bg-glass) 70%);
+}
+
+.up-hud__x {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 40px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  font: 800 14px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.up-hud__flow {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.up-hud__flow > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  font: 800 13px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* How much of the 75 % cap the chance takes. */
+.up-hud__bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+
+.up-hud__bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--green-strong), var(--green));
+  transform-origin: left;
+  transition: transform 0.4s var(--ease-out);
+}
+
+.up-hud__hint {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Skins that light the stage (crash-theme.css) show this. */
+.up-stage__light {
+  display: none;
+}
+
 .up-stage {
   position: relative;
   display: grid;
@@ -766,7 +893,9 @@
 .uring__plate,
 .uring__wand,
 .uring__dial,
-.uring__arrow {
+.uring__arrow,
+.uring__track,
+.uring__tip {
   display: none;
 }
 

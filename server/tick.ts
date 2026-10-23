@@ -8,6 +8,8 @@ import { bumpCatalogVersion } from './catalog';
 import { settleDueGiveaways } from './giveaways';
 import { closeIdleRoads } from './road';
 import { closeIdleMines } from './mines';
+import { closeIdleFlips } from './flip';
+import { ensureSchema } from './autoMigrate';
 import { payPlayedMilestones } from './referrals';
 
 /** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
@@ -25,12 +27,14 @@ async function job<T>(name: string, fn: () => Promise<T>): Promise<T | { error: 
 
 /**
  * Work that must happen even when nobody has the app open: cases re-balanced after price edits (first, so
- * battles below roll healthy tables), overdue trades, abandoned battles, road runs and mines rounds, giveaways whose time is up
+ * battles below roll healthy tables), overdue trades, abandoned battles, road runs, mines rounds and BrainFlips, giveaways whose time is up
  * «Крупные приглашения» reached by playing, and bot notifications. (Referrers' deposit share is paid on each friend's
  * deposit, at once — there is no weekly payout any more.)
  */
 export async function runTick() {
   const started = Date.now();
+  // Migrations the Worker applies itself (server/autoMigrate.ts) go first: the jobs below may need them.
+  await job('schema', () => ensureSchema());
   const healed = await job('heal', async () => {
     const done = await healCases();
     if (done.length) {
@@ -44,8 +48,9 @@ export async function runTick() {
   const soloBattles = await job('battles', () => resolveStaleBattles());
   const roads = await job('roads', () => closeIdleRoads());
   const mines = await job('mines', () => closeIdleMines());
+  const flips = await job('flips', () => closeIdleFlips());
   const giveaways = await job('giveaways', () => settleDueGiveaways());
   const milestones = await job('milestones', () => payPlayedMilestones());
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, notified };
+  return { healed, expiredTrades, withdrawals, soloBattles, roads, mines, flips, giveaways, milestones, notified };
 }

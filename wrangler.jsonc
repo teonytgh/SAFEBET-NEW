@@ -15,5 +15,7 @@
   "placement": { "region": "aws:eu-west-1" },
   "triggers": { "crons": ["* * * * *"] },
   "vars": { "URL": "https://safebet.teonytofficial.workers.dev", "LIVE_UPDATES": "1" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Migrations the Worker applies itself (server/autoMigrate.ts) are bundled as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }]
 }

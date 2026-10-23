@@ -43,6 +43,7 @@ const LOADERS = {
   trick: () => import('./pages/Trick'),
   road: () => import('./pages/Road'),
   mines: () => import('./pages/Mines'),
+  flip: () => import('./pages/Flip'),
   giveaways: () => import('./pages/Giveaways'),
   fuse: () => import('./pages/Fuse'),
   event: () => import('./pages/HalloweenEvent'),
@@ -58,6 +59,7 @@ const Halloween = lazy(() => LOADERS.halloween().then((m) => ({ default: m.Hallo
 const Trick = lazy(() => LOADERS.trick().then((m) => ({ default: m.Trick })));
 const Road = lazy(() => LOADERS.road().then((m) => ({ default: m.Road })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
+const Flip = lazy(() => LOADERS.flip().then((m) => ({ default: m.Flip })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
 const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
 const HalloweenEvent = lazy(() => LOADERS.event().then((m) => ({ default: m.HalloweenEvent })));
@@ -92,6 +94,8 @@ function Page({ route }: { route: RouteState }) {
       return <Road />;
     case 'mines':
       return <Mines />;
+    case 'flip':
+      return <Flip />;
     case 'tacos':
       // Raining Tacos has no page any more: it rains over every page while it runs. Old links land home.
       return <Home />;

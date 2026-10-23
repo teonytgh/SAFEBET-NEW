@@ -1,0 +1,39 @@
+import brainflip from '../netlify/database/migrations/20261106100000_brainflip.sql';
+import { q, tx } from './db';
+
+/**
+ * Migrations the Worker applies to production by itself. Deploys come from Cloudflare Workers Builds on every push,
+ * and production's other migrations need `node scripts/migrate-supabase.mjs` with a Supabase token — so from
+ * iteration 30 on, new ones are listed here (their SQL is bundled as text) and recorded in the same `_migrations`
+ * table that script uses, so it skips them later. Each must be safe to run twice (local dev and the tests have
+ * already applied the file). Called by the tick and by the routes that need the new tables.
+ */
+const MIGRATIONS: { name: string; sql: string }[] = [{ name: '20261106100000_brainflip.sql', sql: brainflip }];
+
+/** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */
+let applied = false;
+
+export async function ensureSchema(): Promise<void> {
+  if (applied) return;
+  let done = new Set<string>();
+  try {
+    const rows = await q<{ name: string }>('SELECT name FROM _migrations WHERE name = ANY($1)', [MIGRATIONS.map((m) => m.name)]);
+    done = new Set(rows.map((r) => r.name));
+  } catch (e) {
+    // No _migrations table yet (a fresh local database): everything below is idempotent.
+    if ((e as { code?: string }).code !== '42P01') throw e;
+  }
+  for (const m of MIGRATIONS) {
+    if (done.has(m.name)) continue;
+    await tx(async (c) => {
+      // Two isolates starting at once: one applies, the other finds it done.
+      await c.query(`SELECT pg_advisory_xact_lock(hashtext('auto-migrate'))`);
+      await c.query('CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT now())');
+      if ((await c.query('SELECT 1 FROM _migrations WHERE name = $1', [m.name])).rows.length) return;
+      await c.query(m.sql);
+      await c.query('INSERT INTO _migrations (name) VALUES ($1)', [m.name]);
+      console.log('auto-migrate: applied', m.name);
+    });
+  }
+  applied = true;
+}

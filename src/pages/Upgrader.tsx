@@ -7,7 +7,6 @@ import { Icon } from '../components/Icon';
 import { EventBanner, useEvents } from '../components/Events';
 import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
 import { Tabs } from '../components/Tabs';
-import { FastToggle } from '../components/Toggle';
 import { UpgradeRing, type UpgradeRingHandle } from '../components/UpgradeRing';
 import { errorMessage } from '../api/client';
 import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
@@ -15,7 +14,7 @@ import type { Brainrot } from '../../shared/types';
 import { MAX_UPGRADE_CHANCE, pointerAngle, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
 import { useNow } from '../lib/useNow';
 import { cx, formatChance, formatCoins } from '../lib/format';
-import { sfx } from '../lib/sound';
+import { SOUND_EVENT, isMuted, setMuted, sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { TIER_LABEL, tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
@@ -82,6 +81,7 @@ export function Upgrader() {
   const [consolation, setConsolation] = useState<number | null>(null);
   const [spinChance, setSpinChance] = useState<number | null>(null);
   const [fly, setFly] = useState<Fly | null>(null);
+  const [muted, setMutedState] = useState(isMuted);
   const ring = useRef<UpgradeRingHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const unapplied = useRef<Me | null>(null);
@@ -92,6 +92,18 @@ export function Upgrader() {
     },
     [],
   );
+
+  // The HUD's sound button and the settings sheet share one switch.
+  useEffect(() => {
+    const sync = () => setMutedState(isMuted());
+    window.addEventListener(SOUND_EVENT, sync);
+    return () => window.removeEventListener(SOUND_EVENT, sync);
+  }, []);
+
+  function toggleSound() {
+    setMuted(!muted);
+    if (muted) sfx.tap();
+  }
 
   const spinning = locked !== null;
   const busy = spinning || pending;
@@ -253,10 +265,47 @@ export function Upgrader() {
         <h1 id="upgrader-title" className="page-title">
           Апгрейдер
         </h1>
-        <FastToggle on={fast} onChange={setFast} disabled={busy} />
       </div>
 
       <div className={cx('up-stage', result && (result.win ? 'is-win' : 'is-lose'), spinning && 'is-spinning')} ref={stage}>
+        <span className="up-stage__light" aria-hidden="true" />
+        <div className="up-hud" role="group" aria-label="Апгрейд: настройки и ставка">
+          <div className="up-hud__tools">
+            <button type="button" className={cx('up-hud__btn', !muted && 'is-on')} onClick={toggleSound} aria-pressed={!muted} aria-label={muted ? 'Включить звук' : 'Выключить звук'}>
+              <Icon name={muted ? 'volumeOff' : 'volume'} size={18} />
+            </button>
+            <button
+              type="button"
+              className={cx('up-hud__btn', fast && 'is-on')}
+              onClick={() => {
+                sfx.tap();
+                setFast(!fast);
+              }}
+              disabled={busy}
+              aria-pressed={fast}
+              aria-label={fast ? 'Быстрый режим включён' : 'Быстрый режим выключен'}
+            >
+              <Icon name="bolt" size={18} />
+            </button>
+          </div>
+          <div className={cx('up-hud__info', multiplier !== null && stake && target && 'is-set')}>
+            {stake && target && multiplier !== null ? (
+              <>
+                <span className="up-hud__x">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</span>
+                <span className="up-hud__flow">
+                  <span>
+                    <Coin size={12} /> {formatCoins(stakeValue)} <Icon name="arrowRight" size={12} /> {formatCoins(target.price)}
+                  </span>
+                  <span className="up-hud__bar" aria-hidden="true">
+                    <i style={{ transform: `scaleX(${Math.min(1, (liveChance ?? spinChance ?? 0) / MAX_UPGRADE_CHANCE)})` }} />
+                  </span>
+                </span>
+              </>
+            ) : (
+              <span className="up-hud__hint">{!stake ? 'Поставь до 5 брейнротов' : 'Выбери цель дороже ставки'}</span>
+            )}
+          </div>
+        </div>
         <UpgradeRing ref={ring} chance={ringChance} multiplier={multiplier} result={result ? (result.win ? 'win' : 'lose') : null} />
         {won && (
           <span key={won.key} className="up-float" aria-hidden="true">

@@ -114,10 +114,10 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
 
   return (
     <div className={cx('uring', chance === null && 'is-empty', result && `is-${result}`)} style={style} ref={root}>
-      {/* Skin art from Blender: Halloween's stone circle and wand, Crash's vault dial and gold arrow. */}
+      {/* Halloween: a Blender stone circle and wand. Crash: no picture at all — a light gauge over the page itself. */}
       {art === 'halloween' && <img className="uring__plate" src="/upgrader/plate.webp" alt="" aria-hidden="true" />}
-      {art === 'crash' && <img className="uring__dial" src="/upgrader/dial.webp" alt="" aria-hidden="true" />}
       <span className="uring__halo" aria-hidden="true" />
+      <span className="uring__track" aria-hidden="true" />
       <span className="uring__bezel" aria-hidden="true" />
       <span className="uring__arc" aria-hidden="true" />
       <span className="uring__trail" aria-hidden="true" />
@@ -135,7 +135,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       <div className="uring__needle" ref={needle} aria-hidden="true">
         <span />
         {art === 'halloween' && <img className="uring__wand" src="/upgrader/wand.webp" alt="" />}
-        {art === 'crash' && <img className="uring__arrow" src="/upgrader/arrow.webp" alt="" />}
+        <i className="uring__tip" />
         <i className="uring__spark" />
       </div>
       {result && (
@@ -147,9 +147,11 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       )}
       <div className="uring__core">
         <span className="uring__chance" aria-live="polite">
-          {shownChance === null ? '—' : formatChance(shownChance)}
+          {shownChance === null ? (art === 'crash' ? '?%' : '—') : formatChance(shownChance)}
         </span>
-        <span className="uring__label">{result === 'win' ? 'выигрыш!' : result === 'lose' ? 'не повезло' : 'шанс'}</span>
+        <span className="uring__label">
+          {result === 'win' ? 'выигрыш!' : result === 'lose' ? 'не повезло' : shownChance === null && art === 'crash' ? 'ожидание ставки' : 'шанс'}
+        </span>
         {multiplier !== null && <span className="uring__mult">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</span>}
       </div>
     </div>
