@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '../shared/legal';
 import { db, ms, one } from './db';
 import { env, isOwnerId } from './env';
 import { HttpError } from './errors';
@@ -16,11 +17,14 @@ export interface Viewer {
   isAdmin: boolean;
   frozen: PunishmentView | null;
   maintenance: { enabled: boolean; message: string };
+  /** Confirmed 18+ and accepted the current user agreement and privacy policy (shared/legal.ts). */
+  termsOk: boolean;
 }
 
 interface GateRow {
   id: string;
   is_admin: boolean;
+  terms_version: number | null;
   ban: { id: number; until: string | null; reason: string | null } | null;
   freeze: { id: number; until: string | null; reason: string | null } | null;
   maintenance: { enabled?: boolean; message?: string } | null;
@@ -30,7 +34,7 @@ const ACTIVE = `revoked_at IS NULL AND (until IS NULL OR until > now())`;
 
 async function loadGate(id: number) {
   return one<GateRow>(
-    `SELECT u.id,
+    `SELECT u.id, u.terms_version,
        EXISTS (SELECT 1 FROM admins a WHERE a.user_id = u.id) AS is_admin,
        (SELECT json_build_object('id', p.id, 'until', p.until, 'reason', p.reason) FROM punishments p
          WHERE p.user_id = u.id AND p.kind = 'ban' AND ${ACTIVE} ORDER BY p.until DESC NULLS FIRST LIMIT 1) AS ban,
@@ -79,10 +83,12 @@ export async function viewerOf(tg: TelegramUser, refreshProfile = false): Promis
   if (maintenance.enabled && !isAdmin) {
     throw new HttpError(503, 'maintenance', 'Технические работы', { message: maintenance.message });
   }
-  return { id: tg.id, isOwner, isAdmin, frozen: isOwner ? null : view(gate.freeze), maintenance };
+  return { id: tg.id, isOwner, isAdmin, frozen: isOwner ? null : view(gate.freeze), maintenance, termsOk: (gate.terms_version ?? 0) >= TERMS_VERSION };
 }
 
 export function assertActive(v: Viewer) {
+  // 18+: no playing, depositing or withdrawing before the player has confirmed their age and accepted the documents.
+  if (!v.termsOk) throw new HttpError(403, 'terms_required', 'Подтверди, что тебе есть 18, и прими соглашение — открой приложение');
   if (v.frozen) {
     throw new HttpError(403, 'frozen', 'Аккаунт заморожен — можно только смотреть', { until: v.frozen.until, reason: v.frozen.reason });
   }

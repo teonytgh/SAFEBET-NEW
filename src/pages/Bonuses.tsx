@@ -5,10 +5,12 @@ import { Coin } from '../components/Coin';
 import { ConsolationSheet } from '../components/ConsolationSheet';
 import { Icon } from '../components/Icon';
 import { PromoForm } from '../components/PromoForm';
+import { RankBadge } from '../components/RankBadge';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
 import type { bonusSummary } from '../../server/bonuses';
 import { NICK_TAG, REF_LEVELS } from '../../shared/bonuses';
+import { RANKS } from '../../shared/ranks';
 import { FREE_CASE_COOLDOWN_MS, type CaseDef } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref } from '../lib/router';
@@ -58,6 +60,25 @@ export function Bonuses() {
           <Icon name="chevronRight" size={20} />
         </button>
       )}
+
+      <nav className="bn-links" aria-label="Ранги и задания">
+        <a className="bn-link" href={routeHref('ranks')}>
+          <RankBadge rank={RANKS[me.user.rank] ?? RANKS[0]!} size={40} />
+          <span>
+            <b>Ранг: {(RANKS[me.user.rank] ?? RANKS[0]!).name}</b>
+            <small>кэшбэк {(RANKS[me.user.rank] ?? RANKS[0]!).cashback}% · подарки</small>
+          </span>
+        </a>
+        <a className="bn-link" href={routeHref('quests')}>
+          <span className="bn-link__icon" aria-hidden="true">
+            <Icon name="quests" size={22} />
+          </span>
+          <span>
+            <b>Задания</b>
+            <small>монеты каждый день</small>
+          </span>
+        </a>
+      </nav>
 
       <article className="bnc bnc--code">
         <div className="bnc__copy">

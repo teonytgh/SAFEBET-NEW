@@ -93,6 +93,14 @@
   --tier-legendary: oklch(0.84 0.15 80);
   --tier-legendary-soft: oklch(0.84 0.15 80 / 0.14);
   --tier-legendary-line: oklch(0.84 0.15 80 / 0.48);
+  /* Two more of Steal a Brainrot's rarities, used by the brainrot ranks (shared/ranks.ts). */
+  --tier-mythic: oklch(0.64 0.23 18);
+  --tier-mythic-soft: oklch(0.64 0.23 18 / 0.16);
+  --tier-mythic-line: oklch(0.64 0.23 18 / 0.5);
+  --tier-god: oklch(0.82 0.14 200);
+  --tier-god-soft: oklch(0.82 0.14 200 / 0.14);
+  --tier-god-line: oklch(0.82 0.14 200 / 0.5);
+  --tier-god-ring: conic-gradient(from 0deg, oklch(0.75 0.2 25), oklch(0.85 0.17 90), oklch(0.8 0.2 145), oklch(0.78 0.14 220), oklch(0.7 0.2 300), oklch(0.75 0.2 25));
   --tier-secret: oklch(0.68 0.21 22);
   --tier-secret-soft: oklch(0.68 0.21 22 / 0.16);
   --tier-secret-line: oklch(0.68 0.21 22 / 0.5);

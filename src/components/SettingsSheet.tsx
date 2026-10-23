@@ -7,6 +7,7 @@ import { isMuted, setMuted, sfx } from '../lib/sound';
 import { fullscreenApi, isDesktopTelegram } from '../lib/telegram';
 import { setLayoutPref, useLayout, type LayoutPref } from '../store/layout';
 import { closeSheet, useUi } from '../store/ui';
+import { routeHref } from '../lib/router';
 
 const VIEWS: { value: LayoutPref; label: string }[] = [
   { value: 'auto', label: 'Авто' },
@@ -74,6 +75,15 @@ export function SettingsSheet() {
             }}
           />
         </div>
+        <p className="settings__docs">
+          <a href={routeHref('terms')} onClick={closeSheet}>
+            Пользовательское соглашение
+          </a>
+          <a href={routeHref('privacy')} onClick={closeSheet}>
+            Политика конфиденциальности
+          </a>
+          <span>18+ · играй ради удовольствия</span>
+        </p>
       </div>
     </Sheet>
   );

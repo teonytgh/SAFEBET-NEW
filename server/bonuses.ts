@@ -1,6 +1,5 @@
 import { pickWeighted } from '../shared/cases';
 import {
-  CASHBACK_PERCENT,
   CASHBACK_WEEKS_BACK,
   CONSOLATION_COOLDOWN_MS,
   CONSOLATION_MIN_STAKE,
@@ -17,8 +16,9 @@ import {
 import { round2 } from '../shared/money';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
-import { ms, num, one, q, tx, type Queryable } from './db';
+import { db, ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins } from './economy';
+import { cashbackPercent } from './ranks';
 import { bad, notFound } from './errors';
 import { BotRefusal, botCall } from './telegram';
 import { int } from './validate';
@@ -68,31 +68,33 @@ async function weekLosses(userId: number, from: number): Promise<Map<number, num
   return new Map(rows.map((r) => [Number(r.week), Math.max(0, num(r.loss))]));
 }
 
-const cashbackOf = (loss: number) => round2((loss * CASHBACK_PERCENT) / 100);
+/** The rank's share of a week's net loss (3–8 %, shared/ranks.ts): never more than what was lost. */
+const cashbackOf = (loss: number, percent: number) => round2((loss * percent) / 100);
 
 /** Finished weeks not collected yet (up to CASHBACK_WEEKS_BACK back) and what each of them gives. */
 async function uncollected(userId: number, now: number) {
   const week = weekIndex(now);
   const from = week - CASHBACK_WEEKS_BACK;
-  const [losses, claims] = await Promise.all([
+  const [losses, claims, percent] = await Promise.all([
     weekLosses(userId, from),
     q<{ week: number }>('SELECT week FROM cashback_claims WHERE user_id = $1 AND week >= $2', [userId, from]),
+    cashbackPercent(db, userId),
   ]);
   const claimed = new Set(claims.map((c) => Number(c.week)));
   const weeks: { week: number; amount: number }[] = [];
   for (let w = from; w < week; w++) {
-    const amount = cashbackOf(losses.get(w) ?? 0);
+    const amount = cashbackOf(losses.get(w) ?? 0, percent);
     if (amount > 0 && !claimed.has(w)) weeks.push({ week: w, amount });
   }
-  return { weeks, accruing: cashbackOf(losses.get(week) ?? 0) };
+  return { weeks, accruing: cashbackOf(losses.get(week) ?? 0, percent), percent };
 }
 
 /** Finished weeks are collected on Fridays; this week's cashback keeps growing until Sunday. */
 export async function cashbackState(userId: number) {
   const now = Date.now();
-  const { weeks, accruing } = await uncollected(userId, now);
+  const { weeks, accruing, percent } = await uncollected(userId, now);
   return {
-    percent: CASHBACK_PERCENT,
+    percent,
     available: round2(weeks.reduce((s, w) => s + w.amount, 0)),
     accruing,
     today: isCashbackDay(now),

@@ -28,6 +28,8 @@ export interface UserRow {
   last_seen_at: string;
   nick_case_at: string | null;
   ref_balance: string;
+  terms_version: number | null;
+  ref_percent: string | null;
 }
 
 async function insertUser(db: Queryable, id: number, fields: { username?: string | null; first?: string; last?: string | null; photo?: string | null }, update: boolean) {

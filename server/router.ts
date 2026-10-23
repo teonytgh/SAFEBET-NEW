@@ -3,12 +3,12 @@ import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections, topDrop24h } from './catalog';
 import { cashOutCrash, startCrash, waitCrash } from './crash';
 import { fuseState, runFuse } from './fuse';
-import { halloweenState, runRace } from './halloween';
 import * as tacos from './tacos';
-import { trickState, walkNight } from './trick';
 import { cashoutRoad, roadState, startRoad, stepRoad } from './road';
 import { cashoutMines, minesState, pickMines, startMines } from './mines';
-import { botFlip, cancelFlip, createFlip, flipsState, joinFlip } from './flip';
+import { acceptTerms, createSource, economyReport, listSources, setPartner, shareWin } from './growth';
+import { claimQuest, questsState } from './quests';
+import { claimRankGift, rankState } from './ranks';
 import * as giveaways from './giveaways';
 import { env } from './env';
 import { eventsOf, getSettings } from './settings';
@@ -86,27 +86,24 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/crash/start', access: 'user', withMe: true, handler: ({ v, body }) => startCrash(v, body) },
   { method: 'POST', path: '/api/crash/wait', access: 'user', withMe: true, handler: ({ v, body }) => waitCrash(v, body) },
   { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
-  { method: 'GET', path: '/api/halloween', access: 'user', handler: ({ v }) => halloweenState(v) },
-  { method: 'POST', path: '/api/halloween/race', access: 'user', withMe: true, handler: ({ v, body }) => runRace(v, body) },
   { method: 'GET', path: '/api/tacos', access: 'user', handler: ({ v }) => tacos.tacosState(v) },
   { method: 'POST', path: '/api/tacos/catch', access: 'user', withMe: true, handler: ({ v }) => tacos.catchTaco(v) },
   { method: 'GET', path: '/api/fuse', access: 'user', handler: ({ v }) => fuseState(v) },
   { method: 'POST', path: '/api/fuse', access: 'user', withMe: true, handler: ({ v, body }) => runFuse(v, body) },
-  { method: 'GET', path: '/api/trick', access: 'user', handler: ({ v }) => trickState(v) },
-  { method: 'POST', path: '/api/trick/walk', access: 'user', withMe: true, handler: ({ v, body }) => walkNight(v, body) },
   { method: 'GET', path: '/api/road', access: 'user', handler: ({ v }) => roadState(v) },
   { method: 'POST', path: '/api/road/start', access: 'user', withMe: true, handler: ({ v, body }) => startRoad(v, body) },
   { method: 'POST', path: '/api/road/step', access: 'user', withMe: true, handler: ({ v }) => stepRoad(v) },
   { method: 'POST', path: '/api/road/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutRoad(v) },
+  { method: 'POST', path: '/api/legal/accept', access: 'user', withMe: true, handler: ({ v, body }) => acceptTerms(v, body) },
+  { method: 'GET', path: '/api/ranks', access: 'user', handler: ({ v }) => rankState(v) },
+  { method: 'POST', path: '/api/ranks/:level/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimRankGift(v, params.level) },
+  { method: 'GET', path: '/api/quests', access: 'user', handler: ({ v }) => questsState(v) },
+  { method: 'POST', path: '/api/quests/:id/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimQuest(v, params.id!) },
+  { method: 'POST', path: '/api/share/win', access: 'user', handler: ({ v }) => shareWin(v) },
   { method: 'GET', path: '/api/mines', access: 'user', handler: ({ v }) => minesState(v) },
   { method: 'POST', path: '/api/mines/start', access: 'user', withMe: true, handler: ({ v, body }) => startMines(v, body) },
   { method: 'POST', path: '/api/mines/pick', access: 'user', withMe: true, handler: ({ v, body }) => pickMines(v, body) },
   { method: 'POST', path: '/api/mines/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutMines(v) },
-  { method: 'GET', path: '/api/flips', access: 'user', handler: ({ v }) => flipsState(v) },
-  { method: 'POST', path: '/api/flips', access: 'user', withMe: true, handler: ({ v, body }) => createFlip(v, body) },
-  { method: 'POST', path: '/api/flips/:id/join', access: 'user', withMe: true, handler: ({ v, params, body }) => joinFlip(v, params.id!, body) },
-  { method: 'POST', path: '/api/flips/:id/bot', access: 'user', withMe: true, handler: ({ v, params, body }) => botFlip(v, params.id!, body) },
-  { method: 'POST', path: '/api/flips/:id/cancel', access: 'user', withMe: true, handler: ({ v, params }) => cancelFlip(v, params.id!) },
   { method: 'GET', path: '/api/giveaways', access: 'user', handler: () => giveaways.listGiveaways() },
   { method: 'GET', path: '/api/giveaways/:id', access: 'user', handler: ({ v, params }) => giveaways.giveawayDetail(v, params.id!) },
   { method: 'POST', path: '/api/giveaways/:id/join', access: 'user', handler: ({ v, params }) => giveaways.joinGiveaway(v, params.id!) },
@@ -141,6 +138,10 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/users', access: 'admin', handler: ({ url }) => admin.searchUsers(url.searchParams.get('q')) },
   { method: 'GET', path: '/api/admin/users/:id', access: 'admin', handler: ({ params }) => admin.userDetail(params.id!) },
   { method: 'POST', path: '/api/admin/give', access: 'admin', handler: ({ v, body }) => admin.give(v, body) },
+  { method: 'POST', path: '/api/admin/users/:id/partner', access: 'admin', handler: ({ v, params, body }) => setPartner(v, params.id!, body) },
+  { method: 'GET', path: '/api/admin/economy', access: 'admin', handler: ({ v }) => economyReport(v) },
+  { method: 'GET', path: '/api/admin/sources', access: 'admin', handler: ({ v }) => listSources(v) },
+  { method: 'POST', path: '/api/admin/sources', access: 'admin', handler: ({ v, body }) => createSource(v, body) },
   { method: 'POST', path: '/api/admin/take', access: 'admin', handler: ({ v, body }) => admin.take(v, body) },
   { method: 'POST', path: '/api/admin/punish', access: 'admin', handler: ({ v, body }) => admin.punish(v, body) },
   { method: 'GET', path: '/api/admin/punishments', access: 'admin', handler: () => admin.punishments() },

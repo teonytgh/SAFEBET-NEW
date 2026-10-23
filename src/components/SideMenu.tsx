@@ -8,22 +8,17 @@ import { cx, formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
 
-/** `event`: shown only while that event runs (the Halloween one). */
-/** The games that live inside the «Хеллоуин-ивент» section (its menu item stays lit on their pages). */
-const EVENT_GAMES: RouteName[] = ['halloween', 'trick'];
-
-export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; event?: boolean; fresh?: boolean }[] = [
+export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; fresh?: boolean }[] = [
   { route: 'home', label: 'Главная', icon: 'home' },
   { route: 'upgrader', label: 'Апгрейдер', icon: 'gauge' },
   { route: 'battle', label: 'Батлы', icon: 'shield' },
   { route: 'dice', label: 'Дайсы', icon: 'dice' },
   { route: 'crash', label: 'Краш', icon: 'rocket' },
-  { route: 'flip', label: 'BrainFlip', icon: 'flip', fresh: true },
   { route: 'mines', label: 'Мины', icon: 'bomb', fresh: true },
   { route: 'road', label: 'Дорога', icon: 'road', fresh: true },
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
-  { route: 'event', label: 'Хеллоуин-ивент', icon: 'pumpkin', event: true },
-  { route: 'quests', label: 'Квесты', icon: 'quests', soon: true },
+  { route: 'quests', label: 'Задания', icon: 'quests', fresh: true },
+  { route: 'ranks', label: 'Ранги', icon: 'star', fresh: true },
   { route: 'giveaways', label: 'Розыгрыши', icon: 'trophy', fresh: true },
   { route: 'faq', label: 'FAQ', icon: 'help' },
   { route: 'bonuses', label: 'Бонусы', icon: 'gift' },
@@ -83,30 +78,16 @@ function MenuContent() {
 
       <nav aria-label="Разделы">
         <ul className="nav">
-          {NAV.filter((item) => !item.event || me.halloween).map((item) => (
+          {NAV.map((item) => (
             <li key={item.route}>
-              <a href={routeHref(item.route)} className="nav__link" aria-current={route.name === item.route || (item.route === 'event' && EVENT_GAMES.includes(route.name)) ? 'page' : undefined} onClick={closeMenu}>
+              <a href={routeHref(item.route)} className="nav__link" aria-current={route.name === item.route ? 'page' : undefined} onClick={closeMenu}>
                 <Icon name={item.icon} className="nav__icon" />
                 <span>{item.label}</span>
                 {item.soon && <span className="nav__soon">скоро</span>}
-                {item.event && <span className="nav__soon nav__event">ивент</span>}
                 {item.fresh && <span className="nav__soon nav__event">new</span>}
               </a>
             </li>
           ))}
-          <li>
-            <button
-              type="button"
-              className="nav__link"
-              onClick={() => {
-                closeMenu();
-                openSheet('settings');
-              }}
-            >
-              <Icon name="settings" className="nav__icon" />
-              <span>Настройки</span>
-            </button>
-          </li>
           {user.isAdmin && (
             <li>
               <a href={routeHref('admin')} className="nav__link nav__link--admin" aria-current={route.name === 'admin' ? 'page' : undefined} onClick={closeMenu}>

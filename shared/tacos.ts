@@ -2,7 +2,7 @@
  * «Raining Tacos» — a timed party event. While it runs the app shows a disco page where tacos rain from the
  * clouds to the song, and now and then a golden coin-taco falls: catching it has a small chance to pay a few
  * coins. The payout is server-authoritative and capped per player per day so the free coins stay a promo, not a
- * faucet (coins are bought with Stars). Admins switch it on with an end time, like the Halloween event.
+ * faucet (coins are bought with Stars). Admins switch it on with an end time.
  */
 export interface TacosEvent {
   enabled: boolean;

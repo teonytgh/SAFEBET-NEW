@@ -14,6 +14,7 @@ import { haptic } from '../lib/telegram';
 import { TIER_LABEL, tierOf } from '../lib/tier';
 import { useReelSpin } from '../lib/useReelSpin';
 import { toast } from '../store/toast';
+import { ShareWinButton } from './ShareWin';
 
 export type OpenMode = 'slow' | 'fast' | 'skip';
 
@@ -344,6 +345,7 @@ export function CaseOpening({ kase, pool, wins, me, mode, again, againPrice, aga
                 </button>
               )}
             </div>
+            <ShareWinButton className="win-card__share" />
             <p className="win-card__hint">
               {coinValue > 0 && `+${formatCoins(coinValue)} B уже на балансе`}
               {coinValue > 0 && unsold.length > 0 && ' · '}

@@ -14,7 +14,7 @@
   bottom bar `BottomNav` (Главная · Дайсы · a raised gold «Апгрейд» disc — the owner's main game · Профиль · Ещё = the
   menu drawer — the owner's pick; `--nav-h`,
   pages pad for it, sticky `.action-bar`s ride above it); the header is logo · balance chip with «+» · your avatar →
-  profile (no burger on phones, no gear: «Настройки» is a menu item). PC keeps the sidebar (burger only on a narrow PC
+  profile (no burger on phones, no gear; «Настройки» is a button on the profile page — the owner took it out of the menu). PC keeps the sidebar (burger only on a narrow PC
   window). Home: event hero / x2 luck → free case card (`.free-hero`) → slim auto-promo strip → the running giveaway
   closest to its results (`.gw-strip`) → LIVE → theme chips +
   search → case grid (no games row: the owner removed it, the bar and the menu lead to every game); case cards show
@@ -90,7 +90,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   them. Without a Supabase token here, new migrations (from iteration 30) are applied by the Worker itself:
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
-  in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS). Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
+  in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
   The old Netlify site (netlify/functions, netlify.toml) is no longer used.
@@ -173,18 +173,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - Only brainrots «в наличии» (`brainrots.withdrawable`) go out. Others from `minItemPrice` up are exchanged in the
   withdraw sheet (`POST /api/withdrawals/exchange`, `exchangeOffers` in `shared/withdraw.ts`): catalog value → in-stock
   brainrots + change in coins (`item_exchanges`).
-- «Хеллоуин-ивент» (`#/event`, `HalloweenEvent.tsx`): one menu item / home card for all event games; the games link
-  back to it.
-- Halloween event «Сладость или гадость» (`#/trick`, `server/trick.ts`, rules in `shared/trick.ts`, key table
-  `trick_seeds`): a route of 1–5 knocks over 5 houses (treat chance 80/60/40/20/10 %), multiplier 0.95 / product of
-  chances, routes above **x20** refused (a 5-house x309 night paid an elephant once), one trick burns the stake;
-  doors come from sha256("trick:" + key). Same `halloween` setting as the race; both are temporary event games.
-- Halloween event «Ночной забег» (`#/halloween`, `server/halloween.ts`, rules in `shared/halloween.ts`, settings
-  `halloween` {enabled, endsAt}, admin «Ивенты»): a race of 6 Halloween brainrots; bet up to 5 brainrots on one
-  runner «Победит» at odds = 95 % of the fair price («В тройке» was taken off by the owner; old top3 tickets stay in the history); lineup and finish order come from the player's
-  pre-committed key (`halloween_seeds`, sha256 shown first). The owner rejected a mines clone and a plinko clone —
-  keep this game its own thing (Mines came later as a separate game, at the owner's request). Not a house game for
-  cashback/RevShare. Night palette tokens `--pk-*`.
+- The Halloween event and its games («Хеллоуин-ивент» `#/event`, «Сладость или гадость» `#/trick`, «Ночной забег»
+  `#/halloween`) were removed in iteration 31 at the owner's request: pages, routes, servers and the `halloween`
+  setting are gone; their tables and old history rows stay. The Halloween *palette* (`data-palette="halloween"`) stays.
 - Other players see a player by the Telegram first/last name only (`publicName`): top drop, public profile, battles,
   the LIVE feed.
 - «LIVE» on the home page (`LiveDrops.tsx`, `server/liveDrops.ts`): one frame with «Топ дроп дня» and a strip of the
@@ -237,7 +228,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   bonus aside) at once on the referral balance (`payDepositShare`, called by `stars.ts` and `itemDeposits.ts`), never
   from bets; there is no weekly payout any more. Risk to keep in mind: at 12–15 % a deposit cycled back out through
   cases (~12 % loss) pays the referrer about as much as it costs — don't raise the levels. The free case share message
-  carries the sharer's referral link.
+  carries the sharer's referral link. Partners (bloggers): an owner sets `users.ref_percent` (5–15, never above the top
+  level; admin player card → «Партнёр», `setPartner` in `server/growth.ts`) — it replaces the level percent from the
+  first friend on.
 - «Крупные приглашения» (`REF_MILESTONES` in `shared/bonuses.ts`, `payDue` in `server/referrals.ts`, table
   `ref_milestones`, `ref_payouts.kind = 'milestone'`): when a friend's net deposits since binding (deposits − done
   withdrawals) pass 1 000 / 5 000 / 20 000 / 50 000 B AND the friend has played `REF_MILESTONE_TURNOVER` (3) × that in
@@ -257,17 +250,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   < p, the key is revealed at the end. The tick closes runs idle for 30 min: after a step it takes the win for the
   player, before one it returns the same brainrots. A cash-out below x1 is no win (no LIVE tile). Not a house game.
   The scene (`src/styles/road.css`) is CSS only: lanes with manhole multipliers, CSS cars, barriers on crossed lanes.
-- «BrainFlip» (`#/flip`, menu item, `server/flip.ts`, rules in `shared/flip.ts`, table `flips`, migration
-  `20261106100000_brainflip.sql` applied by the Worker): CoinFlip on brainrot stakes. A player opens a flip with 1–5
-  brainrots (1…25 000 B, coins → `items_only`) and a side — B (red) or C (blue), the logo's letters; one open flip per
-  player. Another joins with brainrots worth within ±10 % (`FLIP_RANGE`), the coin is 50/50 and the winner takes every
-  brainrot of both sides; no rake between players (brainrots can't be split; the house isn't in that game). Nobody
-  around → «С ботом»: the bot stakes catalog brainrots worth ≤ 90 % (≥ 60 %) of the player's (`botStake`, shown before,
-  the server re-checks it: `offer_changed`) — that smaller stake is the house's ≥ 5 % edge. Each flip has its own key
-  (sha256 shown when it opens); the coin shows B when sha256("brainflip:" + key + ":" + joiner's public_id, «bot» for the
-  bot)'s first 32 bits < 2³¹ — public ids only, players never see Telegram ids. The creator's app learns of a join by the
-  `flips` live topic and tosses the coin too (Web Animations, transform only); the tick cancels flips nobody joined in
-  30 min and returns the brainrots. Not a house game.
+- «BrainFlip» (CoinFlip on brainrots, iteration 30) was removed in iteration 31 at the owner's request: the page,
+  routes, server, live topic and tick job are gone; `20261107100000_brainflip_refund.sql` (Worker-applied) returned the
+  brainrots of flips still open to their creators and marked them cancelled. The `flips` table stays as history.
 - «Мины» (`#/mines`, menu item, `server/mines.ts`, rules in `shared/mines.ts`, tables `mines_seeds`, `mines_runs`): a
   5×5 field, 3–24 mines (the owner set the floor at 3; presets 3/5/10/15/24), brainrot stakes 1–5 (coins → `items_only`). After k clear tiles with m mines it pays
   floor2(0.94 · C(25,k) / C(25−m,k)) — the house keeps 6 % wherever the player stops; a tile past x100 or 25 000 B is
@@ -328,9 +313,36 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (`brainrotcrash:announce-seen`), a new one shows again; empty text clears it. Not the bot broadcast.
 - «Бонусы» (`server/bonuses.ts`): bonus cases `kind='bonus'` — `referral` (a key for both sides right on
   binding — the owner's explicit choice, don't move it back to the deposit) and `nick` (name ends with «@BrainrotCrash», any case — `NICK_TAG`, getChat on every open, 12 h);
-  weekly 3 % cashback on net loss (cases, battles), collected on Fridays (MSK) only — every finished week not collected
+  weekly cashback on net loss (cases, battles) at the brainrot rank's percent (3–8 %, `cashbackPercent` in
+  `server/ranks.ts`), collected on Fridays (MSK) only — every finished week not collected
   yet, up to 4 back (`not_friday` otherwise); consolation spin (coins 1–30) after losing an upgrade with stake ≥ 300,
   once a day.
+- 18+ (iteration 31): `users.terms_version` must be ≥ `TERMS_VERSION` (`shared/legal.ts`), else `assertActive` refuses
+  every action with 403 `terms_required` and the app shows `ConsentScreen` (two checkboxes: 18+ and the documents)
+  before anything else; `POST /api/legal/accept {adult: true, version}`. The texts are in `src/lib/legalDocs.ts`
+  (`#/terms`, `#/privacy`, linked from Настройки and the bot's /terms) — a change players must accept again = a new
+  `TERMS_VERSION`. They are templates written for the owner: a lawyer should check them. The privacy policy promises
+  other players see only the Telegram name, photo and the public ID — keep it true (that is why the rank is not on the
+  public profile).
+- «Не в минус» — every bonus is paid out of the house's edge (12 % on cases/battles/upgrader), never from deposits:
+  no deposit bonuses at all (multi-accounts would cycle them). Brainrot ranks (`shared/ranks.ts`, `#/ranks`): from
+  everything ever deposited — Обычный 0 / Редкий 1 000 / Эпический 5 000 / Легендарный 20 000 / Мифический 50 000 /
+  Brainrot God 150 000 / Секретный 500 000 B; cashback 3 → 8 % of net loss; a one-time gift (a brainrot worth 1 % of
+  the threshold, `rank_gifts`) only after `RANK_GIFT_TURNOVER` (3) × the threshold played in cases and battles. The
+  rank shows in the profile, «Бонусы», the admin player card and the admin withdrawal queue. Quests
+  (`shared/quests.ts`, `server/quests.ts`, `#/quests`, `quest_claims`): daily 100 B of cases / upgrades / battles →
+  3 B, weekly 1 500 B → 40 B, a friend who played 300 B this week → 15 B, daily quests on all 7 days → 25 B — about
+  3 % of the turnover they need; only paid stakes count (from `drops`), one claim per period (MSK days, weeks from Monday).
+- «Поделиться» after a win (case win card, upgrader win; `ShareWin.tsx`, `POST /api/share/win`): a prepared message
+  with the brainrot's JPEG card (`public/share/brainrots/*.jpg` from `scripts/gen_share_cards.py`; uploads get
+  `promo/share.jpg`) and «Играть» on the player's referral link; only the latest win of the last 15 minutes, 5 per
+  10 minutes (`win_shares`).
+- Owner-only «Экономика» (`economyReport`) and «Источники» (`traffic_sources`, `source_clicks`, `users.source`) in the
+  admin. Источники: links `t.me/braincrashbot?start=s-<tag>`; a click counts once per player, a player belongs to the
+  source only if that /start created them (within 10 min). Экономика: 7 / 30 days / all time — stars, deposits,
+  withdrawals, played, what the games kept, every bonus (incl. admin gifts at catalog prices) — and the verdict: all-time
+  deposits − done withdrawals − what players hold now (coins, referral balances, brainrots at catalog prices). Above
+  zero = no bonus cost more than it brought.
 - Every button/tab/switch press gets a soft click + haptic (`src/lib/feedback.ts`); crash reaches x2 in 8 s.
 - GitHub Pages is not an option: the app needs the server (DB, payments, webhook). Production is Cloudflare + Supabase
   (Netlify's free credits ran out).

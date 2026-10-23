@@ -4,6 +4,7 @@ import { STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
 import { MEDIA_PLATFORMS, type MediaPlatform } from '../shared/types';
 import type { Viewer } from './auth';
 import { allBrainrots, allCases, caseSections } from './catalog';
+import { ensureSchema } from './autoMigrate';
 import { caseReport, healCases, SYSTEM_ADMIN_ID } from './caseHealth';
 import { ANNOUNCE_OPEN, CAPTION_MAX, MESSAGE_MAX, announceHtml, deliver, luckBroadcast, queueBroadcast, recentBroadcasts, stopBroadcast, type Outgoing } from './notifications';
 import { ms, num, one, q, tx, type Queryable } from './db';
@@ -16,6 +17,7 @@ import { codeTaken } from './referrals';
 import { getSettings, setSetting } from './settings';
 import { EVENT_IDS, MAX_EVENT_MINUTES, MAX_SNAP_MINUTES, type EventId } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
+import { rankOf } from '../shared/ranks';
 import { isImageUrl, saveUpload } from './storage';
 import { escapeHtml, notify } from './telegram';
 import { displayName, getUser, resolveUser, type UserRow } from './users';
@@ -96,6 +98,7 @@ export async function searchUsers(query: string | null) {
 
 export async function userDetail(idParam: string) {
   const id = int(idParam, 'ID');
+  await ensureSchema();
   const user = await getUser(id);
   if (!user) throw notFound('Пользователь не найден');
   const [inventory, punishments, titles, withdrawals, admin] = await Promise.all([
@@ -114,8 +117,26 @@ export async function userDetail(idParam: string) {
     ),
     isAdminId(id),
   ]);
+  const growth = await one<{ deposited: string; source: string | null }>(
+    `SELECT (SELECT coalesce(sum(p.credited), 0) FROM star_payments p WHERE p.user_id = $1)
+       + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d WHERE d.user_id = $1 AND d.status = 'credited') AS deposited,
+       (SELECT source FROM users WHERE id = $1) AS source`,
+    [id],
+  );
+  const deposited = num(growth?.deposited);
   return {
-    user: { ...userBrief(user), isAdmin: admin, isOwner: isOwnerId(id), stats: { cases: user.cases_opened, upgrades: user.upgrades, dice: user.dice_rolls, crash: user.crash_rounds, withdrawn: num(user.withdrawn_value) } },
+    user: {
+      ...userBrief(user),
+      isAdmin: admin,
+      isOwner: isOwnerId(id),
+      stats: { cases: user.cases_opened, upgrades: user.upgrades, dice: user.dice_rolls, crash: user.crash_rounds, withdrawn: num(user.withdrawn_value) },
+      deposited,
+      rank: rankOf(deposited).level,
+      /** The traffic source's tag (owner «Источники») this player came with. */
+      source: growth?.source ?? null,
+      /** The partner's own referral percent (owners set it), null = the usual levels. */
+      refPercent: user.ref_percent == null ? null : num(user.ref_percent),
+    },
     inventory: inventory.map((i) => ({ id: num(i.id), brainrotId: i.brainrot_id, source: i.source, at: ms(i.created_at) })),
     punishments: punishments.map((p) => ({ id: num(p.id), kind: p.kind, until: ms(p.until), reason: p.reason, at: ms(p.created_at), revokedAt: ms(p.revoked_at), active: p.active })),
     titles: titles.map((t) => ({ id: num(t.id), name: t.name })),
@@ -488,14 +509,6 @@ export async function updateSettings(admin: Viewer, body: Body) {
       };
       await setSetting(c, 'withdraw_rules', value);
       await log(c, admin, 'withdraw_rules', null, value);
-    }
-    if (body.halloween && typeof body.halloween === 'object') {
-      const h = body.halloween as Body;
-      const endsAt = Number(h.endsAt);
-      if (!Number.isFinite(endsAt) || endsAt < Date.UTC(2020, 0, 1) || endsAt > Date.now() + 366 * 24 * 3600_000) throw bad('invalid', 'Дата окончания ивента: не дальше чем через год');
-      const value = { enabled: bool(h.enabled), endsAt: Math.round(endsAt) };
-      await setSetting(c, 'halloween', value);
-      await log(c, admin, value.enabled ? 'halloween_on' : 'halloween_off', null, value);
     }
     if (body.tacos && typeof body.tacos === 'object') {
       const t = body.tacos as Body;

@@ -1,3 +1,5 @@
+import { RankBadge } from '../../components/RankBadge';
+import { RANKS } from '../../../shared/ranks';
 import { useEffect, useState } from 'react';
 import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
@@ -136,7 +138,6 @@ export function Luck() {
       <LookEventCard kind="fuse" />
       <LookEventCard kind="upgrade" />
       <TacosCard />
-      <HalloweenCard />
     </>
   );
 }
@@ -247,54 +248,6 @@ function LookEventCard({ kind }: { kind: 'fuse' | 'upgrade' }) {
 
 /** «YYYY-MM-DDTHH:mm» in Moscow time (the admins plan in MSK). */
 
-function HalloweenCard() {
-  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
-  const now = useNow(1000);
-  const ev = settings.data?.halloween;
-  const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [ends, setEnds] = useState<string | null>(null);
-  const save = useAdminAction((body: { enabled: boolean; endsAt: number }) => adminApi<SettingsData>('/settings', 'POST', { halloween: body }), { success: 'Ивент сохранён', catalog: true });
-  if (!ev) return null;
-  const on = enabled ?? ev.enabled;
-  const endsText = ends ?? toMskInput(ev.endsAt);
-  const endsAt = fromMskInput(endsText);
-  const running = ev.enabled && ev.endsAt > now;
-  return (
-    <Card title="Хэллоуин-ивент">
-      <div className={cx('aluck', running && 'is-on')}>
-        <img src="/brainrots/headless-horseman.webp" alt="" />
-        <div>
-          <p className="arow__title">{running ? `Идёт · до конца ${Math.floor((ev.endsAt - now) / 86_400_000)} д ${formatCountdown((ev.endsAt - now) % 86_400_000)}` : ev.enabled ? 'Закончился' : 'Выключен'}</p>
-          <p className="acard__text">
-            Раздел «Хеллоуин-ивент» с двумя временными играми: «Ночной забег» (скачки 6 брейнротов, ставка «Победит» / «В тройке») и «Сладость или гадость» (маршрут до 5
-            дверей, множители перемножаются, не дороже x20). Ставка — только брейнроты, обе игры платят 95 % честной цены. Пока ивент идёт, раздел есть на главной и в
-            меню; после даты окончания игры закрываются, таблицы заносов остаются.
-          </p>
-        </div>
-      </div>
-      <div className="arow">
-        <div>
-          <p className="arow__title">Ивент включён</p>
-          <p className="acard__text">Выключи, чтобы закрыть игру сразу.</p>
-        </div>
-        <Switch on={on} onChange={setEnabled} label="Ивент включён" />
-      </div>
-      <Field label="Конец ивента (МСК)">
-        <span className="ainput">
-          <input type="datetime-local" value={endsText} onChange={(e) => setEnds(e.target.value)} />
-        </span>
-      </Field>
-      <button
-        type="button"
-        className="btn btn--primary btn--block"
-        disabled={save.isPending || !Number.isFinite(endsAt)}
-        onClick={() => save.mutate({ enabled: on, endsAt }, { onSuccess: () => (setEnabled(null), setEnds(null)) })}
-      >
-        Сохранить ивент
-      </button>
-    </Card>
-  );
-}
 
 function TacosCard() {
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
@@ -469,7 +422,21 @@ function WithdrawalCard({ w, bots }: { w: WithdrawalRow; bots: string[] }) {
   const atMs = new Date(at).getTime();
   return (
     <li className={cx('alist__row awd', `awd--${w.status}`)}>
-      <UserLine user={w.user} extra={<span className={cx('pill', w.status === 'done' && 'pill--green', (w.status === 'rejected' || w.status === 'expired') && 'pill--red', open && w.status !== 'expired' && 'pill--gold')}>#{w.id} · {WITHDRAW_STATUS_LABEL[w.status]}</span>} />
+      <UserLine
+        user={w.user}
+        extra={
+          <>
+            {w.user.rank > 0 && (
+              <span className="pill pill--rank" title={`Ранг: ${RANKS[w.user.rank]!.name}`}>
+                <RankBadge rank={RANKS[w.user.rank]!} size={16} /> {RANKS[w.user.rank]!.name}
+              </span>
+            )}
+            <span className={cx('pill', w.status === 'done' && 'pill--green', (w.status === 'rejected' || w.status === 'expired') && 'pill--red', open && w.status !== 'expired' && 'pill--gold')}>
+              #{w.id} · {WITHDRAW_STATUS_LABEL[w.status]}
+            </span>
+          </>
+        }
+      />
       <ul className="awd__items">
         {w.items.map((i) => {
           const b = catalog.byId.get(i.brainrotId);

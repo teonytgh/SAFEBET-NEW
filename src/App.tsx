@@ -13,6 +13,7 @@ import { SettingsSheet } from './components/SettingsSheet';
 import { SideMenu, Sidebar } from './components/SideMenu';
 import { Toaster } from './components/Toaster';
 import { EventsHud, SnapOverlay } from './components/Events';
+import { ConsentScreen } from './components/Consent';
 import { TacosRain } from './components/TacosRain';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
@@ -37,32 +38,28 @@ const LOADERS = {
   bonuses: () => import('./pages/Bonuses'),
   faq: () => import('./pages/Faq'),
   referrals: () => import('./pages/Referrals'),
-  comingSoon: () => import('./pages/ComingSoon'),
   crash: () => import('./pages/Crash'),
-  halloween: () => import('./pages/Halloween'),
-  trick: () => import('./pages/Trick'),
   road: () => import('./pages/Road'),
   mines: () => import('./pages/Mines'),
-  flip: () => import('./pages/Flip'),
   giveaways: () => import('./pages/Giveaways'),
   fuse: () => import('./pages/Fuse'),
-  event: () => import('./pages/HalloweenEvent'),
+  quests: () => import('./pages/Quests'),
+  ranks: () => import('./pages/Ranks'),
+  legal: () => import('./pages/Legal'),
 };
 const Admin = lazy(() => LOADERS.admin().then((m) => ({ default: m.Admin })));
 const Battles = lazy(() => LOADERS.battles().then((m) => ({ default: m.Battles })));
 const Bonuses = lazy(() => LOADERS.bonuses().then((m) => ({ default: m.Bonuses })));
 const Faq = lazy(() => LOADERS.faq().then((m) => ({ default: m.Faq })));
 const Referrals = lazy(() => LOADERS.referrals().then((m) => ({ default: m.Referrals })));
-const ComingSoon = lazy(() => LOADERS.comingSoon().then((m) => ({ default: m.ComingSoon })));
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
-const Halloween = lazy(() => LOADERS.halloween().then((m) => ({ default: m.Halloween })));
-const Trick = lazy(() => LOADERS.trick().then((m) => ({ default: m.Trick })));
 const Road = lazy(() => LOADERS.road().then((m) => ({ default: m.Road })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
-const Flip = lazy(() => LOADERS.flip().then((m) => ({ default: m.Flip })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
 const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
-const HalloweenEvent = lazy(() => LOADERS.event().then((m) => ({ default: m.HalloweenEvent })));
+const Quests = lazy(() => LOADERS.quests().then((m) => ({ default: m.Quests })));
+const Ranks = lazy(() => LOADERS.ranks().then((m) => ({ default: m.Ranks })));
+const Legal = lazy(() => LOADERS.legal().then((m) => ({ default: m.Legal })));
 
 function prefetchPages() {
   const all = () => Object.values(LOADERS).forEach((load) => void load().catch(() => {}));
@@ -82,20 +79,12 @@ function Page({ route }: { route: RouteState }) {
       return <Dice />;
     case 'crash':
       return <Crash />;
-    case 'event':
-      return <HalloweenEvent />;
     case 'fuse':
       return <Fuse />;
-    case 'halloween':
-      return <Halloween />;
-    case 'trick':
-      return <Trick />;
     case 'road':
       return <Road />;
     case 'mines':
       return <Mines />;
-    case 'flip':
-      return <Flip />;
     case 'tacos':
       // Raining Tacos has no page any more: it rains over every page while it runs. Old links land home.
       return <Home />;
@@ -108,7 +97,12 @@ function Page({ route }: { route: RouteState }) {
     case 'battle':
       return <Battles key={route.param ?? 'lobby'} id={route.param} />;
     case 'quests':
-      return <ComingSoon title="Квесты" icon="quests" text="Задания с наградами скоро будут здесь." />;
+      return <Quests />;
+    case 'ranks':
+      return <Ranks />;
+    case 'terms':
+    case 'privacy':
+      return <Legal which={route.name} />;
     case 'giveaways':
       return <Giveaways key={route.param ?? 'list'} id={route.param} />;
     case 'bonuses':
@@ -195,5 +189,7 @@ export function App() {
     );
   }
   if (!me.data || !catalog.data) return <SplashScreen />;
+  // 18+: confirm the age and accept the documents first (the server refuses to play without it too).
+  if (!me.data.user.termsOk) return <ConsentScreen />;
   return <Shell />;
 }

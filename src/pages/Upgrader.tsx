@@ -18,6 +18,7 @@ import { SOUND_EVENT, isMuted, setMuted, sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { TIER_LABEL, tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
+import { ShareWinButton } from '../components/ShareWin';
 
 type Tab = 'mine' | 'targets';
 
@@ -376,6 +377,7 @@ export function Upgrader() {
               ? `Крутим… шанс ${formatChance(spinChance ?? 0)}`
               : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро' : 'обычно'}, ${((fast ? SPIN.fast : SPIN.normal).ms / 1000).toLocaleString('ru-RU')} с`}
         </p>
+        {result?.win && <ShareWinButton className="up-share" />}
       </div>
 
       <div className="up-quick" role="group" aria-label="Во сколько раз дороже цель">

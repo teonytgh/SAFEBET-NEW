@@ -1,5 +1,5 @@
+import { rankOf } from '../shared/ranks';
 import { ms, num, one, q } from './db';
-import { halloweenActive } from '../shared/halloween';
 import { tacosActive } from '../shared/tacos';
 import { currentPromo } from '../shared/promo';
 import type { Viewer } from './auth';
@@ -38,6 +38,8 @@ export async function userTitles(userId: number): Promise<TitleView[]> {
 
 interface MeRow {
   user: UserRow;
+  /** Everything ever deposited (Stars + brainrot deposits, credited coins): the brainrot rank. */
+  deposited: string | number;
   inventory: { id: number; brainrot_id: string; withdrawal_id: number | null }[];
   titles: { id: number; name: string; description: string; icon: string; color: string; created_at: string; holders: number }[];
   bonus: { status: string; percent: number } | null;
@@ -54,6 +56,8 @@ interface MeRow {
  */
 const ME_SQL = `
   SELECT row_to_json(u) AS user,
+    (SELECT coalesce(sum(p.credited), 0) FROM star_payments p WHERE p.user_id = u.id)
+      + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d WHERE d.user_id = u.id AND d.status = 'credited') AS deposited,
     (SELECT coalesce(json_agg(json_build_object('id', i.id, 'brainrot_id', i.brainrot_id, 'withdrawal_id', i.withdrawal_id) ORDER BY i.id DESC), '[]'::json)
        FROM inventory i WHERE i.user_id = u.id) AS inventory,
     (SELECT coalesce(json_agg(json_build_object('id', t.id, 'name', t.name, 'description', t.description, 'icon', t.icon, 'color', t.color,
@@ -111,6 +115,10 @@ export async function buildMe(v: Viewer) {
       isOwner: v.isOwner,
       media: user.media_platform,
       frozen: v.frozen,
+      /** 18+ confirmed and the current documents accepted; the app shows the consent screen until then. */
+      termsOk: v.termsOk,
+      /** The brainrot rank (shared/ranks.ts) from everything deposited. */
+      rank: rankOf(num(row?.deposited)).level,
       freeCaseAt: ms(user.free_case_at),
       nickCaseAt: ms(user.nick_case_at),
       refBalance: num(user.ref_balance),
@@ -147,8 +155,6 @@ export async function buildMe(v: Viewer) {
     starRate: settings.starRate,
     withdrawRules: settings.withdrawRules,
     luckUntil: settings.luckUntil,
-    /** The Halloween event while it runs (its end), else null. */
-    halloween: halloweenActive(settings.halloween) ? { endsAt: settings.halloween.endsAt } : null,
     /** The «Raining Tacos» party while it runs (its end), else null. */
     tacos: tacosActive(settings.tacos) ? { endsAt: settings.tacos.endsAt } : null,
     caseKeys: Object.fromEntries(keys.map((k) => [k.case_id, k.count])) as Record<string, number>,

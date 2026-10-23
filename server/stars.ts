@@ -1,3 +1,4 @@
+import { noteSource } from './growth';
 import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../shared/stars';
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx } from './db';
@@ -250,11 +251,13 @@ function alertOwners(html: string) {
 }
 
 const TERMS = [
-  '<b>Условия BrainrotCrash</b>',
+  '<b>Условия BrainrotCrash</b> · только 18+',
+  '• Сервис только для совершеннолетних: при входе ты подтверждаешь, что тебе есть 18 лет.',
   '• Монеты B и брейнроты — внутриигровые предметы без денежной стоимости, обмену на деньги не подлежат.',
   '• Пополнение звёздами Telegram зачисляет монеты сразу после оплаты по курсу, показанному в приложении.',
   '• Возврат звёзд возможен, если монеты не пришли из-за технической ошибки — пиши /paysupport.',
   '• За нарушения (мультиаккаунты, обман, баги) аккаунт может быть заблокирован или заморожен.',
+  'Полные тексты — Пользовательское соглашение и Политика конфиденциальности — по кнопкам ниже.',
 ].join('\n');
 
 async function command(from: TgUser, text: string, origin: string): Promise<BotReply> {
@@ -272,6 +275,12 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
     // Writing to the bot again means it is no longer blocked for us.
     await q('UPDATE users SET bot_blocked_at = NULL WHERE id = $1 AND bot_blocked_at IS NOT NULL', [from.id]);
     if (await isAdmin(from.id)) await botApi('sendMessage', { chat_id: from.id, text: 'Админ-кнопки — внизу 👇', reply_markup: adminReplyKeyboard() });
+    // An ad or creator link (t.me/braincrashbot?start=s-<tag>): a new player is marked as that source's.
+    const sourceTag = /^s-([a-z0-9_]{3,32})$/.exec(rest[0] ?? '')?.[1];
+    if (sourceTag) {
+      await upsertTelegramUser(db, { id: from.id, first_name: from.first_name ?? '', last_name: from.last_name, username: from.username });
+      await noteSource(from.id, sourceTag).catch((e) => console.error('source', e));
+    }
     const refCode = /^r-([A-Za-z0-9_]{4,16})$/.exec(rest[0] ?? '')?.[1];
     if (refCode) return referralStart(from, refCode, origin);
     if (rest[0] === 'friend') {
@@ -293,7 +302,20 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
     }
     return { method: 'sendMessage', chat_id: from.id, text: 'Админ-кнопки — внизу 👇', reply_markup: adminReplyKeyboard() };
   }
-  if (cmd === '/terms') return say(TERMS);
+  if (cmd === '/terms') {
+    return {
+      method: 'sendMessage',
+      chat_id: from.id,
+      parse_mode: 'HTML',
+      text: TERMS,
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '📄 Соглашение', web_app: { url: `${origin}/?open=terms` } }],
+          [{ text: '🔒 Конфиденциальность', web_app: { url: `${origin}/?open=privacy` } }],
+        ],
+      },
+    };
+  }
   if (cmd === '/paysupport' || cmd === '/support') {
     const problem = rest.join(' ').slice(0, 600);
     if (!problem) {

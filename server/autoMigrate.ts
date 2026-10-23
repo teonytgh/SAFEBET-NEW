@@ -1,4 +1,5 @@
-import brainflip from '../netlify/database/migrations/20261106100000_brainflip.sql';
+import brainflipRefund from '../netlify/database/migrations/20261107100000_brainflip_refund.sql';
+import growth from '../netlify/database/migrations/20261107100001_growth.sql';
 import { q, tx } from './db';
 
 /**
@@ -8,7 +9,11 @@ import { q, tx } from './db';
  * table that script uses, so it skips them later. Each must be safe to run twice (local dev and the tests have
  * already applied the file). Called by the tick and by the routes that need the new tables.
  */
-const MIGRATIONS: { name: string; sql: string }[] = [{ name: '20261106100000_brainflip.sql', sql: brainflip }];
+const MIGRATIONS: { name: string; sql: string }[] = [
+  // BrainFlip's own table (20261106100000_brainflip.sql) went out with the game; this closes what was left open.
+  { name: '20261107100000_brainflip_refund.sql', sql: brainflipRefund },
+  { name: '20261107100001_growth.sql', sql: growth },
+];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */
 let applied = false;

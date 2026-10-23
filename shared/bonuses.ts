@@ -65,6 +65,7 @@ export function hasNickTag(first: string, last?: string | null): boolean {
 }
 
 /** Weekly cashback: this share of a week's net loss on paid cases and battles, handed out on Fridays. */
+/** Weekly cashback of a player without a rank; ranks raise it (shared/ranks.ts). */
 export const CASHBACK_PERCENT = 3;
 /** On a Friday the player collects every finished week they haven't collected yet, up to this many back. */
 export const CASHBACK_WEEKS_BACK = 4;

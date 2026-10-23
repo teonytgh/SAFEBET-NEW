@@ -7,6 +7,7 @@ import { Admins, Blacklist, Give, Media, Punish, Users } from './People';
 import { ItemDeposits } from './Deposits';
 import { AdminGiveaways } from './Giveaways';
 import { Announce, DangerZone } from './Owner';
+import { Economy, Sources } from './Growth';
 import { Logs, Luck, Maintenance, Payments, Withdrawals } from './System';
 import { Card, type AdminApi, type Data, useAdminQuery } from './ui';
 
@@ -29,11 +30,13 @@ export const SECTIONS: { id: string; label: string; icon: IconName; owner?: bool
   { id: 'giveaways', label: 'Розыгрыши', icon: 'trophy' },
   { id: 'admins', label: 'Админы', icon: 'shield' },
   { id: 'logs', label: 'Журнал', icon: 'quests' },
+  { id: 'economy', label: 'Экономика', icon: 'gauge', owner: true },
+  { id: 'sources', label: 'Источники', icon: 'users', owner: true },
   { id: 'announce', label: 'Рассылка', icon: 'bot', owner: true },
   { id: 'danger', label: 'Опасная зона', icon: 'trash', owner: true },
 ];
 
-/** The sections this admin may open: owners also get the announcements and the danger zone. */
+/** The sections this admin may open: owners also get the economy, the traffic sources, announcements and the danger zone. */
 function useSections() {
   const me = useMe();
   return SECTIONS.filter((s) => !s.owner || me.user.isOwner);
@@ -74,6 +77,8 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'giveaways' && <AdminGiveaways />}
         {current === 'admins' && <Admins />}
         {current === 'logs' && <Logs />}
+        {current === 'economy' && <Economy />}
+        {current === 'sources' && <Sources />}
         {current === 'announce' && <Announce />}
         {current === 'danger' && <DangerZone />}
       </div>

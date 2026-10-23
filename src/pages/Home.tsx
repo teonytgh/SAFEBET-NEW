@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
-import { NightSky } from '../components/HalloweenArt';
 import { Icon } from '../components/Icon';
 import { api } from '../api/client';
 import { useCatalog, useMe } from '../api/queries';
@@ -58,32 +57,9 @@ export function Home() {
   const giveawayPrize = giveaway?.prizes[0] ? catalog.byId.get(giveaway.prizes[0].brainrotId) : null;
 
   const luckLeft = me.luckUntil ? me.luckUntil - now : 0;
-  const halloweenLeft = me.halloween ? me.halloween.endsAt - now : 0;
 
   return (
     <div className="home">
-      {halloweenLeft > 0 && (
-        <section className="pk-scene hw-hero" aria-labelledby="hw-hero-title">
-          <NightSky />
-          <div className="hw-hero__body">
-            <span className="hw-hero__kicker">
-              <Icon name="pumpkin" size={14} /> Хэллоуин на BrainrotCrash
-            </span>
-            <h2 id="hw-hero-title" className="hw-hero__title">
-              Страшно выгодная ночь
-            </h2>
-            <p className="hw-hero__time">
-              до конца <b>{timeLeft(halloweenLeft)}</b>
-            </p>
-            <div className="hw-hero__actions">
-              <a className="btn btn--primary btn--sm" href={routeHref('event')}>
-                Открыть ивент <Icon name="chevronRight" size={16} />
-              </a>
-            </div>
-          </div>
-          <img className="hw-hero__art" src="/brainrots/spooky-and-pumpky.webp" alt="" />
-        </section>
-      )}
       {luckLeft > 0 && (
         <div className="luck-banner" role="status">
           <img src="/luck-clover.webp" alt="" />

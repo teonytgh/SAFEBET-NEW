@@ -18,7 +18,6 @@ const TOPIC_KEYS: Record<string, readonly unknown[]> = {
   bonuses: ['bonuses'],
   catalog: ['catalog'],
   giveaways: ['giveaways'],
-  flips: ['flips'],
 };
 
 const PING_MS = 25_000;

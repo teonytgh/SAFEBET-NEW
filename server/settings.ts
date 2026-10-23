@@ -1,6 +1,5 @@
 import { one, type Queryable } from './db';
 import { DEFAULT_STAR_RATE, STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
-import { DEFAULT_HALLOWEEN, type HalloweenEvent } from '../shared/halloween';
 import { DEFAULT_TACOS, type TacosEvent } from '../shared/tacos';
 import { DEFAULT_WITHDRAW_RULES, type WithdrawRules } from '../shared/withdraw';
 import { DEFAULT_DEPOSIT_OPEN, DEPOSIT_SECTIONS, type DepositOpen } from '../shared/deposit';
@@ -29,7 +28,6 @@ export interface Settings {
   freeGate: FreeGate;
   withdrawRules: WithdrawRules;
   /** Хэллоуин-ивент «Ночной забег». */
-  halloween: HalloweenEvent;
   /** «Raining Tacos» party event. */
   tacos: TacosEvent;
   /** Brainrot / gears deposits taking new requests. */
@@ -63,7 +61,6 @@ export type SettingKey =
   | 'free_case_gate'
   | 'ref_settled_until'
   | 'withdraw_rules'
-  | 'halloween'
   | 'tacos'
   | 'deposit_open'
   | 'announcement'
@@ -78,7 +75,6 @@ export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'mainte
             (SELECT value FROM settings WHERE key = 'trade_bots') AS bots,
             (SELECT value FROM settings WHERE key = 'free_case_gate') AS gate,
             (SELECT value FROM settings WHERE key = 'withdraw_rules') AS withdraw,
-            (SELECT value FROM settings WHERE key = 'halloween') AS halloween,
             (SELECT value FROM settings WHERE key = 'tacos') AS tacos,
             (SELECT value FROM settings WHERE key = 'announcement') AS announcement,
             (SELECT value FROM settings WHERE key = 'deposit_open') AS deposit_open,
@@ -93,7 +89,6 @@ export type SettingsRow = {
   bots: unknown;
   gate: { channel?: unknown; share?: unknown } | null;
   withdraw: Partial<Record<keyof WithdrawRules, unknown>> | null;
-  halloween: { enabled?: unknown; endsAt?: unknown } | null;
   tacos: { enabled?: unknown; endsAt?: unknown } | null;
   announcement: { text?: unknown; authorName?: unknown; authorPhoto?: unknown; at?: unknown } | null;
   deposit_open: Partial<Record<string, unknown>> | null;
@@ -123,7 +118,6 @@ export function settingsFromRow(row: SettingsRow | undefined | null): Settings {
       ? { channel: typeof row.gate.channel === 'string' && row.gate.channel ? row.gate.channel : null, share: row.gate.share !== false }
       : DEFAULT_FREE_GATE,
     withdrawRules: withdrawRulesOf(row?.withdraw ?? null),
-    halloween: halloweenOf(row?.halloween ?? null),
     tacos: tacosOf(row?.tacos ?? null),
     announcement: announcementOf(row?.announcement ?? null),
     depositOpen: Object.fromEntries(
@@ -153,11 +147,6 @@ export function eventsOf(s: Settings, now = Date.now()): EventsState {
     upgrade: eventOn(s.upgradeEventUntil, now) ? s.upgradeEventUntil : null,
     tacos: tacosActive(s.tacos, now) ? s.tacos.endsAt : null,
   };
-}
-
-function halloweenOf(v: { enabled?: unknown; endsAt?: unknown } | null): HalloweenEvent {
-  const endsAt = Number(v?.endsAt);
-  return { enabled: v ? v.enabled !== false : DEFAULT_HALLOWEEN.enabled, endsAt: Number.isFinite(endsAt) && endsAt > 0 ? endsAt : DEFAULT_HALLOWEEN.endsAt };
 }
 
 function tacosOf(v: { enabled?: unknown; endsAt?: unknown } | null): TacosEvent {

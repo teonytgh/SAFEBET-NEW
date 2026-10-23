@@ -1,3 +1,4 @@
+import { rankOf } from '../shared/ranks';
 import { round2 } from '../shared/money';
 import {
   CANCELLABLE_WITHDRAW_STATUSES,
@@ -695,8 +696,11 @@ export async function handleWithdrawReply(msg: { from: { id: number }; text: str
 export async function adminWithdrawals(status: string | null) {
   await advanceWithdrawals();
   const open = status !== 'history';
-  const rows = await q<WithdrawalRow & { username: string | null; first_name: string; last_name: string | null; public_id: string; photo_url: string | null }>(
-    `SELECT w.*, u.username, u.first_name, u.last_name, u.public_id, u.photo_url FROM withdrawals w JOIN users u ON u.id = w.user_id
+  const rows = await q<WithdrawalRow & { username: string | null; first_name: string; last_name: string | null; public_id: string; photo_url: string | null; deposited: string }>(
+    `SELECT w.*, u.username, u.first_name, u.last_name, u.public_id, u.photo_url,
+       (SELECT coalesce(sum(p.credited), 0) FROM star_payments p WHERE p.user_id = u.id)
+         + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d WHERE d.user_id = u.id AND d.status = 'credited') AS deposited
+     FROM withdrawals w JOIN users u ON u.id = w.user_id
      WHERE ${open ? `w.status IN ${OPEN_SQL}` : `w.status NOT IN ${OPEN_SQL}`}
      ORDER BY ${open ? 'COALESCE(w.scheduled_at, w.created_at) ASC' : 'w.updated_at DESC'} LIMIT 200`,
   );
@@ -710,6 +714,8 @@ export async function adminWithdrawals(status: string | null) {
       name: [r.first_name, r.last_name].filter(Boolean).join(' '),
       photoUrl: r.photo_url,
       display: displayName({ id: r.user_id, username: r.username, first_name: r.first_name, last_name: r.last_name }),
+      /** The brainrot rank: big players' trades can go first. */
+      rank: rankOf(num(r.deposited)).level,
     },
   }));
 }

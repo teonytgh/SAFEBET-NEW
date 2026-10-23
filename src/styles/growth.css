@@ -1,0 +1,756 @@
+/* Iteration 31: the 18+ consent screen, the documents, quests, brainrot ranks, «Поделиться» and the owners' growth
+   sections. Colours come from tokens only (every palette). */
+
+/* ---------- 18+ consent ---------- */
+
+.consent {
+  gap: 16px;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.consent .gate__logo {
+  margin-bottom: 4px;
+}
+
+.consent__age {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid var(--red);
+  background: var(--red-soft);
+  box-shadow: 0 0 0 6px var(--red-soft), 0 10px 30px var(--red-glow);
+  font: 900 30px/1 var(--font-display);
+  color: var(--text);
+}
+
+.consent__checks {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+
+.consent__check {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.consent__check.is-on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.consent__check input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The links inside the label stay tappable above the invisible checkbox. */
+.consent__check .link-btn {
+  position: relative;
+  z-index: 1;
+}
+
+.consent__box {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface-2);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.consent__box::after {
+  content: '';
+  width: 12px;
+  height: 7px;
+  border: solid var(--accent-ink);
+  border-width: 0 0 3px 3px;
+  transform: translateY(-2px) rotate(-45deg) scale(0);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.consent__check.is-on .consent__box {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.consent__check.is-on .consent__box::after {
+  transform: translateY(-2px) rotate(-45deg) scale(1);
+}
+
+.consent__check input:focus-visible ~ .consent__box {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.consent__go {
+  width: 100%;
+}
+
+.consent .gate__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 34ch;
+}
+
+/* ---------- Documents ---------- */
+
+.legal {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.legal__updated {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.legal__intro {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.legal__section {
+  display: grid;
+  gap: 8px;
+}
+
+.legal__section h2 {
+  font: 800 15px/1.3 var(--font-display);
+  color: var(--text);
+}
+
+.legal-page {
+  display: grid;
+  gap: 16px;
+  max-width: 72ch;
+}
+
+.settings__docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.settings__docs a {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Rank badges ---------- */
+
+.rank-badge {
+  --rank: var(--tier-common);
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--rank);
+  background: radial-gradient(circle at 50% 35%, color-mix(in oklch, var(--rank) 30%, transparent), var(--surface-2) 70%);
+  box-shadow: 0 0 14px color-mix(in oklch, var(--rank) 35%, transparent);
+  vertical-align: middle;
+}
+
+.rank-badge img {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
+}
+
+.rank-badge--rare {
+  --rank: var(--tier-rare);
+}
+.rank-badge--epic {
+  --rank: var(--tier-epic);
+}
+.rank-badge--legendary {
+  --rank: var(--tier-legendary);
+}
+.rank-badge--mythic {
+  --rank: var(--tier-mythic);
+}
+.rank-badge--god {
+  --rank: var(--tier-god);
+  border-color: transparent;
+  background:
+    radial-gradient(circle at 50% 35%, var(--tier-god-soft), var(--surface-2) 70%) padding-box,
+    var(--tier-god-ring) border-box;
+}
+/* Steal a Brainrot's secrets are black and white. */
+.rank-badge--secret {
+  --rank: var(--text);
+  background: radial-gradient(circle at 50% 35%, var(--surface-3), var(--bg-deep) 72%);
+  box-shadow: 0 0 0 2px var(--bg-deep), 0 0 16px color-mix(in oklch, var(--text) 30%, transparent);
+}
+
+/* ---------- Ranks page ---------- */
+
+.ranks,
+.quests {
+  display: grid;
+  gap: 14px;
+}
+
+.rank-hero {
+  --rank: var(--tier-common);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in oklch, var(--rank) 45%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklch, var(--rank) 22%, transparent), transparent 60%),
+    var(--surface-1);
+}
+
+.rank-hero--rare {
+  --rank: var(--tier-rare);
+}
+.rank-hero--epic {
+  --rank: var(--tier-epic);
+}
+.rank-hero--legendary {
+  --rank: var(--tier-legendary);
+}
+.rank-hero--mythic {
+  --rank: var(--tier-mythic);
+}
+.rank-hero--god {
+  --rank: var(--tier-god);
+}
+.rank-hero--secret {
+  --rank: var(--text);
+}
+
+.rank-hero__body {
+  display: grid;
+  gap: 4px;
+}
+
+.rank-hero__body small {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+
+.rank-hero__name {
+  font: 900 26px/1.05 var(--font-display);
+  text-transform: uppercase;
+  color: var(--rank);
+}
+
+.rank-hero__perk {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.rank-progress {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+}
+
+.rank-progress__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.rank-progress__row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rank-progress__row b {
+  color: var(--text);
+}
+
+.rank-progress__bar,
+.quest__bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-3);
+}
+
+.rank-progress__bar i,
+.quest__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+  transform-origin: left center;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rank-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.rank-row {
+  --rank: var(--tier-common);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  opacity: 0.72;
+}
+
+.rank-row.is-reached {
+  opacity: 1;
+}
+
+.rank-row.is-current {
+  border-color: color-mix(in oklch, var(--rank) 55%, transparent);
+  box-shadow: inset 3px 0 0 var(--rank);
+}
+
+.rank-row--rare {
+  --rank: var(--tier-rare);
+}
+.rank-row--epic {
+  --rank: var(--tier-epic);
+}
+.rank-row--legendary {
+  --rank: var(--tier-legendary);
+}
+.rank-row--mythic {
+  --rank: var(--tier-mythic);
+}
+.rank-row--god {
+  --rank: var(--tier-god);
+}
+.rank-row--secret {
+  --rank: var(--text);
+}
+
+.rank-row__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rank-row__body b {
+  font-weight: 800;
+  color: var(--rank);
+}
+
+.rank-row__body small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.rank-row__perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.rank-row__perks span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.rank-row__side {
+  display: grid;
+  justify-items: end;
+  color: var(--text-3);
+}
+
+.rank-row.is-reached .rank-row__side {
+  color: var(--green);
+}
+
+.rank-row__need {
+  max-width: 11ch;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: right;
+  color: var(--text-2);
+}
+
+/* ---------- Quests ---------- */
+
+.quests__lead {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.quests__group {
+  display: grid;
+}
+
+.quests__head {
+  display: grid;
+}
+
+.quests__head .section-title {
+  margin-bottom: 6px;
+}
+
+.quests__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.quests__list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.quest {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+}
+
+.quest.is-done:not(.is-claimed) {
+  border-color: var(--accent-line);
+  background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--surface-1);
+}
+
+.quest.is-claimed {
+  opacity: 0.6;
+}
+
+.quest__art {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.quest__body {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.quest__name {
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.quest__text {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.quest__progress {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.quest.is-done .quest__bar i {
+  background: var(--green);
+}
+
+.quest__side {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.quest__reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 800 15px/1 var(--font-display);
+  color: var(--gold);
+}
+
+.quest__got {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--green);
+}
+
+/* ---------- Links from Бонусы and the profile ---------- */
+
+.bn-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bn-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  color: var(--text);
+}
+
+.bn-link span:not(.rank-badge):not(.bn-link__icon) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bn-link b {
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.bn-link small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.bn-link__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pcard__rank {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.pcard__rank small {
+  color: var(--text-3);
+}
+
+/* ---------- «Поделиться» after a win ---------- */
+
+.share-win {
+  gap: 8px;
+}
+
+.win-card__share {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.up-share {
+  justify-self: center;
+  margin-top: 8px;
+}
+
+/* ---------- Admin: economy, sources, partner, rank pills ---------- */
+
+.eco-verdict.is-ok {
+  border-color: var(--green-soft);
+}
+
+.eco-verdict.is-bad {
+  border-color: var(--red-line);
+  background: var(--red-soft);
+}
+
+.eco-verdict__value {
+  font: 900 30px/1 var(--font-display);
+  color: var(--green);
+}
+
+.eco-verdict.is-bad .eco-verdict__value {
+  color: var(--red);
+}
+
+.atiles--eco {
+  margin: 12px 0;
+}
+
+.eco-bonuses .alist__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+.eco-bonuses .alist__meta {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.src-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.src {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.src__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.src__title {
+  font-weight: 800;
+}
+
+.src__link {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  font: 600 13px/1.2 ui-monospace, monospace;
+  color: var(--text-2);
+  text-align: left;
+}
+
+.src__link span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.src__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.src__stats div {
+  display: grid;
+  gap: 2px;
+}
+
+.src__stats dt {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.src__stats dd {
+  font-weight: 800;
+}
+
+.src__stats .is-green {
+  color: var(--green);
+}
+
+.src__stats .is-red {
+  color: var(--red);
+}
+
+.ainput__suffix {
+  font-weight: 800;
+  color: var(--text-3);
+}
+
+.adl__rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill--rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consent__box::after,
+  .rank-progress__bar i,
+  .quest__bar i {
+    transition: none;
+  }
+}

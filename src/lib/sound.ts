@@ -113,14 +113,6 @@ export const sfx = {
     tone({ freq: 220, to: 90, type: 'sine', dur: 0.5, vol: 0.08, delay: 0.05 });
   },
   whoosh: () => burst({ dur: 0.45, vol: 0.12, from: 400, to: 3200, type: 'bandpass' }),
-  /** BrainFlip: the coin rings as it turns, the turns slowing down until it lands. */
-  coinToss: (seconds: number) => {
-    let at = 0;
-    for (let i = 0; at < seconds - 0.15; i++) {
-      tone({ freq: 2400 - i * 25, to: 1800 - i * 20, type: 'triangle', dur: 0.05, vol: 0.035, delay: at });
-      at += 0.05 + i * 0.006;
-    }
-  },
   open: () => {
     burst({ dur: 0.35, vol: 0.12, from: 600, to: 4000, type: 'bandpass' });
     tone({ freq: 880, to: 1760, type: 'sine', dur: 0.35, vol: 0.05, delay: 0.1 });

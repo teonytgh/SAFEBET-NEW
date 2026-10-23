@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { RankBadge } from '../components/RankBadge';
+import { RANKS } from '../../shared/ranks';
 import { Avatar } from '../components/Avatar';
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
@@ -82,9 +84,15 @@ export function Profile() {
 
   return (
     <section className="profile-page" aria-labelledby="profile-title">
-      <h1 id="profile-title" className="page-title">
-        Профиль
-      </h1>
+      <div className="road-head">
+        <h1 id="profile-title" className="page-title">
+          Профиль
+        </h1>
+        {/* Settings live here now (the owner took them out of the menu). */}
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => openSheet('settings')}>
+          <Icon name="settings" size={16} /> Настройки
+        </button>
+      </div>
 
       {user.frozen && (
         <div className="notice notice--frozen" role="status">
@@ -128,6 +136,14 @@ export function Profile() {
             <Icon name="plus" size={26} />
           </button>
         </div>
+        <a className="pcard__refs pcard__rank" href={routeHref('ranks')}>
+          <RankBadge rank={RANKS[user.rank] ?? RANKS[0]!} size={30} />
+          <span>
+            Ранг: {(RANKS[user.rank] ?? RANKS[0]!).name}
+            <small>кэшбэк {(RANKS[user.rank] ?? RANKS[0]!).cashback}% · задания и подарки</small>
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </a>
         <a className="pcard__refs" href={routeHref('referrals')}>
           <Icon name="users" size={20} />
           <span>

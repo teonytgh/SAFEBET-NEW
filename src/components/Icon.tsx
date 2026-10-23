@@ -149,14 +149,6 @@ const PATHS = {
       <path d="m15.5 9.5 2-2M17.5 7.5c1-1.2 2.4-1.6 3.5-1" />
     </>
   ),
-  /** BrainFlip: a coin on its edge between two turning arrows. */
-  flip: (
-    <>
-      <ellipse cx="12" cy="12" rx="3.6" ry="7" />
-      <path d="M4.5 8.5A8.5 8.5 0 0 1 8 4.6M19.5 15.5a8.5 8.5 0 0 1-3.5 3.9" />
-      <path d="M8.2 7.2 8 4.6l-2.6.3M15.8 16.8l.2 2.6 2.6-.3" />
-    </>
-  ),
   road: (
     <>
       <path d="M8 3.5 5 20.5M16 3.5l3 17" />
@@ -167,6 +159,13 @@ const PATHS = {
     <>
       <circle cx="12" cy="12" r="8.6" />
       <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  send: <path d="M20.5 3.5 3.5 10.6l6.6 2.8 2.8 6.6zM10.1 13.4l4.6-4.6" />,
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
     </>
   ),
 } satisfies Record<string, ReactNode>;
