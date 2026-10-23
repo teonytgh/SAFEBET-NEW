@@ -82,7 +82,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - Hosting: **Cloudflare Workers** (free plan) — `worker/index.ts` serves `/api/*`, the webhook and `dist/` assets;
   its cron runs `runTick` every minute. Database: **Supabase** Postgres (session pooler) behind **Hyperdrive**
   (`HYPERDRIVE` binding; a fresh pg pool per request via `runWithPool`). Uploads: KV namespace `UPLOADS`.
-  Deploy: `npm run deploy` (needs CLOUDFLARE_API_TOKEN/ACCOUNT_ID). Migrations stay in
+  Deploy: Cloudflare Workers Builds is connected to the GitHub repo (dashboard → safebet → Settings → Build): a push
+  to its production branch builds (`npm run build`) and deploys (`npx wrangler deploy`) by itself — no token needed
+  here; `npm run deploy` still works with CLOUDFLARE_API_TOKEN/ACCOUNT_ID. Migrations stay in
   `netlify/database/migrations` (local dev applies them too); production gets them with
   `node scripts/migrate-supabase.mjs` (SUPABASE_TOKEN + SUPABASE_REF) — run it BEFORE deploying code that needs
   them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
