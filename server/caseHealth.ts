@@ -18,7 +18,8 @@ interface CaseRow {
 
 async function load(c: Queryable) {
   // One query at a time: inside a transaction they share a single connection.
-  const cases = await c.query<CaseRow>('SELECT id, name, price FROM cases ORDER BY sort, price');
+  // Ticket cases are priced in tickets, not coins: their composition is the admin's alone.
+  const cases = await c.query<CaseRow>(`SELECT id, name, price FROM cases WHERE kind <> 'tickets' ORDER BY sort, price`);
   // Every row, disabled brainrots too: they are not counted (they don't drop) but they stay in the case.
   const items = await c.query<{ case_id: string; brainrot_id: string; price: string; fixed_chance: string | null; kind: string; status: string }>(
     `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance, b.kind, b.status FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id

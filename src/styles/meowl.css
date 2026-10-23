@@ -1,0 +1,455 @@
+/* Meowl (src/components/Meowl.tsx) and the first-visit tour (src/components/Tour.tsx). Transform/opacity only. */
+
+.meowl {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+
+.meowl__rig,
+.meowl__rig img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.meowl__rig img {
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Breathing from the feet up, with a slow sway. */
+.meowl__rig {
+  transform-origin: 50% 92%;
+  animation: meowl-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes meowl-breathe {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.2deg) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-1.5%) rotate(1.2deg) scale(1.012, 1.035);
+  }
+}
+
+/* The wings lift a little with each breath and flap now and then. */
+.meowl__wing--l {
+  animation: meowl-wing-l 3.2s ease-in-out infinite;
+}
+
+.meowl__wing--r {
+  animation: meowl-wing-r 3.2s ease-in-out infinite;
+}
+
+@keyframes meowl-wing-l {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes meowl-wing-r {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-7deg);
+  }
+}
+
+/* Talking: the wings wave faster, the mouth opens and closes. */
+.meowl.is-talking .meowl__wing--l {
+  animation: meowl-flap-l 0.5s ease-in-out infinite;
+}
+
+.meowl.is-talking .meowl__wing--r {
+  animation: meowl-flap-r 0.5s ease-in-out infinite;
+}
+
+@keyframes meowl-flap-l {
+  50% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes meowl-flap-r {
+  50% {
+    transform: rotate(-16deg);
+  }
+}
+
+/* A blink every few seconds (a double one now and then): the closed-eye layer shows for a moment. */
+.meowl__blink {
+  opacity: 0;
+  animation: meowl-blink 4.6s steps(1, end) infinite;
+}
+
+@keyframes meowl-blink {
+  0%,
+  91% {
+    opacity: 0;
+  }
+  92%,
+  94% {
+    opacity: 1;
+  }
+  95% {
+    opacity: 0;
+  }
+  97%,
+  98% {
+    opacity: 1;
+  }
+  99%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.meowl__talk {
+  opacity: 0;
+}
+
+.meowl.is-talking .meowl__talk {
+  animation: meowl-talk 0.26s steps(1, end) infinite;
+}
+
+@keyframes meowl-talk {
+  0% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+}
+
+.meowl__shadow {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 2%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, oklch(0 0 0 / 0.45), transparent);
+  animation: meowl-shadow 3.2s ease-in-out infinite;
+}
+
+@keyframes meowl-shadow {
+  50% {
+    transform: scaleX(0.9);
+    opacity: 0.8;
+  }
+}
+
+/* ---------- The tour ---------- */
+
+.settings__tour {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 14px;
+  padding: 6px 12px 6px 6px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 800;
+  text-align: left;
+}
+
+.settings__tour img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.settings__tour span {
+  display: grid;
+  gap: 2px;
+}
+
+.settings__tour small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.tour-spot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 64;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 0 9999px oklch(0.08 0.02 265 / 0.62);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.tour-spot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  box-shadow: 0 0 22px 4px var(--accent-glow);
+  animation: tour-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes tour-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(1.03);
+  }
+}
+
+.tour-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 64;
+  background: oklch(0.08 0.02 265 / 0.62);
+  pointer-events: none;
+}
+
+.tour {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  z-index: 65;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 4px;
+  max-width: 560px;
+  margin: 0 auto;
+  animation: tour-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tour--bottom {
+  bottom: calc(var(--nav-h, 0px) + var(--hud-h, 0px) + 12px + env(safe-area-inset-bottom));
+}
+
+.tour--top {
+  top: calc(var(--header-h, 64px) + 10px);
+}
+
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.tour__meowl {
+  margin-bottom: -8px;
+}
+
+.tour__bubble {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-radius: 18px 18px 18px 6px;
+  border: 1px solid var(--accent-line);
+  background: var(--surface-1);
+  box-shadow: 0 16px 40px oklch(0 0 0 / 0.5);
+}
+
+.tour__bubble::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  bottom: 16px;
+  width: 14px;
+  height: 14px;
+  border-left: 1px solid var(--accent-line);
+  border-bottom: 1px solid var(--accent-line);
+  background: var(--surface-1);
+  transform: rotate(45deg);
+}
+
+.tour__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour__name {
+  font: 800 12px/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.tour__steps {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.tour__close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px 0;
+  border-radius: 50%;
+  color: var(--text-3);
+}
+
+.tour__text {
+  min-height: 3.9em;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.tour__caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--accent);
+  animation: tour-caret 0.7s steps(1, end) infinite;
+}
+
+@keyframes tour-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.tour__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tour__actions .btn {
+  flex: 1 1 auto;
+}
+
+.tour__wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.tour__wait i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: tour-pulse 1s ease-in-out infinite;
+}
+
+/* The first offer: Meowl big in the middle of the screen. */
+.tour-offer {
+  position: fixed;
+  inset: 0;
+  z-index: 66;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: oklch(0.08 0.02 265 / 0.78);
+  animation: tour-fade 0.3s ease;
+}
+
+@keyframes tour-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.tour-offer__card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 380px);
+  padding: 92px 20px 20px;
+  border-radius: 24px;
+  border: 1px solid var(--accent-line);
+  background:
+    radial-gradient(120% 70% at 50% 0%, var(--accent-soft), transparent 70%),
+    var(--surface-1);
+  text-align: center;
+  animation: tour-in 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tour-offer__meowl {
+  position: absolute;
+  top: -86px;
+  left: 50%;
+  margin-left: -86px;
+}
+
+.tour-offer__title {
+  font: 900 22px/1.15 var(--font-display);
+  text-transform: uppercase;
+}
+
+.tour-offer__card .tour__text {
+  min-height: 5.6em;
+  color: var(--text-2);
+}
+
+.tour-offer__perks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-offer__perks li {
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.tour-offer__actions {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meowl__rig,
+  .meowl__wing--l,
+  .meowl__wing--r,
+  .meowl.is-talking .meowl__wing--l,
+  .meowl.is-talking .meowl__wing--r,
+  .meowl__shadow,
+  .tour-spot::after,
+  .tour__caret {
+    animation: none;
+  }
+  .tour,
+  .tour-offer,
+  .tour-offer__card {
+    animation: none;
+  }
+}

@@ -8,6 +8,7 @@ import { fullscreenApi, isDesktopTelegram } from '../lib/telegram';
 import { setLayoutPref, useLayout, type LayoutPref } from '../store/layout';
 import { closeSheet, useUi } from '../store/ui';
 import { routeHref } from '../lib/router';
+import { startTour } from '../store/tour';
 
 const VIEWS: { value: LayoutPref; label: string }[] = [
   { value: 'auto', label: 'Авто' },
@@ -75,6 +76,21 @@ export function SettingsSheet() {
             }}
           />
         </div>
+        <button
+          type="button"
+          className="settings__tour"
+          onClick={() => {
+            closeSheet();
+            startTour();
+          }}
+        >
+          <img src="/meowl/body.webp" alt="" />
+          <span>
+            Обучение с Meowl
+            <small>Пройти заново: бесплатный кейс, разделы, задания</small>
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </button>
         <p className="settings__docs">
           <a href={routeHref('terms')} onClick={closeSheet}>
             Пользовательское соглашение

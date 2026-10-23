@@ -1,5 +1,6 @@
 import brainflipRefund from '../netlify/database/migrations/20261107100000_brainflip_refund.sql';
 import growth from '../netlify/database/migrations/20261107100001_growth.sql';
+import tickets from '../netlify/database/migrations/20261108100000_tickets.sql';
 import { q, tx } from './db';
 
 /**
@@ -13,6 +14,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   // BrainFlip's own table (20261106100000_brainflip.sql) went out with the game; this closes what was left open.
   { name: '20261107100000_brainflip_refund.sql', sql: brainflipRefund },
   { name: '20261107100001_growth.sql', sql: growth },
+  { name: '20261108100000_tickets.sql', sql: tickets },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

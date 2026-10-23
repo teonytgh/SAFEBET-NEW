@@ -22,7 +22,7 @@ import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
 import { REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../shared/bonuses';
 import { RANKS, RANK_GIFT_TURNOVER } from '../shared/ranks';
-import { QUESTS } from '../shared/quests';
+import { DEPOSIT_QUEST, FRIEND_QUEST_REWARD, type Quest } from '../shared/quests';
 import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, minesMultiplier, nextPickProblem } from '../shared/mines';
 
 // The tests bring their own two owners, whoever owns the real site (OWNER_IDS in env.ts).
@@ -732,7 +732,9 @@ describe('cases follow prices', () => {
   });
 
   it('a case re-priced into a loss gets a new composition at once', async () => {
-    const prices = await pricesOf();
+    // Real brainrots only: coin prizes (10 B, 15 B…) never go into an automatic composition.
+    const catalog = (await ok(EVE, 'GET', '/api/catalog')).brainrots as { id: string; price: number; kind: string }[];
+    const prices = new Map(catalog.filter((x) => x.kind !== 'coins').map((x) => [x.id, x.price] as const));
     const cheap = [...prices].sort((a, b) => a[1] - b[1])[0]!;
     // Make nearly every item of «lucky» cost more than the case.
     const lucky = await adminCase('lucky');
@@ -2281,7 +2283,7 @@ describe('iteration 31: 18+, ranks, quests, partners, sources, economy, clean-up
     await ok(U, 'POST', '/api/shop/buy', { brainrotId: 'garama-and-madundung' });
   });
 
-  it('ranks: deposits raise the rank and the cashback; a rank gift needs 3× its threshold played, once', { timeout: 30_000 }, async () => {
+  it('ranks: deposits raise the rank and the cashback; a rank gift needs 2× its threshold played, once', { timeout: 30_000 }, async () => {
     const U = 3603;
     await ok(U, 'GET', '/api/me');
     expect((await ok(U, 'GET', '/api/me')).user.rank).toBe(0);
@@ -2308,36 +2310,76 @@ describe('iteration 31: 18+, ranks, quests, partners, sources, economy, clean-up
     expect((await ok(U, 'GET', '/api/ranks')).gifts[0].taken).toBe(true);
   });
 
-  it('quests: progress from the game history, a reward once per period; the friend and the 7-days quests', { timeout: 30_000 }, async () => {
+  it('quests: the day\'s and week\'s set, progress from the game history, tickets once per period', { timeout: 30_000 }, async () => {
     const U = 3604;
     const F = 3605;
     await ok(U, 'GET', '/api/me');
     await ok(F, 'GET', '/api/me');
-    const before = Number((await pool.query('SELECT balance FROM users WHERE id = $1', [U])).rows[0].balance);
+    // Pin today's and this week's quests (the server reads the stored set first).
+    const now = Date.now();
+    const day = `d${Math.floor((now + 3 * 3_600_000) / 86_400_000)}`;
+    const week = `w${weekIndex(now)}`;
+    const daily: Quest[] = [
+      { id: 'd0', kind: 'daily', type: 'case_open', game: 'case', caseId: 'noobini', caseName: 'Нубини', target: 1, reward: 6, name: 'Открой «Нубини»', text: '', image: '' },
+      { id: 'd1', kind: 'daily', type: 'plays', game: 'upgrade', minStake: 20, target: 1, reward: 6, name: 'Апгрейд', text: '', image: '' },
+      { id: 'd2', kind: 'daily', type: 'turnover', game: 'mines', target: 100, reward: 15, name: 'Мины', text: '', image: '' },
+    ];
+    const weekly: Quest[] = [
+      { id: 'w0', kind: 'weekly', type: 'case_open', game: 'case', caseId: 'toxic', caseName: 'Токсик', target: 3, reward: 62, name: 'Токсик', text: '', image: '' },
+      { id: 'w1', kind: 'weekly', type: 'deposit', target: DEPOSIT_QUEST.target, reward: DEPOSIT_QUEST.reward, name: 'Деп', text: '', image: '' },
+      { id: 'w2', kind: 'weekly', type: 'friend', target: 1, reward: FRIEND_QUEST_REWARD, name: 'Друг', text: '', image: '' },
+      { id: 'w3', kind: 'weekly', type: 'days', target: 5, reward: 40, name: 'Дни', text: '', image: '' },
+    ];
+    for (const [key, set] of [[day, daily], [week, weekly]] as const) {
+      await pool.query('INSERT INTO quest_sets (period, quests) VALUES ($1, $2::jsonb) ON CONFLICT (period) DO UPDATE SET quests = EXCLUDED.quests', [key, JSON.stringify(set)]);
+    }
+    const caseDrop = (user: number, caseId: string, stake: number) =>
+      pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, meta) VALUES ($1, 'case', 'win', $2, 0, $3)`, [user, stake, JSON.stringify({ caseId })]);
+    const balance = async () => Number((await pool.query('SELECT balance FROM users WHERE id = $1', [U])).rows[0].balance);
+    const before = await balance();
     let s = await ok(U, 'GET', '/api/quests');
-    expect(s.map((q: { id: string }) => q.id)).toEqual(QUESTS.map((q) => q.id));
-    expect((await call(U, 'POST', '/api/quests/d-cases/claim')).data.error).toBe('not_done');
+    expect(s.tickets).toBe(0);
+    expect(s.quests.map((q: Quest) => q.id)).toEqual(['d0', 'd1', 'd2', 'w0', 'w1', 'w2', 'w3']);
+    expect((await call(U, 'POST', '/api/quests/d0/claim')).data.error).toBe('not_done');
     expect((await call(U, 'POST', '/api/quests/nope/claim')).status).toBe(404);
-    await played(U, 'case', 60);
-    await played(U, 'case', 40);
+    expect((await call(U, 'POST', '/api/quests/d7/claim')).status).toBe(404);
+    // Opening another case or a gift opening (no stake) doesn't count.
+    await caseDrop(U, 'toxic', 69);
+    await caseDrop(U, 'noobini', 0);
     s = await ok(U, 'GET', '/api/quests');
-    expect(s.find((q: { id: string }) => q.id === 'd-cases')).toMatchObject({ progress: 100, claimed: false });
-    const got = await ok(U, 'POST', '/api/quests/d-cases/claim');
-    expect(got.result.reward).toBe(3);
-    expect(got.me.user.balance).toBeCloseTo(before + 3, 2);
-    expect((await call(U, 'POST', '/api/quests/d-cases/claim')).data.error).toBe('claimed');
-    s = got.result.quests;
-    expect(s.find((q: { id: string }) => q.id === 'd-cases').claimed).toBe(true);
-    expect(s.find((q: { id: string }) => q.id === 'w-days').progress).toBe(1);
-    expect(s.find((q: { id: string }) => q.id === 'w-cases').progress).toBe(100);
+    expect(s.quests.find((q: Quest) => q.id === 'd0').progress).toBe(0);
+    expect(s.quests.find((q: Quest) => q.id === 'w0').progress).toBe(1);
+    await caseDrop(U, 'noobini', 19);
+    const got = await ok(U, 'POST', '/api/quests/d0/claim');
+    expect(got.result.reward).toBe(6);
+    expect(got.result.tickets).toBe(6);
+    expect(got.me.user.tickets).toBe(6);
+    // Tickets, not coins.
+    expect(await balance()).toBeCloseTo(before, 2);
+    expect((await call(U, 'POST', '/api/quests/d0/claim')).data.error).toBe('claimed');
+    expect(got.result.quests.find((q: Quest) => q.id === 'w3').progress).toBe(1);
+    // «N games from S B»: a smaller stake doesn't count.
+    await played(U, 'upgrade', 15);
+    expect((await ok(U, 'GET', '/api/quests')).quests.find((q: Quest) => q.id === 'd1').progress).toBe(0);
+    await played(U, 'upgrade', 25);
+    expect((await ok(U, 'POST', '/api/quests/d1/claim')).result.tickets).toBe(12);
+    // Turnover in the mines.
+    await played(U, 'mines', 100);
+    expect((await ok(U, 'POST', '/api/quests/d2/claim')).result.tickets).toBe(27);
+    // Net deposits of the week.
+    expect((await ok(U, 'GET', '/api/quests')).quests.find((q: Quest) => q.id === 'w1').progress).toBe(0);
+    const coins = await payStars(U, 1000);
+    expect(coins).toBeGreaterThanOrEqual(DEPOSIT_QUEST.target);
+    expect((await ok(U, 'POST', '/api/quests/w1/claim')).result.tickets).toBe(27 + DEPOSIT_QUEST.reward);
     // A friend who played 300 B in cases and battles this week.
     await pool.query('UPDATE users SET referred_by = $2, referred_at = now() WHERE id = $1', [F, U]);
     await played(F, 'battle', 299);
-    expect((await ok(U, 'GET', '/api/quests')).find((q: { id: string }) => q.id === 'w-friend').progress).toBe(0);
+    expect((await ok(U, 'GET', '/api/quests')).quests.find((q: Quest) => q.id === 'w2').progress).toBe(0);
     await played(F, 'case', 1);
-    expect((await ok(U, 'GET', '/api/quests')).find((q: { id: string }) => q.id === 'w-friend').progress).toBe(1);
-    await ok(U, 'POST', '/api/quests/w-friend/claim');
-    expect((await call(U, 'POST', '/api/quests/w-friend/claim')).data.error).toBe('claimed');
+    expect((await ok(U, 'GET', '/api/quests')).quests.find((q: Quest) => q.id === 'w2').progress).toBe(1);
+    await ok(U, 'POST', '/api/quests/w2/claim');
+    expect((await call(U, 'POST', '/api/quests/w2/claim')).data.error).toBe('claimed');
+    expect((await ok(U, 'GET', '/api/quests')).tickets).toBe(27 + DEPOSIT_QUEST.reward + FRIEND_QUEST_REWARD);
   });
 
   it('partners get their own percent from an owner (5–15); sources mark new players and count them', { timeout: 30_000 }, async () => {
@@ -2384,7 +2426,8 @@ describe('iteration 31: 18+, ranks, quests, partners, sources, economy, clean-up
     const e = await ok(OWNER, 'GET', '/api/admin/economy');
     expect(e.all.bonuses.admin).toBeCloseTo(before.all.bonuses.admin + 50 + 2 * price, 2);
     for (const k of ['week', 'month', 'all']) expect(e[k]).toMatchObject({ deposits: expect.any(Number), withdrawals: expect.any(Number), bonusTotal: expect.any(Number) });
-    expect(e.all.bonuses.quests).toBeGreaterThanOrEqual(3);
+    // Quests pay tickets now: counted apart from coins.
+    expect(e.all.tickets).toBeGreaterThanOrEqual(6);
     expect(e.all.bonuses.rankGifts).toBeGreaterThan(0);
     expect(e.result).toBeCloseTo(e.all.deposits - e.all.withdrawals - e.holdingsTotal, 2);
   });
@@ -2402,3 +2445,67 @@ describe('iteration 31: 18+, ranks, quests, partners, sources, economy, clean-up
     expect(JSON.stringify(sent.params.result)).toContain('start=r-');
   });
 });
+
+describe('iteration 32: tickets, ticket cases, the Meowl tour', () => {
+  it('ticket cases: in «Бесплатные», opened for tickets only, one at a time; zero-chance items are hidden from players', { timeout: 30_000 }, async () => {
+    const U = 3701;
+    await ok(U, 'GET', '/api/me');
+    const cat = await ok(U, 'GET', '/api/catalog');
+    const eclipse = cat.cases.find((c: { id: string }) => c.id === 'eclipse');
+    const candy = cat.cases.find((c: { id: string }) => c.id === 'candy');
+    expect(eclipse).toMatchObject({ kind: 'tickets', ticketPrice: 119, price: 0 });
+    expect(candy).toMatchObject({ kind: 'tickets', ticketPrice: 240, price: 0 });
+    const section = cat.sections.find((x: { id: number }) => x.id === eclipse.sectionId);
+    expect(section.title).toBe('Бесплатные');
+    // The real table (admins): chances set by hand, summing to 1, plus three «Невозможно» items players never see.
+    const admin = await ok(OWNER, 'GET', '/api/admin/cases');
+    for (const id of ['eclipse', 'candy']) {
+      const table = admin.find((c: { id: string }) => c.id === id).items as { brainrotId: string; weight: number; fixed: number | null }[];
+      expect(table.every((i) => i.fixed !== null)).toBe(true);
+      expect(table.filter((i) => i.fixed === 0)).toHaveLength(3);
+      expect(table.reduce((sum, i) => sum + i.weight, 0)).toBeCloseTo(1, 6);
+      const shown = cat.cases.find((c: { id: string }) => c.id === id).items as { brainrotId: string }[];
+      expect(shown).toHaveLength(table.length - 3);
+      for (const z of table.filter((i) => i.fixed === 0)) expect(shown.some((i) => i.brainrotId === z.brainrotId)).toBe(false);
+    }
+    expect(admin.find((c: { id: string }) => c.id === 'eclipse').items.find((i: { brainrotId: string }) => i.brainrotId === 'coins-10').fixed).toBeCloseTo(0.68, 6);
+    // No tickets — no case; coins don't help.
+    const r = await call(U, 'POST', '/api/case/open', { caseId: 'eclipse' });
+    expect(r.data.error).toBe('no_tickets');
+    expect(r.data.message).toMatch(/119/);
+    expect((await call(U, 'POST', '/api/case/open', { caseId: 'eclipse', count: 3 })).data.error).toBe('invalid');
+    await pool.query('UPDATE users SET tickets = 130 WHERE id = $1', [U]);
+    const balance = Number((await pool.query('SELECT balance FROM users WHERE id = $1', [U])).rows[0].balance);
+    const opened = await ok(U, 'POST', '/api/case/open', { caseId: 'eclipse' });
+    expect(opened.me.user.tickets).toBe(11);
+    const drop = (await pool.query(`SELECT stake_value, meta, brainrot_id FROM drops WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, [U])).rows[0];
+    expect(Number(drop.stake_value)).toBe(0);
+    expect(drop.meta.tickets).toBe(119);
+    const won = cat.brainrots.find((b: { id: string }) => b.id === drop.brainrot_id);
+    // Coins drop straight onto the balance, brainrots into the inventory; never one of the «Невозможно» ones.
+    expect(won.price).toBeLessThanOrEqual(80);
+    const after = Number((await pool.query('SELECT balance FROM users WHERE id = $1', [U])).rows[0].balance);
+    expect(after).toBeCloseTo(balance + (won.kind === 'coins' ? won.price : 0), 2);
+    expect((await call(U, 'POST', '/api/case/open', { caseId: 'eclipse' })).data.error).toBe('no_tickets');
+    expect((await call(U, 'POST', '/api/case/open', { caseId: 'candy' })).data.message).toMatch(/229/);
+    // Not in battles.
+    expect((await call(U, 'POST', '/api/battles', { caseId: 'candy' })).status).toBe(400);
+  });
+
+  it('the Meowl tour: a new player starts it once; done or skipped, it never starts by itself again', async () => {
+    const U = 3702;
+    expect((await ok(U, 'GET', '/api/me')).user.onboarded).toBe(false);
+    const done = await ok(U, 'POST', '/api/onboarding');
+    expect(done.me.user.onboarded).toBe(true);
+    expect((await ok(U, 'GET', '/api/me')).user.onboarded).toBe(true);
+    await ok(U, 'POST', '/api/onboarding');
+  });
+
+  it('ranks are easier: 500 B deposited is «Редкий», its gift opens after 2× the threshold played', () => {
+    expect(RANKS.map((r) => r.from)).toEqual([0, 500, 2_500, 10_000, 25_000, 75_000, 250_000]);
+    expect(RANK_GIFT_TURNOVER).toBe(2);
+    // Never in the red: a gift stays a small share of what the required turnover leaves the house (12 %).
+    for (const r of RANKS.slice(1)) expect(r.gift).toBeLessThan(r.from * RANK_GIFT_TURNOVER * 0.12 * 0.15);
+  });
+});
+

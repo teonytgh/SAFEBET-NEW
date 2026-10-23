@@ -3,6 +3,7 @@ import { BrainrotCard } from '../components/BrainrotCard';
 import { CaseArt } from '../components/CaseArt';
 import { CaseOpening, type CaseWin, type OpenMode } from '../components/CaseOpening';
 import { Coin } from '../components/Coin';
+import { Ticket } from '../components/Ticket';
 import { FreeGate, freeGateReady, refreshFreeGate, useFreeGate } from '../components/FreeGate';
 import { Icon } from '../components/Icon';
 import { ApiError, errorMessage } from '../api/client';
@@ -94,6 +95,9 @@ export function CasePage({ id }: { id: string }) {
   const nick = kase.bonus === 'nick';
   const referral = kase.bonus === 'referral';
   const costless = kase.kind !== 'paid';
+  // Ticket cases cost quest tickets, never coins.
+  const ticketPrice = kase.kind === 'tickets' ? (kase.ticketPrice ?? 0) : 0;
+  const ticketShort = ticketPrice ? Math.max(0, ticketPrice - me.user.tickets) : 0;
   const readyAt = free && me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : nick && me.user.nickCaseAt ? me.user.nickCaseAt + NICK_CASE_COOLDOWN_MS : 0;
   const cooling = (free || nick) && readyAt > now;
   // Several at once only for paid cases; gift, free and bonus openings go one by one.
@@ -156,7 +160,9 @@ export function CasePage({ id }: { id: string }) {
     }
   }
 
-  const label = costless
+  const label = ticketPrice
+    ? `Открыть за ${formatCoins(ticketPrice)}`
+    : costless
     ? cooling
       ? `Через ${formatCountdown(readyAt - now)}`
       : 'Открыть бесплатно'
@@ -251,7 +257,14 @@ export function CasePage({ id }: { id: string }) {
         <a className="btn btn--primary btn--lg btn--block" href={routeHref('referrals')}>
           <Icon name="users" size={20} /> Пригласить друга
         </a>
-      ) : referral ? null : short ? (
+      ) : referral ? null : ticketShort > 0 && keys === 0 ? (
+        <a className="btn btn--primary btn--lg btn--block case-page__short" href={routeHref('quests')}>
+          <span>
+            Не хватает {formatCoins(ticketShort)} <Ticket size={18} />
+          </span>
+          <small>Выполняй задания — за них дают тикеты</small>
+        </a>
+      ) : ticketShort > 0 ? null : short ? (
         <button type="button" className="btn btn--primary btn--lg btn--block case-page__short" onClick={() => openSheet('deposit')}>
           <span>
             Не хватает {formatCoins(missing)} <Coin size={18} />
@@ -259,8 +272,14 @@ export function CasePage({ id }: { id: string }) {
           <small>Пополнить{n > 1 ? ` · ${n} ${plural(n, 'кейс', 'кейса', 'кейсов')} за ${formatCoins(total)}` : ''}</small>
         </button>
       ) : (
-        <button type="button" className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')} onClick={() => void open(false, n)} disabled={busy || cooling || frozen || gated}>
-          {label} {!costless && <Coin size={18} />}
+        <button
+          type="button"
+          className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')}
+          onClick={() => void open(false, n)}
+          disabled={busy || cooling || frozen || gated}
+          data-tour={free ? 'free-open' : undefined}
+        >
+          {label} {ticketPrice ? <Ticket size={18} /> : !costless && <Coin size={18} />}
         </button>
       )}
       <p className="hint">
@@ -274,6 +293,8 @@ export function CasePage({ id }: { id: string }) {
               ? 'Кейс за ник открывается раз в 12 часов'
               : referral
                 ? 'Друг заходит по твоей ссылке — и вы оба получаете открытие этого кейса'
+                : ticketPrice
+                  ? `Открывается только за тикеты из заданий · у тебя ${formatCoins(me.user.tickets)}`
                 : n > 1
                   ? `${pool.length} предметов внутри · у каждого из ${n} кейсов свой дроп`
                   : `${pool.length} предметов внутри`}

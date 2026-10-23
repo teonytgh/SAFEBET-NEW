@@ -22,6 +22,7 @@ export function Header() {
         <button
           type="button"
           className="balance-chip"
+          data-tour="balance"
           aria-label={`Баланс ${formatCoins(user.balance)} монет. Пополнить`}
           onClick={() => openSheet('deposit')}
         >

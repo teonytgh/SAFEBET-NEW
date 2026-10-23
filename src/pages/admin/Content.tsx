@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
+import { Ticket } from '../../components/Ticket';
 import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
 import { TitleIcon } from '../../components/TitleBadge';
@@ -341,7 +342,7 @@ export function Cases() {
                     </span>
                   </span>
                   <span className="acat-row__right">
-                    <span className="acat-row__price">{c.kind === 'free' ? 'Бесплатно' : c.kind === 'bonus' ? (c.bonus === 'nick' ? 'За ник' : 'Реферальный') : `${formatCoins(c.price)} B`}</span>
+                    <span className="acat-row__price">{c.kind === 'free' ? 'Бесплатно' : c.kind === 'tickets' ? `${formatCoins(c.ticketPrice ?? 0)} тикетов` : c.kind === 'bonus' ? (c.bonus === 'nick' ? 'За ник' : 'Реферальный') : `${formatCoins(c.price)} B`}</span>
                     {h?.manual && <span className="pill pill--gold">ручные шансы</span>}
                     {h && !h.ok && !h.manual && <span className="pill pill--red">не сходится</span>}
                     {c.status !== 'active' && <span className="pill">Скрыт</span>}
@@ -528,7 +529,10 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
   );
   const [mystery, setMystery] = useState(current?.mystery ?? false);
   const [sectionId, setSectionId] = useState<number | null>(current?.sectionId ?? sections[0]?.id ?? null);
-  const free = current?.kind === 'free' || current?.kind === 'bonus';
+  // Ticket cases: no coin price, a price in tickets and a home theme instead.
+  const tickets = current?.kind === 'tickets';
+  const free = current?.kind === 'free' || current?.kind === 'bonus' || tickets;
+  const [ticketPrice, setTicketPrice] = useState(String(current?.ticketPrice ?? ''));
   const save = useAdminAction((body: object) => (current ? adminApi(`/cases/${current.id}`, 'PATCH', body) : adminApi('/cases', 'POST', body)), {
     success: (r) => `${current ? 'Кейс сохранён' : 'Кейс создан'}${healedText(r)}`,
     catalog: true,
@@ -572,7 +576,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
         ? 'Ни один предмет не может выпасть'
         : null;
   // What still keeps the button grey, said in words.
-  const missing = [!image && 'картинку', !name.trim() && 'название', !free && !p && 'цену', items.length < 2 && `${items.length ? 'ещё 1 предмет' : 'минимум 2 предмета'}`].filter(Boolean);
+  const missing = [!image && 'картинку', !name.trim() && 'название', !free && !p && 'цену', tickets && !Number(ticketPrice) && 'цену в тикетах', items.length < 2 && `${items.length ? 'ещё 1 предмет' : 'минимум 2 предмета'}`].filter(Boolean);
   const [fresh, setFresh] = useState<string[]>([]);
   const suggested = current && p === current.price ? current.health?.suggestedPrice : null;
 
@@ -605,6 +609,10 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
       body.price = p;
       body.sectionId = sectionId;
     }
+    if (tickets) {
+      body.ticketPrice = Number(ticketPrice);
+      body.sectionId = sectionId;
+    }
     save.mutate(body, { onSuccess: onDone });
   }
 
@@ -624,7 +632,15 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
           </span>
         </Field>
       )}
-      {!free && sections.length > 0 && (
+      {tickets && (
+        <Field label="Цена в тикетах" hint="Тикеты дают за задания; монетами этот кейс не открыть">
+          <span className="ainput">
+            <Ticket size={18} />
+            <input inputMode="numeric" value={ticketPrice} onChange={(e) => setTicketPrice(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+          </span>
+        </Field>
+      )}
+      {(!free || tickets) && sections.length > 0 && (
         <Field label="Тема на главной">
           <span className="ainput">
             <select className="aselect" value={sectionId ?? ''} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : null)} aria-label="Тема">

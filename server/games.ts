@@ -129,6 +129,17 @@ export async function openCase(v: Viewer, body: Body) {
       const key = await c.query('UPDATE case_keys SET count = count - 1 WHERE user_id = $1 AND case_id = $2 AND count > 0 RETURNING count', [v.id, caseId]);
       if (!key.rows[0]) throw bad('no_key', 'Подарочных открытий этого кейса больше нет');
       paid = 0;
+    } else if (table.kind === 'tickets') {
+      // Quest tickets only: the price in tickets comes off the ticket balance, never coins.
+      const cost = table.ticketPrice;
+      if (!cost) throw bad('unavailable', 'Кейс недоступен');
+      const spent = await c.query('UPDATE users SET tickets = tickets - $2 WHERE id = $1 AND tickets >= $2 RETURNING tickets', [v.id, cost]);
+      if (!spent.rows[0]) {
+        const { rows: have } = await c.query<{ tickets: number }>('SELECT tickets FROM users WHERE id = $1', [v.id]);
+        const short = cost - (have[0]?.tickets ?? 0);
+        throw bad('no_tickets', `Не хватает ${short} тикетов — их дают за задания`, { short });
+      }
+      paid = 0;
     } else if (table.bonus === 'referral') {
       throw bad('need_invite', 'Пригласи друга по своей ссылке — и вы оба получите этот кейс');
     } else if (table.bonus === 'nick') {
@@ -149,7 +160,14 @@ export async function openCase(v: Viewer, body: Body) {
     for (let k = 0; k < count; k++) {
       const won = pickWeighted(table.items);
       const got = await deliverDrop(c, v.id, won.brainrotId, `case:${caseId}`);
-      await recordDrop(c, { userId: v.id, game: 'case', win: true, stakeValue: paid, brainrotId: won.brainrotId, meta: { caseId, gift: useKey || undefined, of: count > 1 ? count : undefined } });
+      await recordDrop(c, {
+        userId: v.id,
+        game: 'case',
+        win: true,
+        stakeValue: paid,
+        brainrotId: won.brainrotId,
+        meta: { caseId, gift: useKey || undefined, of: count > 1 ? count : undefined, tickets: table.kind === 'tickets' && !useKey ? table.ticketPrice : undefined },
+      });
       // A coin prize is already on the balance: no item to sell.
       drops.push({ brainrotId: won.brainrotId, itemId: got.itemId, coins: got.coins });
     }

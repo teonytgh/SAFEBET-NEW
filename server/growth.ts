@@ -23,6 +23,15 @@ export async function acceptTerms(v: Viewer, body: Body) {
   return { version: TERMS_VERSION };
 }
 
+// ---------- The Meowl tour ----------
+
+/** The first-visit tour was finished or skipped: it never starts by itself again (Настройки can replay it). */
+export async function finishOnboarding(v: Viewer) {
+  await ensureSchema();
+  await q('UPDATE users SET onboarded_at = coalesce(onboarded_at, now()) WHERE id = $1', [v.id]);
+  return { ok: true };
+}
+
 // ---------- «Поделиться выигрышем» ----------
 
 const SHARE_LIMIT = 5; // per 10 minutes
@@ -176,6 +185,8 @@ interface EconomyRow {
   milestones: string;
   cashback: string;
   quests: string;
+  ticket_cases: string;
+  tickets: string;
   rank_gifts: string;
   promo: string;
   consolations: string;
@@ -194,7 +205,9 @@ const ECONOMY_SQL = (since: string) => `
     (SELECT coalesce(sum(amount), 0) FROM ref_payouts WHERE kind <> 'milestone' AND created_at >= ${since}) AS referral,
     (SELECT coalesce(sum(amount), 0) FROM ref_milestones WHERE created_at >= ${since}) AS milestones,
     (SELECT coalesce(sum(amount), 0) FROM cashback_claims WHERE created_at >= ${since}) AS cashback,
-    (SELECT coalesce(sum(reward), 0) FROM quest_claims WHERE created_at >= ${since}) AS quests,
+    (SELECT coalesce(sum(reward), 0) FROM quest_claims WHERE currency = 'coins' AND created_at >= ${since}) AS quests,
+    (SELECT coalesce(sum(reward), 0) FROM quest_claims WHERE currency = 'tickets' AND created_at >= ${since}) AS tickets,
+    (SELECT coalesce(sum(payout_value), 0) FROM drops WHERE game = 'case' AND meta->>'tickets' IS NOT NULL AND created_at >= ${since}) AS ticket_cases,
     (SELECT coalesce(sum(value), 0) FROM rank_gifts WHERE created_at >= ${since}) AS rank_gifts,
     (SELECT coalesce(sum(p.reward_amount), 0) FROM promo_activations a JOIN promo_codes p ON p.id = a.promo_id
        WHERE p.reward_type = 'coins' AND a.created_at >= ${since}) AS promo,
@@ -215,6 +228,8 @@ function economyOf(r: EconomyRow) {
     milestones: num(r.milestones),
     cashback: num(r.cashback),
     quests: num(r.quests),
+    /** What the ticket cases really dropped (coins and brainrots at catalog prices): the tickets' true cost. */
+    ticketCases: num(r.ticket_cases),
     rankGifts: num(r.rank_gifts),
     promo: num(r.promo),
     consolations: num(r.consolations),
@@ -228,6 +243,8 @@ function economyOf(r: EconomyRow) {
     withdrawals: num(r.withdrawals),
     bonuses,
     bonusTotal: round2(Object.values(bonuses).reduce((s, x) => s + x, 0)),
+    /** Quest tickets handed out (not coins: they cost what ticketCases shows once spent). */
+    tickets: num(r.tickets),
     played: num(r.played),
     house: num(r.house),
   };

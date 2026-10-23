@@ -93,6 +93,13 @@
   --tier-legendary: oklch(0.84 0.15 80);
   --tier-legendary-soft: oklch(0.84 0.15 80 / 0.14);
   --tier-legendary-line: oklch(0.84 0.15 80 / 0.48);
+  /* The quest ticket (iteration 32). */
+  --ticket: oklch(0.7 0.19 45);
+  --ticket-top: oklch(0.82 0.15 70);
+  --ticket-deep: oklch(0.45 0.14 35);
+  --ticket-ink: oklch(0.3 0.09 35);
+  --ticket-soft: oklch(0.7 0.19 45 / 0.14);
+  --ticket-line: oklch(0.7 0.19 45 / 0.45);
   /* Two more of Steal a Brainrot's rarities, used by the brainrot ranks (shared/ranks.ts). */
   --tier-mythic: oklch(0.64 0.23 18);
   --tier-mythic-soft: oklch(0.64 0.23 18 / 0.16);

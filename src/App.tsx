@@ -14,6 +14,7 @@ import { SideMenu, Sidebar } from './components/SideMenu';
 import { Toaster } from './components/Toaster';
 import { EventsHud, SnapOverlay } from './components/Events';
 import { ConsentScreen } from './components/Consent';
+import { useTour } from './store/tour';
 import { TacosRain } from './components/TacosRain';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
@@ -52,6 +53,8 @@ const Battles = lazy(() => LOADERS.battles().then((m) => ({ default: m.Battles }
 const Bonuses = lazy(() => LOADERS.bonuses().then((m) => ({ default: m.Bonuses })));
 const Faq = lazy(() => LOADERS.faq().then((m) => ({ default: m.Faq })));
 const Referrals = lazy(() => LOADERS.referrals().then((m) => ({ default: m.Referrals })));
+/** The Meowl tour: only new players (and replays from Настройки) load it. */
+const TourHost = lazy(() => import('./components/Tour'));
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Road = lazy(() => LOADERS.road().then((m) => ({ default: m.Road })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
@@ -126,6 +129,8 @@ function backTarget(route: RouteState): (() => void) | null {
 function Shell() {
   const route = useRoute();
   const { mode } = useLayout();
+  const me = useMe();
+  const tourState = useTour();
 
   useEffect(prefetchPages, []);
 
@@ -160,6 +165,11 @@ function Shell() {
       <WithdrawSheet />
       <WithdrawalWatcher />
       <SnapOverlay />
+      {(!me.user.onboarded || tourState.active) && (
+        <Suspense fallback={null}>
+          <TourHost />
+        </Suspense>
+      )}
       <Toaster />
     </>
   );

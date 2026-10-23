@@ -14,6 +14,7 @@ let muted = readMuted();
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 let lastTick = 0;
+let lastType = 0;
 /** When the global press click last played (see pressFeedback): a component's own tap right after is skipped. */
 let lastPress = 0;
 
@@ -91,6 +92,19 @@ export const sfx = {
   press: () => {
     lastPress = performance.now();
     tone({ freq: 540, to: 660, type: 'sine', dur: 0.045, vol: 0.045 });
+  },
+  /** One typed letter of Meowl's speech: a soft typewriter key (a click of filtered noise, a slightly random pitch). */
+  type: () => {
+    const now = performance.now();
+    if (now - lastType < 45) return;
+    lastType = now;
+    burst({ dur: 0.03, vol: 0.05, from: 5200 + Math.random() * 1600, to: 2400, type: 'bandpass' });
+    tone({ freq: 1150 + Math.random() * 260, type: 'triangle', dur: 0.018, vol: 0.016 });
+  },
+  /** Meowl appears: a short «мяу» — a rising then falling glide. */
+  meow: () => {
+    tone({ freq: 520, to: 880, type: 'triangle', dur: 0.14, vol: 0.06 });
+    tone({ freq: 880, to: 440, type: 'triangle', dur: 0.24, vol: 0.05, delay: 0.13 });
   },
   /** Rate-limited so fast reels don't turn into a buzz. */
   tick: () => {

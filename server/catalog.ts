@@ -41,8 +41,10 @@ interface CaseRow {
   name: string;
   price: string;
   image: string;
-  kind: 'paid' | 'free' | 'bonus';
+  kind: 'paid' | 'free' | 'bonus' | 'tickets';
   bonus: 'referral' | 'nick' | null;
+  /** Only once iteration 32's migration ran (SELECT *). */
+  ticket_price?: number | null;
   status: 'active' | 'hidden';
   sort: number;
   mystery: boolean;
@@ -106,6 +108,7 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
       image: c.image,
       kind: c.kind,
       bonus: c.bonus,
+      ticketPrice: c.ticket_price ?? null,
       status: c.status,
       sort: c.sort,
       mystery: c.mystery,
@@ -141,7 +144,7 @@ export async function caseDropTable(c: Queryable, caseId: string) {
   const losing = price > 0 && !solution.manual && solution.rtp > 1;
   // «Невозможно» (and chances squeezed to zero) never roll; a case left with nothing droppable is empty.
   const droppable = table.filter((i) => i.weight > 0);
-  return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, mystery: kase.mystery, items: droppable, priceOf, losing };
+  return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, ticketPrice: kase.ticket_price ?? null, mystery: kase.mystery, items: droppable, priceOf, losing };
 }
 
 /** The best drop of the last day. The player is shown by the name they set in Telegram, never by @username. */

@@ -90,7 +90,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   them. Without a Supabase token here, new migrations (from iteration 30) are applied by the Worker itself:
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
-  in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
+  in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
+  (so far: brainflip_refund, growth, tickets). Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
   The old Netlify site (netlify/functions, netlify.toml) is no longer used.
@@ -325,14 +326,39 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   other players see only the Telegram name, photo and the public ID — keep it true (that is why the rank is not on the
   public profile).
 - «Не в минус» — every bonus is paid out of the house's edge (12 % on cases/battles/upgrader), never from deposits:
-  no deposit bonuses at all (multi-accounts would cycle them). Brainrot ranks (`shared/ranks.ts`, `#/ranks`): from
-  everything ever deposited — Обычный 0 / Редкий 1 000 / Эпический 5 000 / Легендарный 20 000 / Мифический 50 000 /
-  Brainrot God 150 000 / Секретный 500 000 B; cashback 3 → 8 % of net loss; a one-time gift (a brainrot worth 1 % of
-  the threshold, `rank_gifts`) only after `RANK_GIFT_TURNOVER` (3) × the threshold played in cases and battles. The
-  rank shows in the profile, «Бонусы», the admin player card and the admin withdrawal queue. Quests
-  (`shared/quests.ts`, `server/quests.ts`, `#/quests`, `quest_claims`): daily 100 B of cases / upgrades / battles →
-  3 B, weekly 1 500 B → 40 B, a friend who played 300 B this week → 15 B, daily quests on all 7 days → 25 B — about
-  3 % of the turnover they need; only paid stakes count (from `drops`), one claim per period (MSK days, weeks from Monday).
+  no coin bonus for depositing (multi-accounts would cycle it); the one deposit-linked reward is the weekly quest's
+  70 tickets (≈ 8 B, 0.8 %) on the week's NET deposits, so bringing brainrots in and out again pays nothing. Brainrot ranks (`shared/ranks.ts`, `#/ranks`, opened
+  from the profile's rank block — not in the menu since iteration 32): from everything ever deposited — Обычный 0 /
+  Редкий 500 / Эпический 2 500 / Легендарный 10 000 / Мифический 25 000 / Brainrot God 75 000 / Секретный 250 000 B
+  (the owner asked for easier ranks and more coins); cashback 3 → 8 % of net loss; a one-time gift (15 / 60 / 250 / 600 /
+  1 800 / 6 000 B as a brainrot, `rank_gifts`) only after `RANK_GIFT_TURNOVER` (2) × the threshold played in cases and
+  battles. The rank shows in the profile (with the way to the next one), «Бонусы», the admin player card and the admin
+  withdrawal queue.
+- Quests and tickets (iteration 32; `shared/quests.ts`, `server/quests.ts`, `#/quests`): every MSK day 3 new daily
+  quests, every week 4 weekly ones, the same for everybody — built by `buildQuestSet` from templates and the paid cases
+  (open case X N times, N games from S B, turnover in a game, net deposit 1 000 B of the week, a friend who played 300 B,
+  daily quests on 5 days) and stored in `quest_sets` on first read, so catalog edits never change a running set. They
+  pay **tickets** (`users.tickets`, `quest_claims.currency = 'tickets'`; older coin claims stay): 30 % of the house edge
+  on the turnover asked for — 0.3 ticket per 1 B in the 12 % games, 0.15 in mines/road (a ~77 B case once = 23, like the
+  owner's reference screenshots). Only paid stakes count. A ticket costs the house ≈ 0.12 B (`TICKET_VALUE`).
+- Ticket cases (`cases.kind = 'tickets'`, `cases.ticket_price`; theme «Бесплатные»): «Затмение» 119 tickets (10 B coins
+  68 %, 15 B coins 17 %, ≈30 / 40 / 50 B brainrots 10 / 4 / 1 %) and «Кенди» 240 (≈18 / 25 / 35 / 45 / 60 B brainrots
+  35 / 30 / 20 / 10 / 5 %), hand-set chances, brainrots picked by price when the migration ran. Opened for tickets only,
+  one at a time (`no_tickets`), never in battles, ×3/×5, quests or cashback (the drop has stake 0 and `meta.tickets`);
+  the healer skips them. The owner also asked for «крутые брейнроты» with chance «Невозможно» inside: they are there
+  (the three dearest brainrots, fixed 0) and, like every zero-chance item, players don't see them — showing a prize
+  that can't drop would mislead (same line as the FUSE decoration refusal). Art: `scripts/blender/ticket_cases.py`
+  → `public/cases/eclipse|candy.webp`. «Экономика» shows tickets handed out and what ticket cases really dropped.
+- The Meowl tour (iteration 32; `src/components/Tour.tsx` — a lazy chunk —, state in `src/store/tour.ts`, Meowl in
+  `Meowl.tsx` + `src/styles/meowl.css`): after the 18+ screen a new player (`users.onboarded_at` NULL; players who had
+  already played were marked done by the migration) gets Meowl's offer «Пройти обучение / Пропустить»; the tour starts
+  with «Бонусы» → the free case and waits until the player really opens it, then the case grid, the upgrader, quests and
+  tickets, referrals, the profile (rank, inventory, withdrawals) and the balance «+». Each step spotlights its
+  `data-tour` anchor, Meowl's line is typed with `sfx.type` while he talks; the close button is on every step. Done or
+  skipped → `POST /api/onboarding`; Настройки → «Обучение с Meowl» replays it. Meowl is a voxel model from the sprite
+  rendered in layers by `scripts/blender/meowl.py` (`public/meowl/*.webp`: body with a «ω» smile and blush, blink and
+  talk overlays, two wings; pivots in `src/lib/meowl-layout.json`): CSS breathes, sways, flaps, blinks and moves the
+  mouth (transform/opacity only, still with reduced motion).
 - «Поделиться» after a win (case win card, upgrader win; `ShareWin.tsx`, `POST /api/share/win`): a prepared message
   with the brainrot's JPEG card (`public/share/brainrots/*.jpg` from `scripts/gen_share_cards.py`; uploads get
   `promo/share.jpg`) and «Играть» on the player's referral link; only the latest win of the last 15 minutes, 5 per

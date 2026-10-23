@@ -119,6 +119,12 @@ export async function buildMe(v: Viewer) {
       termsOk: v.termsOk,
       /** The brainrot rank (shared/ranks.ts) from everything deposited. */
       rank: rankOf(num(row?.deposited)).level,
+      /** Everything deposited (the rank's progress). */
+      deposited: num(row?.deposited),
+      /** Quest tickets (spent on the ticket cases). */
+      tickets: num(user.tickets ?? 0),
+      /** The Meowl tour was done or skipped (true until its migration ran, so nobody sees a half-ready tour). */
+      onboarded: user.onboarded_at === undefined ? true : user.onboarded_at !== null,
       freeCaseAt: ms(user.free_case_at),
       nickCaseAt: ms(user.nick_case_at),
       refBalance: num(user.ref_balance),

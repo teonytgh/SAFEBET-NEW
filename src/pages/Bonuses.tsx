@@ -75,7 +75,7 @@ export function Bonuses() {
           </span>
           <span>
             <b>Задания</b>
-            <small>монеты каждый день</small>
+            <small>тикеты на бесплатные кейсы</small>
           </span>
         </a>
       </nav>
@@ -191,7 +191,7 @@ function BonusCase({
 }) {
   if (!kase) return null;
   return (
-    <article className={cx('bcase', `bcase--${tone}`, wide && 'bcase--wide', ready && 'is-ready')}>
+    <article className={cx('bcase', `bcase--${tone}`, wide && 'bcase--wide', ready && 'is-ready')} data-tour={kase.kind === 'free' ? 'free-case' : undefined}>
       <span className="bcase__art" aria-hidden="true">
         <CaseArt kase={kase} lazy />
       </span>

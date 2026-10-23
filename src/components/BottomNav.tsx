@@ -40,7 +40,7 @@ export function BottomNav() {
   return (
     <nav className="tabbar" aria-label="Основные разделы">
       {LEFT.map(link)}
-      <a href={routeHref('upgrader')} className="tabbar__item tabbar__item--main" aria-current={route.name === 'upgrader' ? 'page' : undefined}>
+      <a href={routeHref('upgrader')} data-tour="nav-upgrader" className="tabbar__item tabbar__item--main" aria-current={route.name === 'upgrader' ? 'page' : undefined}>
         <span className="tabbar__disc" aria-hidden="true">
           <Icon name="gauge" size={26} />
         </span>

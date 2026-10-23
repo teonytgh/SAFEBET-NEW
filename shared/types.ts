@@ -31,8 +31,10 @@ export interface CaseDef {
   name: string;
   price: number;
   image: string;
-  /** bonus = opened from «Бонусы» only (not on the home grid, not in battles). */
-  kind: 'paid' | 'free' | 'bonus';
+  /** bonus = opened from «Бонусы» only (not on the home grid, not in battles); tickets = opened for quest tickets only. */
+  kind: 'paid' | 'free' | 'bonus' | 'tickets';
+  /** The price in tickets of a `tickets` case (null for the others). */
+  ticketPrice: number | null;
   /** Which bonus rule opens it: referral → keys for invited friends, nick → the name tag every 12 hours. */
   bonus: 'referral' | 'nick' | null;
   status: 'active' | 'hidden';

@@ -56,7 +56,7 @@ async function keepImage(url) {
 mkdirSync(UPLOADS, { recursive: true });
 const brainrots = await query('SELECT id, name, price::text AS price, image, status, withdrawable, kind FROM brainrots ORDER BY id');
 const sections = await query('SELECT id::int AS id, title, sort FROM case_sections ORDER BY id');
-const cases = await query('SELECT id, name, price::text AS price, image, kind, status, sort, mystery, bonus, section_id::int AS section_id FROM cases ORDER BY id');
+const cases = await query('SELECT id, name, price::text AS price, image, kind, status, sort, mystery, bonus, section_id::int AS section_id, ticket_price FROM cases ORDER BY id');
 const items = await query('SELECT case_id, brainrot_id, weight, fixed_chance::text AS fixed_chance FROM case_items ORDER BY case_id, brainrot_id');
 const deposit = await query('SELECT brainrot_id, price::text AS price, section FROM deposit_items ORDER BY brainrot_id');
 const settings = await query(`SELECT key, value::text AS value FROM settings WHERE key IN (${SETTINGS.map(lit).join(', ')}) ORDER BY key`);
@@ -78,9 +78,10 @@ ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, sort = EXCLUDED.sort;
 SELECT setval('case_sections_id_seq', (SELECT max(id) FROM case_sections));`
     : '',
   `DELETE FROM cases WHERE id NOT IN (${cases.map((c) => lit(c.id)).join(', ')});`,
-  `INSERT INTO cases (id, name, price, image, kind, status, sort, mystery, bonus, section_id) VALUES\n${values(cases, ['id', 'name', 'price', 'image', 'kind', 'status', 'sort', 'mystery', 'bonus', 'section_id'])}
+  `INSERT INTO cases (id, name, price, image, kind, status, sort, mystery, bonus, section_id, ticket_price) VALUES\n${values(cases, ['id', 'name', 'price', 'image', 'kind', 'status', 'sort', 'mystery', 'bonus', 'section_id', 'ticket_price'])}
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price, image = EXCLUDED.image, kind = EXCLUDED.kind,
-  status = EXCLUDED.status, sort = EXCLUDED.sort, mystery = EXCLUDED.mystery, bonus = EXCLUDED.bonus, section_id = EXCLUDED.section_id;`,
+  status = EXCLUDED.status, sort = EXCLUDED.sort, mystery = EXCLUDED.mystery, bonus = EXCLUDED.bonus, section_id = EXCLUDED.section_id,
+  ticket_price = EXCLUDED.ticket_price;`,
   `DELETE FROM case_items;
 INSERT INTO case_items (case_id, brainrot_id, weight, fixed_chance) VALUES\n${values(items, ['case_id', 'brainrot_id', 'weight', 'fixed_chance'])};`,
   `DELETE FROM deposit_items;${deposit.length ? `\nINSERT INTO deposit_items (brainrot_id, price, section) VALUES\n${values(deposit, ['brainrot_id', 'price', 'section'])};` : ''}`,

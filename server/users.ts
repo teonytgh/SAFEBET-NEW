@@ -30,6 +30,9 @@ export interface UserRow {
   ref_balance: string;
   terms_version: number | null;
   ref_percent: string | null;
+  /** Iteration 32 (absent until its migration ran): quest tickets and the Meowl tour (done or skipped). */
+  tickets?: number;
+  onboarded_at?: string | null;
 }
 
 async function insertUser(db: Queryable, id: number, fields: { username?: string | null; first?: string; last?: string | null; photo?: string | null }, update: boolean) {

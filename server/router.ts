@@ -6,7 +6,7 @@ import { fuseState, runFuse } from './fuse';
 import * as tacos from './tacos';
 import { cashoutRoad, roadState, startRoad, stepRoad } from './road';
 import { cashoutMines, minesState, pickMines, startMines } from './mines';
-import { acceptTerms, createSource, economyReport, listSources, setPartner, shareWin } from './growth';
+import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, setPartner, shareWin } from './growth';
 import { claimQuest, questsState } from './quests';
 import { claimRankGift, rankState } from './ranks';
 import * as giveaways from './giveaways';
@@ -95,6 +95,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/road/step', access: 'user', withMe: true, handler: ({ v }) => stepRoad(v) },
   { method: 'POST', path: '/api/road/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutRoad(v) },
   { method: 'POST', path: '/api/legal/accept', access: 'user', withMe: true, handler: ({ v, body }) => acceptTerms(v, body) },
+  { method: 'POST', path: '/api/onboarding', access: 'user', withMe: true, handler: ({ v }) => finishOnboarding(v) },
   { method: 'GET', path: '/api/ranks', access: 'user', handler: ({ v }) => rankState(v) },
   { method: 'POST', path: '/api/ranks/:level/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimRankGift(v, params.level) },
   { method: 'GET', path: '/api/quests', access: 'user', handler: ({ v }) => questsState(v) },

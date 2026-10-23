@@ -110,7 +110,7 @@ export function FreeGate({ gate }: { gate: FreeGateState }) {
   }
 
   return (
-    <div className="free-gate" aria-label="Условия бесплатного кейса">
+    <div className="free-gate" aria-label="Условия бесплатного кейса" data-tour="free-gate">
       <p className="free-gate__title">
         <Icon name="gift" size={18} /> Чтобы открыть бесплатно
       </p>

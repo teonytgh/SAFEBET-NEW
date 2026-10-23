@@ -18,7 +18,6 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'road', label: 'Дорога', icon: 'road', fresh: true },
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
   { route: 'quests', label: 'Задания', icon: 'quests', fresh: true },
-  { route: 'ranks', label: 'Ранги', icon: 'star', fresh: true },
   { route: 'giveaways', label: 'Розыгрыши', icon: 'trophy', fresh: true },
   { route: 'faq', label: 'FAQ', icon: 'help' },
   { route: 'bonuses', label: 'Бонусы', icon: 'gift' },

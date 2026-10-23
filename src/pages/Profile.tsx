@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { RankBadge } from '../components/RankBadge';
-import { RANKS } from '../../shared/ranks';
+import { RANKS, nextRank } from '../../shared/ranks';
+import { Ticket } from '../components/Ticket';
 import { Avatar } from '../components/Avatar';
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
@@ -35,6 +36,28 @@ interface HistoryRow {
   brainrotId: string | null;
   coins: number;
   at: number;
+}
+
+/** The brainrot rank with the way to the next one (the ranks page opens from here: the menu no longer lists it). */
+function ProfileRank({ rank: level, deposited }: { rank: number; deposited: number }) {
+  const rank = RANKS[level] ?? RANKS[0]!;
+  const next = nextRank(rank);
+  const share = next ? Math.min(1, Math.max(0, (deposited - rank.from) / (next.from - rank.from))) : 1;
+  return (
+    <a className={cx('prank', `prank--${rank.tier}`)} href={routeHref('ranks')} data-tour="rank">
+      <RankBadge rank={rank} size={44} />
+      <span className="prank__body">
+        <span className="prank__title">
+          Ранг: <b>{rank.name}</b> · кэшбэк {rank.cashback}%
+        </span>
+        <span className="prank__bar" aria-hidden="true">
+          <i style={{ transform: `scaleX(${share})` }} />
+        </span>
+        <small>{next ? `до «${next.name}» ещё ${formatCoins(Math.max(0, next.from - deposited))} B пополнений · подарок ${formatCoins(next.gift)} B` : 'Высший ранг — все подарки открыты'}</small>
+      </span>
+      <Icon name="chevronRight" size={18} />
+    </a>
+  );
 }
 
 export function Profile() {
@@ -136,11 +159,12 @@ export function Profile() {
             <Icon name="plus" size={26} />
           </button>
         </div>
-        <a className="pcard__refs pcard__rank" href={routeHref('ranks')}>
-          <RankBadge rank={RANKS[user.rank] ?? RANKS[0]!} size={30} />
+        <ProfileRank rank={user.rank} deposited={user.deposited} />
+        <a className="pcard__refs pcard__tickets" href={routeHref('quests')}>
+          <Ticket size={26} />
           <span>
-            Ранг: {(RANKS[user.rank] ?? RANKS[0]!).name}
-            <small>кэшбэк {(RANKS[user.rank] ?? RANKS[0]!).cashback}% · задания и подарки</small>
+            Тикеты: {formatCoins(user.tickets)}
+            <small>новые задания каждый день · кейсы «Затмение» и «Кенди»</small>
           </span>
           <Icon name="chevronRight" size={18} />
         </a>
@@ -235,7 +259,7 @@ export function Profile() {
         )}
       </div>
 
-      <div className="panel">
+      <div className="panel" data-tour="inventory">
         <div className="panel__row">
           <div>
             <h2 className="panel__title">Инвентарь</h2>

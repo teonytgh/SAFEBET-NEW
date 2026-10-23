@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
+import { Ticket } from '../components/Ticket';
 import { api } from '../api/client';
 import { useCatalog, useMe } from '../api/queries';
 import { GIVEAWAY_KIND_NAMES, type GiveawayCard } from '../../shared/giveaways';
@@ -30,7 +31,8 @@ export function Home() {
   const freeAt = me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0;
   const freeReady = freeAt <= now;
   const query = search.trim().toLowerCase();
-  const paid = catalog.cases.filter((c) => c.kind === 'paid' && (!query || c.name.toLowerCase().includes(query)));
+  // Ticket cases sit in their own theme («Бесплатные») next to the paid ones.
+  const paid = catalog.cases.filter((c) => (c.kind === 'paid' || c.kind === 'tickets') && (!query || c.name.toLowerCase().includes(query)));
   // One block per theme (admin «Темы»); cases without one go to the first theme.
   const sections = catalog.sections.length ? catalog.sections : [{ id: -1, title: 'Кейсы', sort: 0 }];
   const groups = sections
@@ -199,16 +201,28 @@ export function Home() {
           </h2>
           <div className="cases">
             {g.cases.map((c, i) => (
-              <a key={c.id} className="case-card" href={routeHref('case', c.id)} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+              <a
+                key={c.id}
+                className={cx('case-card', c.kind === 'tickets' && 'case-card--tickets')}
+                href={routeHref('case', c.id)}
+                style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+                data-tour={i === 0 && g === shown[0] ? 'case-grid' : undefined}
+              >
                 {(me.caseKeys[c.id] ?? 0) > 0 && <span className="case-card__gift">🎁 ×{me.caseKeys[c.id]}</span>}
                 <span className="case-card__count">{c.items.length} предм.</span>
                 <span className="case-card__stage">
                   <CaseArt kase={c} className="case-card__art" lazy />
                 </span>
                 <span className="case-card__name">{c.name}</span>
-                <span className="case-card__price">
-                  <Coin size={16} /> {formatCoins(c.price)}
-                </span>
+                {c.kind === 'tickets' ? (
+                  <span className="case-card__price case-card__price--tickets">
+                    <Ticket size={17} /> {formatCoins(c.ticketPrice ?? 0)}
+                  </span>
+                ) : (
+                  <span className="case-card__price">
+                    <Coin size={16} /> {formatCoins(c.price)}
+                  </span>
+                )}
               </a>
             ))}
           </div>

@@ -21,6 +21,7 @@ import './styles/mines.css';
 import './styles/events.css';
 import './styles/giveaways.css';
 import './styles/growth.css';
+import './styles/meowl.css';
 import './styles/halloween-theme.css';
 import './styles/crash-theme.css';
 import './styles/admin.css';

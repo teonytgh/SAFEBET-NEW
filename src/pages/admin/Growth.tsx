@@ -20,7 +20,8 @@ const BONUS_LABEL: Record<keyof Economy['all']['bonuses'], string> = {
   referral: 'Рефералам (% с пополнений)',
   milestones: 'Крупные приглашения',
   cashback: 'Кэшбэк',
-  quests: 'Задания',
+  quests: 'Задания (монеты, до тикетов)',
+  ticketCases: 'Тикет-кейсы (что выпало)',
   rankGifts: 'Подарки рангов',
   promo: 'Промокоды (монеты)',
   consolations: 'Утешительные спины',
@@ -104,6 +105,10 @@ export function Economy() {
           <div className={cx('atile', p.bonusTotal > p.house && p.bonusTotal > 0 && 'is-alert')}>
             <span className="atile__value">{formatCoins(p.bonusTotal)}</span>
             <span className="atile__label">Бонусы, B{bonusShare !== null && ` · ${bonusShare}% от игр`}</span>
+          </div>
+          <div className="atile">
+            <span className="atile__value">{formatCoins(p.tickets)}</span>
+            <span className="atile__label">Тикетов выдано</span>
           </div>
         </div>
         <ul className="alist alist--compact eco-bonuses">

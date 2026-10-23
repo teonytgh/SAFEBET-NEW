@@ -80,7 +80,7 @@ export function Referrals() {
 function Level({ s }: { s: Summary }) {
   const progress = s.next ? Math.min(1, s.active / s.next.from) : 1;
   return (
-    <div className="refs-level">
+    <div className="refs-level" data-tour="refs">
       <div className="refs-level__ring" style={{ '--p': `${progress * 360}deg` } as CSSProperties}>
         <span>
           <b>{s.percent}%</b>

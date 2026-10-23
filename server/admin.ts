@@ -821,17 +821,19 @@ async function sectionOr(c: Queryable, v: unknown): Promise<number | null> {
 }
 
 export async function createCase(admin: Viewer, body: Body) {
+  await ensureSchema();
   const name = str(body.name, 'название', 2, 40);
-  const kind = oneOf(body.kind ?? 'paid', 'тип', ['paid', 'free'] as const);
-  const price = kind === 'free' ? 0 : money(body.price, 'цена');
+  const kind = oneOf(body.kind ?? 'paid', 'тип', ['paid', 'free', 'tickets'] as const);
+  const price = kind === 'paid' ? money(body.price, 'цена') : 0;
+  const ticketPrice = kind === 'tickets' ? int(body.ticketPrice, 'цена в тикетах', 1, 100_000) : null;
   if (!isImageUrl(body.image)) throw bad('invalid', 'Загрузи картинку кейса');
   const items = caseItems(body.items);
   let id = slugify(name);
   if (id === 'brainrot' || (await one('SELECT 1 FROM cases WHERE id = $1', [id]))) id = `case-${Date.now().toString(36)}`;
   await tx(async (c) => {
     const { rows } = await c.query<{ sort: number }>('SELECT coalesce(max(sort), 0) + 1 AS sort FROM cases');
-    const section = kind === 'paid' ? ((await sectionOr(c, body.sectionId)) ?? num((await c.query<{ id: string }>('SELECT min(id) AS id FROM case_sections')).rows[0]?.id) ?? null) : null;
-    await c.query('INSERT INTO cases (id, name, price, image, kind, sort, mystery, section_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [
+    const section = kind !== 'free' ? ((await sectionOr(c, body.sectionId)) ?? num((await c.query<{ id: string }>('SELECT min(id) AS id FROM case_sections')).rows[0]?.id) ?? null) : null;
+    await c.query('INSERT INTO cases (id, name, price, image, kind, sort, mystery, section_id, ticket_price) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [
       id,
       name,
       price,
@@ -840,6 +842,7 @@ export async function createCase(admin: Viewer, body: Body) {
       rows[0]!.sort,
       bool(body.mystery),
       section || null,
+      ticketPrice,
     ]);
     await writeCaseItems(c, id, items);
     await log(c, admin, 'case_create', null, { id, name, price });
@@ -848,6 +851,7 @@ export async function createCase(admin: Viewer, body: Body) {
 }
 
 export async function updateCase(admin: Viewer, idParam: string, body: Body) {
+  await ensureSchema();
   await tx(async (c) => {
     const { rows } = await c.query<{ kind: string }>('SELECT kind FROM cases WHERE id = $1 FOR UPDATE', [idParam]);
     if (!rows[0]) throw notFound('Кейс не найден');
@@ -858,7 +862,8 @@ export async function updateCase(admin: Viewer, idParam: string, body: Body) {
     if (body.status !== undefined) changes.status = oneOf(body.status, 'статус', ['active', 'hidden'] as const);
     if (body.sort !== undefined) changes.sort = int(body.sort, 'порядок', 0, 10_000);
     if (typeof body.mystery === 'boolean') changes.mystery = body.mystery;
-    if (body.sectionId !== undefined && rows[0].kind === 'paid') changes.section_id = await sectionOr(c, body.sectionId);
+    if (body.sectionId !== undefined && (rows[0].kind === 'paid' || rows[0].kind === 'tickets')) changes.section_id = await sectionOr(c, body.sectionId);
+    if (body.ticketPrice !== undefined && rows[0].kind === 'tickets') changes.ticket_price = int(body.ticketPrice, 'цена в тикетах', 1, 100_000);
     if (body.image !== undefined) {
       if (!isImageUrl(body.image)) throw bad('invalid', 'Неверная картинка');
       changes.image = body.image;
