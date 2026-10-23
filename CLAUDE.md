@@ -210,7 +210,14 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - Free case gate (`server/freeGate.ts`): subscription to the channel in settings `free_case_gate`
   (@BrainrotCrash, migration `20261103100000_free_gate_channel.sql`; checked with getChatMember on every free opening —
   the bot must be an admin of the channel, otherwise the check can't see members and lets everyone through)
-  and a share (savePreparedInlineMessage + WebApp.shareMessage) before every free opening.
+  and a share (savePreparedInlineMessage + WebApp.shareMessage) before every free opening. Sharing must work on the
+  first try (the owner's complaint, iteration 34; `useFreeShare` in `FreeGate.tsx`, `shareMessage` in
+  `src/lib/telegram.ts`): the message is prepared as soon as the step shows (`POST /api/free-case/share` hands out the
+  same unconfirmed one for 30 min), so the tap opens the picker with no round trip; when only the share is left the
+  big button is «Поделиться и открыть» (share, then the case opens); the gate's re-check on app return waits while a
+  share runs and the confirmation cancels one in flight — its stale «not shared» used to undo the confirmation, so the
+  first share «didn't count». Telegram's «not sent» doesn't count; a client that never answers counts once the
+  player is back in the app (1.5 s grace), like the t.me/share fallback; the button is never stuck (a new tap after 8 s).
 - Bot buttons deep-link with `?open=<route>/<param>` (Telegram owns the URL hash).
 - /start (`server/botWelcome.ts`): the owner's own banner `public/promo/welcome.jpg` (he supplied it as is) + his
   welcome text and buttons «📢 Новости», «💬 Поддержка» (each only when `NEWS_URL` / `SUPPORT_URL` is set), «🎮 Играть»,
@@ -352,9 +359,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - The Meowl tour (iteration 32; `src/components/Tour.tsx` — a lazy chunk —, state in `src/store/tour.ts`, Meowl in
   `Meowl.tsx` + `src/styles/meowl.css`): after the 18+ screen a new player (`users.onboarded_at` NULL; players who had
   already played were marked done by the migration) gets Meowl's offer «Пройти обучение / Пропустить»; the tour starts
-  with «Бонусы» → the free case and waits until the player really opens it, then the case grid, the upgrader, quests and
+  with «Бонусы» → the free case and waits until the player really opens it («Пропустить шаг» is always there and goes
+  on to the case grid; «Вернуться к кейсу» if they left the page), then the case grid, the upgrader, quests and
   tickets, referrals, the profile (rank, inventory, withdrawals) and the balance «+». Each step spotlights its
-  `data-tour` anchor, Meowl's line is typed with `sfx.type` while he talks; the close button is on every step. Done or
+  `data-tour` anchor (scrolled low into the band between the header and the bottom bar/disc/events row, Meowl on the
+  bigger free side; only the bubble takes taps, so he never blocks a button), Meowl's line is typed with `sfx.type`
+  while he talks; the close button is on every step. Done or
   skipped → `POST /api/onboarding`; Настройки → «Обучение с Meowl» replays it. Meowl is a voxel model from the sprite
   rendered in layers by `scripts/blender/meowl.py` (`public/meowl/*.webp`: body with a «ω» smile and blush, blink and
   talk overlays, two wings; pivots in `src/lib/meowl-layout.json`): CSS breathes, sways, flaps, blinks and moves the

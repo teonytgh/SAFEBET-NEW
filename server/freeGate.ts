@@ -63,16 +63,28 @@ const CAPTIONS = [
   '🎰 <b>Го батл в BrainrotCrash?</b>\nСначала забери бесплатный кейс — а потом посмотрим, кому повезёт больше 😏',
 ];
 
+/** How long a prepared, not yet confirmed message is handed out again (the app prepares it before the tap). */
+const REUSE_MINUTES = 30;
+
 /**
  * A ready-made message (photo, text, «Забрать» button) the Mini App hands to Telegram's chat picker via
- * WebApp.shareMessage. Text changes from one share to the next.
+ * WebApp.shareMessage. Text changes from one share to the next. The app asks for it as soon as the share step shows,
+ * so a tap opens the picker at once: until it is confirmed, the same message comes back (no new bot call, and the
+ * 10-per-10-minutes limit only counts new ones).
  */
 export async function prepareShare(v: Viewer) {
   assertActive(v);
+  const reuse = await one<{ id: string; prepared_id: string }>(
+    `SELECT id, prepared_id FROM free_shares
+     WHERE user_id = $1 AND confirmed_at IS NULL AND prepared_id IS NOT NULL AND created_at > now() - interval '${REUSE_MINUTES} minutes'
+     ORDER BY id DESC LIMIT 1`,
+    [v.id],
+  );
+  if (reuse) return shareView(num(reuse.id), reuse.prepared_id, refLink(await ensureRefCode(db, v.id)));
   const recent = await one<{ n: string }>(`SELECT count(*) AS n FROM free_shares WHERE user_id = $1 AND created_at > now() - interval '10 minutes'`, [v.id]);
   if (num(recent?.n) >= SHARE_LIMIT) throw new HttpError(429, 'too_many', 'Слишком часто — подожди пару минут');
   const row = (await q<{ id: string }>('INSERT INTO free_shares (user_id) VALUES ($1) RETURNING id', [v.id]))[0]!;
-  const caption = CAPTIONS[num(row.id) % CAPTIONS.length]!;
+  const caption = captionOf(num(row.id));
   // The friend lands on the sharer's referral link: both get a referral case.
   const link = refLink(await ensureRefCode(db, v.id));
   const prepared = await botCall<{ id: string }>('savePreparedInlineMessage', {
@@ -94,9 +106,15 @@ export async function prepareShare(v: Viewer) {
   });
   const preparedId = prepared && !(prepared instanceof BotRefusal) ? prepared.id : null;
   if (preparedId) await q('UPDATE free_shares SET prepared_id = $2 WHERE id = $1', [row.id, preparedId]);
+  return shareView(num(row.id), preparedId, link);
+}
+
+const captionOf = (shareId: number) => CAPTIONS[shareId % CAPTIONS.length]!;
+
+function shareView(shareId: number, preparedId: string | null, url: string) {
   // Plain text for the t.me/share fallback (older Telegram clients, outside Telegram).
-  const text = caption.replace(/<[^>]+>/g, '').replace(/\s*👇$/, '');
-  return { shareId: num(row.id), preparedId, text, url: link };
+  const text = captionOf(shareId).replace(/<[^>]+>/g, '').replace(/\s*👇$/, '');
+  return { shareId, preparedId, text, url };
 }
 
 /**

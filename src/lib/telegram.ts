@@ -109,17 +109,33 @@ export function openInvoice(link: string): Promise<InvoiceStatus> {
 
 /**
  * Sends a prepared message (photo + text + button) through Telegram's chat picker.
- * Resolves true/false with Telegram's verdict, or null when this client cannot do it (pre-8.0).
+ * Resolves true/false with Telegram's verdict, or null when this client cannot do it (pre-8.0, or Telegram's script
+ * still counts an earlier picker as open and refuses a new one). Some clients never answer at all: back in the app
+ * with no answer after a short wait counts as sent — like the t.me/share fallback, which can't tell either — so the
+ * share button never hangs.
  */
 export function shareMessage(preparedId: string): Promise<boolean | null> {
   const tg = supports('8.0');
   if (!tg?.shareMessage) return Promise.resolve(null);
   const send = tg.shareMessage.bind(tg);
   return new Promise((resolve) => {
+    let settled = false;
+    let wait = 0;
+    const stop = onAppReturn(() => {
+      clearTimeout(wait);
+      wait = window.setTimeout(() => finish(true), 1500);
+    });
+    function finish(sent: boolean | null) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(wait);
+      stop();
+      resolve(sent);
+    }
     try {
-      send(preparedId, (sent) => resolve(!!sent));
+      send(preparedId, (sent) => finish(!!sent));
     } catch {
-      resolve(null);
+      finish(null);
     }
   });
 }

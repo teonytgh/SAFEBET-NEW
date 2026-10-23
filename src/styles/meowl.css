@@ -255,6 +255,23 @@
   margin-bottom: -8px;
 }
 
+/* Only the bubble takes taps: Meowl and the gap around him let them through to the page (on short phones he stands
+   over the free case's «Подписаться»). */
+.tour {
+  pointer-events: none;
+}
+
+.tour__bubble {
+  pointer-events: auto;
+}
+
+/* Short phones (iPhone SE): a smaller Meowl leaves the spotlight more room. */
+@media (max-height: 600px) {
+  .tour__meowl {
+    zoom: 0.72;
+  }
+}
+
 .tour__bubble {
   position: relative;
   display: grid;
@@ -343,7 +360,14 @@
   flex: 1 1 auto;
 }
 
+/* «Пропустить шаг» on a waiting step: quiet, on the right of the wait line. */
+.tour__actions .tour__skip {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .tour__wait {
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;

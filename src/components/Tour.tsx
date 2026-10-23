@@ -25,6 +25,8 @@ interface Step {
   text: string;
   /** The button; a step without one waits for the player (the free case). */
   next?: string;
+  /** Steps to jump on «Пропустить шаг» (a waiting step can always be skipped). */
+  skip?: number;
 }
 
 const STEPS: Step[] = [
@@ -39,7 +41,9 @@ const STEPS: Step[] = [
     id: 'free',
     route: ['case', 'free'],
     targets: ['free-gate', 'free-open'],
-    text: 'Подпишись на наш канал и поделись кейсом с другом — и кнопка откроет кейс. Открывай, посмотрим, что выпадет! 🎁',
+    // Past «Ура, первый дроп» too: nothing was won.
+    skip: 2,
+    text: 'Подпишись на канал и жми «Поделиться и открыть» — кейс откроется сразу! 🎁',
   },
   {
     id: 'won',
@@ -121,6 +125,33 @@ interface Box {
   h: number;
 }
 
+/** The visible band between the header and whatever is fixed at the bottom (the bar, its raised disc, the events row). */
+function freeBand(): { top: number; bottom: number } {
+  const edge = (sel: string, side: 'top' | 'bottom') => {
+    const r = document.querySelector(sel)?.getBoundingClientRect();
+    return r && r.height > 0 ? r[side] : null;
+  };
+  const top = (edge('.topbar', 'bottom') ?? 0) + 8;
+  const lows = ['.tabbar', '.tabbar__disc', '.ev-hud'].map((sel) => edge(sel, 'top')).filter((y): y is number => y !== null);
+  return { top, bottom: Math.min(window.innerHeight, ...lows) - 8 };
+}
+
+/**
+ * Brings the anchors into the band, low in it, so Meowl fits above and nothing fixed covers them (the upgrader disc
+ * used to sit on «Открыть бесплатно» on short phones). Taller than the band: their top goes under the header.
+ */
+function scrollToFit(all: HTMLElement[]) {
+  // The header and the bottom bar don't move with the page.
+  const els = all.filter((e) => !e.closest('.topbar, .tabbar, .ev-hud'));
+  if (!els.length) return;
+  const rs = els.map((e) => e.getBoundingClientRect());
+  const top = Math.min(...rs.map((r) => r.top));
+  const bottom = Math.max(...rs.map((r) => r.bottom));
+  const band = freeBand();
+  const delta = bottom - top > band.bottom - band.top ? top - band.top : bottom - band.bottom;
+  if (Math.abs(delta) > 4) window.scrollBy({ top: delta, behavior: 'smooth' });
+}
+
 /** The union of the step's anchors on screen, followed every frame (pages scroll, cards load in). */
 function useSpot(targets: string[] | undefined, stepKey: string): Box | null {
   const [box, setBox] = useState<Box | null>(null);
@@ -128,14 +159,15 @@ function useSpot(targets: string[] | undefined, stepKey: string): Box | null {
     setBox(null);
     if (!targets?.length) return;
     let raf = 0;
-    let scrolled = false;
+    // How many anchors were on screen at the last fit: one that loads in later (the free case conditions) fits again.
+    let fitted = 0;
     let last = '';
     const loop = () => {
       const els = targets.map((t) => document.querySelector<HTMLElement>(`[data-tour="${t}"]`)).filter((e): e is HTMLElement => !!e);
       if (els.length) {
-        if (!scrolled) {
-          els[0]!.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          scrolled = true;
+        if (els.length > fitted) {
+          scrollToFit(els);
+          fitted = els.length;
         }
         const rs = els.map((e) => e.getBoundingClientRect());
         const x0 = Math.min(...rs.map((r) => r.left));
@@ -296,8 +328,17 @@ function Guide({ step: index }: { step: number }) {
     goTo(cooling ? index + 2 : index + 1);
   }
 
+  // A waiting step whose page the player left: the way back.
+  const away = !!step.route && !step.next && (route.name !== step.route[0] || (step.route[1] ?? null) !== (route.param ?? null));
+
+  function skip() {
+    goTo(Math.min(index + (step.skip ?? 1), total - 1));
+  }
+
   if (covered) return null;
-  const place = spot && spot.y + spot.h / 2 > window.innerHeight * 0.55 ? 'top' : 'bottom';
+  // Meowl takes the bigger free side of the spotlight.
+  const band = spot ? freeBand() : null;
+  const place = spot && band && spot.y - band.top > band.bottom - (spot.y + spot.h) ? 'top' : 'bottom';
   const button = cooling ? 'Дальше' : step.next;
   return (
     <>
@@ -331,9 +372,20 @@ function Guide({ step: index }: { step: number }) {
                 {button}
               </button>
             ) : (
-              <span className="tour__wait">
-                <i /> Жду, пока откроешь кейс
-              </span>
+              <>
+                {away ? (
+                  <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate(step.route![0], step.route![1])}>
+                    Вернуться к кейсу
+                  </button>
+                ) : (
+                  <span className="tour__wait" aria-label="Жду, пока откроешь кейс">
+                    <i /> Жду…
+                  </span>
+                )}
+                <button type="button" className="btn btn--ghost btn--sm tour__skip" onClick={skip}>
+                  Пропустить шаг
+                </button>
+              </>
             )}
           </div>
         </div>

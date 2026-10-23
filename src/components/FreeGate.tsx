@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { api, errorMessage } from '../api/client';
 import { queryClient } from '../api/queries';
@@ -30,30 +30,132 @@ function visited(channel: string, mark = false): boolean {
   }
 }
 
+/**
+ * A share is under way. Coming back from Telegram's chat picker would re-check the gate, and that answer (read before
+ * the confirmation) could land after it and bring «Поделиться» back — the «works from the second try» bug. So the
+ * re-check waits while a share runs, and the confirmation cancels one already on its way.
+ */
+let shareInFlight = false;
+
 /** Server state of the free case conditions; re-checked whenever the player comes back to the app. */
 export function useFreeGate(enabled: boolean) {
   const q = useQuery({ queryKey: GATE_KEY, queryFn: () => api<FreeGateState>('/api/free-case/gate'), enabled, staleTime: 0 });
-  useEffect(() => (enabled ? onAppReturn(() => void q.refetch()) : undefined), [enabled, q.refetch]);
+  useEffect(() => (enabled ? onAppReturn(() => void (shareInFlight || q.refetch())) : undefined), [enabled, q.refetch]);
   return q;
 }
 
 export const refreshFreeGate = () => queryClient.invalidateQueries({ queryKey: GATE_KEY });
 
+/** The channel step is done. When the bot cannot see the channel members, it counts once the player went there. */
+export function channelReady(gate: FreeGateState): boolean {
+  const ch = gate.channel;
+  return !ch || ch.status === 'ok' || (ch.status === 'unverifiable' && visited(ch.username));
+}
+
 /** True when the player may press «Открыть бесплатно». */
 export function freeGateReady(gate: FreeGateState | undefined): boolean {
-  if (!gate) return false;
-  // When the bot cannot see the channel members, the step counts once the player went to the channel.
-  const channelDone = !gate.channel || gate.channel.status === 'ok' || (gate.channel.status === 'unverifiable' && visited(gate.channel.username));
-  return gate.ready && channelDone;
+  return !!gate && gate.ready && channelReady(gate);
+}
+
+/** Only the share is left: the big button shares and then opens the case in one tap. */
+export function onlyShareLeft(gate: FreeGateState | undefined): boolean {
+  return !!gate && channelReady(gate) && !!gate.share && !gate.share.done;
+}
+
+interface Prepared {
+  shareId: number;
+  preparedId: string | null;
+  text: string;
+  url: string;
+}
+
+/** The message for Telegram's chat picker, prepared as soon as the share step shows (the server hands out the same one until it is sent). */
+const preparedQuery = queryOptions({
+  queryKey: ['freeShare'] as const,
+  queryFn: () => api<Prepared>('/api/free-case/share', { body: {} }),
+  staleTime: 20 * 60_000,
+  gcTime: 20 * 60_000,
+  // A page left open: keep it fresh (a confirmation is taken within an hour of preparing).
+  refetchInterval: 15 * 60_000,
+  retry: 1,
+});
+
+export interface FreeShare {
+  sharing: boolean;
+  /** Shares with a friend; resolves true once the share counts. */
+  run(): Promise<boolean>;
+}
+
+/**
+ * «Поделиться с другом» in one tap. The message is prepared before the tap, so the tap opens the picker straight away
+ * (no round trip between the tap and Telegram). The button never hangs: a client that doesn't answer is handled in
+ * `shareMessage`, and after 8 s the button takes a new tap anyway (a newer tap wins over an older one).
+ */
+export function useFreeShare(needed: boolean): FreeShare {
+  const prepared = useQuery({ ...preparedQuery, enabled: needed });
+  const [sharing, setSharing] = useState(false);
+  const attempt = useRef(0);
+
+  async function run(): Promise<boolean> {
+    const mine = ++attempt.current;
+    const latest = () => attempt.current === mine;
+    shareInFlight = true;
+    setSharing(true);
+    // A client that never answers and a player who never comes back: the button and the gate's re-check work again.
+    const unlock = setTimeout(() => {
+      if (!latest()) return;
+      shareInFlight = false;
+      setSharing(false);
+    }, 8000);
+    try {
+      const ready = prepared.data;
+      // Called in the tap itself, before any await.
+      const picker = ready?.preparedId ? shareMessage(ready.preparedId) : null;
+      const msg = ready ?? (await queryClient.fetchQuery(preparedQuery));
+      let sent = picker ? await picker : msg.preparedId ? await shareMessage(msg.preparedId) : null;
+      if (!latest()) return false;
+      if (sent === null) {
+        // Older Telegram (or a browser): the classic share sheet; it cannot tell us whether a message went out.
+        share(msg.text, msg.url);
+        sent = true;
+      }
+      if (!sent) {
+        toast('Сообщение не ушло — выбери чат и нажми «Отправить»');
+        return false;
+      }
+      const state = await api<FreeGateState>('/api/free-case/share/confirm', { body: { shareId: msg.shareId } });
+      // A re-check started before the confirmation would land with the old «not shared»: drop it.
+      await queryClient.cancelQueries({ queryKey: GATE_KEY });
+      queryClient.setQueryData(GATE_KEY, state);
+      queryClient.removeQueries({ queryKey: preparedQuery.queryKey });
+      sfx.coin();
+      haptic('success');
+      return true;
+    } catch (e) {
+      if (!latest()) return false;
+      sfx.error();
+      toast(errorMessage(e), 'error');
+      // E.g. an expired message: the next tap gets a fresh one.
+      void queryClient.invalidateQueries({ queryKey: preparedQuery.queryKey });
+      return false;
+    } finally {
+      clearTimeout(unlock);
+      if (latest()) {
+        shareInFlight = false;
+        setSharing(false);
+      }
+    }
+  }
+
+  return { sharing, run };
 }
 
 /** «Условия бесплатного кейса»: subscribe to the channel (once, unless they leave) and share before every opening. */
-export function FreeGate({ gate }: { gate: FreeGateState }) {
+export function FreeGate({ gate, share: shareStep }: { gate: FreeGateState; share: FreeShare }) {
   const [checking, setChecking] = useState(false);
-  const [sharing, setSharing] = useState(false);
   const [, rerender] = useState(0);
   const ch = gate.channel;
-  const channelDone = !ch || ch.status === 'ok' || (ch.status === 'unverifiable' && visited(ch.username));
+  const channelDone = channelReady(gate);
   const wentToChannel = !!ch && visited(ch.username);
   const shareDone = !gate.share || gate.share.done;
 
@@ -80,32 +182,6 @@ export function FreeGate({ gate }: { gate: FreeGateState }) {
       toast(errorMessage(e), 'error');
     } finally {
       setChecking(false);
-    }
-  }
-
-  async function shareWithFriend() {
-    setSharing(true);
-    try {
-      const prepared = await api<{ shareId: number; preparedId: string | null; text: string; url: string }>('/api/free-case/share', { body: {} });
-      let sent = prepared.preparedId ? await shareMessage(prepared.preparedId) : null;
-      if (sent === null) {
-        // Older Telegram (or a browser): the classic share sheet; it cannot tell us whether a message went out.
-        share(prepared.text, prepared.url);
-        sent = true;
-      }
-      if (!sent) {
-        toast('Отправь сообщение другу — без этого бесплатный кейс не откроется');
-        return;
-      }
-      queryClient.setQueryData(GATE_KEY, await api<FreeGateState>('/api/free-case/share/confirm', { body: { shareId: prepared.shareId } }));
-      sfx.coin();
-      haptic('success');
-      toast('Спасибо! Бесплатный кейс открыт для тебя', 'success');
-    } catch (e) {
-      sfx.error();
-      toast(errorMessage(e), 'error');
-    } finally {
-      setSharing(false);
     }
   }
 
@@ -146,8 +222,13 @@ export function FreeGate({ gate }: { gate: FreeGateState }) {
               <small>{shareDone ? 'Готово — можно открывать' : 'Отправь BrainrotCrash в любой чат — перед каждым открытием'}</small>
             </span>
             {!shareDone && (
-              <button type="button" className="btn btn--primary btn--sm" onClick={() => void shareWithFriend()} disabled={sharing || !channelDone}>
-                {sharing ? '…' : 'Поделиться'}
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                onClick={() => void shareStep.run().then((ok) => ok && toast('Готово! Теперь открывай кейс', 'success'))}
+                disabled={shareStep.sharing || !channelDone}
+              >
+                {shareStep.sharing ? '…' : 'Поделиться'}
               </button>
             )}
           </li>

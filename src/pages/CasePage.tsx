@@ -4,7 +4,7 @@ import { CaseArt } from '../components/CaseArt';
 import { CaseOpening, type CaseWin, type OpenMode } from '../components/CaseOpening';
 import { Coin } from '../components/Coin';
 import { Ticket } from '../components/Ticket';
-import { FreeGate, freeGateReady, refreshFreeGate, useFreeGate } from '../components/FreeGate';
+import { FreeGate, freeGateReady, onlyShareLeft, refreshFreeGate, useFreeGate, useFreeShare } from '../components/FreeGate';
 import { Icon } from '../components/Icon';
 import { ApiError, errorMessage } from '../api/client';
 import { act, catalogQuery, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
@@ -70,6 +70,8 @@ export function CasePage({ id }: { id: string }) {
   const kase = catalog.caseById.get(id);
   const freeReady = kase?.kind === 'free' && !(me.user.freeCaseAt && me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS > now);
   const gate = useFreeGate(freeReady);
+  const shareLeft = freeReady && onlyShareLeft(gate.data);
+  const freeShare = useFreeShare(shareLeft);
 
   const pool = useMemo(() => {
     if (!kase) return [];
@@ -108,6 +110,8 @@ export function CasePage({ id }: { id: string }) {
   const frozen = !!me.user.frozen;
   const keys = me.caseKeys[kase.id] ?? 0;
   const gated = free && !cooling && !freeGateReady(gate.data);
+  // Only the share left: the big button shares and opens in one tap.
+  const shareAndOpen = gated && shareLeft;
 
   // "Крутить ещё" calls this with the result card still on screen. The server takes one payment for all `times`.
   async function open(useKey: boolean, times = 1) {
@@ -140,6 +144,11 @@ export function CasePage({ id }: { id: string }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  // «Поделиться и открыть»: the case opens as soon as the share counts.
+  async function shareThenOpen() {
+    if (await freeShare.run()) await open(false);
   }
 
   function chooseCount(c: number) {
@@ -244,7 +253,7 @@ export function CasePage({ id }: { id: string }) {
           </button>
         </div>
       )}
-      {free && !cooling && gate.data && <FreeGate gate={gate.data} />}
+      {free && !cooling && gate.data && <FreeGate gate={gate.data} share={freeShare} />}
       {free && !cooling && gate.isError && !gate.data && (
         <p className="hint" role="alert">
           Не удалось проверить условия бесплатного кейса.{' '}
@@ -275,18 +284,28 @@ export function CasePage({ id }: { id: string }) {
         <button
           type="button"
           className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')}
-          onClick={() => void open(false, n)}
-          disabled={busy || cooling || frozen || gated}
+          onClick={() => void (shareAndOpen ? shareThenOpen() : open(false, n))}
+          disabled={busy || cooling || frozen || (gated && !shareAndOpen) || freeShare.sharing}
           data-tour={free ? 'free-open' : undefined}
         >
-          {label} {ticketPrice ? <Ticket size={18} /> : !costless && <Coin size={18} />}
+          {shareAndOpen ? (
+            <>
+              <Icon name="send" size={18} /> {freeShare.sharing ? 'Отправляем…' : 'Поделиться и открыть'}
+            </>
+          ) : (
+            <>
+              {label} {ticketPrice ? <Ticket size={18} /> : !costless && <Coin size={18} />}
+            </>
+          )}
         </button>
       )}
       <p className="hint">
         {frozen
           ? 'Аккаунт заморожен — открывать кейсы нельзя'
           : free
-            ? gated && !cooling
+            ? shareAndOpen
+              ? 'Отправь BrainrotCrash в любой чат — и кейс сразу откроется'
+              : gated && !cooling
               ? 'Выполни условия выше — и кейс твой'
               : 'Бесплатный кейс можно открывать раз в 12 часов'
             : nick

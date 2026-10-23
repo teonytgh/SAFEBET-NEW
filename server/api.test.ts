@@ -249,10 +249,15 @@ describe('economy and games', () => {
     // The friend lands on the sharer's own referral link.
     const aliceCode = (await ok(ALICE, 'GET', '/api/referrals')).code;
     expect(JSON.stringify(prepared.params.result)).toContain(`start=r-${aliceCode}`);
+    // The app prepares it before the tap: asking again hands out the same message until it is confirmed.
+    const prepares = botCalls.filter((c) => c.method === 'savePreparedInlineMessage').length;
+    expect(await ok(ALICE, 'POST', '/api/free-case/share')).toEqual(share);
+    expect(botCalls.filter((c) => c.method === 'savePreparedInlineMessage').length).toBe(prepares);
     expect((await call(BOB, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).data.error).toBe('share_expired');
     expect((await ok(ALICE, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).ready).toBe(true);
-    // A confirmation counts once.
+    // A confirmation counts once, and the next share is a new message.
     expect((await call(ALICE, 'POST', '/api/free-case/share/confirm', { shareId: share.shareId })).data.error).toBe('share_expired');
+    expect((await ok(ALICE, 'POST', '/api/free-case/share')).shareId).not.toBe(share.shareId);
     await ok(ALICE, 'POST', '/api/case/open', { caseId: 'free' });
     const again = await call(ALICE, 'POST', '/api/case/open', { caseId: 'free' });
     expect(again.data.error).toBe('cooldown');
