@@ -1,4 +1,7 @@
 import { SKY_ROOM_LIMIT } from '../../shared/sky';
+import type { RoomLogic, RoomSocket } from './types';
+
+export type { RoomSocket };
 
 /**
  * One «Небо Meowl» run's room: who is flying and where. Pure logic over abstract sockets — the Durable Object
@@ -9,11 +12,6 @@ import { SKY_ROOM_LIMIT } from '../../shared/sky';
  * (`{t:'l'}`), and whatever the API broadcasts (a coin taken, an egg dropped, the run's end). Positions here are only
  * for drawing other players and for placing eggs next to them; picks are checked by the API against the database.
  */
-export interface RoomSocket {
-  send(data: string): void;
-  close(code?: number, reason?: string): void;
-}
-
 interface Player {
   id: number;
   name: string;
@@ -30,7 +28,8 @@ interface Player {
 const MIN_MSG_MS = 180;
 const LIMIT = 1e7;
 
-export class SkyRoom {
+export class SkyRoom implements RoomLogic {
+  readonly tickMs = 250;
   private players = new Map<number, Player>();
 
   constructor(private now: () => number = Date.now) {}
@@ -90,6 +89,10 @@ export class SkyRoom {
     if (!p || p.sock !== sock) return;
     this.players.delete(id);
     this.broadcast({ t: 'l', id });
+  }
+
+  tick() {
+    this.flush();
   }
 
   /** One snapshot of everyone who moved since the last one; returns whether anything was sent. */

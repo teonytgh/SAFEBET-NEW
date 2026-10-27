@@ -17,6 +17,7 @@ import { ConsentScreen } from './components/Consent';
 import { useTour } from './store/tour';
 import { bgMusic } from './lib/bgMusic';
 import { TacosRain } from './components/TacosRain';
+import { SquidInvite } from './components/SquidInvite';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
 import { catalogQuery, meQuery, useMe } from './api/queries';
@@ -44,6 +45,7 @@ const LOADERS = {
   road: () => import('./pages/Road'),
   mines: () => import('./pages/Mines'),
   sky: () => import('./pages/Sky'),
+  squid: () => import('./pages/Squid'),
   giveaways: () => import('./pages/Giveaways'),
   fuse: () => import('./pages/Fuse'),
   quests: () => import('./pages/Quests'),
@@ -61,6 +63,7 @@ const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Road = lazy(() => LOADERS.road().then((m) => ({ default: m.Road })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
 const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
+const Squid = lazy(() => LOADERS.squid().then((m) => ({ default: m.Squid })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
 const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
 const Quests = lazy(() => LOADERS.quests().then((m) => ({ default: m.Quests })));
@@ -93,6 +96,8 @@ function Page({ route }: { route: RouteState }) {
       return <Mines />;
     case 'sky':
       return <Sky />;
+    case 'squid':
+      return <Squid />;
     case 'tacos':
       // Raining Tacos has no page any more: it rains over every page while it runs. Old links land home.
       return <Home />;
@@ -171,6 +176,7 @@ function Shell() {
       <WithdrawSheet />
       <WithdrawalWatcher />
       <SnapOverlay />
+      <SquidInvite />
       {(!me.user.onboarded || tourState.active) && (
         <Suspense fallback={null}>
           <TourHost />

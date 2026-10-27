@@ -10,6 +10,7 @@ export const ROUTES = [
   'mines',
   'fuse',
   'sky',
+  'squid',
   'tacos',
   'quests',
   'ranks',

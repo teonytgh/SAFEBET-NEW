@@ -99,7 +99,7 @@ function SkyLobby({ run, state, busy, onTakeOff }: { run: SkyRun | null; state: 
   }, []);
   const mine = state?.me;
   return (
-    <div className="page sky-page">
+    <div className="sky-page">
       <section className={cx('sky-hero', !run && 'is-closed')}>
         <div className="sky-hero__sky" aria-hidden="true">
           <span className="sky-hero__cloud sky-hero__cloud--a" />

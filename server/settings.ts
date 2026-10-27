@@ -6,6 +6,7 @@ import { DEFAULT_DEPOSIT_OPEN, DEPOSIT_SECTIONS, type DepositOpen } from '../sha
 import { EVENT_IDS, eventOn, type EventId, type EventsState, type Snap } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
 import { SKY_DEFAULT_MAX, type SkyRun } from '../shared/sky';
+import type { SquidGameView } from '../shared/squid';
 
 export interface Maintenance {
   enabled: boolean;
@@ -40,6 +41,8 @@ export interface Settings {
   announcement: Announcement | null;
   /** «Небо Meowl» (iteration 35): the running flight (null when none) and the admin's launch settings. */
   sky: SkySettings;
+  /** «Игра Кальмара» (iteration 35): the game in progress (lobby or stages), until it is settled. */
+  squid: SquidGameView | null;
 }
 
 export interface SkySettings {
@@ -88,7 +91,8 @@ export type SettingKey =
   | 'luck4'
   | 'luck8'
   | 'snap'
-  | 'sky';
+  | 'sky'
+  | 'squid';
 
 /** Every setting as one row of columns — also folded into the profile query (`buildMe`), saving a round trip. */
 export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
@@ -105,7 +109,8 @@ export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'mainte
             (SELECT value FROM settings WHERE key = 'luck4') AS luck4,
             (SELECT value FROM settings WHERE key = 'luck8') AS luck8,
             (SELECT value FROM settings WHERE key = 'snap') AS snap,
-            (SELECT value FROM settings WHERE key = 'sky') AS sky`;
+            (SELECT value FROM settings WHERE key = 'sky') AS sky,
+            (SELECT value FROM settings WHERE key = 'squid') AS squid`;
 
 export type SettingsRow = {
   maintenance: Maintenance | null;
@@ -123,6 +128,7 @@ export type SettingsRow = {
   luck8: { until?: unknown } | null;
   snap: { at?: unknown; endsAt?: unknown; events?: unknown } | null;
   sky?: Partial<Record<string, unknown>> | null;
+  squid?: Partial<Record<string, unknown>> | null;
 };
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
@@ -154,7 +160,15 @@ export function settingsFromRow(row: SettingsRow | undefined | null): Settings {
       DEPOSIT_SECTIONS.map((s) => [s, row?.deposit_open && typeof row.deposit_open[s] === 'boolean' ? (row.deposit_open[s] as boolean) : DEFAULT_DEPOSIT_OPEN[s]]),
     ) as DepositOpen,
     sky: skyOf(row?.sky ?? null),
+    squid: squidOf(row?.squid ?? null),
   };
+}
+
+function squidOf(v: Partial<Record<string, unknown>> | null): SquidGameView | null {
+  const gameId = Number(v?.gameId);
+  const lobbyUntil = Number(v?.lobbyUntil);
+  if (!Number.isFinite(gameId) || gameId <= 0 || !Number.isFinite(lobbyUntil)) return null;
+  return { gameId, lobbyUntil, needDeposit: v?.needDeposit !== false, prizes: Array.isArray(v?.prizes) ? (v.prizes as SquidGameView['prizes']) : [] };
 }
 
 function skyOf(v: Partial<Record<string, unknown>> | null): SkySettings {

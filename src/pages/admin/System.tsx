@@ -12,10 +12,12 @@ import { toast } from '../../store/toast';
 import type * as StarsApi from '../../../server/stars';
 import type * as WithdrawApi from '../../../server/withdrawals';
 import type * as SkyApi from '../../../server/sky';
+import type * as SquidApi from '../../../server/squid';
 import { SKY_EGG_VALUE, SKY_MAX_CAP, SKY_MAX_MINUTES, SKY_MAX_REPEAT_HOURS } from '../../../shared/sky';
+import { SQUID_LOBBY_MS, SQUID_MAX_PLACES, SQUID_STAGE, type SquidPhase, type SquidPrize, type SquidStage } from '../../../shared/squid';
 import { OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, formatMsk } from '../../../shared/withdraw';
 import { useNow } from '../../lib/useNow';
-import { Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, fromMskInput, toMskInput, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
+import { BrainrotPicker, Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, fromMskInput, toMskInput, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
 
 // ---------- Maintenance ----------
 
@@ -135,6 +137,7 @@ export function Payments() {
 export function Luck() {
   return (
     <>
+      <SquidCard />
       <SkyCard />
       <SnapCard />
       <LuckCard />
@@ -256,6 +259,170 @@ function SkyCard() {
             </button>
           </div>
         </div>
+      )}
+    </Card>
+  );
+}
+
+type SquidData = Data<typeof SquidApi.adminSquid>;
+type PrizeDraft = { type: 'brainrot'; id: string | null } | { type: 'coins'; amount: string };
+
+const SQUID_STATUS: Record<string, string> = { live: 'идёт', done: 'сыграна', cancelled: 'отменена', abandoned: 'брошена (все вышли)' };
+const squidPhase = (phase: string) =>
+  phase === 'lobby' ? 'вход открыт' : phase === 'break' ? 'перерыв' : phase === 'done' ? 'финиш, выдаём призы' : (SQUID_STAGE[phase as SquidStage]?.name ?? phase);
+
+/**
+ * «Игра Кальмара» (iteration 35): prizes for the first places (a brainrot or coins each), who may play, and the start —
+ * every open app gets the invite at once, the bot tells everyone; 2 minutes to get in, then the four stages.
+ */
+function SquidCard() {
+  const data = useAdminQuery<SquidData>(['squid'], '/squid');
+  const catalog = useCatalog();
+  const now = useNow(1000);
+  const [prizes, setPrizes] = useState<PrizeDraft[]>([
+    { type: 'brainrot', id: null },
+    { type: 'coins', amount: '100' },
+    { type: 'coins', amount: '50' },
+  ]);
+  const [needDeposit, setNeedDeposit] = useState(true);
+  const [notify, setNotify] = useState(true);
+  const start = useAdminAction((body: object) => adminApi<unknown>('/squid/start', 'POST', body), { success: 'Игра Кальмара запущена — всем ушло приглашение', catalog: true });
+  const cancel = useAdminAction(() => adminApi<unknown>('/squid/cancel', 'POST'), { success: 'Игра отменена', catalog: true });
+  // While a game runs, its phase is read again every few seconds.
+  useEffect(() => {
+    if (!data.data?.game) return;
+    const t = setInterval(() => void data.refetch(), 5000);
+    return () => clearInterval(t);
+  }, [data]);
+  const d = data.data;
+  if (!d) return null;
+  const game = d.game;
+  const places = (n: number) =>
+    setPrizes((list) => (n <= list.length ? list.slice(0, n) : [...list, ...Array.from({ length: n - list.length }, () => ({ type: 'coins' as const, amount: '25' }))]));
+  const setPrize = (i: number, p: PrizeDraft) => setPrizes((list) => list.map((x, k) => (k === i ? p : x)));
+  const body: SquidPrize[] = prizes.map((p) => (p.type === 'brainrot' ? { type: 'brainrot', brainrotId: p.id ?? '' } : { type: 'coins', amount: num(p.amount, 1, 1_000_000) }));
+  const pool = body.reduce((sum, p) => sum + (p.type === 'coins' ? p.amount : (catalog.byId.get(p.brainrotId)?.price ?? 0)), 0);
+  const problem = prizes.some((p) => p.type === 'brainrot' && !p.id) ? 'Выбери брейнрота-приз' : null;
+  return (
+    <Card title="Игра Кальмара">
+      <div className={cx('aluck', game && 'is-on')}>
+        <img src="/squid/watcher-red.webp" alt="" />
+        <div>
+          <p className="arow__title">
+            {game
+              ? game.lobbyUntil > now
+                ? `Вход открыт · ещё ${formatCountdown(game.lobbyUntil - now)}`
+                : `Идёт · ${d.room ? squidPhase(d.room.phase as SquidPhase) : '…'}`
+              : 'Не идёт'}
+          </p>
+          <p className="acard__text">
+            4 испытания на выбывание: «Тихо едешь», «Кровавая ночь», соты, стеклянный мост. Кто перешёл мост — занял место по порядку.
+            Админы играют, но мест не занимают: приз уходит следующему игроку.
+          </p>
+          {game && d.room && (
+            <p className="acard__text">
+              Играют {d.room.players} · осталось в игре {d.room.alive}
+            </p>
+          )}
+        </div>
+      </div>
+      {game ? (
+        <>
+          <ul className="asquid-prizes">
+            {game.prizes.map((p, i) => {
+              const b = p.type === 'brainrot' ? catalog.byId.get(p.brainrotId) : null;
+              return (
+                <li key={i}>
+                  <span>{i + 1}</span>
+                  {b ? <BrainrotThumb brainrot={b} size={26} /> : <Coin size={20} />}
+                  <b>{b ? b.name : `${formatCoins(p.type === 'coins' ? p.amount : 0)} B`}</b>
+                </li>
+              );
+            })}
+          </ul>
+          <ConfirmButton className="btn btn--danger" disabled={cancel.isPending} onConfirm={() => cancel.mutate(undefined)} confirmText="Отменить игру без призов?">
+            Отменить игру
+          </ConfirmButton>
+        </>
+      ) : (
+        <>
+          <Field label="Призовых мест">
+            <span className="agw-places">
+              {Array.from({ length: SQUID_MAX_PLACES }, (_, i) => i + 1).map((n) => (
+                <button key={n} type="button" className={cx('chip chip--sm', prizes.length === n && 'is-active')} onClick={() => places(n)} aria-pressed={prizes.length === n}>
+                  {n}
+                </button>
+              ))}
+            </span>
+          </Field>
+          <div className="asquid-form">
+            {prizes.map((p, i) => (
+              <div key={i} className="asquid-row">
+                <span className="asquid-row__place">{i + 1}</span>
+                <Segmented
+                  label={`Приз за ${i + 1} место`}
+                  value={p.type}
+                  onChange={(t) => setPrize(i, t === 'brainrot' ? { type: 'brainrot', id: null } : { type: 'coins', amount: '50' })}
+                  options={[
+                    { value: 'brainrot', label: 'Брейнрот' },
+                    { value: 'coins', label: 'Монеты' },
+                  ]}
+                />
+                {p.type === 'brainrot' ? (
+                  <BrainrotPicker label={`${i + 1} место`} value={p.id} includeHidden={false} onChange={(id) => setPrize(i, { type: 'brainrot', id })} />
+                ) : (
+                  <span className="ainput">
+                    <Coin size={18} />
+                    <input
+                      inputMode="numeric"
+                      aria-label={`Монеты за ${i + 1} место`}
+                      value={p.amount}
+                      onChange={(e) => setPrize(i, { type: 'coins', amount: e.target.value.replace(/\D/g, '').slice(0, 7) })}
+                    />
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="agw-pool">
+            Призовой фонд{' '}
+            <span className="agw-pool__sum">
+              <Coin size={13} /> <b>{formatCoins(pool)}</b>
+            </span>{' '}
+            — призы уходят сами, как только игра закончится.
+          </p>
+          <div className="arow">
+            <div>
+              <p className="arow__title">Только с пополнением</p>
+              <p className="acard__text">Играют игроки, у которых было хоть одно пополнение (мультиаккаунты не забирают призы). Смотреть могут все.</p>
+            </div>
+            <Switch on={needDeposit} onChange={setNeedDeposit} label="Только с пополнением" />
+          </div>
+          <div className="arow">
+            <div>
+              <p className="arow__title">Сообщить всем в боте</p>
+              <p className="acard__text">Кроме приглашения в приложении — рассылка с кнопкой «Участвовать» (до 40 сообщений в минуту, пока открыт вход).</p>
+            </div>
+            <Switch on={notify} onChange={setNotify} label="Сообщить в боте" />
+          </div>
+          <button type="button" className="btn btn--primary btn--block" disabled={!!problem || start.isPending} onClick={() => start.mutate({ prizes: body, needDeposit, notify })}>
+            {problem ?? `Запустить игру — вход ${SQUID_LOBBY_MS / 60_000} мин`}
+          </button>
+        </>
+      )}
+      {d.last.length > 0 && (
+        <ul className="asquid-last">
+          {d.last.map((g) => (
+            <li key={g.id}>
+              <span>#{g.id}</span>
+              <span>{formatWhen(g.at)}</span>
+              <span>{SQUID_STATUS[g.status] ?? g.status}</span>
+              <span>
+                {g.players} игр. · {g.places} прошли
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </Card>
   );

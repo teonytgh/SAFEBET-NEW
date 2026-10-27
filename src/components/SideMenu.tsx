@@ -46,7 +46,7 @@ function MenuContent() {
   const me = useMe();
   const { user } = me;
   const route = useRoute();
-  const sky = useCatalog().sky;
+  const { sky, squid } = useCatalog();
 
   return (
     <>
@@ -83,6 +83,15 @@ function MenuContent() {
               <a href={routeHref('sky')} className="nav__link nav__link--sky" aria-current={route.name === 'sky' ? 'page' : undefined} onClick={closeMenu}>
                 <img className="nav__icon nav__sky" src="/sky/meowl-1.webp" alt="" />
                 <span>Небо Meowl</span>
+                <span className="nav__soon nav__live">live</span>
+              </a>
+            </li>
+          )}
+          {squid && (
+            <li>
+              <a href={routeHref('squid')} className="nav__link nav__link--squid" aria-current={route.name === 'squid' ? 'page' : undefined} onClick={closeMenu}>
+                <img className="nav__icon nav__sky" src="/squid/watcher-red.webp" alt="" />
+                <span>Игра Кальмара</span>
                 <span className="nav__soon nav__live">live</span>
               </a>
             </li>

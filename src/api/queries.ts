@@ -5,6 +5,7 @@ import type { Brainrot, CaseDef, CaseSection } from '../../shared/types';
 import type { DepositOpen } from '../../shared/deposit';
 import type { EventsState, Snap } from '../../shared/events';
 import type { SkyRun } from '../../shared/sky';
+import type { SquidGameView } from '../../shared/squid';
 import { ApiError, api } from './client';
 import { liveSocketOpen } from '../lib/socketState';
 
@@ -25,6 +26,8 @@ export interface CatalogResponse {
   snap?: Snap | null;
   /** «Небо Meowl» while it runs (its seed draws the map). */
   sky?: SkyRun | null;
+  /** «Игра Кальмара» from its start until it is settled (the invite shows while its lobby is open). */
+  squid?: SquidGameView | null;
 }
 
 export interface CatalogView extends CatalogResponse {

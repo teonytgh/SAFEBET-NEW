@@ -1931,3 +1931,78 @@
 .asky-eggs__count {
   width: 70px;
 }
+
+/* «Игра Кальмара» (iteration 35): a prize per place, the running game's prizes, the last games. */
+.asquid-form {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.asquid-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 6px 10px;
+  align-items: center;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.asquid-row > :not(.asquid-row__place) {
+  grid-column: 2;
+}
+
+.asquid-row__place {
+  grid-row: span 2;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--squid-pink) 22%, var(--surface-1));
+  font: 800 13px/1 var(--font-display);
+}
+
+.asquid-prizes,
+.asquid-last {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.asquid-prizes li {
+  display: grid;
+  grid-template-columns: 22px 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.asquid-prizes li b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asquid-last {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.asquid-last li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.asquid-last li span:first-child {
+  font-weight: 800;
+  color: var(--text);
+}

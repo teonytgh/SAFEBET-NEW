@@ -20,6 +20,8 @@ import { currentPromo } from '../shared/promo';
 import { SUPPORT_URL } from './botWelcome';
 import { skyTick } from './sky';
 import { SkyRoom } from './rooms/sky';
+import { SquidRoom } from './rooms/squid';
+import { useRooms } from './rooms/bridge';
 import { SKY_CHUNK, chunkCoins, type SkyCoin } from '../shared/sky';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
@@ -3060,5 +3062,75 @@ describe('iteration 35: «Небо Meowl»', () => {
     room.leave(2, s2);
     expect(inbox.get(1)).toContainEqual({ t: 'l', id: 2 });
     expect(room.size).toBe(1);
+  });
+});
+
+describe('iteration 35: «Игра Кальмара»', () => {
+  let n = 0;
+  const payStars = async (user: number, stars: number) => {
+    const inv = await ok(user, 'POST', '/api/stars/invoice', { stars });
+    n++;
+    await hook({
+      update_id: 9800 + n,
+      message: {
+        message_id: 9800 + n,
+        from: { id: user, first_name: `u${user}` },
+        chat: { id: user, type: 'private' },
+        successful_payment: { currency: 'XTR', total_amount: stars, invoice_payload: `stars:${inv.orderId}`, telegram_payment_charge_id: `squid-${n}`, provider_payment_charge_id: '' },
+      },
+    });
+  };
+
+  it('a game: invite in the catalog, depositors play, the room decides, places get the prizes once (staff skipped)', async () => {
+    const rooms = new Map<string, SquidRoom>();
+    const room = (name: string) => rooms.get(name) ?? (rooms.set(name, new SquidRoom()), rooms.get(name)!);
+    useRooms({ send: async (name, msg) => room(name).broadcast(msg), call: async (name, op, arg) => room(name).call(op, arg) });
+    try {
+      const A = 3970;
+      const B = 3971;
+      const NODEP = 3972;
+      for (const u of [A, B, NODEP]) await ok(u, 'GET', '/api/me');
+      await payStars(A, 10);
+      await payStars(B, 10);
+      expect((await call(OWNER, 'POST', '/api/admin/squid/start', { prizes: [] })).data.error).toBe('invalid');
+      const started = await ok(OWNER, 'POST', '/api/admin/squid/start', {
+        prizes: [
+          { type: 'brainrot', brainrotId: 'garama-and-madundung' },
+          { type: 'coins', amount: 50 },
+        ],
+        needDeposit: true,
+        notify: false,
+      });
+      expect((await call(OWNER, 'POST', '/api/admin/squid/start', { prizes: [{ type: 'coins', amount: 1 }] })).data.error).toBe('running');
+      const cat = await ok(A, 'GET', '/api/catalog');
+      expect(cat.squid).toMatchObject({ gameId: started.gameId, needDeposit: true });
+      expect((await ok(A, 'GET', '/api/squid')).ticket).toBeTruthy();
+      const nodep = await ok(NODEP, 'GET', '/api/squid');
+      expect(nodep.block).toContain('пополнением');
+      expect(nodep.ticket).toBeNull();
+      // Not over yet: nothing is settled.
+      expect(await ok(A, 'POST', '/api/squid/settle')).toEqual({ settled: false });
+      // The room ends with the owner crossing first, then A, then B.
+      const r = room(`squid:${started.gameId}`) as unknown as { phase: string; places: number[] };
+      r.phase = 'done';
+      r.places.push(OWNER, A, B);
+      const before = (await ok(B, 'GET', '/api/me')).user.balance as number;
+      const settled = await ok(B, 'POST', '/api/squid/settle');
+      expect(settled.settled).toBe(true);
+      // The first prize goes to A (the owner is staff), the second to B.
+      expect((await ok(A, 'GET', '/api/me')).inventory.some((i: { brainrotId: string }) => i.brainrotId === 'garama-and-madundung')).toBe(true);
+      expect((await ok(B, 'GET', '/api/me')).user.balance).toBeCloseTo(before + 50, 2);
+      expect(await ok(A, 'GET', '/api/squid/mine')).toMatchObject({ place: 2, prize: { type: 'brainrot' } });
+      // Once only.
+      expect(await ok(A, 'POST', '/api/squid/settle')).toEqual({ settled: false });
+      expect((await ok(A, 'GET', '/api/catalog')).squid).toBeNull();
+      // A new game can be cancelled.
+      const second = await ok(OWNER, 'POST', '/api/admin/squid/start', { prizes: [{ type: 'coins', amount: 5 }], notify: false });
+      await ok(OWNER, 'POST', '/api/admin/squid/cancel');
+      expect((await pool.query('SELECT status FROM squid_games WHERE id = $1', [second.gameId])).rows[0].status).toBe('cancelled');
+      expect((await ok(A, 'GET', '/api/catalog')).squid).toBeNull();
+    } finally {
+      useRooms(null);
+    }
   });
 });

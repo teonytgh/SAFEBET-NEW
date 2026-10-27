@@ -75,6 +75,20 @@ export function Home() {
           <span className="luck-banner__time">{formatCountdown(luckLeft)}</span>
         </div>
       )}
+      {catalog.squid && (
+        <a className="sky-card squid-card" href={routeHref('squid')}>
+          <img className="sky-card__meowl squid-card__watcher" src="/squid/watcher-red.webp" alt="" />
+          <span className="sky-card__body">
+            <span className="sky-card__live">LIVE · ивент</span>
+            <span className="sky-card__title">Игра Кальмара</span>
+            <span className="sky-card__text">{catalog.squid.lobbyUntil > now ? '4 испытания, призы за первые места — успей войти' : 'Игра идёт — можно посмотреть'}</span>
+          </span>
+          <span className="sky-card__go">
+            {catalog.squid.lobbyUntil > now && <span className="sky-card__time">{formatCountdown(catalog.squid.lobbyUntil - now)}</span>}
+            {catalog.squid.lobbyUntil > now ? 'Войти' : 'Смотреть'} <Icon name="arrowRight" size={16} />
+          </span>
+        </a>
+      )}
       {catalog.sky && catalog.sky.endsAt > now && (
         <a className="sky-card" href={routeHref('sky')}>
           <img className="sky-card__meowl" src="/sky/meowl-1.webp" alt="" />

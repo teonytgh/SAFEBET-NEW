@@ -34,6 +34,7 @@ import * as withdrawals from './withdrawals';
 import { serveUpload } from './storage';
 import type { Body } from './validate';
 import * as sky from './sky';
+import * as squid from './squid';
 
 type Access = 'user' | 'admin';
 
@@ -75,6 +76,8 @@ const routes: Route[] = [
           snap: settings.snap,
           // «Небо Meowl» while it runs (its seed draws the map and the coins in the app).
           sky: settings.sky.run,
+          // «Игра Кальмара» from its start until it is settled (the invite in every open app).
+          squid: settings.squid,
         };
       }),
   },
@@ -96,6 +99,9 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
   { method: 'GET', path: '/api/tacos', access: 'user', handler: ({ v }) => tacos.tacosState(v) },
   { method: 'POST', path: '/api/tacos/catch', access: 'user', withMe: true, handler: ({ v }) => tacos.catchTaco(v) },
+  { method: 'GET', path: '/api/squid', access: 'user', handler: ({ v }) => squid.squidState(v) },
+  { method: 'GET', path: '/api/squid/mine', access: 'user', handler: ({ v }) => squid.squidMine(v) },
+  { method: 'POST', path: '/api/squid/settle', access: 'user', handler: () => squid.settleSquid() },
   { method: 'GET', path: '/api/sky', access: 'user', handler: ({ v }) => sky.skyState(v) },
   { method: 'POST', path: '/api/sky/join', access: 'user', handler: ({ v }) => sky.joinSky(v) },
   { method: 'GET', path: '/api/sky/ticket', access: 'user', handler: ({ v }) => sky.skyTicket(v) },
@@ -175,6 +181,9 @@ const routes: Route[] = [
   { method: 'DELETE', path: '/api/admin/media/:id', access: 'admin', handler: ({ v, params }) => admin.removeMedia(v, params.id!) },
   { method: 'GET', path: '/api/admin/settings', access: 'admin', handler: () => admin.readSettings() },
   { method: 'GET', path: '/api/admin/sky', access: 'admin', handler: () => sky.adminSky() },
+  { method: 'GET', path: '/api/admin/squid', access: 'admin', handler: () => squid.adminSquid() },
+  { method: 'POST', path: '/api/admin/squid/start', access: 'admin', handler: ({ v, body }) => squid.adminSquidStart(v, body) },
+  { method: 'POST', path: '/api/admin/squid/cancel', access: 'admin', handler: ({ v }) => squid.adminSquidCancel(v) },
   { method: 'POST', path: '/api/admin/sky/start', access: 'admin', handler: ({ v, body }) => sky.adminSkyStart(v, body) },
   { method: 'POST', path: '/api/admin/sky/config', access: 'admin', handler: ({ v, body }) => sky.adminSkyConfig(v, body) },
   { method: 'POST', path: '/api/admin/sky/stop', access: 'admin', handler: ({ v }) => sky.adminSkyStop(v) },

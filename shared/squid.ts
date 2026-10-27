@@ -1,0 +1,180 @@
+/**
+ * «Игра Кальмара» (iteration 35): an admin-run elimination event. Everybody gets an invite, the lobby is open for two
+ * minutes, then four stages; whoever crosses the glass bridge places, by crossing order, and the admin's prizes go to
+ * the first places. Cartoonish: players «выбывают», nobody dies. The room (server/rooms/squid.ts, a Durable Object) is
+ * the referee: lights, hits, the candy check and the bridge's glass are decided there, never in the app.
+ *
+ * Our own look: the watcher of the first stage is a giant Meowl statue (it turns round with red eyes on «red»), not a
+ * copy of the show's doll.
+ */
+
+export const SQUID_LOBBY_MS = 120_000;
+/** A pause between stages: who passed, then the next stage's rules. */
+export const SQUID_BREAK_MS = 9_000;
+export const SQUID_MAX_PLACES = 10;
+export const SQUID_ROOM_LIMIT = 150;
+
+export const SQUID_STAGES = ['light', 'night', 'cookie', 'bridge'] as const;
+export type SquidStage = (typeof SQUID_STAGES)[number];
+export type SquidPhase = 'lobby' | 'break' | SquidStage | 'done';
+
+export const SQUID_STAGE: Record<SquidStage, { name: string; ms: number; rules: string }> = {
+  light: {
+    name: 'Тише едешь',
+    ms: 180_000,
+    rules: 'Беги, пока статуя Meowl смотрит в сторону (зелёный). Она обернулась (красный) — замри: кто двинулся, выбывает. Не добежал за 3 минуты — тоже.',
+  },
+  night: {
+    name: 'Кровавая ночь',
+    ms: 30_000,
+    rules: 'Все против всех 30 секунд: у каждого 100 HP, удар мечом снимает 15–20. Кончились HP — выбыл. Продержись до рассвета.',
+  },
+  cookie: {
+    name: 'Сахарные соты',
+    ms: 180_000,
+    rules: 'Вырежи фигуру из сотов: веди пальцем точно по контуру и не спеши. Съехал с линии или слишком быстро — соты треснули. 3 минуты.',
+  },
+  bridge: {
+    name: 'Стеклянный мост',
+    ms: 300_000,
+    rules:
+      'Сколько игроков дошло, столько и пролётов (до 18): в каждом одно стекло закалённое, другое ломается. Игроки идут по очереди, у каждого 7 секунд на шаг. Пройденные стёкла видят все.',
+  },
+};
+
+// ---------- Stage 1: red light, green light ----------
+
+/** The field's length (units); a lane per player across it. */
+export const LIGHT_FIELD = 2400;
+export const LIGHT_SPEED = 120;
+/** Movement this soon after «red» is forgiven (reaction and lag). */
+export const LIGHT_GRACE_MS = 400;
+/** Moves of less than this on red are noise, not running. */
+export const LIGHT_TOLERANCE = 3;
+export const LIGHT_GREEN_MS = [2200, 5200] as const;
+export const LIGHT_RED_MS = [1800, 3600] as const;
+
+// ---------- Stage 2: the night fight ----------
+
+export const NIGHT_RADIUS = 560;
+export const NIGHT_SPEED = 170;
+export const NIGHT_HP = 100;
+export const NIGHT_DAMAGE = [15, 20] as const;
+export const NIGHT_REACH = 74;
+export const NIGHT_COOLDOWN_MS = 600;
+
+// ---------- Stage 3: the honeycomb candy ----------
+
+export type CookieShape = 'circle' | 'triangle' | 'star' | 'heart';
+export const COOKIE_SHAPES: CookieShape[] = ['circle', 'triangle', 'star', 'heart'];
+export const COOKIE_SHAPE_NAME: Record<CookieShape, string> = { circle: 'Круг', triangle: 'Треугольник', star: 'Звезда', heart: 'Сердце' };
+/** How far from the line a point may be (shape units: the candy is −1…1). */
+export const COOKIE_TOLERANCE = 0.075;
+/** Faster than this along the line cracks the candy (units per second). */
+export const COOKIE_MAX_SPEED = 1.15;
+/** The share of the outline that must be traced. */
+export const COOKIE_COVER = 0.95;
+
+/** The shape's outline as a closed polyline in −1…1 (y down). */
+export function cookieOutline(shape: CookieShape): [number, number][] {
+  const pts: [number, number][] = [];
+  if (shape === 'circle') {
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      pts.push([Math.cos(a) * 0.55, Math.sin(a) * 0.55]);
+    }
+  } else if (shape === 'triangle') {
+    const c: [number, number][] = [
+      [0, -0.6],
+      [0.58, 0.42],
+      [-0.58, 0.42],
+    ];
+    for (let k = 0; k < 3; k++) {
+      const [ax, ay] = c[k]!;
+      const [bx, by] = c[(k + 1) % 3]!;
+      for (let i = 0; i < 16; i++) pts.push([ax + ((bx - ax) * i) / 16, ay + ((by - ay) * i) / 16]);
+    }
+  } else if (shape === 'star') {
+    const corners: [number, number][] = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+      const r = i % 2 ? 0.27 : 0.62;
+      corners.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    for (let k = 0; k < 10; k++) {
+      const [ax, ay] = corners[k]!;
+      const [bx, by] = corners[(k + 1) % 10]!;
+      for (let i = 0; i < 6; i++) pts.push([ax + ((bx - ax) * i) / 6, ay + ((by - ay) * i) / 6]);
+    }
+  } else {
+    // A heart (the classic curve), point down.
+    for (let i = 0; i < 64; i++) {
+      const t = (i / 64) * Math.PI * 2;
+      const x = 16 * Math.sin(t) ** 3;
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      pts.push([x * 0.036, -y * 0.036 - 0.04]);
+    }
+  }
+  return pts;
+}
+
+/** Distance from a point to the outline (as a closed polyline). */
+export function outlineDistance(outline: [number, number][], x: number, y: number): number {
+  let best = Infinity;
+  for (let i = 0; i < outline.length; i++) {
+    const [ax, ay] = outline[i]!;
+    const [bx, by] = outline[(i + 1) % outline.length]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(x - (ax + t * dx), y - (ay + t * dy)));
+  }
+  return best;
+}
+
+/** The outline sampled evenly: what «covered» is measured on. */
+export function outlineSamples(outline: [number, number][], n = 120): [number, number][] {
+  const seg: number[] = [];
+  let total = 0;
+  for (let i = 0; i < outline.length; i++) {
+    const [ax, ay] = outline[i]!;
+    const [bx, by] = outline[(i + 1) % outline.length]!;
+    const d = Math.hypot(bx - ax, by - ay);
+    seg.push(d);
+    total += d;
+  }
+  const out: [number, number][] = [];
+  for (let k = 0; k < n; k++) {
+    let at = (k / n) * total;
+    let i = 0;
+    while (at > seg[i]! && i < seg.length - 1) at -= seg[i++]!;
+    const [ax, ay] = outline[i]!;
+    const [bx, by] = outline[(i + 1) % outline.length]!;
+    const t = seg[i]! ? at / seg[i]! : 0;
+    out.push([ax + (bx - ax) * t, ay + (by - ay) * t]);
+  }
+  return out;
+}
+
+// ---------- Stage 4: the glass bridge ----------
+
+/**
+ * As many spans as players reach the bridge (2–18): every unknown span costs one guess, half of them wrong, so about
+ * half the players cross — with a fixed 18 a handful of survivors would all fall and nobody would take a prize.
+ */
+export const BRIDGE_MAX_SPANS = 18;
+export const bridgeSpans = (players: number) => Math.max(2, Math.min(BRIDGE_MAX_SPANS, Math.floor(players)));
+export const BRIDGE_TURN_MS = 7_000;
+
+export type BridgeSide = 'l' | 'r';
+
+// ---------- Prizes ----------
+
+export type SquidPrize = { type: 'brainrot'; brainrotId: string } | { type: 'coins'; amount: number };
+
+export interface SquidGameView {
+  gameId: number;
+  lobbyUntil: number;
+  needDeposit: boolean;
+  prizes: SquidPrize[];
+}

@@ -81,9 +81,9 @@ export function EventsHud({ phone }: { phone: boolean }) {
   const running = useEvents(now);
   const music = useTacosMusic();
   // «Небо Meowl» (iteration 35) gets its square too while it runs.
-  const sky = useCatalog().sky;
+  const { sky, squid } = useCatalog();
   const skyOn = !!sky && sky.endsAt > now;
-  const shown = running.length > 0 || skyOn;
+  const shown = running.length > 0 || skyOn || !!squid;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -137,6 +137,22 @@ export function EventsHud({ phone }: { phone: boolean }) {
         <img src="/sky/meowl-1.webp" alt="" />
         <b>{left}</b>
         <small>Небо</small>
+      </a>,
+    );
+  }
+  if (squid) {
+    // «Игра Кальмара»: the lobby's countdown, then «LIVE» while it is played.
+    const lobby = squid.lobbyUntil > now;
+    chips.unshift(
+      <a
+        key="squid"
+        className="ev-hud__chip ev-hud__chip--squid"
+        href={routeHref('squid')}
+        aria-label={lobby ? `Игра Кальмара, вход ещё ${clock(squid.lobbyUntil - now)}` : 'Игра Кальмара идёт'}
+      >
+        <img src="/squid/watcher-red.webp" alt="" />
+        <b>{lobby ? clock(squid.lobbyUntil - now) : 'LIVE'}</b>
+        <small>Кальмар</small>
       </a>,
     );
   }

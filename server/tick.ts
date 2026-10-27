@@ -13,6 +13,7 @@ import { payPlayedMilestones } from './referrals';
 import { q } from './db';
 import { rotateFloatingPrices } from './floatingPrice';
 import { skyTick } from './sky';
+import { settleSquid } from './squid';
 
 /** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
 const NOTIFY_UNTIL_MS = 20_000;
@@ -63,8 +64,10 @@ export async function runTick() {
   const milestones = await job('milestones', () => payPlayedMilestones());
   // «Небо Meowl» with auto-repeat: the next flight once its interval since the last start has passed.
   const sky = await job('sky', () => skyTick());
+  // «Игра Кальмара»: the results once the room says it is over (players' apps usually get there first).
+  const squid = await job('squid', () => settleSquid());
   // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
   await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, sky, notified };
+  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, sky, squid, notified };
 }

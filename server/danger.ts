@@ -90,6 +90,10 @@ async function wipe(c: Queryable, userId: number | null) {
     // Claimed quests: the progress comes from the drops wiped above, so the running quests start over too.
     'quest_claims',
     'win_shares',
+    // «Небо Meowl» and «Игра Кальмара» (iteration 35): who flew / played and what they picked up.
+    'sky_picks',
+    'sky_players',
+    'squid_players',
   ]) {
     await c.query(`DELETE FROM ${table} ${only('user_id')}`, p);
   }

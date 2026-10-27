@@ -11,7 +11,9 @@ import { verifyLiveTicket, withLiveScope, type LivePush, type LiveTopic } from '
 import { dropsByIds, type LiveDrop } from '../server/liveDrops';
 import { handle } from '../server/router';
 import { useRooms, verifyRoomTicket } from '../server/rooms/bridge';
-import { SkyRoom, type RoomSocket } from '../server/rooms/sky';
+import { SkyRoom } from '../server/rooms/sky';
+import { SquidRoom } from '../server/rooms/squid';
+import type { RoomLogic, RoomSocket } from '../server/rooms/types';
 import { useImageStore } from '../server/storage';
 import { runTick } from '../server/tick';
 
@@ -42,8 +44,8 @@ const room = (env: Env, name: string) => env.ROOMS.get(env.ROOMS.idFromName(name
 function setup(env: Env) {
   useEnv(env);
   useRooms({
-    send: (name, msg) => room(env, name).send(msg),
-    call: (name, op, arg) => room(env, name).call(op, arg),
+    send: (name, msg) => room(env, name).send(name, msg),
+    call: (name, op, arg) => room(env, name).call(name, op, arg),
   });
   useImageStore({
     async put(key, image) {
@@ -162,6 +164,7 @@ export default {
       const forward = new Request(req.url, req);
       forward.headers.set('x-room-user', String(pass.userId));
       forward.headers.set('x-room-name', encodeURIComponent(pass.name));
+      forward.headers.set('x-room', pass.room);
       return room(env, pass.room).fetch(forward);
     }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
@@ -240,50 +243,56 @@ export class LiveHub extends DurableObject<Env> {
 }
 
 /**
- * One multiplayer room (iteration 35: a «Небо Meowl» run, `sky:<runId>`). The logic is server/rooms/sky.ts; this only
- * wires WebSockets and the 250 ms snapshot timer to it. The timer runs while somebody is in the room (the object
- * stays awake for the event, then empties and sleeps). The API reaches it through `send` (a coin taken, an egg) and
- * `call` (who is online where).
+ * One multiplayer room (iteration 35): a «Небо Meowl» run (`sky:<runId>`) or an «Игра Кальмара» game
+ * (`squid:<gameId>`). The logic lives in server/rooms/*.ts; this only wires WebSockets and the room's timer to it. The
+ * timer runs while somebody is connected (the object stays awake for the event, then empties and sleeps). The API
+ * reaches it through `send` (broadcasts) and `call` (the room's state, results, `init`, `close`).
  */
 export class GameRoom extends DurableObject<Env> {
-  private sky = new SkyRoom();
+  private logic: RoomLogic | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
 
+  private ensure(name: string): RoomLogic {
+    this.logic ??= name.startsWith('squid:') ? new SquidRoom() : new SkyRoom();
+    return this.logic;
+  }
+
   async fetch(req: Request): Promise<Response> {
+    const logic = this.ensure(req.headers.get('x-room') ?? 'sky:0');
     const id = Number(req.headers.get('x-room-user'));
     const name = decodeURIComponent(req.headers.get('x-room-name') ?? '') || 'Игрок';
     const pair = new WebSocketPair();
     const server = pair[1];
     server.accept();
     const sock: RoomSocket = { send: (d) => server.send(d), close: (code, reason) => server.close(code, reason) };
-    if (this.sky.join(id, name, sock)) {
+    if (logic.join(id, name, sock)) {
       server.addEventListener('message', (ev) => {
-        if (typeof ev.data === 'string') this.sky.message(id, sock, ev.data);
+        if (typeof ev.data === 'string') logic.message(id, sock, ev.data);
       });
       const bye = () => {
-        this.sky.leave(id, sock);
+        logic.leave(id, sock);
         this.idle();
       };
       server.addEventListener('close', bye);
       server.addEventListener('error', bye);
-      this.timer ??= setInterval(() => this.sky.flush(), 250);
+      this.timer ??= setInterval(() => logic.tick(), logic.tickMs);
     }
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
   private idle() {
-    if (this.sky.size === 0 && this.timer) {
+    if (this.logic && this.logic.size === 0 && this.timer) {
       clearInterval(this.timer);
       this.timer = null;
     }
   }
 
-  async send(msg: unknown): Promise<void> {
-    this.sky.broadcast(msg);
+  async send(name: string, msg: unknown): Promise<void> {
+    this.ensure(name).broadcast(msg);
   }
 
-  async call(op: string, arg?: unknown): Promise<unknown> {
-    const result = this.sky.call(op, arg);
+  async call(name: string, op: string, arg?: unknown): Promise<unknown> {
+    const result = this.ensure(name).call(op, arg);
     this.idle();
     return result;
   }

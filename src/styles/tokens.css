@@ -82,6 +82,13 @@
   --sky-top: oklch(0.62 0.12 240);
   --sky-bottom: oklch(0.82 0.08 215);
   --sky-egg: oklch(0.75 0.17 345);
+  /* «Игра Кальмара» (iteration 35): the guards' pink, the tracksuit teal, the lights, the bridge glass, the candy. */
+  --squid-pink: oklch(0.66 0.21 0);
+  --squid-teal: oklch(0.6 0.1 172);
+  --squid-go: oklch(0.8 0.19 150);
+  --squid-stop: oklch(0.64 0.23 25);
+  --squid-glass: oklch(0.86 0.06 210);
+  --squid-candy: oklch(0.8 0.13 75);
   /* «ДЕМО» (iteration 35): an admin's demo gift and what it wins — play money, so the cool blue of a play chip. */
   --demo: var(--blue);
   --demo-soft: var(--blue-soft);

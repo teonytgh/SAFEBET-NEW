@@ -51,15 +51,16 @@ async function loadApi(server) {
     if (method === 'sendMessage' || method === 'sendPhoto') return { message_id: ++messageId };
     return true;
   });
-  // Multiplayer rooms («Небо Meowl») in this process: the same room logic the Worker's GameRoom wraps.
+  // Multiplayer rooms («Небо Meowl», «Игра Кальмара») in this process: the same room logic the Worker's GameRoom wraps.
   const { SkyRoom } = await server.ssrLoadModule('/server/rooms/sky.ts');
+  const { SquidRoom } = await server.ssrLoadModule('/server/rooms/squid.ts');
   const bridge = await server.ssrLoadModule('/server/rooms/bridge.ts');
   const room = (name) => {
     let r = rooms.get(name);
     if (!r) {
-      r = new SkyRoom();
+      r = name.startsWith('squid:') ? new SquidRoom() : new SkyRoom();
       rooms.set(name, r);
-      setInterval(() => r.flush(), 250).unref();
+      setInterval(() => r.tick(), r.tickMs).unref();
     }
     return r;
   };
@@ -78,6 +79,18 @@ async function loadApi(server) {
 const localApi = {
   name: 'local-api',
   configureServer(server) {
+    // Local only (never in the Worker): walk a room through its phases for e2e checks —
+    // /__dev/room?name=squid:1&op=skip ends the current phase now, &op=stage&stage=cookie starts a stage at once,
+    // any other op only reads the room's stats.
+    server.middlewares.use(async (req, res, next) => {
+      if (!req.url?.startsWith('/__dev/room')) return next();
+      await loadApi(server);
+      const url = new URL(req.url, 'http://localhost');
+      const r = roomOf(url.searchParams.get('name') ?? '');
+      if (url.searchParams.get('op') === 'stage') r.startStage(url.searchParams.get('stage'));
+      else if (url.searchParams.get('op') === 'skip') r.phaseEnds = Date.now();
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(r.call('stats')));
+    });
     server.middlewares.use(async (req, res, next) => {
       if (!req.url?.startsWith('/api/')) return next();
       try {

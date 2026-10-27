@@ -91,7 +91,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -319,6 +319,25 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   by the API through `server/rooms/bridge.ts`; at most 150 players a room (free-plan request budget). Sprites:
   `scripts/blender/sky_sprites.py` (Meowl from above with six wing-beat frames, pine, oak, autumn oak, rock, two houses,
   mill) → `public/sky/*.webp` + `src/lib/sky/sprites.json` (anchor + units per pixel); the egg is the owner's picture.
+- «Игра Кальмара» (iteration 35, `#/squid`, rules in `shared/squid.ts`, `server/squid.ts`, the referee
+  `server/rooms/squid.ts`, Worker-applied migration `squid`, tables `squid_games`, `squid_players`, setting `squid`): an
+  admin event (admin «Ивенты» → Игра Кальмара): 1–10 prize places (a brainrot or coins each), «только с пополнением»
+  (default on), the bot invite (default on; stopped once the lobby closes). The start puts the game in the catalog, so
+  every open app gets `SquidInvite` at once (and a square in the events row, a home card, a menu item); 2 minutes to get
+  in (`SQUID_LOBBY_MS`), then 4 knock-out stages with a 9-second break before each: «Тише едешь» (3 min: hold to run on
+  green; moving on red after a 400 ms grace or not finishing = out; the room caps the speed), «Кровавая ночь» (30 s, all
+  against all, 100 HP, a sword hit 15–20 within reach, 600 ms cooldown), «Сахарные соты» (3 min: trace your shape —
+  circle, triangle, star, heart — off the line or too fast cracks it; a stroke starts only on the line; the app sends a
+  point every ≥ 50 ms so finger jitter never reads as «too fast»), «Стеклянный мост» (as many spans as players reach it,
+  2–18 — `bridgeSpans`, else a few survivors would all fall; 7 s a step, the room steps for an idle walker; a step
+  shows everyone which glass holds). Places go by crossing order; the room is the authority (the API only asks it
+  `results`), `settleSquid` (players' apps when they see «done», and the tick) records everyone and pays once under the
+  game's row lock; staff play but never take a place — the prize goes to the next player (as in giveaways). Players who
+  join after the lobby only watch. The watcher is our own giant Meowl statue, not the show's doll; no blood — «выбыл».
+  The same `GameRoom` class hosts both games (picked by the room name's `sky:` / `squid:` prefix). Art:
+  `scripts/blender/squid_art.py` → `public/squid/*.webp` (watcher back / red-eyed, candy, sword, the arena; its torches
+  were recoloured to fire and the wood darkened to night in post). Local e2e: `scripts/local-dev.mjs` serves
+  `/__dev/room?name=squid:<id>&op=skip|stage&stage=<s>` to walk a room through its phases (never in the Worker).
 - «Щелчок» (admin «Ивенты» → Щелчок, `snap` setting): our take on Sammy's Snap from Steal a Brainrot. The admin picks
   1–180 minutes and the events; every chosen event runs until the same moment (a longer one keeps its end) and every
   open app — or one opened within 10 minutes — plays the 10-second cutscene once (`SnapOverlay`, seen-mark
