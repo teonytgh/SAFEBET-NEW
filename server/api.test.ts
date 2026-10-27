@@ -1686,6 +1686,10 @@ describe('danger zone', () => {
 
   it('wipes every player with the password and the phrase; payment ledgers stay', { timeout: 30_000 }, async () => {
     const payments = (await pool.query('SELECT count(*)::int AS n FROM star_payments')).rows[0].n;
+    // Tickets and claimed quests are game state too (tickets open ticket cases); admins stay admins.
+    await pool.query('UPDATE users SET tickets = 77 WHERE id = $1', [ALICE]);
+    await pool.query(`INSERT INTO quest_claims (user_id, quest, period, reward, currency) VALUES ($1, 'wipe-test', 'p', 5, 'tickets') ON CONFLICT DO NOTHING`, [ALICE]);
+    const admins = (await pool.query('SELECT count(*)::int AS n FROM admins')).rows[0].n;
     expect((await call(OWNER, 'POST', '/api/admin/danger/wipe', { password: PASSWORD, confirm: 'да' })).data.error).toBe('invalid');
     const r = await ok(OWNER, 'POST', '/api/admin/danger/wipe', { password: PASSWORD, confirm: 'СТЕРЕТЬ ВСЁ' });
     expect(r.players).toBeGreaterThanOrEqual(5);
@@ -1695,6 +1699,10 @@ describe('danger zone', () => {
               (SELECT count(*) FROM withdrawals WHERE status <> 'done')::int AS open, (SELECT count(*) FROM star_payments)::int AS payments`,
     );
     expect(left.rows[0]).toEqual({ inv: 0, drops: 0, battles: 0, keys: 0, rich: 0, open: 0, payments });
+    const extra = await pool.query(
+      `SELECT (SELECT count(*) FROM users WHERE tickets <> 0)::int AS tickets, (SELECT count(*) FROM quest_claims)::int AS quests, (SELECT count(*) FROM admins)::int AS admins`,
+    );
+    expect(extra.rows[0]).toEqual({ tickets: 0, quests: 0, admins });
     // Players still log in and play from zero.
     const me = await ok(ALICE, 'GET', '/api/me');
     expect(me.user.balance).toBe(0);

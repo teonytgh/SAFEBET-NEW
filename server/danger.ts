@@ -1,4 +1,5 @@
 import type { Viewer } from './auth';
+import { ensureSchema } from './autoMigrate';
 import { num, one, tx, type Queryable } from './db';
 import { env, isOwnerId } from './env';
 import { HttpError, bad, forbidden } from './errors';
@@ -86,17 +87,20 @@ async function wipe(c: Queryable, userId: number | null) {
     'mines_seeds',
     'mines_runs',
     'giveaway_entries',
+    // Claimed quests: the progress comes from the drops wiped above, so the running quests start over too.
+    'quest_claims',
+    'win_shares',
   ]) {
     await c.query(`DELETE FROM ${table} ${only('user_id')}`, p);
   }
   await c.query(`DELETE FROM ref_payouts ${only('referrer_id')}`, p);
-  // ref_milestones stay: a threshold a friend already crossed must never pay twice.
+  // ref_milestones and rank_gifts stay: a threshold already paid (ranks come from deposits, which stay) never pays twice.
   // A battle is shared history: a reset player loses only the ones nobody joined yet.
   await c.query(userId === null ? 'DELETE FROM battles' : `DELETE FROM battles WHERE status = 'waiting' AND creator_id = $1`, p);
   // Players' own promo codes were paid from the coins being wiped.
   await c.query(`DELETE FROM promo_codes WHERE owner_id IS NOT NULL ${and('owner_id')}`, p);
   await c.query(
-    `UPDATE users SET balance = 0, ref_balance = 0, ref_carry = 0, cases_opened = 0, upgrades = 0, dice_rolls = 0, crash_rounds = 0,
+    `UPDATE users SET balance = 0, ref_balance = 0, ref_carry = 0, tickets = 0, cases_opened = 0, upgrades = 0, dice_rolls = 0, crash_rounds = 0,
        withdrawn_value = 0, free_case_at = NULL, free_share_at = NULL, nick_case_at = NULL, free_notified_at = NULL ${only('id')}`,
     p,
   );
@@ -105,6 +109,8 @@ async function wipe(c: Queryable, userId: number | null) {
 
 export async function resetPlayer(admin: Viewer, body: Body) {
   await checkPassword(admin, body);
+  // The tables of the Worker-applied migrations (tickets, quests) must exist before the wipe touches them.
+  await ensureSchema();
   const user = await resolveUser(body.user);
   const id = num(user.id);
   if (isOwnerId(id) && id !== admin.id) throw forbidden('Владельца может обнулить только он сам');
@@ -124,6 +130,8 @@ export async function resetPlayer(admin: Viewer, body: Body) {
 
 export async function wipeAllPlayers(admin: Viewer, body: Body) {
   await checkPassword(admin, body);
+  // The tables of the Worker-applied migrations (tickets, quests) must exist before the wipe touches them.
+  await ensureSchema();
   if (str(body.confirm, 'подтверждение', 1, 40) !== WIPE_PHRASE) throw bad('invalid', `Впиши «${WIPE_PHRASE}» для подтверждения`);
   const result = await tx(async (c) => {
     // Nothing else may touch balances while they are being zeroed.

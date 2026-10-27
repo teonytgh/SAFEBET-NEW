@@ -156,7 +156,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - Owner-only admin sections: «Рассылка» (`announce` in `server/admin.ts`: photo + text + button to an app section, test
   to self, sent to every non-blocked player through `broadcasts` by the tick, max 40 messages a minute because of the
   Worker's subrequest limit) and «Опасная зона» (`server/danger.ts`: reset one player or wipe all players' coins,
-  items, history, keys, open withdrawals…; Stars payments, brainrot deposits and done withdrawals stay). The danger zone
+  tickets, items, history, keys, claimed quests, open withdrawals…; admins, titles, Stars payments, brainrot deposits,
+  done withdrawals, rank gifts and referral milestones stay — a new game-state table/column must be added to `wipe`). The danger zone
   password is the Worker secret `WIPE_PASSWORD` — never in the repo; 5 wrong tries lock it for 15 minutes.
 - Spiders (`src/components/Spiders.tsx`, Halloween skin only): one dangles on a thread, two crawl along the edges; a tap
   scares them off. CSS/DOM only, off with reduced motion.
