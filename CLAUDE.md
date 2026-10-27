@@ -335,8 +335,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   game's row lock; staff play but never take a place — the prize goes to the next player (as in giveaways). Players who
   join after the lobby only watch. The watcher is our own giant Meowl statue, not the show's doll; no blood — «выбыл».
   The same `GameRoom` class hosts both games (picked by the room name's `sky:` / `squid:` prefix). Art:
-  `scripts/blender/squid_art.py` → `public/squid/*.webp` (watcher back / red-eyed, candy, sword, the arena; its torches
-  were recoloured to fire and the wood darkened to night in post). Local e2e: `scripts/local-dev.mjs` serves
+  `scripts/blender/squid_art.py` → `public/squid/*.webp` (watcher back / red-eyed, candy, sword, the arena — its torches
+  recoloured to fire and the wood darkened to night in post —, the «Тише едешь» sand field between pink-capped walls,
+  the bridge's tempered pane and the broken one, 4:1); on a PC the game page is a 600 px column. Local e2e: `scripts/local-dev.mjs` serves
   `/__dev/room?name=squid:<id>&op=skip|stage&stage=<s>` to walk a room through its phases (never in the Worker).
 - «Щелчок» (admin «Ивенты» → Щелчок, `snap` setting): our take on Sammy's Snap from Steal a Brainrot. The admin picks
   1–180 minutes and the events; every chosen event runs until the same moment (a longer one keeps its end) and every
