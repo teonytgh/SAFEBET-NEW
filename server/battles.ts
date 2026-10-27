@@ -105,6 +105,7 @@ export async function createBattle(v: Viewer, body: Body) {
     if (!table || !table.items.length) throw notFound('Кейс недоступен');
     if (table.losing) throw rebalancing();
     if (table.kind === 'free' || table.price <= 0) throw bad('free_case', 'Бесплатный кейс нельзя поставить в батл');
+    if (table.floating) throw bad('floating_price', 'Кейс с плавающей ценой нельзя поставить в батл: цена может смениться, пока ждёшь соперника');
     const { rows: open } = await c.query<{ n: string }>(`SELECT count(*) AS n FROM battles WHERE creator_id = $1 AND status = 'waiting'`, [v.id]);
     if (num(open[0]?.n) >= MAX_WAITING_PER_USER) throw bad('too_many', `Можно ждать не больше ${MAX_WAITING_PER_USER} батлов одновременно`);
     await spendCoins(c, v.id, table.price);

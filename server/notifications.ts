@@ -1,6 +1,6 @@
 import { num, q, type Queryable } from './db';
 import { promo, siteUrl } from './env';
-import { getSettings } from './settings';
+import { getSettings, luckState } from './settings';
 import { BotRefusal, botCall, escapeHtml } from './telegram';
 
 /**
@@ -110,8 +110,8 @@ async function runBroadcast(budget: number, deadline: number): Promise<number> {
      RETURNING *`,
   );
   if (!b) return 0;
-  // «x2 luck is on» must not reach anyone after the event ended or was switched off.
-  if (b.kind === 'luck' && !(await getSettings()).luckUntil) {
+  // «luck is on» must not reach anyone after the event ended or was switched off.
+  if (b.kind === 'luck' && !luckState(await getSettings())) {
     await q('UPDATE broadcasts SET finished_at = now(), lease_until = NULL WHERE id = $1', [b.id]);
     return 0;
   }
@@ -293,8 +293,8 @@ const duration = (minutes: number) => {
   return [h && `${h} ч`, m && `${m} мин`].filter(Boolean).join(' ');
 };
 
-export const luckBroadcast = (minutes: number): Outgoing => ({
-  html: `🍀 <b>x2 УДАЧА ВКЛЮЧЕНА!</b>\nСледующие ${duration(minutes)} шанс окупа во всех кейсах и батлах удвоен.\nУспей открыть кейсы, пока горит таймер ⏳`,
+export const luckBroadcast = (minutes: number, x = 2): Outgoing => ({
+  html: `🍀 <b>x${x} УДАЧА ВКЛЮЧЕНА!</b>\nСледующие ${duration(minutes)} шанс окупа во всех кейсах и батлах ${x === 2 ? 'удвоен' : `×${x}`}.\nУспей открыть кейсы, пока горит таймер ⏳`,
   photo: promo('luck.jpg'),
-  button: { text: '🍀 Крутить с x2 удачей' },
+  button: { text: `🍀 Крутить с x${x} удачей` },
 });

@@ -41,6 +41,9 @@ interface GiveawayRow {
   ends_at: string;
   min_deposit: string;
   need_channel: boolean;
+  /** Iteration 35: a brainrot deposit of this brainrot (this many) in the period. */
+  need_brainrot?: string | null;
+  need_brainrot_count?: number;
   status: 'active' | 'finished' | 'cancelled';
   created_at: string;
   settled_at: string | null;
@@ -62,6 +65,16 @@ interface PlayerRow {
 const eligible = (staff: string) =>
   `NOT EXISTS (SELECT 1 FROM punishments p WHERE p.user_id = u.id AND p.revoked_at IS NULL AND (p.until IS NULL OR p.until > now()))
    AND NOT EXISTS (SELECT 1 FROM admins a WHERE a.user_id = u.id) AND u.id <> ALL(${staff}::bigint[])`;
+
+/**
+ * «Пополни брейнрота X» (iteration 35): how many of brainrot `$nb` the player brought in credited brainrot deposits
+ * from $1 to $2 must reach `$nc`. With no brainrot asked ($nb NULL) it always holds.
+ */
+const brainrotOk = (nb: string, nc: string) =>
+  `(${nb}::text IS NULL OR (SELECT coalesce(sum((it->>'count')::int), 0) FROM item_deposits d, jsonb_array_elements(d.items) it
+     WHERE d.user_id = u.id AND d.status = 'credited' AND d.updated_at >= $1 AND d.updated_at < $2 AND it->>'brainrotId' = ${nb}) >= ${nc})`;
+
+const needOf = (g: GiveawayRow) => [g.need_brainrot ?? null, g.need_brainrot_count ?? 1] as const;
 
 const isStaff = async (userId: number) => OWNER_IDS.includes(userId) || !!(await one('SELECT 1 FROM admins WHERE user_id = $1', [userId]));
 
@@ -91,7 +104,7 @@ function raceSql(kind: 'deposit_race' | 'referral_race') {
       SELECT s.user_id, s.score, u.first_name, u.last_name, u.photo_url, u.public_id,
         row_number() OVER (ORDER BY s.score DESC, u.created_at, u.id) AS place, count(*) OVER () AS field
       FROM scores s JOIN users u ON u.id = s.user_id
-      WHERE ${eligible('$6')})
+      WHERE ${eligible('$6')} AND ${brainrotOk('$7', '$8')})
     SELECT * FROM ranked WHERE place <= $4 OR user_id = $5 ORDER BY place`;
 }
 
@@ -103,8 +116,27 @@ interface RankedRow extends PlayerRow {
 }
 
 async function raceStandings(c: Queryable, g: GiveawayRow, top: number, me = 0): Promise<RankedRow[]> {
-  const { rows } = await c.query<RankedRow>(raceSql(g.kind as 'deposit_race' | 'referral_race'), [new Date(g.starts_at), periodEnd(g), num(g.min_deposit), top, me, OWNER_IDS]);
+  const { rows } = await c.query<RankedRow>(raceSql(g.kind as 'deposit_race' | 'referral_race'), [
+    new Date(g.starts_at),
+    periodEnd(g),
+    num(g.min_deposit),
+    top,
+    me,
+    OWNER_IDS,
+    ...needOf(g),
+  ]);
   return rows;
+}
+
+/** How many of the asked brainrot the player brought in the period (null when none is asked). */
+async function myBrainrots(c: Queryable, g: GiveawayRow, userId: number): Promise<number | null> {
+  if (!g.need_brainrot) return null;
+  const { rows } = await c.query<{ n: string }>(
+    `SELECT coalesce(sum((it->>'count')::int), 0) AS n FROM item_deposits d, jsonb_array_elements(d.items) it
+     WHERE d.user_id = $3 AND d.status = 'credited' AND d.updated_at >= $1 AND d.updated_at < $2 AND it->>'brainrotId' = $4`,
+    [new Date(g.starts_at), periodEnd(g), userId, g.need_brainrot],
+  );
+  return num(rows[0]?.n);
 }
 
 /** A player's own net deposits in the giveaway's period (draw requirements). */
@@ -203,7 +235,7 @@ export async function giveawayDetail(v: Viewer, idParam: string): Promise<Giveaw
   const id = num(g.id);
   const race = g.kind !== 'draw';
   const { freeGate } = await getSettings();
-  const [prizes, winners, entries, standings, joined, net, myWin] = await Promise.all([
+  const [prizes, winners, entries, standings, joined, net, myWin, brought] = await Promise.all([
     prizesOf([id]),
     winnersOf([id], false),
     one<{ n: string }>('SELECT count(*) AS n FROM giveaway_entries WHERE giveaway_id = $1', [id]),
@@ -211,7 +243,10 @@ export async function giveawayDetail(v: Viewer, idParam: string): Promise<Giveaw
     one('SELECT 1 FROM giveaway_entries WHERE giveaway_id = $1 AND user_id = $2', [id, v.id]),
     race ? Promise.resolve(0) : myNet(db, g, v.id),
     one<{ place: number; score: string | null }>('SELECT place, score FROM giveaway_winners WHERE giveaway_id = $1 AND user_id = $2', [id, v.id]),
+    myBrainrots(db, g, v.id),
   ]);
+  const needBrainrot = g.need_brainrot ? { brainrotId: g.need_brainrot, count: g.need_brainrot_count ?? 1, have: brought ?? 0 } : null;
+  const brainrotDone = !needBrainrot || needBrainrot.have >= needBrainrot.count;
   const won = winners.get(id) ?? [];
   const mine = standings.find((r) => num(r.user_id) === v.id);
   const channel = g.need_channel && freeGate.channel ? { username: freeGate.channel, url: channelUrl(freeGate.channel) } : null;
@@ -220,6 +255,7 @@ export async function giveawayDetail(v: Viewer, idParam: string): Promise<Giveaw
     description: g.description,
     conditions: g.conditions,
     minDeposit: num(g.min_deposit),
+    needBrainrot,
     channel,
     top: standings.filter((r) => num(r.place) <= GIVEAWAY_TOP).map((r) => player(r, num(r.place))),
     field: race ? num(standings[0]?.field) : num(entries?.n),
@@ -227,7 +263,7 @@ export async function giveawayDetail(v: Viewer, idParam: string): Promise<Giveaw
       place: mine ? num(mine.place) : (myWin?.place ?? null),
       score: mine ? num(mine.score) : race ? num(myWin?.score) : net,
       joined: !!joined,
-      eligible: race ? !!mine || !!myWin : net >= num(g.min_deposit),
+      eligible: race ? !!mine || !!myWin : net >= num(g.min_deposit) && brainrotDone,
     },
     winners: won,
   };
@@ -247,6 +283,14 @@ export async function joinGiveaway(v: Viewer, idParam: string) {
     const net = await myNet(db, g, v.id);
     if (net < need) throw bad('need_deposit', `Нужно пополнить на ${need.toLocaleString('ru-RU')} B за время розыгрыша`, { need, have: net });
   }
+  if (g.need_brainrot) {
+    const have = (await myBrainrots(db, g, v.id)) ?? 0;
+    const want = g.need_brainrot_count ?? 1;
+    if (have < want) {
+      const b = await one<{ name: string }>('SELECT name FROM brainrots WHERE id = $1', [g.need_brainrot]);
+      throw bad('need_brainrot', `Пополни ${b?.name ?? 'брейнрота'}${want > 1 ? ` ×${want}` : ''} за время розыгрыша (сейчас ${have})`, { have, want });
+    }
+  }
   if (g.need_channel) {
     const { freeGate } = await getSettings();
     if (freeGate.channel && (await channelStatus(freeGate.channel, v.id)) === 'missing') {
@@ -265,8 +309,8 @@ async function drawWinners(g: GiveawayRow, places: number): Promise<PlayerRow[]>
     `WITH net AS (${NET_DEPOSITS})
      SELECT e.user_id, coalesce(n.net, 0) AS score, u.first_name, u.last_name, u.photo_url, u.public_id
      FROM giveaway_entries e JOIN users u ON u.id = e.user_id LEFT JOIN net n ON n.user_id = e.user_id
-     WHERE e.giveaway_id = $4 AND coalesce(n.net, 0) >= $3 AND ${eligible('$5')}`,
-    [new Date(g.starts_at), periodEnd(g), num(g.min_deposit), num(g.id), OWNER_IDS],
+     WHERE e.giveaway_id = $4 AND coalesce(n.net, 0) >= $3 AND ${eligible('$5')} AND ${brainrotOk('$6', '$7')}`,
+    [new Date(g.starts_at), periodEnd(g), num(g.min_deposit), num(g.id), OWNER_IDS, ...needOf(g)],
   );
   for (let i = pool.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
@@ -363,6 +407,8 @@ function fields(body: Body, partial: boolean) {
     ends_at: Date;
     min_deposit: number;
     need_channel: boolean;
+    need_brainrot: string | null;
+    need_brainrot_count: number;
   }> = {};
   if (!partial) out.kind = oneOf<GiveawayKind>(body.kind, 'формат', GIVEAWAY_KINDS);
   if (!partial || body.title !== undefined) out.title = str(body.title, 'название', 2, 60).trim();
@@ -377,7 +423,19 @@ function fields(body: Body, partial: boolean) {
   if (!partial || body.endsAt !== undefined) out.ends_at = new Date(int(body.endsAt, 'окончание', 0));
   if (!partial || body.minDeposit !== undefined) out.min_deposit = body.minDeposit === 0 || body.minDeposit === '' || body.minDeposit === undefined ? 0 : money(body.minDeposit, 'порог пополнений', 0, 10_000_000);
   if (!partial || body.needChannel !== undefined) out.need_channel = bool(body.needChannel);
+  // «Пополни брейнрота X»: a brainrot from the deposit list, how many (1–50); empty = no such condition.
+  if (!partial || body.needBrainrot !== undefined) {
+    out.need_brainrot = body.needBrainrot === null || body.needBrainrot === '' || body.needBrainrot === undefined ? null : str(body.needBrainrot, 'брейнрот', 1, 80);
+  }
+  if (!partial || body.needBrainrotCount !== undefined) out.need_brainrot_count = body.needBrainrotCount === undefined || body.needBrainrotCount === '' ? 1 : int(body.needBrainrotCount, 'сколько штук', 1, 50);
   return out;
+}
+
+/** The asked brainrot must be one players can deposit. */
+async function checkNeedBrainrot(c: Queryable, id: string | null | undefined) {
+  if (!id) return;
+  const { rows } = await c.query('SELECT 1 FROM deposit_items WHERE brainrot_id = $1', [id]);
+  if (!rows[0]) throw bad('invalid', 'Этого брейнрота нет в списке пополнений — его нельзя внести');
 }
 
 /** Prize brainrots per place, 1…N in order, from the active catalog (brainrots only: they land in the inventory). */
@@ -419,6 +477,8 @@ export async function adminGiveaways() {
     conditions: r.conditions,
     minDeposit: num(r.min_deposit),
     needChannel: r.need_channel,
+    needBrainrot: r.need_brainrot ?? null,
+    needBrainrotCount: r.need_brainrot_count ?? 1,
     winners: num(r.winners),
     settledAt: ms(r.settled_at),
   }));
@@ -435,6 +495,8 @@ export async function createGiveaway(admin: Viewer, body: Body) {
       [f.kind, f.title, f.description, f.conditions, f.banner, f.starts_at, f.ends_at, f.min_deposit, f.need_channel, admin.id],
     );
     const id = num(rows[0]!.id);
+    await checkNeedBrainrot(c, f.need_brainrot);
+    await c.query('UPDATE giveaways SET need_brainrot = $2, need_brainrot_count = $3 WHERE id = $1', [id, f.need_brainrot, f.need_brainrot_count]);
     for (const [i, brainrotId] of prizes.entries()) {
       await c.query('INSERT INTO giveaway_prizes (giveaway_id, place, brainrot_id) VALUES ($1, $2, $3)', [id, i + 1, brainrotId]);
     }
@@ -456,6 +518,7 @@ export async function updateGiveaway(admin: Viewer, idParam: string, body: Body)
       min_deposit: f.min_deposit ?? num(g.min_deposit),
     };
     checkPeriod(merged);
+    await checkNeedBrainrot(c, f.need_brainrot);
     const sets: string[] = [];
     const params: unknown[] = [g.id];
     for (const [k, val] of Object.entries(f)) {

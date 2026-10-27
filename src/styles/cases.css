@@ -1597,3 +1597,220 @@
     animation: none;
   }
 }
+
+/* «НОВЫЙ» / «РЕДИЗАЙН» (iteration 35): a ribbon over the corner and a soft halo behind the art. */
+.case-card__badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  padding: 4px 9px 3px;
+  border-radius: var(--r-pill);
+  font: 800 10px/1 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink, var(--on-accent));
+  background: var(--accent);
+  box-shadow: 0 6px 16px -6px var(--accent-glow);
+}
+
+.case-card--new {
+  border-color: var(--accent-line);
+}
+
+.case-card--new .case-card__stage {
+  background:
+    radial-gradient(75% 65% at 50% 45%, var(--accent-soft), transparent 74%),
+    radial-gradient(70% 60% at 50% 42%, var(--blue-soft), transparent 72%),
+    linear-gradient(180deg, var(--surface-2), var(--bg-deep));
+}
+
+.case-card--redesign {
+  border-color: var(--blue-line);
+}
+
+.case-card--redesign .case-card__badge {
+  color: var(--text);
+  background: linear-gradient(135deg, var(--blue-strong), var(--blue));
+  box-shadow: 0 6px 16px -6px var(--blue-glow);
+}
+
+.case-card--redesign .case-card__stage {
+  background:
+    radial-gradient(75% 65% at 50% 45%, var(--blue-soft), transparent 70%),
+    conic-gradient(from 200deg at 50% 45%, transparent, var(--blue-soft), transparent 40%),
+    linear-gradient(180deg, var(--surface-2), var(--bg-deep));
+}
+
+/* A slow glint across the ribbon. */
+.case-card__badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(110deg, transparent 35%, oklch(1 0 0 / 0.45) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: badge-glint 3.6s ease-in-out infinite;
+}
+
+@keyframes badge-glint {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  80%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+/* Floating price («Биткоин»): the chart under the art, ▲ / ▼ by the price. */
+.case-card__stage {
+  position: relative;
+}
+
+.case-card__chart {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 6%;
+  height: 26%;
+}
+
+.price-chart {
+  overflow: visible;
+  animation: chart-in 0.6s var(--ease-out) 0.15s both;
+}
+
+/* No dash «drawing»: with a stretched chart (non-scaling strokes) Chromium cut the line into dashes. */
+.price-chart__line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.price-chart__dot {
+  stroke-width: 7;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.price-chart__area {
+  stroke: none;
+  opacity: 0.18;
+}
+
+.price-chart.is-up :is(.price-chart__line, .price-chart__dot) {
+  stroke: var(--green);
+}
+
+.price-chart.is-up .price-chart__area {
+  fill: var(--green);
+}
+
+.price-chart.is-down :is(.price-chart__line, .price-chart__dot) {
+  stroke: var(--red);
+}
+
+.price-chart.is-down .price-chart__area {
+  fill: var(--red);
+}
+
+@keyframes chart-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.price-trend {
+  margin-left: 2px;
+  font-size: 10px;
+}
+
+.price-trend.is-up {
+  color: var(--green-strong, var(--green));
+}
+
+.price-trend.is-down {
+  color: var(--red-strong, var(--red));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case-card__badge::after {
+    animation: none;
+  }
+
+  .price-chart {
+    animation: none;
+  }
+}
+
+/* On the gold price button the arrow takes the button's ink (green/red on gold doesn't read). */
+.case-card__price .price-trend {
+  color: inherit;
+  opacity: 0.85;
+}
+
+/* The case page: ribbon over the art, the floating price panel (iteration 35). */
+.case-hero {
+  position: relative;
+}
+
+.case-hero__badge {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 5px 12px 4px;
+  border-radius: var(--r-pill);
+  font: 800 11px/1 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink, var(--on-accent));
+  background: var(--accent);
+  box-shadow: 0 8px 22px -8px var(--accent-glow);
+}
+
+.case-hero__badge--redesign {
+  color: var(--text);
+  background: linear-gradient(135deg, var(--blue-strong), var(--blue));
+  box-shadow: 0 8px 22px -8px var(--blue-glow);
+}
+
+.float-price {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+}
+
+.float-price__chart {
+  width: 100%;
+  height: 48px;
+}
+
+.float-price__now {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.float-price__now b {
+  font: 800 20px/1 var(--font-display);
+  color: var(--text);
+}
+
+.float-price__text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-2);
+}

@@ -38,7 +38,8 @@ function BattleLobby() {
   const me = useMe();
   const catalog = useCatalog();
   const now = useNow(1000);
-  const paid = catalog.cases.filter((c) => c.kind === 'paid');
+  // A floating price («Биткоин») could change between the two players' stakes: never in battles (the server refuses).
+  const paid = catalog.cases.filter((c) => c.kind === 'paid' && !c.priceCycle);
   const [caseId, setCaseId] = useState(() => paid[0]?.id ?? null);
   const [busy, setBusy] = useState(false);
   const list = useQuery({

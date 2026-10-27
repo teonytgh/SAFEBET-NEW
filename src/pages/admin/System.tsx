@@ -5,7 +5,7 @@ import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
 import { Icon } from '../../components/Icon';
 import { Switch } from '../../components/Toggle';
-import { EVENT_INFO, MAX_SNAP_MINUTES, type EventId } from '../../../shared/events';
+import { EVENT_INFO, MAX_SNAP_MINUTES, SNAP_DEFAULT_EVENTS, type EventId } from '../../../shared/events';
 import { useCatalog } from '../../api/queries';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { toast } from '../../store/toast';
@@ -142,14 +142,15 @@ export function Luck() {
   );
 }
 
-const SNAP_EVENTS: EventId[] = ['cases', 'fuse', 'upgrade', 'tacos'];
+/** Every event the snap can switch on; x4 / x8 luck only when picked (the default is x2, SNAP_DEFAULT_EVENTS). */
+const SNAP_EVENTS: EventId[] = ['cases', 'luck4', 'luck8', 'fuse', 'upgrade', 'tacos'];
 
 /** «Щелчок»: every chosen event at once for N minutes, with the cutscene in every open app. */
 function SnapCard() {
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
   const now = useNow(1000);
   const [minutes, setMinutes] = useState('5');
-  const [events, setEvents] = useState<EventId[]>(SNAP_EVENTS);
+  const [events, setEvents] = useState<EventId[]>([...SNAP_DEFAULT_EVENTS]);
   const save = useAdminAction((body: { minutes: number; events: EventId[] }) => adminApi<SettingsData>('/settings', 'POST', { snap: body }), {
     success: 'Щелчок! У всех открытых приложений пошла катсцена',
     catalog: true,
@@ -297,29 +298,55 @@ function TacosCard() {
   );
 }
 
+const LUCK_LEVELS = [
+  { x: 2, key: 'luckUntil', icon: '/luck-clover.webp', text: 'удваивается' },
+  { x: 4, key: 'luck4Until', icon: EVENT_INFO.luck4.icon, text: 'растёт в 4 раза' },
+  { x: 8, key: 'luck8Until', icon: EVENT_INFO.luck8.icon, text: 'растёт в 8 раз' },
+] as const;
+
+/** x2 / x4 / x8 luck: each is its own event, the strongest running one counts. Real odds, the 88 % average stays. */
 function LuckCard() {
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const [x, setX] = useState<2 | 4 | 8>(2);
   const [amount, setAmount] = useState('30');
   const [unit, setUnit] = useState<'min' | 'hour'>('min');
   const [notify, setNotify] = useState(true);
-  const save = useAdminAction((minutes: number) => adminApi<SettingsData>('/settings', 'POST', { luck: { minutes, notify } }), {
-    success: (r) => (r.luckUntil && notify && !until ? 'Включено — рассылка в бот уже пошла' : 'Готово'),
+  const level = LUCK_LEVELS.find((l) => l.x === x)!;
+  const save = useAdminAction((minutes: number) => adminApi<SettingsData>('/settings', 'POST', { luck: { minutes, notify, x } }), {
+    success: (r) => (r[level.key] && notify && !until ? 'Включено — рассылка в бот уже пошла' : 'Готово'),
     catalog: true,
   });
   const broadcasts = useAdminQuery<Data<typeof AdminApi.broadcasts>>(['broadcasts'], '/broadcasts');
   const last = broadcasts.data?.list[0];
   const now = useNow(1000);
-  const until = settings.data?.luckUntil ?? null;
+  const until = settings.data?.[level.key] ?? null;
   const left = until ? Math.max(0, until - now) : 0;
   const minutes = (Number(amount) || 0) * (unit === 'hour' ? 60 : 1);
 
   return (
-    <Card title="x2 Удача">
+    <Card title="Удача в кейсах">
+      <div className="aluck-levels" role="group" aria-label="Уровень удачи">
+        {LUCK_LEVELS.map((l) => {
+          const on = (settings.data?.[l.key] ?? 0) > now;
+          return (
+            <button key={l.x} type="button" className={cx('aluck-level', x === l.x && 'is-active', on && 'is-on')} aria-pressed={x === l.x} onClick={() => setX(l.x)}>
+              <img src={l.icon} alt="" />
+              <b>x{l.x}</b>
+              <small>{on ? formatCountdown((settings.data?.[l.key] ?? now) - now) : 'выкл'}</small>
+            </button>
+          );
+        })}
+      </div>
       <div className={cx('aluck', left > 0 && 'is-on')}>
-        <img src="/luck-clover.webp" alt="" />
+        <img src={level.icon} alt="" />
         <div>
-          <p className="arow__title">{left > 0 ? `Идёт · осталось ${formatCountdown(left)}` : 'Выключена'}</p>
-          <p className="acard__text">Пока ивент идёт, шанс окупных дропов (дороже кейса) во всех кейсах и батлах удваивается, а на главной висит баннер с таймером.</p>
+          <p className="arow__title">
+            x{x} — {left > 0 ? `идёт · осталось ${formatCountdown(left)}` : 'выключена'}
+          </p>
+          <p className="acard__text">
+            Пока ивент идёт, шанс окупных дропов (дороже кейса) во всех кейсах и батлах {level.text}, а среднее остаётся 88 % — дешёвые дропы
+            становятся дешевле. На главной висит баннер с таймером. Если идут несколько, действует самая сильная.
+          </p>
         </div>
       </div>
       <div className="aduration">
@@ -359,11 +386,11 @@ function LuckCard() {
         </p>
       )}
       <button type="button" className="btn btn--primary btn--lg btn--block" disabled={save.isPending || minutes < 1 || minutes > 7 * 24 * 60} onClick={() => save.mutate(minutes)}>
-        {left > 0 ? 'Перезапустить' : 'Включить'} x2 на {amount} {unit === 'hour' ? 'ч' : 'мин'}
+        {left > 0 ? 'Перезапустить' : 'Включить'} x{x} на {amount} {unit === 'hour' ? 'ч' : 'мин'}
       </button>
       {left > 0 && (
         <button type="button" className="btn btn--danger btn--block" disabled={save.isPending} onClick={() => save.mutate(0)}>
-          Выключить сейчас
+          Выключить x{x} сейчас
         </button>
       )}
     </Card>

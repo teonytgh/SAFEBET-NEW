@@ -86,7 +86,7 @@ export async function createItemDeposit(v: Viewer, body: Body) {
   if (closed) throw bad('deposit_closed', `Пополнение ${DEPOSIT_SECTION_OF[closed.section]} сейчас закрыто — загляни позже`);
   const items = [...listed].map(([id, b]) => ({ brainrotId: id, name: b.name, count: counts.get(id)!, price: b.price })).sort((a, b) => b.price - a.price);
   const value = round2(items.reduce((s, i) => s + i.price * i.count, 0));
-  const promo = await resolveDepositPromo(v.id, body.promo);
+  const promo = await resolveDepositPromo(v.id, body.promo, 'brainrots');
   const bonus = promo ? round2((value * promo.percent) / 100) : 0;
   // Every request pings all admins in the bot: cap cancel-and-recreate loops.
   const recent = await one<{ n: string }>(`SELECT count(*) AS n FROM item_deposits WHERE user_id = $1 AND created_at > now() - interval '10 minutes'`, [v.id]);

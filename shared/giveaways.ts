@@ -58,6 +58,8 @@ export interface GiveawayDetail extends GiveawayCard {
   description: string;
   conditions: string;
   minDeposit: number;
+  /** «Пополни брейнрота X ×N» in the period (iteration 35): what is asked and how many the player brought. */
+  needBrainrot: { brainrotId: string; count: number; have: number } | null;
   /** The channel a draw needs a subscription to (the free case channel), when it does. */
   channel: { username: string; url: string } | null;
   /** Races: the top GIVEAWAY_TOP; draws: empty (winners come at the end). */

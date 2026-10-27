@@ -19,7 +19,7 @@ import {
 import { OWNER_IDS } from './env';
 import { afterResponse } from './live';
 import { HttpError, bad, notFound } from './errors';
-import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
+import { partnerStillBound, resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { PANEL_BUTTON, QUEUE_BUTTON, adminReplyKeyboard, handleDepositCallback, handleDepositReply, isAdmin, sendQueue } from './itemDeposits';
 import { WITHDRAW_QUEUE_BUTTON, handleWithdrawCallback, handleWithdrawReply, sendWithdrawQueue } from './withdrawals';
 import { CODE_BUTTON, CODE_PROMPT, codePrompt, redeemFromBot, welcome } from './botWelcome';
@@ -42,6 +42,7 @@ interface OrderRow {
   bonus_percent: number;
   promo_code: string | null;
   promo_window: string | null;
+  partner_id: string | null;
   status: 'pending' | 'paid';
   created_at: string;
   paid_at: string | null;
@@ -55,30 +56,39 @@ export async function createInvoice(v: Viewer, body: Body) {
   const { starRate } = await getSettings();
   const coins = starsToCoins(stars, starRate);
   if (coins < 1) throw bad('too_small', 'Слишком мало звёзд для пополнения');
-  const promo = await resolveDepositPromo(v.id, body.promo);
+  const promo = await resolveDepositPromo(v.id, body.promo, 'stars');
   const percent = promo?.percent ?? 0;
   const bonus = depositBonus(coins, percent);
 
   const recent = await one<{ n: string }>(`SELECT count(*) AS n FROM star_orders WHERE user_id = $1 AND created_at > now() - interval '10 minutes'`, [v.id]);
   if (num(recent?.n) >= 15) throw new HttpError(429, 'too_many', 'Слишком много счетов подряд — подожди пару минут');
 
+  // A partner code binds a player who has no partner yet (as «Бонус-код» does): from now on the partner earns their
+  // share of this player's deposits.
+  if (promo?.partnerId) {
+    const partnerId = promo.partnerId;
+    const bound = await tx((c) => bindReferral(c, v.id, partnerId));
+    if (bound === 'bound') await afterResponse(() => notifyBound(partnerId, v.id));
+    else if (bound !== 'already') throw bad('promo_invalid', 'Этот код партнёра тебе не подходит');
+  }
+
   const order = await one<{ id: string }>(
-    `INSERT INTO star_orders (user_id, stars, coins, bonus, bonus_percent, promo_code, promo_window)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [v.id, stars, coins, bonus, percent, promo?.code ?? null, promo?.window ?? null],
+    `INSERT INTO star_orders (user_id, stars, coins, bonus, bonus_percent, promo_code, promo_window, partner_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [v.id, stars, coins, bonus, percent, promo?.code ?? null, promo?.window ?? null, promo?.partnerId ?? null],
   );
   const orderId = num(order!.id);
   const total = coins + bonus;
   const link = await botApi<string>('createInvoiceLink', {
     title: `Пополнение баланса ${fmt(total)} B`.slice(0, 32),
-    description: `Депозит в BrainrotCrash на ${fmt(total)} B${promo ? ` (промокод ${promo.code}, +${percent}%)` : ''}`,
+    description: `Депозит в BrainrotCrash на ${fmt(total)} B${promo ? ` (${promo.partnerId ? 'код партнёра' : 'промокод'} ${promo.code}, +${percent}%)` : ''}`,
     payload: `stars:${orderId}`,
     provider_token: '',
     currency: 'XTR',
     prices: [{ label: `${fmt(total)} B`, amount: stars }],
   });
   if (!link) throw new HttpError(502, 'telegram_error', 'Telegram не создал счёт — попробуй ещё раз');
-  return { orderId, link, stars, coins, bonus, percent };
+  return { orderId, link, stars, coins, bonus, percent, partner: promo?.partnerName ?? null };
 }
 
 export async function orderStatus(v: Viewer, idParam: string) {
@@ -207,8 +217,14 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     const userId = num(o.user_id);
     // The order fixes the price; a charge for a different amount is credited at the current rate without the bonus.
     const exact = o.stars === sp.total_amount;
-    // The order's bonus only if this window's bonus wasn't already paid on another deposit.
-    const bonusOk = exact && o.bonus_percent > 0 && o.promo_window !== null ? await spendDepositPromo(c, userId, num(o.promo_window), o.bonus_percent) : false;
+    // The order's bonus: a partner code's while the payer is that partner's; the auto promo's only if this window's
+    // bonus wasn't already paid on another deposit.
+    const bonusOk =
+      exact && o.bonus_percent > 0
+        ? o.partner_id !== null
+          ? await partnerStillBound(c, userId, num(o.partner_id))
+          : o.promo_window !== null && (await spendDepositPromo(c, userId, num(o.promo_window), o.bonus_percent))
+        : false;
     const total = exact ? num(o.coins) + (bonusOk ? num(o.bonus) : 0) : starsToCoins(sp.total_amount, (await getSettings()).starRate);
     const ins = await c.query(
       `INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited) VALUES ($1, $2, $3, $4, $5)

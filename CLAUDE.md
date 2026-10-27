@@ -15,7 +15,7 @@
   menu drawer — the owner's pick; `--nav-h`,
   pages pad for it, sticky `.action-bar`s ride above it); the header is logo · balance chip with «+» · your avatar →
   profile (no burger on phones, no gear; «Настройки» is a button on the profile page — the owner took it out of the menu). PC keeps the sidebar (burger only on a narrow PC
-  window). Home: event hero / x2 luck → free case card (`.free-hero`) → slim auto-promo strip → the running giveaway
+  window; the sidebar is one 264px column — a long menu line used to push the profile card past it). Home: event hero / x2 luck → free case card (`.free-hero`) → slim auto-promo strip → the running giveaway
   closest to its results (`.gw-strip`) → LIVE → theme chips +
   search → case grid (no games row: the owner removed it, the bar and the menu lead to every game); case cards show
   the art on a stage, the item count as a corner badge and the price as a gold button.
@@ -91,7 +91,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs). Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35). `handle()` also runs `ensureSchema()` once per
+  isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
   The old Netlify site (netlify/functions, netlify.toml) is no longer used.
@@ -275,9 +276,16 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   line as the refused «show 75 %, roll 50 %»). Icons are the owner's art in `public/events/luck-*.webp`. They ride with
   `/api/catalog` (`events`, `snap`) so a switch reaches every open app live; `EventBanner` on the game pages and
   `EventsHud` on every page (`src/components/Events.tsx`): the owner's «как ивенты удачи в SAB» — one square per
-  running event (icon + time left + short name) on the phone's bottom bar, split around the upgrader disc (PC: bottom
-  centre); a tap leads to the event's game, the tacos square mutes / unmutes the music. While it shows,
-  `<html data-hud>` sets `--hud-h`, so pages and sticky `.action-bar`s make room.
+  running event (icon + time left + short name) on the phone's bottom bar, split around the upgrader disc (PC: pills in
+  the header's empty middle — at the bottom it covered the upgrader's button; a narrow PC window drops the names); a tap
+  leads to the event's game, the tacos square mutes / unmutes the music. While it shows on a phone,
+  `<html data-hud="phone">` sets `--hud-h`, so pages and sticky `.action-bar`s make room (PC reserves nothing).
+- Luck x4 / x8 (iteration 35, settings `luck4` / `luck8`, admin «Ивенты» → Удача x2/x4/x8, the owner's icons
+  `public/events/luck-x4|x8.webp`): REAL like x2 — the окуп share is ×4 / ×8 (capped at 50 %) and the average stays 88 %
+  (`luckMultiplier` → `solveChances`). The owner asked for «ничего не делают» like the FUSE events; refused, because a
+  «x8 удача» label promises odds — a do-nothing luck event would lie about real-money chances. The strongest running one
+  counts (`me.luck` {x, until}); the bot broadcast names it. «Щелчок»'s default set leaves x4/x8 out
+  (`SNAP_DEFAULT_EVENTS`); the admin can tick them.
 - «Щелчок» (admin «Ивенты» → Щелчок, `snap` setting): our take on Sammy's Snap from Steal a Brainrot. The admin picks
   1–180 minutes and the events; every chosen event runs until the same moment (a longer one keeps its end) and every
   open app — or one opened within 10 minutes — plays the 10-second cutscene once (`SnapOverlay`, seen-mark
@@ -304,7 +312,29 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   title, description, conditions, start/end (MSK), 1–10 places with a catalog brainrot each (brainrots only, straight
   to the inventory). Top-5 leaderboard with the place's prize on the row (#1 highlighted), my place, winners. Staff
   (owners, admins) and banned/frozen players never place — an admin credits deposits himself. The minute tick
-  settles giveaways at their end (row lock: once), bot message to the winners, `giveaways` live topic.
+  settles giveaways at their end (row lock: once), bot message to the winners, `giveaways` live topic. A giveaway can
+  also ask for a brainrot deposit of a given brainrot (`need_brainrot`, `need_brainrot_count`; must be in the deposit
+  list): credited brainrot deposits in the period, checked on join, in the races and again at the draw.
+- Partner code at deposit (iteration 35): the deposit sheet's «Промокод или код партнёра» takes the 2-hour auto code OR
+  a player's referral code (`resolveDepositPromo` in `server/depositPromo.ts`, live check `GET /api/deposit-promo`).
+  A partner code binds the payer to that partner (`bindReferral`, same rules: once, forever, no self/loop; another
+  partner's player is refused with that partner's code) and gives +15 % (`PARTNER_DEPOSIT_PERCENT`) on **Stars only**
+  (`star_orders.partner_id`, paid only while still bound) — brainrot deposits are refused, they can be cycled out again.
+  The partner earns the usual level percent of the deposit (`payDepositShare`), nothing extra.
+- Case badges (iteration 35, `cases.badge` new|redesign + `badge_until`, 3 days): a new case gets «НОВЫЙ», a changed
+  picture/name/composition «РЕДИЗАЙН» (unless a fresh «НОВЫЙ» runs); the case editor can force Авто / Новый / Редизайн /
+  Нет. Card ribbon + halo, a badge on the case page.
+- Floating price (iteration 35, «Биткоин» 10 000 / 5 000 / 799 / 99 B, art `scripts/blender/ticket_cases.py
+  --only=bitcoin`): `cases.price_cycle` + `price_next_at`; the tick's `rotateFloatingPrices` (`server/floatingPrice.ts`)
+  moves the price every 5–10 min to another value of the cycle, keeps `case_price_history` (chart + ▲/▼ on the card and
+  the page) and broadcasts the catalog. The healer composes such a case for EVERY price of its cycle. Never in battles
+  (both stakes must be equal: `floating_price`, the picker hides them). An opening sends `expectedPrice`; a moved price
+  is refused (`price_changed`) instead of charging the new one.
+- Safe openings (iteration 35): every case opening carries the app's `requestId`; the result is stored in
+  `case_open_results` in the same transaction, so a repeat returns it instead of opening twice and an answer lost on the
+  way («Что-то пошло не так») is recovered with `GET /api/case/opened/:requestId` (the tick deletes them after a day).
+  `me.rev` (the database's clock when the profile was read) — the app never replaces its profile with an older one, so a
+  late poll can't bring a spent brainrot back («этого брейнрота нет в инвентаре»).
 - Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader keeps 12 % (`UPGRADE_RTP`),
   dice already keeps ~23 % (1 match x2, 4 matches x3, else lose: 77 % RTP) and crash at high multipliers would turn a
   loss rebate into profit. Keep it that way.

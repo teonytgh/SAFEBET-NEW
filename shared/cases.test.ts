@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { solveCaseChances, solveChances } from './cases';
+import { MAX_RTP, PROFIT_SHARE, solveCaseChances, solveChances } from './cases';
 
 const PRICES = [45, 45, 55, 71, 90, 120, 160, 420, 2100];
 
@@ -32,5 +32,21 @@ describe('hand-set chances', () => {
     const rich = solveCaseChances([50, 100], [0, 1], 60);
     expect(rich.ok).toBe(true);
     expect(rich.rtp).toBeGreaterThan(1);
+  });
+});
+
+describe('x4 / x8 luck (iteration 35)', () => {
+  // A case like the real ones: cheap fillers, items near the price and a few dearer than the case.
+  const prices = [5, 8, 12, 18, 25, 35, 45, 60, 80, 95, 110, 140, 200, 350, 700, 1500];
+  const price = 100;
+
+  it('multiplies the окуп chance and keeps the 88 % average', () => {
+    const base = solveChances(prices, price, 1);
+    for (const x of [2, 4, 8]) {
+      const s = solveChances(prices, price, x);
+      expect(s.profit).toBeCloseTo(PROFIT_SHARE * x, 3);
+      expect(s.rtp).toBeCloseTo(base.rtp, 2);
+      expect(s.rtp).toBeLessThanOrEqual(MAX_RTP + 1e-9);
+    }
   });
 });

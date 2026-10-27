@@ -5152,3 +5152,52 @@ button.history-row {
   color: var(--gold);
 }
 
+
+/* «Это и код партнёра…» under the referral code (iteration 35). */
+.refs-link__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.refs-link__hint b {
+  color: var(--accent);
+}
+
+/* x4 luck: the gold pile; x8: the rainbow one (iteration 35). */
+.luck-banner--x4 {
+  border-color: var(--accent-line);
+  background:
+    radial-gradient(120% 140% at 0% 50%, var(--accent-soft), transparent 60%),
+    var(--surface-1);
+  box-shadow: 0 16px 36px -22px var(--accent-glow);
+}
+
+.luck-banner--x4 .luck-banner__title {
+  color: var(--gold);
+}
+
+.luck-banner--x4 img {
+  filter: drop-shadow(0 0 14px var(--accent-glow));
+}
+
+.luck-banner--x8 {
+  border: 1px solid transparent;
+  background:
+    radial-gradient(120% 140% at 0% 50%, var(--accent-soft), transparent 60%) padding-box,
+    linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
+    var(--luck-rainbow) border-box;
+  box-shadow: 0 16px 40px -20px var(--accent-glow);
+}
+
+.luck-banner--x8 .luck-banner__title {
+  background: var(--luck-rainbow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.luck-banner--x8 img {
+  filter: drop-shadow(0 0 16px var(--accent-glow));
+}

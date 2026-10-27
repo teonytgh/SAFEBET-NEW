@@ -12,6 +12,8 @@ import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { timeLeft } from '../lib/halloween';
 import { useNow } from '../lib/useNow';
+import { luckIcon } from '../lib/luck';
+import { PriceChart, PriceTrend } from '../components/PriceChart';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
 import { LiveDrops, PlayerDot } from '../components/LiveDrops';
@@ -58,16 +60,17 @@ export function Home() {
   const giveaway = giveaways.data?.active.find((g) => g.status === 'active' && g.endsAt > now) ?? null;
   const giveawayPrize = giveaway?.prizes[0] ? catalog.byId.get(giveaway.prizes[0].brainrotId) : null;
 
-  const luckLeft = me.luckUntil ? me.luckUntil - now : 0;
+  const luck = me.luck;
+  const luckLeft = luck ? luck.until - now : 0;
 
   return (
     <div className="home">
-      {luckLeft > 0 && (
-        <div className="luck-banner" role="status">
-          <img src="/luck-clover.webp" alt="" />
+      {luck && luckLeft > 0 && (
+        <div className={cx('luck-banner', `luck-banner--x${luck.x}`)} role="status">
+          <img src={luckIcon(luck.x)} alt="" />
           <span>
-            <span className="luck-banner__title">x2 УДАЧА</span>
-            <span className="luck-banner__text">Шанс окупа в кейсах и батлах удвоен</span>
+            <span className="luck-banner__title">x{luck.x} УДАЧА</span>
+            <span className="luck-banner__text">Шанс окупа в кейсах и батлах {luck.x === 2 ? 'удвоен' : `×${luck.x}`}</span>
           </span>
           <span className="luck-banner__time">{formatCountdown(luckLeft)}</span>
         </div>
@@ -203,15 +206,17 @@ export function Home() {
             {g.cases.map((c, i) => (
               <a
                 key={c.id}
-                className={cx('case-card', c.kind === 'tickets' && 'case-card--tickets')}
+                className={cx('case-card', c.kind === 'tickets' && 'case-card--tickets', c.badge && `case-card--${c.badge}`, c.priceCycle && 'case-card--floating')}
                 href={routeHref('case', c.id)}
                 style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
                 data-tour={i === 0 && g === shown[0] ? 'case-grid' : undefined}
               >
+                {c.badge && <span className="case-card__badge">{c.badge === 'new' ? 'Новый' : 'Редизайн'}</span>}
                 {(me.caseKeys[c.id] ?? 0) > 0 && <span className="case-card__gift">🎁 ×{me.caseKeys[c.id]}</span>}
                 <span className="case-card__count">{c.items.length} предм.</span>
                 <span className="case-card__stage">
                   <CaseArt kase={c} className="case-card__art" lazy />
+                  {c.priceHistory && c.priceHistory.length > 1 && <PriceChart prices={c.priceHistory} className="case-card__chart" />}
                 </span>
                 <span className="case-card__name">{c.name}</span>
                 {c.kind === 'tickets' ? (
@@ -221,6 +226,7 @@ export function Home() {
                 ) : (
                   <span className="case-card__price">
                     <Coin size={16} /> {formatCoins(c.price)}
+                    {c.priceHistory && <PriceTrend prices={c.priceHistory} />}
                   </span>
                 )}
               </a>

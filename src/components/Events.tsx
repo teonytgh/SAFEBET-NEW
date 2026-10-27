@@ -13,10 +13,12 @@ import { Icon } from './Icon';
 
 /**
  * The events admins switch on in «Ивенты» (or all at once with «Щелчок»). The FUSE and upgrader events are the look
- * only, so their lines never promise better odds; x2 luck in cases is real and says so.
+ * only, so their lines never promise better odds; x2 / x4 / x8 luck in cases is real and says so.
  */
 const LINES: Record<EventId, string> = {
   cases: 'Шанс окупа в кейсах и батлах удвоен',
+  luck4: 'Шанс окупа в кейсах и батлах ×4',
+  luck8: 'Шанс окупа в кейсах и батлах ×8',
   fuse: 'FUSE в праздничном режиме',
   upgrade: 'Апгрейдер в праздничном режиме',
   tacos: 'Музыка и дождь из тако по всему сайту',
@@ -56,7 +58,7 @@ export function EventBanner({ id }: { id: EventId }) {
 }
 
 /** Short names under the icons of the events row. */
-const SHORT: Record<EventId, string> = { cases: 'Удача', fuse: 'FUSE', upgrade: 'Апгрейд', tacos: 'Тако' };
+const SHORT: Record<EventId, string> = { cases: 'Удача', luck4: 'Удача x4', luck8: 'Удача x8', fuse: 'FUSE', upgrade: 'Апгрейд', tacos: 'Тако' };
 
 /** 4:59 under an hour, 2:05:00 above. */
 function clock(ms: number) {
@@ -69,7 +71,8 @@ function clock(ms: number) {
 
 /**
  * Running events on every page, like the luck boosts at the bottom of Steal a Brainrot: one square per event, its
- * icon and the time left. On phones the row sits on the bottom bar, split around the upgrader disc; a tap leads to
+ * icon and the time left. On phones the row sits on the bottom bar, split around the upgrader disc; on a PC in the
+ * header's empty middle (at the bottom it covered the page — the upgrader's button among others); a tap leads to
  * the event's game, the tacos square switches its music on and off. While it shows, pages and sticky action bars
  * make room for it (--hud-h).
  */
@@ -81,12 +84,13 @@ export function EventsHud({ phone }: { phone: boolean }) {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (shown) root.dataset.hud = '';
+    // Phones: the row sits on the bottom bar, so pages make room for it; PC: in the header, nothing to make room for.
+    if (shown) root.dataset.hud = phone ? 'phone' : 'pc';
     else delete root.dataset.hud;
     return () => {
       delete root.dataset.hud;
     };
-  }, [shown]);
+  }, [shown, phone]);
 
   if (!shown) return null;
   const chip = (e: { id: EventId; endsAt: number }) => {

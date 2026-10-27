@@ -24,6 +24,13 @@ export function refLevel(active: number) {
 export const REF_DEPOSIT_MIN = 10;
 
 /**
+ * A Stars deposit made with the payer's partner code gets this much more (iteration 35, the owner's «+15 % от кода
+ * партнёра»). Stars only: brainrots can be deposited and withdrawn again, so a bonus on them would pay for the round
+ * trip. The partner still gets their usual share of what was paid (the bonus aside).
+ */
+export const PARTNER_DEPOSIT_PERCENT = 15;
+
+/**
  * «Крупные приглашения»: when a friend's net deposits since binding (deposits − finished withdrawals) pass a
  * threshold, the referrer gets 10 % of it on the referral balance, once per friend and threshold (1 000 → 100 B …) —
  * on top of the share of each deposit. The owner asked for big rewards; what keeps them from bankrupting the house is

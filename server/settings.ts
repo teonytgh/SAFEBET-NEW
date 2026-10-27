@@ -17,6 +17,9 @@ export interface Settings {
   starRate: number;
   /** x2 luck event end (ms) while it runs, else null. */
   luckUntil: number | null;
+  /** x4 and x8 luck (iteration 35): their end while they run, else null. */
+  luck4Until: number | null;
+  luck8Until: number | null;
   /** The FUSE and upgrader events (the look only): their end while they run, else null. */
   fuseEventUntil: number | null;
   upgradeEventUntil: number | null;
@@ -66,6 +69,8 @@ export type SettingKey =
   | 'announcement'
   | 'fuse_event'
   | 'upgrade_event'
+  | 'luck4'
+  | 'luck8'
   | 'snap';
 
 /** Every setting as one row of columns — also folded into the profile query (`buildMe`), saving a round trip. */
@@ -80,6 +85,8 @@ export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'mainte
             (SELECT value FROM settings WHERE key = 'deposit_open') AS deposit_open,
             (SELECT value FROM settings WHERE key = 'fuse_event') AS fuse_event,
             (SELECT value FROM settings WHERE key = 'upgrade_event') AS upgrade_event,
+            (SELECT value FROM settings WHERE key = 'luck4') AS luck4,
+            (SELECT value FROM settings WHERE key = 'luck8') AS luck8,
             (SELECT value FROM settings WHERE key = 'snap') AS snap`;
 
 export type SettingsRow = {
@@ -94,6 +101,8 @@ export type SettingsRow = {
   deposit_open: Partial<Record<string, unknown>> | null;
   fuse_event: { until?: unknown } | null;
   upgrade_event: { until?: unknown } | null;
+  luck4: { until?: unknown } | null;
+  luck8: { until?: unknown } | null;
   snap: { at?: unknown; endsAt?: unknown; events?: unknown } | null;
 };
 
@@ -110,6 +119,8 @@ export function settingsFromRow(row: SettingsRow | undefined | null): Settings {
     maintenance: { enabled: !!row?.maintenance?.enabled, message: row?.maintenance?.message ?? '' },
     starRate: Number.isFinite(rate) && rate >= STAR_RATE_MIN && rate <= STAR_RATE_MAX ? rate : DEFAULT_STAR_RATE,
     luckUntil: Number.isFinite(until) && until > Date.now() ? until : null,
+    luck4Until: untilOf(row?.luck4),
+    luck8Until: untilOf(row?.luck8),
     fuseEventUntil: untilOf(row?.fuse_event),
     upgradeEventUntil: untilOf(row?.upgrade_event),
     snap: snapOf(row?.snap ?? null),
@@ -143,6 +154,8 @@ function snapOf(v: { at?: unknown; endsAt?: unknown; events?: unknown } | null):
 export function eventsOf(s: Settings, now = Date.now()): EventsState {
   return {
     cases: eventOn(s.luckUntil, now) ? s.luckUntil : null,
+    luck4: eventOn(s.luck4Until, now) ? s.luck4Until : null,
+    luck8: eventOn(s.luck8Until, now) ? s.luck8Until : null,
     fuse: eventOn(s.fuseEventUntil, now) ? s.fuseEventUntil : null,
     upgrade: eventOn(s.upgradeEventUntil, now) ? s.upgradeEventUntil : null,
     tacos: tacosActive(s.tacos, now) ? s.tacos.endsAt : null,
@@ -174,8 +187,17 @@ function withdrawRulesOf(v: Partial<Record<keyof WithdrawRules, unknown>> | null
   return { minValue: pick('minValue'), minItems: Math.round(pick('minItems')), minItemPrice: pick('minItemPrice') };
 }
 
-/** The x2 luck multiplier for case drops right now. */
-export const luckMultiplier = (s: Pick<Settings, 'luckUntil'>) => (s.luckUntil ? 2 : 1);
+/** The luck multiplier for case drops right now: the strongest running luck event (x8, x4, x2), else 1. */
+export const luckMultiplier = (s: Pick<Settings, 'luckUntil' | 'luck4Until' | 'luck8Until'>) =>
+  s.luck8Until ? 8 : s.luck4Until ? 4 : s.luckUntil ? 2 : 1;
+
+/** The running luck the app shows (strongest first), or null. */
+export function luckState(s: Pick<Settings, 'luckUntil' | 'luck4Until' | 'luck8Until'>): { x: number; until: number } | null {
+  if (s.luck8Until) return { x: 8, until: s.luck8Until };
+  if (s.luck4Until) return { x: 4, until: s.luck4Until };
+  if (s.luckUntil) return { x: 2, until: s.luckUntil };
+  return null;
+}
 
 export async function setSetting(db: Queryable, key: SettingKey, value: unknown) {
   await db.query(

@@ -10,6 +10,8 @@ import { closeIdleRoads } from './road';
 import { closeIdleMines } from './mines';
 import { ensureSchema } from './autoMigrate';
 import { payPlayedMilestones } from './referrals';
+import { q } from './db';
+import { rotateFloatingPrices } from './floatingPrice';
 
 /** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
 const NOTIFY_UNTIL_MS = 20_000;
@@ -34,6 +36,15 @@ export async function runTick() {
   const started = Date.now();
   // Migrations the Worker applies itself (server/autoMigrate.ts) go first: the jobs below may need them.
   await job('schema', () => ensureSchema());
+  // Floating prices move first, so the healer below sees the new ones.
+  const floated = await job('float', async () => {
+    const moved = await rotateFloatingPrices();
+    if (moved.length) {
+      await bumpCatalogVersion();
+      broadcast('catalog');
+    }
+    return moved.map((m) => `${m.id} ${m.price}`);
+  });
   const healed = await job('heal', async () => {
     const done = await healCases();
     if (done.length) {
@@ -49,6 +60,8 @@ export async function runTick() {
   const mines = await job('mines', () => closeIdleMines());
   const giveaways = await job('giveaways', () => settleDueGiveaways());
   const milestones = await job('milestones', () => payPlayedMilestones());
+  // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
+  await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, notified };
+  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, notified };
 }

@@ -231,15 +231,23 @@ function GiveawayPage({ id }: { id: string }) {
   }
 
   const reqs: { text: string; done: boolean | null }[] = [];
+  // «Пополни брейнрота X ×N» counts in every format (iteration 35).
+  const brainrotReq = (n: NonNullable<typeof g.needBrainrot>) => ({
+    text: `Пополнить ${catalog.byId.get(n.brainrotId)?.name ?? 'брейнрота'}${n.count > 1 ? ` ×${n.count}` : ''} за время розыгрыша (внесено ${Math.min(n.have, n.count)} из ${n.count})`,
+    done: n.have >= n.count,
+  });
   if (g.kind === 'deposit_race') {
     reqs.push({ text: 'Очки — чистые пополнения за время гонки: Stars и брейнроты минус выводы', done: null });
+    if (g.needBrainrot) reqs.push(brainrotReq(g.needBrainrot));
     if (g.minDeposit > 0) reqs.push({ text: `В таблицу — от ${formatCoins(g.minDeposit)} B`, done: g.me.place !== null });
   } else if (g.kind === 'referral_race') {
     reqs.push({ text: 'Очки — друзья, пришедшие по твоей ссылке за время гонки', done: null });
     reqs.push({ text: `Друг засчитывается, когда пополнит от ${formatCoins(g.minDeposit)} B за время гонки`, done: null });
+    if (g.needBrainrot) reqs.push(brainrotReq(g.needBrainrot));
   } else {
     if (g.minDeposit > 0) reqs.push({ text: `Пополнить от ${formatCoins(g.minDeposit)} B за время розыгрыша (у тебя ${formatCoins(Math.max(0, g.me.score))} B)`, done: g.me.score >= g.minDeposit });
     if (g.channel) reqs.push({ text: `Быть подписанным на ${g.channel.username} до итогов`, done: null });
+    if (g.needBrainrot) reqs.push(brainrotReq(g.needBrainrot));
     reqs.push({ text: 'Нажать «Участвовать»', done: g.me.joined });
   }
 

@@ -41,9 +41,12 @@ export const queryClient = new QueryClient({
   },
 });
 
+/** The newer of two profiles (by the database read time): a late answer read before the last action never wins. */
+const newest = (next: Me, cur: Me | undefined): Me => (cur && next.rev < cur.rev ? cur : next);
+
 export const meQuery = queryOptions({
   queryKey: ['me'],
-  queryFn: () => api<Me>('/api/me'),
+  queryFn: async () => newest(await api<Me>('/api/me'), queryClient.getQueryData<Me>(['me'])),
   // Changes made elsewhere arrive over the live socket (src/lib/live.ts); this poll is only the safety net, and a
   // slow one while the socket is up. A running game animation holds it (below) so the balance can't jump early.
   refetchInterval: () => (meHeld ? false : liveSocketOpen() ? 120_000 : 45_000),
@@ -103,7 +106,7 @@ export function serverOffset(): number {
 }
 
 export function setMe(me: Me) {
-  queryClient.setQueryData(meQuery.queryKey, me);
+  queryClient.setQueryData<Me>(meQuery.queryKey, (cur) => newest(me, cur));
 }
 
 /** A game/economy action: the server answers with the result and the fresh player state. */

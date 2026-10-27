@@ -12,6 +12,7 @@ import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../../shared/s
 import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic, openInvoice } from '../lib/telegram';
+import { useDebounced } from '../lib/useDebounced';
 import { toast } from '../store/toast';
 import { closeSheet, useUi } from '../store/ui';
 
@@ -98,6 +99,13 @@ export function DepositSheet() {
 
 const STAR_PRESETS = [50, 100, 250, 500, 1000];
 
+interface PromoCheck {
+  kind: 'auto' | 'partner';
+  code: string;
+  percent: number;
+  partnerName: string | null;
+}
+
 function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boolean) => void }) {
   const me = useMe();
   const [stars, setStars] = useState('');
@@ -111,7 +119,18 @@ function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boole
   const typed = promo.trim().replace(/\s+/g, ' ').toLowerCase();
   const matches = typed !== '' && typed === me.promo.code.toLowerCase();
   const promoUsed = matches && me.promo.bonus?.status === 'used';
-  const percent = matches && !promoUsed ? me.promo.percent : 0;
+  // Anything else may be a partner's code: the server says (+15 % on Stars, see PARTNER_DEPOSIT_PERCENT).
+  const asked = useDebounced(typed, 400);
+  const partner = useQuery({
+    queryKey: ['deposit-promo', asked],
+    queryFn: () => api<PromoCheck>(`/api/deposit-promo?via=stars&code=${encodeURIComponent(asked)}`),
+    enabled: asked.length >= 2 && !matches,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const partnerOk = !matches && asked === typed && partner.data?.kind === 'partner' ? partner.data : null;
+  const partnerError = !matches && asked === typed && partner.isError ? errorMessage(partner.error) : null;
+  const percent = matches && !promoUsed ? me.promo.percent : (partnerOk?.percent ?? 0);
   const bonus = depositBonus(coins, percent);
 
   async function submit(e: FormEvent) {
@@ -206,7 +225,7 @@ function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boole
 
       <label className="field">
         <span className="field__label">
-          Промокод <span className="field__optional">(необязательно)</span>
+          Промокод или код партнёра <span className="field__optional">(необязательно)</span>
         </span>
         <span className={cx('field__control', error?.field === 'promo' && 'has-error')}>
           <Icon name="tag" size={18} />
@@ -223,19 +242,25 @@ function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boole
             }}
           />
         </span>
-        {error?.field === 'promo' && <span className="field__error">{error.text}</span>}
+        {error?.field === 'promo' ? (
+          <span className="field__error">{error.text}</span>
+        ) : partnerError ? (
+          <span className="field__error">{partnerError}</span>
+        ) : (
+          !typed && <span className="field__hint">Код партнёра даёт +15% к пополнению звёздами</span>
+        )}
       </label>
 
       {percent > 0 && (
         <div className="promo-note promo-note--on" role="status">
           <Icon name="check" size={18} />
           <span>
-            +{percent}% бонус — зачислится <b>{valid ? formatCoins(coins + bonus) : '…'}</b> <Coin size={15} />
+            {partnerOk ? `Код партнёра принят${partnerOk.partnerName ? ` (${partnerOk.partnerName})` : ''} — +${percent}%` : `+${percent}% бонус`} — зачислится{' '}
+            <b>{valid ? formatCoins(coins + bonus) : '…'}</b> <Coin size={15} />
           </span>
         </div>
       )}
       {promoUsed && <p className="form__note">Бонус этого промокода ты уже получил — счёт будет без бонуса, очисти поле.</p>}
-      {typed && !matches && !error && <p className="form__note">Бонус к пополнению дают авто-промокоды с главной (сейчас — {me.promo.code}).</p>}
 
       {error?.field === 'form' && (
         <p className="field__error field__error--block" role="alert">

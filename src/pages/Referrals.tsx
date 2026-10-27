@@ -8,7 +8,7 @@ import { Tabs } from '../components/Tabs';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { referralFriends, referralSummary, userPromos } from '../../server/referrals';
-import { REF_DEPOSIT_MIN, REF_LEVELS, REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../../shared/bonuses';
+import { PARTNER_DEPOSIT_PERCENT, REF_DEPOSIT_MIN, REF_LEVELS, REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../../shared/bonuses';
 import type { GiveawayCard } from '../../shared/giveaways';
 import { round2 } from '../../shared/money';
 import { cx, formatCoins } from '../lib/format';
@@ -159,6 +159,9 @@ function LinkCard({ s }: { s: Summary }) {
           </button>
         </div>
       )}
+      <p className="refs-link__hint">
+        Это и код партнёра: друг вводит его при пополнении звёздами — получает <b>+{PARTNER_DEPOSIT_PERCENT}%</b> к депозиту, а ты свой процент.
+      </p>
       <button
         type="button"
         className="btn btn--primary btn--lg btn--block"

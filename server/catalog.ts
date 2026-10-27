@@ -50,6 +50,10 @@ interface CaseRow {
   sort: number;
   mystery: boolean;
   section_id: string | null;
+  /** Iteration 35 (SELECT *, once its migration ran). */
+  badge?: 'new' | 'redesign' | null;
+  badge_until?: string | null;
+  price_cycle?: string[] | null;
 }
 
 interface ItemRow {
@@ -88,7 +92,7 @@ function reelWeights(items: { brainrotId: string; price: number }[], table: Case
 
 /** `forAdmin` adds hidden cases and the real chances; players get reel weights only. */
 export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
-  const [cases, items, settings] = await Promise.all([
+  const [cases, items, settings, history] = await Promise.all([
     q<CaseRow>(`SELECT * FROM cases ${forAdmin ? '' : `WHERE status = 'active'`} ORDER BY sort, price`),
     q<{ case_id: string; brainrot_id: string; price: string; fixed_chance: string | null }>(
       `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance FROM case_items ci
@@ -96,6 +100,12 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
        WHERE b.status IN ('active', 'hidden') ORDER BY b.price`,
     ),
     getSettings(),
+    // The last prices of floating-price cases (the «Биткоин» chart), oldest first.
+    q<{ case_id: string; price: string }>(
+      `SELECT case_id, price FROM (
+         SELECT case_id, price, id, row_number() OVER (PARTITION BY case_id ORDER BY id DESC) AS n FROM case_price_history
+       ) h WHERE n <= ${PRICE_HISTORY} ORDER BY case_id, id`,
+    ).catch(() => []),
   ]);
   const luck = luckMultiplier(settings);
   return cases.map((c) => {
@@ -114,10 +124,20 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
       sort: c.sort,
       mystery: c.mystery,
       sectionId: c.section_id === null ? null : num(c.section_id),
+      badge: badgeOf(c),
+      badgeUntil: forAdmin && c.badge_until ? new Date(c.badge_until).getTime() : null,
+      priceCycle: c.price_cycle?.length ? c.price_cycle.map(num) : null,
+      priceHistory: c.price_cycle?.length ? history.filter((h) => h.case_id === c.id).map((h) => num(h.price)) : null,
       items: forAdmin ? table : reelWeights(own, table).map(({ brainrotId, weight }) => ({ brainrotId, weight })),
     };
   });
 }
+
+/** Points on the floating-price chart. */
+const PRICE_HISTORY = 12;
+
+/** «НОВЫЙ» / «РЕДИЗАЙН» while it lasts. */
+const badgeOf = (c: CaseRow): CaseDef['badge'] => (c.badge && c.badge_until && new Date(c.badge_until).getTime() > Date.now() ? c.badge : null);
 
 export async function caseSections(): Promise<CaseSection[]> {
   const rows = await q<{ id: string; title: string; sort: number }>('SELECT id, title, sort FROM case_sections ORDER BY sort, id');
@@ -145,7 +165,9 @@ export async function caseDropTable(c: Queryable, caseId: string) {
   const losing = price > 0 && !solution.manual && solution.rtp > 1;
   // «Невозможно» (and chances squeezed to zero) never roll; a case left with nothing droppable is empty.
   const droppable = table.filter((i) => i.weight > 0);
-  return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, ticketPrice: kase.ticket_price ?? null, mystery: kase.mystery, items: droppable, priceOf, losing };
+  // A floating price («Биткоин») may move while a battle waits: such a case stays out of battles.
+  const floating = !!kase.price_cycle?.length;
+  return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, ticketPrice: kase.ticket_price ?? null, mystery: kase.mystery, items: droppable, priceOf, losing, floating };
 }
 
 /** The best drop of the last day. The player is shown by the name they set in Telegram, never by @username. */

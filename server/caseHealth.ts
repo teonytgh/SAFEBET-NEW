@@ -14,12 +14,13 @@ interface CaseRow {
   id: string;
   name: string;
   price: string;
+  price_cycle: string[] | null;
 }
 
 async function load(c: Queryable) {
   // One query at a time: inside a transaction they share a single connection.
   // Ticket cases are priced in tickets, not coins: their composition is the admin's alone.
-  const cases = await c.query<CaseRow>(`SELECT id, name, price FROM cases WHERE kind <> 'tickets' ORDER BY sort, price`);
+  const cases = await c.query<CaseRow>(`SELECT * FROM cases WHERE kind <> 'tickets' ORDER BY sort, price`);
   // Every row, disabled brainrots too: they are not counted (they don't drop) but they stay in the case.
   const items = await c.query<{ case_id: string; brainrot_id: string; price: string; fixed_chance: string | null; kind: string; status: string }>(
     `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance, b.kind, b.status FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
@@ -36,7 +37,8 @@ async function load(c: Queryable) {
       const fixed = own.map((i) => (i.fixed_chance === null ? null : Number(i.fixed_chance)));
       // Coin prizes are put into a case by hand, so such a case is the admin's call too (even while one is switched off).
       const manual = all.some((i) => i.fixed_chance !== null || i.kind === 'coins');
-      return { id: r.id, name: r.name, price: num(r.price), ids: own.map((i) => i.brainrot_id), prices: own.map((i) => num(i.price)), fixed, manual };
+      const cycle = r.price_cycle?.length ? r.price_cycle.map(num) : null;
+      return { id: r.id, name: r.name, price: num(r.price), cycle, ids: own.map((i) => i.brainrot_id), prices: own.map((i) => num(i.price)), fixed, manual };
     }),
   };
 }
@@ -68,6 +70,38 @@ export async function healCases(opts: { caseId?: string; force?: boolean; adminI
       if (opts.caseId && k.id !== opts.caseId) continue;
       // Chances set by hand or coin prizes: the admin runs this case, the healer leaves it alone (a forced rebuild resets them).
       if (k.manual && !opts.force) continue;
+      // A floating price («Биткоин»): the case must fit every price it moves between, so whatever each one lacks
+      // is added (the healer only adds; a forced rebuild starts from the union of fresh compositions).
+      if (k.cycle) {
+        const own = new Map(k.ids.map((id, i) => [id, k.prices[i]!]));
+        let ids = opts.force ? [] : [...k.ids];
+        for (const p of k.cycle) {
+          const prices = ids.map((id) => own.get(id) ?? priceOf.get(id)!);
+          if (!opts.force && ids.length >= 2 && caseMiss(prices, p) <= HEAL_AT) continue;
+          ids = [...new Set([...ids, ...composeCase(pool, p, ids).ids])];
+        }
+        if (ids.length > MAX_CASE_ITEMS || ids.length < 2 || (!opts.force && ids.length === k.ids.length)) continue;
+        if (opts.force) await c.query('DELETE FROM case_items WHERE case_id = $1', [k.id]);
+        await c.query(
+          'INSERT INTO case_items (case_id, brainrot_id, weight) SELECT $1, id, 1 FROM unnest($2::text[]) AS id ON CONFLICT (case_id, brainrot_id) DO NOTHING',
+          [k.id, ids],
+        );
+        const nextPrices = ids.map((id) => own.get(id) ?? priceOf.get(id)!);
+        const result = {
+          id: k.id,
+          name: k.name,
+          before: Math.round(solveChances(k.prices, k.price).rtp * 1000) / 10,
+          after: Math.round(solveChances(nextPrices, k.price).rtp * 1000) / 10,
+          items: ids.length,
+        };
+        healed.push(result);
+        await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, NULL, $3::jsonb)', [
+          opts.adminId ?? SYSTEM_ADMIN_ID,
+          opts.force ? 'case_recompose' : 'case_heal',
+          JSON.stringify(result),
+        ]);
+        continue;
+      }
       const missBefore = caseMiss(k.prices, k.price);
       if (!opts.force && missBefore <= HEAL_AT) continue;
       const composed = composeCase(pool, k.price, opts.force ? [] : k.ids);

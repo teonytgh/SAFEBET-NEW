@@ -2648,3 +2648,169 @@ describe('iteration 33: anti-spam, case configs, staff are not players, search, 
   });
 });
 
+
+describe('iteration 35: fresh profile, safe openings, partner codes, x4/x8 luck, badges, floating prices, giveaway brainrots', () => {
+  let n = 0;
+  const payStars = async (user: number, stars: number, promo?: string) => {
+    const inv = await ok(user, 'POST', '/api/stars/invoice', { stars, promo });
+    n++;
+    await hook({
+      update_id: 9500 + n,
+      message: {
+        message_id: 9500 + n,
+        from: { id: user, first_name: `u${user}` },
+        chat: { id: user, type: 'private' },
+        successful_payment: { currency: 'XTR', total_amount: stars, invoice_payload: `stars:${inv.orderId}`, telegram_payment_charge_id: `it35-${n}`, provider_payment_charge_id: '' },
+      },
+    });
+    return inv as { coins: number; bonus: number; percent: number; partner: string | null };
+  };
+
+  it('every profile carries the time the database read it, so the app keeps the newest', async () => {
+    const U = 3901;
+    const a = (await ok(U, 'GET', '/api/me')).rev as number;
+    const b = (await ok(U, 'GET', '/api/me')).rev as number;
+    expect(a).toBeGreaterThan(1_700_000_000_000);
+    expect(b).toBeGreaterThan(a);
+  });
+
+  it('an opening with a request id happens once; the app can look it up; a moved price is refused', async () => {
+    const U = 3902;
+    await ok(U, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 1000 });
+    const kase = (await ok(U, 'GET', '/api/catalog')).cases.find((c: { kind: string; price: number }) => c.kind === 'paid' && c.price > 0 && c.price < 300);
+    const before = (await ok(U, 'GET', '/api/me')).user.balance;
+    expect((await call(U, 'POST', '/api/case/open', { caseId: kase.id, expectedPrice: kase.price + 1 })).data.error).toBe('price_changed');
+    expect((await ok(U, 'GET', '/api/me')).user.balance).toBe(before);
+    const requestId = 'req-it35-0001';
+    const first = await ok(U, 'POST', '/api/case/open', { caseId: kase.id, requestId, expectedPrice: kase.price });
+    const again = await ok(U, 'POST', '/api/case/open', { caseId: kase.id, requestId, expectedPrice: kase.price });
+    expect(again.result).toEqual(first.result);
+    expect(again.me.user.balance).toBeCloseTo(before - kase.price, 2);
+    const looked = await ok(U, 'GET', `/api/case/opened/${requestId}`);
+    expect(looked.result).toEqual(first.result);
+    expect((await call(U, 'GET', '/api/case/opened/req-never-made')).status).toBe(404);
+    // Someone else's id finds nothing.
+    expect((await call(3903, 'GET', `/api/case/opened/${requestId}`)).status).toBe(404);
+  });
+
+  it('a partner code at a Stars deposit: +15 %, binds a player without a partner, the partner gets the usual share', { timeout: 30_000 }, async () => {
+    const P = 3910;
+    const F = 3911;
+    const OTHER = 3912;
+    const BOUND = 3913;
+    for (const u of [P, F, OTHER, BOUND]) await ok(u, 'GET', '/api/me');
+    const code = (await ok(P, 'GET', '/api/referrals')).code as string;
+    const otherCode = (await ok(OTHER, 'GET', '/api/referrals')).code as string;
+    expect(await ok(F, 'GET', `/api/deposit-promo?via=stars&code=${code.toLowerCase()}`)).toMatchObject({ kind: 'partner', percent: 15 });
+    expect((await call(F, 'GET', `/api/deposit-promo?via=brainrots&code=${code}`)).data.error).toBe('promo_invalid');
+    expect((await call(P, 'GET', `/api/deposit-promo?via=stars&code=${code}`)).data.error).toBe('promo_self');
+    expect((await call(F, 'GET', '/api/deposit-promo?via=stars&code=NOSUCHCODE1')).data.error).toBe('promo_invalid');
+    // A brainrot deposit refuses it (the bonus would pay for depositing and withdrawing again).
+    expect((await call(F, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung', count: 1 }], robloxNick: 'Friend_Nick', promo: code })).data.error).toBe('promo_invalid');
+    const refBefore = Number((await pool.query('SELECT ref_balance FROM users WHERE id = $1', [P])).rows[0].ref_balance);
+    const balBefore = (await ok(F, 'GET', '/api/me')).user.balance as number;
+    const inv = await payStars(F, 100, code);
+    expect(inv.percent).toBe(15);
+    // Whole coins, rounded down (as the auto promo's bonus).
+    expect(inv.bonus).toBe(Math.floor((inv.coins * 15) / 100));
+    expect(Number((await pool.query('SELECT referred_by FROM users WHERE id = $1', [F])).rows[0].referred_by)).toBe(P);
+    expect((await ok(F, 'GET', '/api/me')).user.balance).toBeCloseTo(balBefore + inv.coins + inv.bonus, 2);
+    // The partner's share is of what was paid for, not of the bonus.
+    const refAfter = Number((await pool.query('SELECT ref_balance FROM users WHERE id = $1', [P])).rows[0].ref_balance);
+    expect(refAfter - refBefore).toBeGreaterThan(0);
+    expect(refAfter - refBefore).toBeLessThanOrEqual(inv.coins * 0.15 + 0.01);
+    // Bound to someone else: only that partner's code gives the bonus.
+    await pool.query('UPDATE users SET referred_by = $2, referred_at = now() WHERE id = $1', [BOUND, OTHER]);
+    const other = await call(BOUND, 'POST', '/api/stars/invoice', { stars: 100, promo: code });
+    expect(other.data.error).toBe('promo_other_partner');
+    expect(other.data.message).toContain(otherCode);
+    expect((await payStars(BOUND, 100, otherCode)).percent).toBe(15);
+  });
+
+  it('x4 and x8 luck are switched like x2; the strongest running one counts', async () => {
+    const U = 3920;
+    // From a clean slate (an earlier «Щелчок» test may have left luck on).
+    for (const x of [2, 4, 8]) await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 0, x } });
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 10, x: 4, notify: false } });
+    expect((await ok(U, 'GET', '/api/me')).luck).toMatchObject({ x: 4 });
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 10, x: 8, notify: false } });
+    expect((await ok(U, 'GET', '/api/me')).luck).toMatchObject({ x: 8 });
+    const events = (await ok(U, 'GET', '/api/catalog')).events;
+    expect(events.luck4).toBeGreaterThan(Date.now());
+    expect(events.luck8).toBeGreaterThan(Date.now());
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 0, x: 8 } });
+    await ok(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 0, x: 4 } });
+    expect((await ok(U, 'GET', '/api/me')).luck).toBeNull();
+    expect((await call(OWNER, 'POST', '/api/admin/settings', { luck: { minutes: 10, x: 3 } })).data.error).toBe('invalid');
+  });
+
+  it('a new case wears «НОВЫЙ», a new picture makes «РЕДИЗАЙН», the admin can pick or clear it', async () => {
+    const items = (await ok(OWNER, 'GET', '/api/admin/brainrots')).filter((b: { kind?: string; status: string }) => b.status === 'active' && b.kind !== 'coins').slice(0, 3);
+    const made = await ok(OWNER, 'POST', '/api/admin/cases', {
+      name: 'Лента тест',
+      price: 50,
+      image: '/cases/noobini.webp',
+      items: items.map((b: { id: string }) => ({ brainrotId: b.id })),
+    });
+    const badgeOf = async () => (await ok(ALICE, 'GET', '/api/catalog')).cases.find((c: { id: string }) => c.id === made.id)?.badge;
+    expect(await badgeOf()).toBe('new');
+    await ok(OWNER, 'PATCH', `/api/admin/cases/${made.id}`, { image: '/cases/toxic.webp' });
+    expect(await badgeOf()).toBe('new'); // still fresh
+    await ok(OWNER, 'PATCH', `/api/admin/cases/${made.id}`, { badge: 'none' });
+    expect(await badgeOf()).toBeNull();
+    await ok(OWNER, 'PATCH', `/api/admin/cases/${made.id}`, { image: '/cases/noobini.webp' });
+    expect(await badgeOf()).toBe('redesign');
+    await ok(OWNER, 'DELETE', `/api/admin/cases/${made.id}`);
+  });
+
+  it('a floating price moves within its cycle, keeps a history, is composed for every price and stays out of battles', { timeout: 30_000 }, async () => {
+    const { rotateFloatingPrices } = await import('./floatingPrice');
+    const cycle = [99, 799, 5000];
+    await ok(OWNER, 'PATCH', '/api/admin/cases/noobini', { priceCycle: cycle });
+    const at = async () => (await ok(ALICE, 'GET', '/api/catalog')).cases.find((c: { id: string }) => c.id === 'noobini');
+    const start = await at();
+    expect(start.priceCycle).toEqual(cycle);
+    expect(cycle).toContain(start.price);
+    await pool.query(`UPDATE cases SET price_next_at = now() - interval '1 second' WHERE id = 'noobini'`);
+    const moved = await rotateFloatingPrices();
+    expect(moved.find((m) => m.id === 'noobini')?.price).not.toBe(start.price);
+    const after = await at();
+    expect(cycle).toContain(after.price);
+    expect(after.priceHistory.at(-1)).toBe(after.price);
+    // Not due again yet.
+    expect((await rotateFloatingPrices()).some((m) => m.id === 'noobini')).toBe(false);
+    // Composed for all of its prices: something under 99 and something worth more than 5000.
+    await healCases({ caseId: 'noobini' });
+    const prices = (await pool.query(`SELECT b.price FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id WHERE ci.case_id = 'noobini'`)).rows.map((r) => Number(r.price));
+    expect(Math.min(...prices)).toBeLessThan(99);
+    expect(Math.max(...prices)).toBeGreaterThan(5000);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(ALICE), type: 'coins', amount: 6000 });
+    expect((await call(ALICE, 'POST', '/api/battles', { caseId: 'noobini' })).data.error).toBe('floating_price');
+    await ok(OWNER, 'PATCH', '/api/admin/cases/noobini', { priceCycle: null, price: 150 });
+    expect((await at()).priceCycle).toBeNull();
+  });
+
+  it('a draw can ask for a brainrot deposit of a given brainrot in its period', async () => {
+    const U = 3930;
+    await ok(U, 'GET', '/api/me');
+    const prize = (await ok(OWNER, 'GET', '/api/admin/brainrots')).find((b: { kind?: string; status: string }) => b.status === 'active' && b.kind !== 'coins').id;
+    const asked = (await pool.query('SELECT brainrot_id FROM deposit_items LIMIT 1')).rows[0].brainrot_id as string;
+    expect((await call(OWNER, 'POST', '/api/admin/giveaways', {
+      kind: 'draw', title: 'Неверный', endsAt: Date.now() + 3600_000, prizes: [prize], needBrainrot: 'no-such-brainrot',
+    })).data.error).toBe('invalid');
+    const g = await ok(OWNER, 'POST', '/api/admin/giveaways', {
+      kind: 'draw', title: 'Внеси брейнрота', endsAt: Date.now() + 3600_000, prizes: [prize], needBrainrot: asked, needBrainrotCount: 2,
+    });
+    const gid = g.id ?? g.result?.id;
+    expect((await call(U, 'POST', `/api/giveaways/${gid}/join`)).data).toMatchObject({ error: 'need_brainrot', have: 0, want: 2 });
+    await pool.query(
+      `INSERT INTO item_deposits (user_id, items, value, roblox_nick, status, credited, created_at, updated_at)
+       VALUES ($1, $2::jsonb, 10, 'Test_Nick', 'credited', 10, now(), now())`,
+      [U, JSON.stringify([{ brainrotId: asked, name: 'x', count: 2, price: 5 }])],
+    );
+    expect((await ok(U, 'GET', `/api/giveaways/${gid}`)).needBrainrot).toEqual({ brainrotId: asked, count: 2, have: 2 });
+    await ok(U, 'POST', `/api/giveaways/${gid}/join`);
+    await ok(OWNER, 'POST', `/api/admin/giveaways/${gid}/cancel`);
+  });
+});

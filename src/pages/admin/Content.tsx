@@ -614,6 +614,15 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
   const tickets = current?.kind === 'tickets';
   const free = current?.kind === 'free' || current?.kind === 'bonus' || tickets;
   const [ticketPrice, setTicketPrice] = useState(String(current?.ticketPrice ?? ''));
+  // «НОВЫЙ» / «РЕДИЗАЙН»: auto (the server decides), or the admin's pick.
+  const [badge, setBadge] = useState<'auto' | 'none' | 'new' | 'redesign'>('auto');
+  // A floating price: the prices the case moves between every 5–10 minutes (empty = a fixed price).
+  const [floating, setFloating] = useState(!!current?.priceCycle);
+  const [cycle, setCycle] = useState((current?.priceCycle ?? []).join(' / '));
+  const cyclePrices = cycle
+    .split(/[\s/;]+/)
+    .map((x) => Number(x.replace(',', '.')))
+    .filter((x) => Number.isFinite(x) && x > 0);
   const save = useAdminAction((body: object) => (current ? adminApi(`/cases/${current.id}`, 'PATCH', body) : adminApi('/cases', 'POST', body)), {
     success: (r) => `${current ? 'Кейс сохранён' : 'Кейс создан'}${healedText(r)}`,
     catalog: true,
@@ -657,7 +666,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
         ? 'Ни один предмет не может выпасть'
         : null;
   // What still keeps the button grey, said in words.
-  const missing = [!image && 'картинку', !name.trim() && 'название', !free && !p && 'цену', tickets && !Number(ticketPrice) && 'цену в тикетах', items.length < 2 && `${items.length ? 'ещё 1 предмет' : 'минимум 2 предмета'}`].filter(Boolean);
+  const missing = [!image && 'картинку', !name.trim() && 'название', !free && !p && 'цену', !free && floating && cyclePrices.length < 2 && 'хотя бы 2 плавающие цены', tickets && !Number(ticketPrice) && 'цену в тикетах', items.length < 2 && `${items.length ? 'ещё 1 предмет' : 'минимум 2 предмета'}`].filter(Boolean);
   const [fresh, setFresh] = useState<string[]>([]);
   const suggested = current && p === current.price ? current.health?.suggestedPrice : null;
 
@@ -689,7 +698,9 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
     if (!free) {
       body.price = p;
       body.sectionId = sectionId;
+      body.priceCycle = floating ? cyclePrices : null;
     }
+    if (badge !== 'auto') body.badge = badge;
     if (tickets) {
       body.ticketPrice = Number(ticketPrice);
       body.sectionId = sectionId;
@@ -745,6 +756,37 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
           ]}
         />
       )}
+      {!free && (
+        <div className="arow">
+          <div>
+            <p className="arow__title">Плавающая цена</p>
+            <p className="acard__text">
+              Каждые 5–10 минут цена сама меняется на одну из списка (как «Биткоин»). Шансы считаются от текущей цены, сервер сам добавит предметы под
+              каждую. В батлы такой кейс не ставится.
+            </p>
+          </div>
+          <Switch on={floating} onChange={setFloating} label="Плавающая цена" />
+        </div>
+      )}
+      {!free && floating && (
+        <Field label="Цены через «/»" hint={cyclePrices.length < 2 ? 'Минимум 2 цены, например 10000 / 5000 / 799 / 99' : `${cyclePrices.length} цены: ${cyclePrices.map((x) => formatCoins(x)).join(' → ')}`}>
+          <span className="ainput">
+            <Coin size={18} />
+            <input value={cycle} placeholder="10000 / 5000 / 799 / 99" onChange={(e) => setCycle(e.target.value.replace(/[^\d.,/ ]/g, '').slice(0, 60))} />
+          </span>
+        </Field>
+      )}
+      <Segmented
+        label={current?.badge ? `Ленточка (сейчас «${current.badge === 'new' ? 'Новый' : 'Редизайн'}»)` : 'Ленточка на карточке'}
+        value={badge}
+        onChange={setBadge}
+        options={[
+          { value: 'auto', label: 'Авто' },
+          { value: 'new', label: 'Новый' },
+          { value: 'redesign', label: 'Редизайн' },
+          { value: 'none', label: 'Нет' },
+        ]}
+      />
       <div className="arow">
         <div>
           <p className="arow__title">Мистери</p>

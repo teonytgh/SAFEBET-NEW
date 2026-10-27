@@ -43,6 +43,12 @@ export interface CaseDef {
   mystery: boolean;
   /** Home page section; null = the first one. */
   sectionId: number | null;
+  /** The «НОВЫЙ» / «РЕДИЗАЙН» ribbon while it lasts (its end for admins only). */
+  badge: 'new' | 'redesign' | null;
+  badgeUntil: number | null;
+  /** A floating price («Биткоин»): the prices it moves between every 5–10 minutes, and its last ones (oldest first). */
+  priceCycle: number[] | null;
+  priceHistory: number[] | null;
   /** weight = drop probability, derived from current prices. */
   items: CaseItem[];
 }

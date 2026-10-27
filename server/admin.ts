@@ -6,6 +6,7 @@ import type { Viewer } from './auth';
 import { allBrainrots, allCases, caseSections } from './catalog';
 import { ensureSchema } from './autoMigrate';
 import { caseReport, healCases, SYSTEM_ADMIN_ID } from './caseHealth';
+import { priceCycleOf, setPriceCycle } from './floatingPrice';
 import { ANNOUNCE_OPEN, CAPTION_MAX, MESSAGE_MAX, announceHtml, deliver, luckBroadcast, queueBroadcast, recentBroadcasts, stopBroadcast, type Outgoing } from './notifications';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins, giveItems } from './economy';
@@ -16,7 +17,7 @@ import { touch } from './live';
 import { codeTaken } from './referrals';
 import { notStaff } from './staff';
 import { getSettings, setSetting } from './settings';
-import { EVENT_IDS, MAX_EVENT_MINUTES, MAX_SNAP_MINUTES, type EventId } from '../shared/events';
+import { EVENT_IDS, MAX_EVENT_MINUTES, MAX_SNAP_MINUTES, SNAP_DEFAULT_EVENTS, type EventId } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
 import { rankOf } from '../shared/ranks';
 import { isImageUrl, saveUpload } from './storage';
@@ -444,15 +445,19 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await setSetting(c, 'stars', { rate });
       await log(c, admin, 'star_rate', null, { rate });
     }
+    // x2 / x4 / x8 luck (`x`, default 2): each is its own event; the strongest running one counts.
     if (body.luck && typeof body.luck === 'object') {
       const luck = body.luck as Body;
+      const x = luck.x === undefined ? 2 : Number(oneOf(String(luck.x), 'удача', ['2', '4', '8'] as const));
+      const key = x === 8 ? 'luck8' : x === 4 ? 'luck4' : 'luck';
       const minutes = luck.minutes === 0 || luck.minutes === null ? 0 : int(luck.minutes, 'длительность', 1, 7 * 24 * 60);
       const until = minutes ? Date.now() + minutes * 60_000 : null;
-      const wasOn = !!(await getSettings(c)).luckUntil;
-      await setSetting(c, 'luck', { until });
-      await log(c, admin, until ? 'luck_on' : 'luck_off', null, until ? { minutes } : {});
+      const before = await getSettings(c);
+      const wasOn = !!(x === 8 ? before.luck8Until : x === 4 ? before.luck4Until : before.luckUntil);
+      await setSetting(c, key, { until });
+      await log(c, admin, until ? `${key}_on` : `${key}_off`, null, until ? { minutes } : {});
       // Switching it on (not extending) tells every player in the bot; the tick sends it in batches.
-      if (until && !wasOn && luck.notify !== false) await queueBroadcast(c, admin.id, 'luck', luckBroadcast(minutes));
+      if (until && !wasOn && luck.notify !== false) await queueBroadcast(c, admin.id, 'luck', luckBroadcast(minutes, x));
     }
     // The FUSE and upgrader events: the look only (the owner's call) — nothing about chances changes.
     for (const [field, setting, action] of [
@@ -471,12 +476,14 @@ export async function updateSettings(admin: Viewer, body: Body) {
     if (body.snap && typeof body.snap === 'object') {
       const b = body.snap as Body;
       const minutes = int(b.minutes, 'длительность', 1, MAX_SNAP_MINUTES);
-      const events = Array.isArray(b.events) && b.events.length ? [...new Set(b.events.map((e) => oneOf<EventId>(e, 'ивент', EVENT_IDS)))] : [...EVENT_IDS];
+      const events = Array.isArray(b.events) && b.events.length ? [...new Set(b.events.map((e) => oneOf<EventId>(e, 'ивент', EVENT_IDS)))] : [...SNAP_DEFAULT_EVENTS];
       const now = Date.now();
       const endsAt = now + minutes * 60_000;
       const current = await getSettings(c);
       const later = (until: number | null) => Math.max(until ?? 0, endsAt);
       if (events.includes('cases')) await setSetting(c, 'luck', { until: later(current.luckUntil) });
+      if (events.includes('luck4')) await setSetting(c, 'luck4', { until: later(current.luck4Until) });
+      if (events.includes('luck8')) await setSetting(c, 'luck8', { until: later(current.luck8Until) });
       if (events.includes('fuse')) await setSetting(c, 'fuse_event', { until: later(current.fuseEventUntil) });
       if (events.includes('upgrade')) await setSetting(c, 'upgrade_event', { until: later(current.upgradeEventUntil) });
       if (events.includes('tacos')) {
@@ -814,6 +821,20 @@ async function writeCaseItems(c: Queryable, caseId: string, items: { brainrotId:
   );
 }
 
+/** How long the automatic «НОВЫЙ» / «РЕДИЗАЙН» ribbon stays on a case card. */
+const BADGE_DAYS = 3;
+
+/** The editor's ribbon field: 'auto' (or absent) = the server decides; 'none', 'new', 'redesign' = the admin's pick. */
+const badgeChoice = (v: unknown) => (v === undefined || v === null || v === '' ? 'auto' : oneOf(v, 'ленточка', ['auto', 'none', 'new', 'redesign'] as const));
+
+async function setBadge(c: Queryable, caseId: string, badge: 'new' | 'redesign' | null) {
+  await c.query(`UPDATE cases SET badge = $2, badge_until = CASE WHEN $2::text IS NULL THEN NULL ELSE now() + make_interval(days => $3) END WHERE id = $1`, [
+    caseId,
+    badge,
+    BADGE_DAYS,
+  ]);
+}
+
 async function sectionOr(c: Queryable, v: unknown): Promise<number | null> {
   if (v === null || v === undefined || v === '') return null;
   const id = int(v, 'тема');
@@ -846,6 +867,10 @@ export async function createCase(admin: Viewer, body: Body) {
       ticketPrice,
     ]);
     await writeCaseItems(c, id, items);
+    // A new case wears «НОВЫЙ» for a few days unless the admin says otherwise.
+    const badge = badgeChoice(body.badge);
+    await setBadge(c, id, badge === 'none' ? null : badge === 'redesign' ? 'redesign' : 'new');
+    if (kind === 'paid') await setPriceCycle(c, id, priceCycleOf(body.priceCycle));
     await log(c, admin, 'case_create', null, { id, name, price });
   });
   return { id, healed: await healCases({ caseId: id, adminId: admin.id }) };
@@ -872,7 +897,16 @@ export async function updateCase(admin: Viewer, idParam: string, body: Body) {
     const keys = Object.keys(changes);
     if (keys.length) await c.query(`UPDATE cases SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1`, [idParam, ...keys.map((k) => changes[k])]);
     if (body.items !== undefined) await writeCaseItems(c, idParam, caseItems(body.items));
-    await log(c, admin, 'case_update', null, { id: idParam, ...changes, items: body.items ? 'updated' : undefined });
+    if (body.priceCycle !== undefined && rows[0].kind === 'paid') await setPriceCycle(c, idParam, priceCycleOf(body.priceCycle));
+    // The ribbon: the admin's pick, or — on a new picture, name or composition — «РЕДИЗАЙН» (a fresh «НОВЫЙ» stays).
+    const badge = badgeChoice(body.badge);
+    if (badge === 'none') await setBadge(c, idParam, null);
+    else if (badge !== 'auto') await setBadge(c, idParam, badge);
+    else if (changes.image !== undefined || changes.name !== undefined || body.items !== undefined) {
+      const { rows: cur } = await c.query<{ fresh: boolean }>(`SELECT badge = 'new' AND badge_until > now() AS fresh FROM cases WHERE id = $1`, [idParam]);
+      if (!cur[0]?.fresh) await setBadge(c, idParam, 'redesign');
+    }
+    await log(c, admin, 'case_update', null, { id: idParam, ...changes, items: body.items ? 'updated' : undefined, badge: badge === 'auto' ? undefined : badge });
   });
   return { ok: true, healed: await healCases({ caseId: idParam, adminId: admin.id }) };
 }

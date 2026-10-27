@@ -6,8 +6,8 @@ import { Coin } from '../components/Coin';
 import { Ticket } from '../components/Ticket';
 import { FreeGate, freeGateReady, onlyShareLeft, refreshFreeGate, useFreeGate, useFreeShare } from '../components/FreeGate';
 import { Icon } from '../components/Icon';
-import { ApiError, errorMessage } from '../api/client';
-import { act, catalogQuery, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
+import { ApiError, api, errorMessage } from '../api/client';
+import { act, catalogQuery, queryClient, refreshCatalog, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { NICK_CASE_COOLDOWN_MS, NICK_TAG } from '../../shared/bonuses';
 import { OPEN_COUNTS } from '../../shared/cases';
@@ -16,6 +16,8 @@ import { cx, formatCoins, formatCountdown, plural } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { tierOf } from '../lib/tier';
+import { luckIcon } from '../lib/luck';
+import { PriceChart, PriceTrend } from '../components/PriceChart';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openSheet } from '../store/ui';
@@ -58,6 +60,28 @@ interface Opening {
 }
 
 type CaseDrop = { brainrotId: string; itemId: number | null; coins: number };
+
+const newRequestId = () =>
+  typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+
+/** No answer at all (network, a proxy or Cloudflare error page): the opening may still have happened. */
+const lostAnswer = (e: unknown) => e instanceof ApiError && (e.status === 0 || e.status >= 500 || e.code === 'error');
+
+/**
+ * Asks the server what press `requestId` gave: the spin plays as if the answer had come. A 404 means the opening
+ * never happened (nothing was charged); null when the server can't be asked either.
+ */
+async function findOpening(requestId: string): Promise<{ result: CaseDrop & { drops?: CaseDrop[] }; me: Me } | null> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await new Promise((ok) => setTimeout(ok, 700 * attempt));
+    try {
+      return await api<{ result: CaseDrop & { drops?: CaseDrop[] }; me: Me }>(`/api/case/opened/${requestId}`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) throw new ApiError(404, 'not_opened', 'Открытие не прошло — монеты не списаны, попробуй ещё раз', {});
+    }
+  }
+  return null;
+}
 
 export function CasePage({ id }: { id: string }) {
   const me = useMe();
@@ -117,8 +141,24 @@ export function CasePage({ id }: { id: string }) {
   async function open(useKey: boolean, times = 1) {
     if (busy || !kase) return;
     setBusy(true);
+    // One id per press: a retry never opens twice, and an answer lost on the way can be looked up.
+    const requestId = newRequestId();
     try {
-      const r = await act<CaseDrop & { drops?: CaseDrop[] }>('/api/case/open', { caseId: kase.id, useKey, count: useKey ? 1 : times });
+      let r: { result: CaseDrop & { drops?: CaseDrop[] }; me: Me };
+      try {
+        r = await act<CaseDrop & { drops?: CaseDrop[] }>('/api/case/open', {
+          caseId: kase.id,
+          useKey,
+          count: useKey ? 1 : times,
+          requestId,
+          // The price on screen: a floating price («Биткоин») may have moved, and then nothing is charged.
+          expectedPrice: kase.price,
+        });
+      } catch (e) {
+        const found = lostAnswer(e) ? await findOpening(requestId) : null;
+        if (!found) throw e;
+        r = found;
+      }
       const got = r.result.drops ?? [r.result];
       // Paid and delivered already: a drop this app doesn't know yet (just added by an admin) means a stale
       // catalog, never a failed opening.
@@ -141,6 +181,7 @@ export function CasePage({ id }: { id: string }) {
       sfx.error();
       toast(errorMessage(e), 'error');
       if (e instanceof ApiError && (e.code === 'need_channel' || e.code === 'need_share')) void refreshFreeGate();
+      if (e instanceof ApiError && e.code === 'price_changed') void refreshCatalog();
     } finally {
       setBusy(false);
     }
@@ -193,14 +234,28 @@ export function CasePage({ id }: { id: string }) {
         {kase.name}
       </h1>
 
-      {me.luckUntil && me.luckUntil > now && !costless && (
+      {me.luck && me.luck.until > now && !costless && (
         <p className="luck-pill">
-          <img src="/luck-clover.webp" alt="" /> x2 удача · ещё {formatCountdown(me.luckUntil - now)}
+          <img src={luckIcon(me.luck.x)} alt="" /> x{me.luck.x} удача · ещё {formatCountdown(me.luck.until - now)}
         </p>
       )}
       <div className="case-hero">
+        {kase.badge && <span className={cx('case-hero__badge', `case-hero__badge--${kase.badge}`)}>{kase.badge === 'new' ? 'Новый кейс' : 'Редизайн'}</span>}
         <CaseArt kase={kase} />
       </div>
+      {kase.priceCycle && (
+        <div className="float-price" role="note">
+          {kase.priceHistory && kase.priceHistory.length > 1 && <PriceChart prices={kase.priceHistory} className="float-price__chart" />}
+          <p className="float-price__now">
+            Сейчас <Coin size={16} /> <b>{formatCoins(kase.price)}</b>
+            {kase.priceHistory && <PriceTrend prices={kase.priceHistory} />}
+          </p>
+          <p className="float-price__text">
+            Цена меняется каждые 5–10 минут: {[...kase.priceCycle].sort((a, b) => b - a).map(formatCoins).join(' / ')} B. Шансы считаются от текущей цены, в среднем
+            кейс отдаёт 88% от неё.
+          </p>
+        </div>
+      )}
 
       <div className="case-strip" aria-hidden="true">
         <div className="case-strip__track">

@@ -1,5 +1,7 @@
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
 import { ACTION_LIMIT, rateLimit } from './rateLimit';
+import { ensureSchema } from './autoMigrate';
+import { checkDepositPromo } from './depositPromo';
 import * as admin from './admin';
 import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections, topDrop24h } from './catalog';
@@ -85,6 +87,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/dice', access: 'user', withMe: true, handler: ({ v, body }) => games.dice(v, body) },
   { method: 'GET', path: '/api/drops/live', access: 'user', handler: () => recentDrops() },
   { method: 'POST', path: '/api/case/open', access: 'user', withMe: true, handler: ({ v, body }) => games.openCase(v, body) },
+  { method: 'GET', path: '/api/case/opened/:requestId', access: 'user', withMe: true, handler: ({ v, params }) => games.openedCase(v, params.requestId!) },
   { method: 'POST', path: '/api/crash/start', access: 'user', withMe: true, handler: ({ v, body }) => startCrash(v, body) },
   { method: 'POST', path: '/api/crash/wait', access: 'user', withMe: true, handler: ({ v, body }) => waitCrash(v, body) },
   { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
@@ -112,6 +115,12 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/giveaways/:id/join', access: 'user', handler: ({ v, params }) => giveaways.joinGiveaway(v, params.id!) },
   { method: 'POST', path: '/api/promo', access: 'user', withMe: true, handler: ({ v, body }) => games.activatePromo(v, body) },
   { method: 'POST', path: '/api/stars/invoice', access: 'user', handler: ({ v, body }) => stars.createInvoice(v, body) },
+  {
+    method: 'GET',
+    path: '/api/deposit-promo',
+    access: 'user',
+    handler: ({ v, url }) => checkDepositPromo(v.id, url.searchParams.get('code'), url.searchParams.get('via')),
+  },
   { method: 'GET', path: '/api/stars/orders/:id', access: 'user', handler: ({ v, params }) => stars.orderStatus(v, params.id!) },
   // Before /:publicId: «search» would match it too.
   { method: 'GET', path: '/api/players/search', access: 'user', handler: ({ v, url }) => searchPlayers(v, url.searchParams.get('q')) },
@@ -223,6 +232,9 @@ const MAX_BODY = 2_500_000;
 
 export async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
+  // The Worker's own migrations before anything reads their tables (one query per isolate, then a flag). A failure
+  // is logged, not answered: routes that don't touch the new tables keep working.
+  await ensureSchema().catch((e) => console.error('auto-migrate', e));
   const img = /^\/api\/img\/([^/]+)$/.exec(url.pathname);
   if (img && req.method === 'GET') return serveUpload(img[1]!);
   // Telegram's own calls: authenticated by the webhook secret header, not by initData.

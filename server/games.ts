@@ -91,10 +91,54 @@ export async function dice(v: Viewer, body: Body) {
   });
 }
 
+type OpenResult = { brainrotId: string; itemId: number | null; coins: number; drops: { brainrotId: string; itemId: number | null; coins: number }[] };
+
+/** The app's id for one press of «Открыть»: letters, digits, «-» and «_». */
+function requestIdOf(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  const id = str(raw, 'запрос', 8, 64);
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw bad('invalid', 'Неверный запрос');
+  return id;
+}
+
+const storedOpen = async (userId: number, requestId: string) =>
+  (await one<{ result: OpenResult }>('SELECT result FROM case_open_results WHERE user_id = $1 AND request_id = $2', [userId, requestId]))?.result ?? null;
+
+/**
+ * What an opening the app didn't hear back about gave: the spin can still play. 404 means it never happened (no
+ * coins were taken).
+ */
+export async function openedCase(v: Viewer, requestIdParam: string) {
+  const result = await storedOpen(v.id, requestIdOf(requestIdParam)!);
+  if (!result) throw notFound('Открытия не было — монеты не списаны');
+  return result;
+}
+
 /** A gift opening (admin-granted key) is free; otherwise the free case has a cooldown and paid ones cost coins. */
 export async function openCase(v: Viewer, body: Body) {
   assertActive(v);
+  const requestId = requestIdOf(body.requestId);
+  // The same press again (a retry after a lost answer): its result, never a second opening.
+  if (requestId) {
+    const done = await storedOpen(v.id, requestId);
+    if (done) return done;
+  }
+  try {
+    return await openCaseOnce(v, body, requestId);
+  } catch (e) {
+    // Two copies of one press at the same moment: the second one's transaction hit the stored result.
+    if (requestId && (e as { code?: string }).code === '23505') {
+      const done = await storedOpen(v.id, requestId);
+      if (done) return done;
+    }
+    throw e;
+  }
+}
+
+async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Promise<OpenResult> {
   const caseId = str(body.caseId, 'кейс', 1, 80);
+  // The price the player saw: a floating price («Биткоин») may have moved since.
+  const expectedPrice = body.expectedPrice === undefined || body.expectedPrice === null ? null : Number(body.expectedPrice);
   const useKey = body.useKey === true;
   // Several paid openings in one press: one payment of price × count, every drop rolled and recorded on its own.
   const count = body.count === undefined ? 1 : int(body.count, 'количество', 1, MAX_OPEN_COUNT);
@@ -124,6 +168,9 @@ export async function openCase(v: Viewer, body: Body) {
     if (!table.items.length) throw bad('empty_case', 'В кейсе пока нет предметов');
     if (table.losing) throw rebalancing();
     if (count > 1 && (table.kind !== 'paid' || table.bonus)) throw bad('invalid', 'Этот кейс открывается по одному');
+    if (!useKey && table.kind === 'paid' && expectedPrice !== null && Math.abs(expectedPrice - table.price) > 0.001) {
+      throw bad('price_changed', `Цена изменилась — теперь ${table.price.toLocaleString('ru-RU')} B`, { price: table.price });
+    }
     let paid = table.price;
     if (useKey) {
       const key = await c.query('UPDATE case_keys SET count = count - 1 WHERE user_id = $1 AND case_id = $2 AND count > 0 RETURNING count', [v.id, caseId]);
@@ -172,7 +219,10 @@ export async function openCase(v: Viewer, body: Body) {
       drops.push({ brainrotId: won.brainrotId, itemId: got.itemId, coins: got.coins });
     }
     await c.query('UPDATE users SET cases_opened = cases_opened + $2 WHERE id = $1', [v.id, count]);
-    return { ...drops[0]!, drops };
+    const result: OpenResult = { ...drops[0]!, drops };
+    // In the same transaction: committed together with the opening, or not at all.
+    if (requestId) await c.query('INSERT INTO case_open_results (user_id, request_id, result) VALUES ($1, $2, $3::jsonb)', [v.id, requestId, JSON.stringify(result)]);
+    return result;
   });
 }
 

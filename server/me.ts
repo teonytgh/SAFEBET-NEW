@@ -5,7 +5,7 @@ import { currentPromo } from '../shared/promo';
 import type { Viewer } from './auth';
 import type { UserRow } from './users';
 import { resolveStaleCrash } from './crash';
-import { SETTINGS_COLUMNS, settingsFromRow, type SettingsRow } from './settings';
+import { SETTINGS_COLUMNS, luckState, settingsFromRow, type SettingsRow } from './settings';
 
 export interface TitleView {
   id: number;
@@ -55,6 +55,7 @@ interface MeRow {
   keys: { case_id: string; count: number }[];
   consolations: number[];
   settings: SettingsRow;
+  rev: number;
 }
 
 /**
@@ -79,7 +80,8 @@ const ME_SQL = `
     (SELECT coalesce(json_agg(json_build_object('case_id', k.case_id, 'count', k.count)), '[]'::json) FROM case_keys k WHERE k.user_id = u.id AND k.count > 0) AS keys,
     (SELECT coalesce(json_agg(x.id ORDER BY x.id), '[]'::json)
        FROM (SELECT id FROM consolations WHERE user_id = u.id AND opened_at IS NULL ORDER BY id LIMIT 10) x) AS consolations,
-    (SELECT row_to_json(s) FROM (SELECT ${SETTINGS_COLUMNS}) s) AS settings
+    (SELECT row_to_json(s) FROM (SELECT ${SETTINGS_COLUMNS}) s) AS settings,
+    (extract(epoch FROM clock_timestamp()) * 1000)::float8 AS rev
   FROM users u WHERE u.id = $1`;
 
 export async function buildMe(v: Viewer) {
@@ -170,11 +172,18 @@ export async function buildMe(v: Viewer) {
     starRate: settings.starRate,
     withdrawRules: settings.withdrawRules,
     luckUntil: settings.luckUntil,
+    /** The strongest running luck event (x2 / x4 / x8) and its end, or null. */
+    luck: luckState(settings),
     /** The «Raining Tacos» party while it runs (its end), else null. */
     tacos: tacosActive(settings.tacos) ? { endsAt: settings.tacos.endsAt } : null,
     caseKeys: Object.fromEntries(keys.map((k) => [k.case_id, k.count])) as Record<string, number>,
     maintenance: v.isAdmin ? settings.maintenance : { enabled: false, message: '' },
     serverNow: Date.now(),
+    /**
+     * When the database read this state (ms, sub-ms precision): the app never replaces a profile with an older one —
+     * a poll or live refetch read before the last action used to land after it and bring spent items back.
+     */
+    rev: Number(row?.rev ?? Date.now()),
   };
 }
 

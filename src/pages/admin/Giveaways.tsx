@@ -33,6 +33,9 @@ interface Draft {
   ends: string;
   minDeposit: string;
   needChannel: boolean;
+  /** «Пополни брейнрота X ×N» in the period (empty = none). */
+  needBrainrot: string;
+  needBrainrotCount: string;
   prizes: (string | null)[];
 }
 
@@ -47,6 +50,8 @@ const blank = (): Draft => ({
   ends: toMskInput(Date.now() + 7 * DAY),
   minDeposit: '',
   needChannel: true,
+  needBrainrot: '',
+  needBrainrotCount: '1',
   prizes: [null, null, null],
 });
 
@@ -61,12 +66,15 @@ const fromRow = (g: Row): Draft => ({
   ends: toMskInput(g.endsAt),
   minDeposit: g.minDeposit ? String(g.minDeposit) : '',
   needChannel: g.needChannel,
+  needBrainrot: g.needBrainrot ?? '',
+  needBrainrotCount: String(g.needBrainrotCount ?? 1),
   prizes: g.prizes.map((p) => p.brainrotId),
 });
 
 /** Admin «Розыгрыши»: make a deposit race, an invite race or a draw; prizes per place go straight to the winners. */
 export function AdminGiveaways() {
   const list = useAdminQuery<Row[]>(['giveaways'], '/giveaways');
+  const depositList = useAdminQuery<{ brainrotId: string; name: string }[]>(['deposit-items'], '/deposit-items');
   const catalog = useCatalog();
   const [d, setD] = useState<Draft>(blank);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
@@ -113,6 +121,8 @@ export function AdminGiveaways() {
       endsAt,
       minDeposit: min,
       needChannel: d.kind === 'draw' && d.needChannel,
+      needBrainrot: d.needBrainrot || null,
+      needBrainrotCount: Math.max(1, Math.min(50, Number(d.needBrainrotCount) || 1)),
       prizes: d.prizes,
     };
     save.mutate(body, { onSuccess: () => setD(blank()) });
@@ -174,6 +184,26 @@ export function AdminGiveaways() {
         >
           <span className="ainput ainput--short">
             <input inputMode="decimal" value={d.minDeposit} placeholder={d.kind === 'referral_race' ? '100' : '0'} onChange={(e) => set('minDeposit', e.target.value)} aria-label="Порог пополнений" />
+          </span>
+        </Field>
+        <Field label="Пополнить брейнрота" hint="Участвуют только те, кто за время розыгрыша внёс этого брейнрота (из списка пополнений). Пусто — без условия.">
+          <span className="agw-need">
+            <span className="ainput">
+              <select className="aselect" value={d.needBrainrot} onChange={(e) => set('needBrainrot', e.target.value)} aria-label="Брейнрот для пополнения">
+                <option value="">— без условия —</option>
+                {(depositList.data ?? []).map((b) => (
+                  <option key={b.brainrotId} value={b.brainrotId}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+            {d.needBrainrot && (
+              <span className="ainput ainput--short">
+                <input inputMode="numeric" value={d.needBrainrotCount} onChange={(e) => set('needBrainrotCount', e.target.value.replace(/\D/g, '').slice(0, 2))} aria-label="Сколько штук" />
+                <small>шт.</small>
+              </span>
+            )}
           </span>
         </Field>
         {d.kind === 'draw' && (

@@ -1,7 +1,11 @@
-"""Art for the ticket cases «Затмение» and «Кенди», in the style of the production case art: an open neon-trimmed
-voxel chest seen from above at three quarters, its name glowing on the front.
+"""Art for the ticket cases «Затмение» and «Кенди» and the floating-price «Биткоин» (iteration 35), in the style of
+the production case art: an open neon-trimmed voxel chest seen from above at three quarters, its name glowing on the
+front.
 
-    blender -b -y --factory-startup --python scripts/blender/ticket_cases.py -- OUT_DIR [--preview]
+    blender -b -y --factory-startup --python scripts/blender/ticket_cases.py -- OUT_DIR [--preview] [--only=bitcoin]
+
+«Биткоин»: a graphite chest in bitcoin orange, a glowing ₿ inside the lid, orange coins and a green chart arrow
+shooting up out of the chest (its price jumps between 99 and 10 000 B).
 
 «Затмение»: a black-violet chest, the eclipse — a black sun in a gold corona — inside the lid, gold coins in the chest
 (it drops coins and cheap brainrots, so no expensive brainrot is drawn in it). «Кенди»: a pink-and-mint chest with candy
@@ -19,6 +23,7 @@ ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 POSITIONAL = [a for a in ARGS if not a.startswith('--')]
 OUT = os.path.abspath(POSITIONAL[0] if POSITIONAL else 'ticket_cases')
 PREVIEW = '--preview' in ARGS
+ONLY = next((a.split('=', 1)[1].split(',') for a in ARGS if a.startswith('--only=')), None)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 # RobotoCondensed has Cyrillic; the repo's Unbounded is a Latin-only subset.
 FONT = os.path.join(ROOT, 'scripts', 'blender', 'fonts', 'RobotoCondensed-Bold.ttf')
@@ -240,6 +245,30 @@ def lid_art(hinge, dims, theme, kind):
             ln = 0.16 if k % 2 else 0.26
             box('ray', (0.05, ln, 0.02), (math.cos(a) * (0.52 + ln / 2), -LD / 2 + math.sin(a) * (0.52 + ln / 2), zc), corona, hinge, rot=(0, 0, a - math.pi / 2))
         cylinder('moon', 0.39, 0.04, (0, -LD / 2, zc - 0.02), moon, parent=hinge)
+    elif kind == 'bitcoin':
+        # ₿: a fat glowing B with the two strokes through its top and bottom, in a ring.
+        orange = mat('btc', (247, 147, 26), 0.3, emit=(255, 150, 30), strength=8.0)
+        ring_m = mat('btc-ring', (255, 200, 90), 0.3, emit=(255, 180, 60), strength=5.0)
+        torus('btc-ring', 0.5, 0.045, (0, -LD / 2, zc), ring_m, parent=hinge)
+        font = bpy.data.fonts.load(FONT, check_existing=True)
+        cu = bpy.data.curves.new('btc-b', 'FONT')
+        cu.body = 'B'
+        cu.font = font
+        cu.size = 0.78
+        cu.align_x = 'CENTER'
+        cu.align_y = 'CENTER'
+        cu.extrude = 0.03
+        b = bpy.data.objects.new('btc-b', cu)
+        scene.collection.objects.link(b)
+        b.data.materials.append(orange)
+        b.parent = hinge
+        b.location = (0.02, -LD / 2, zc - 0.03)
+        # The lid's inside faces local -Z with its free edge (the picture's top) towards -Y: flipped over X it reads.
+        b.rotation_euler = (math.radians(180), 0, 0)
+        # The two strokes of ₿ through the top and the bottom of the B's stem.
+        for dx in (-0.13, 0.0):
+            for dy in (0.36, -0.36):
+                box('btc-bar', (0.055, 0.16, 0.03), (dx, -LD / 2 + dy, zc - 0.02), orange, hinge)
     else:
         stripes = [mat('pink', (255, 95, 170), 0.35, emit=(255, 80, 160), strength=2.2), mat('white', (255, 245, 250), 0.35, emit=(255, 240, 250), strength=1.2)]
         for k in range(8):
@@ -262,6 +291,26 @@ def contents(dims, theme, kind):
         for k, (x, y) in enumerate(spots):
             for j in range(3 + k % 3):
                 cylinder('coin', 0.2, 0.06, (x + 0.02 * j, y, H - 0.05 + j * 0.065), gold, rot=(math.radians(8 * ((k + j) % 3 - 1)), math.radians(6 * (j % 2)), 0))
+    elif kind == 'bitcoin':
+        coin_m = mat('btc-coin', (247, 147, 26), 0.25, 1.0, emit=(255, 140, 20), strength=0.8)
+        rim_m = mat('btc-rim', (255, 205, 110), 0.25, 1.0, emit=(255, 190, 80), strength=0.6)
+        spots = [(-0.75, -0.15), (-0.35, 0.2), (0.05, -0.2), (0.45, 0.15), (0.8, -0.1), (-0.15, 0.4), (0.25, -0.4)]
+        for k, (x, y) in enumerate(spots):
+            for j in range(2 + k % 3):
+                tilt = (math.radians(10 * ((k + j) % 3 - 1)), math.radians(8 * (j % 2)), 0)
+                cylinder('btc-c', 0.21, 0.06, (x, y, H - 0.04 + j * 0.065), coin_m, rot=tilt)
+                torus('btc-cr', 0.19, 0.018, (x, y, H - 0.005 + j * 0.065), rim_m, rot=tilt)
+        # The chart: green steps rising out of the chest, an arrowhead on top.
+        green = mat('chart', (40, 210, 70), 0.3, emit=(30, 220, 60), strength=3.5)
+        # To the right of the lid's ₿, so the chart never covers it.
+        pts = [(0.15, -0.35, H + 0.12), (0.5, -0.35, H + 0.5), (0.78, -0.35, H + 0.32), (1.12, -0.35, H + 0.88), (1.42, -0.35, H + 1.3)]
+        for (x0, y0, z0), (x1, y1, z1) in zip(pts, pts[1:]):
+            mid = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+            length = math.dist((x0, y0, z0), (x1, y1, z1))
+            ang = math.atan2(z1 - z0, x1 - x0)
+            box('chart-seg', (length + 0.05, 0.11, 0.11), mid, green, rot=(0, -ang, 0))
+        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.24, radius2=0.0, depth=0.38, location=(1.53, -0.35, H + 1.45), rotation=(0, math.radians(38), 0))
+        bpy.context.active_object.data.materials.append(green)
     else:
         wraps = [((255, 95, 170), (-0.7, -0.15)), ((90, 220, 190), (-0.2, 0.2)), ((255, 210, 80), (0.35, -0.15)), ((160, 120, 255), (0.75, 0.2)), ((255, 120, 120), (0.05, -0.35))]
         for col, (x, y) in wraps:
@@ -279,6 +328,13 @@ def contents(dims, theme, kind):
 
 
 THEMES = {
+    'bitcoin': {
+        'title': 'БИТКОИН',
+        'body': (40, 42, 52), 'body2': (30, 32, 40), 'inner': (18, 16, 20), 'inner2': (26, 22, 24),
+        'trim': (247, 147, 26), 'trim_glow': 7.0, 'metal': (120, 110, 100),
+        'fill': (1.0, 0.75, 0.45), 'rim': (0.5, 1.0, 0.65), 'glow': (247, 147, 26),
+        'text': (255, 190, 70), 'outline': (70, 35, 5),
+    },
     'eclipse': {
         'title': 'ЗАТМЕНИЕ',
         'body': (34, 22, 58), 'body2': (26, 16, 44), 'inner': (16, 10, 30), 'inner2': (22, 14, 40),
@@ -296,6 +352,8 @@ THEMES = {
 }
 
 for case_id, theme in THEMES.items():
+    if ONLY and case_id not in ONLY:
+        continue
     clear()
     root, hinge, dims = chest(theme)
     lid_art(hinge, dims, theme, case_id)

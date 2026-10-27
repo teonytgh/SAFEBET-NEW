@@ -128,7 +128,7 @@
 
 /* ---------- The events row (every page, like the luck boosts at the bottom of Steal a Brainrot) ---------- */
 
-:root[data-hud] {
+:root[data-hud='phone'] {
   --hud-h: 64px;
 }
 
@@ -144,6 +144,88 @@
   margin: 0 auto;
   padding: 0 8px;
   pointer-events: none;
+}
+
+/* PC: in the header's empty middle, never over the page (iteration 35: at the bottom it covered the upgrader's
+   button and the stats rows). Each event is a small pill: the icon, the time and the name beside it;
+   a narrow PC window drops the names, and the PC layout forced on a phone keeps the bottom row. */
+@media (min-width: 760px) {
+  .ev-hud:not(.ev-hud--phone) {
+    top: calc(env(safe-area-inset-top) + 10px);
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    z-index: 21;
+    max-width: calc(100vw - 560px);
+    padding: 0;
+    overflow: hidden;
+    transform: translateX(-50%);
+  }
+
+  .ev-hud:not(.ev-hud--phone) .ev-hud__chip {
+    grid-template-columns: 26px auto;
+    grid-template-areas:
+      'icon time'
+      'icon name';
+    justify-items: start;
+    column-gap: 7px;
+    row-gap: 2px;
+    width: auto;
+    min-width: 96px;
+    padding: 4px 10px 4px 6px;
+  }
+
+  .ev-hud:not(.ev-hud--phone) .ev-hud__chip img {
+    grid-area: icon;
+    width: 26px;
+    height: 26px;
+  }
+
+  .ev-hud:not(.ev-hud--phone) .ev-hud__chip b {
+    grid-area: time;
+    font-size: 13px;
+  }
+
+  .ev-hud:not(.ev-hud--phone) .ev-hud__chip small {
+    grid-area: name;
+    font-size: 9px;
+  }
+
+  @media (max-width: 1099px) {
+    .ev-hud:not(.ev-hud--phone) {
+      max-width: calc(100vw - 500px);
+    }
+
+    .ev-hud:not(.ev-hud--phone) .ev-hud__chip {
+      grid-template-columns: auto;
+      grid-template-areas:
+        'icon'
+        'time';
+      justify-items: center;
+      row-gap: 0;
+      min-width: 54px;
+      padding: 3px 6px;
+    }
+
+    .ev-hud:not(.ev-hud--phone) .ev-hud__chip img {
+      width: 20px;
+      height: 20px;
+    }
+
+    .ev-hud:not(.ev-hud--phone) .ev-hud__chip b {
+      font-size: 11px;
+    }
+
+    .ev-hud:not(.ev-hud--phone) .ev-hud__chip small {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 759px) {
+  :root[data-hud='pc'] {
+    --hud-h: 64px;
+  }
 }
 
 /* Phones: on the bottom bar, split around the raised upgrader disc. */
