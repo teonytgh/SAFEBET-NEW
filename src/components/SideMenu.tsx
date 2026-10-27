@@ -3,7 +3,7 @@ import { Coin } from './Coin';
 import { Icon, type IconName } from './Icon';
 import { MediaBadge } from './MediaBadge';
 import { Sheet } from './Sheet';
-import { useMe } from '../api/queries';
+import { useCatalog, useMe } from '../api/queries';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
@@ -46,6 +46,7 @@ function MenuContent() {
   const me = useMe();
   const { user } = me;
   const route = useRoute();
+  const sky = useCatalog().sky;
 
   return (
     <>
@@ -77,6 +78,15 @@ function MenuContent() {
 
       <nav aria-label="Разделы">
         <ul className="nav">
+          {sky && sky.endsAt > Date.now() && (
+            <li>
+              <a href={routeHref('sky')} className="nav__link nav__link--sky" aria-current={route.name === 'sky' ? 'page' : undefined} onClick={closeMenu}>
+                <img className="nav__icon nav__sky" src="/sky/meowl-1.webp" alt="" />
+                <span>Небо Meowl</span>
+                <span className="nav__soon nav__live">live</span>
+              </a>
+            </li>
+          )}
           {NAV.map((item) => (
             <li key={item.route}>
               <a href={routeHref(item.route)} className="nav__link" aria-current={route.name === item.route ? 'page' : undefined} onClick={closeMenu}>

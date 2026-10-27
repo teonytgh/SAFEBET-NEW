@@ -4,6 +4,7 @@ import tickets from '../netlify/database/migrations/20261108100000_tickets.sql';
 import caseConfigs from '../netlify/database/migrations/20261109100000_case_configs.sql';
 import iteration35 from '../netlify/database/migrations/20261110100000_iteration35.sql';
 import demo from '../netlify/database/migrations/20261111100000_demo.sql';
+import sky from '../netlify/database/migrations/20261112100000_sky.sql';
 import { q, tx } from './db';
 
 /**
@@ -21,6 +22,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261109100000_case_configs.sql', sql: caseConfigs },
   { name: '20261110100000_iteration35.sql', sql: iteration35 },
   { name: '20261111100000_demo.sql', sql: demo },
+  { name: '20261112100000_sky.sql', sql: sky },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

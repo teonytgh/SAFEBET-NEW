@@ -18,6 +18,9 @@ import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared
 import { MAX_UPGRADE_CHANCE, UPGRADE_RTP } from '../shared/upgrader';
 import { currentPromo } from '../shared/promo';
 import { SUPPORT_URL } from './botWelcome';
+import { skyTick } from './sky';
+import { SkyRoom } from './rooms/sky';
+import { SKY_CHUNK, chunkCoins, type SkyCoin } from '../shared/sky';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
 import { REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../shared/bonuses';
@@ -2932,5 +2935,130 @@ describe('iteration 35: demo grants («Для демо»)', () => {
     const after = (await ok(U, 'GET', '/api/me')).user;
     expect(after.balance).toBeCloseTo(before.balance - 100, 2);
     expect(after.demoBalance).toBeCloseTo(before.demoBalance - 100, 2);
+  });
+});
+
+describe('iteration 35: «Небо Meowl»', () => {
+  let n = 0;
+  const payStars = async (user: number, stars: number) => {
+    const inv = await ok(user, 'POST', '/api/stars/invoice', { stars });
+    n++;
+    await hook({
+      update_id: 9700 + n,
+      message: {
+        message_id: 9700 + n,
+        from: { id: user, first_name: `u${user}` },
+        chat: { id: user, type: 'private' },
+        successful_payment: { currency: 'XTR', total_amount: stars, invoice_payload: `stars:${inv.orderId}`, telegram_payment_charge_id: `sky-${n}`, provider_payment_charge_id: '' },
+      },
+    });
+  };
+  /** The run's coins around a point, nearest first. */
+  const coinsNear = (seed: number, x: number, y: number) => {
+    const out: (SkyCoin & { d: number })[] = [];
+    const cx = Math.floor(x / SKY_CHUNK);
+    const cy = Math.floor(y / SKY_CHUNK);
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (const c of chunkCoins(seed, cx + i, cy + j)) out.push({ ...c, d: Math.hypot(c.x - x, c.y - y) });
+    return out.sort((a, b) => a.d - b.d);
+  };
+  /** As if the player had been flying for a while since their last pick (so the next coin is within reach). */
+  const flyFor = (run: number, user: number, seconds: number) =>
+    pool.query(`UPDATE sky_players SET at = now() - make_interval(secs => $3) WHERE run_id = $1 AND user_id = $2`, [run, user, seconds]);
+
+  it('a flight: depositors only, coins within reach, shared, capped; eggs come on top; the admin stops it', { timeout: 30_000 }, async () => {
+    const A = 3960;
+    const B = 3961;
+    const NODEP = 3962;
+    for (const u of [A, B, NODEP]) await ok(u, 'GET', '/api/me');
+    await payStars(A, 10);
+    await payStars(B, 10);
+    const started = await ok(OWNER, 'POST', '/api/admin/sky/start', { minutes: 10, max: 2, needDeposit: true, repeatHours: 0, notify: false });
+    const runId = started.run.runId as number;
+    const cat = await ok(A, 'GET', '/api/catalog');
+    expect(cat.sky).toMatchObject({ runId, max: 2, needDeposit: true });
+    const seed = cat.sky.seed as number;
+    expect((await call(NODEP, 'POST', '/api/sky/join')).data.error).toBe('sky_closed');
+    const a = await ok(A, 'POST', '/api/sky/join');
+    expect(typeof a.ticket).toBe('string');
+    expect(a.me).toMatchObject({ coins: 0, eggs: 0 });
+    // Joining again keeps the spawn.
+    expect((await ok(A, 'POST', '/api/sky/join')).me).toMatchObject({ x: a.me.x, y: a.me.y });
+    const near = coinsNear(seed, a.me.x, a.me.y);
+    const first = near[0]!;
+    await flyFor(runId, A, 30);
+    const balance = (await ok(A, 'GET', '/api/me')).user.balance as number;
+    const got = await ok(A, 'POST', '/api/sky/pick', { key: first.key });
+    expect(got).toMatchObject({ kind: 'coin', value: 0.5, coins: 0.5 });
+    expect(got.balance).toBeCloseTo(balance + 0.5, 2);
+    // Shared: the second player finds it taken.
+    await ok(B, 'POST', '/api/sky/join');
+    await flyFor(runId, B, 600);
+    expect((await call(B, 'POST', '/api/sky/pick', { key: first.key })).data.error).toBe('taken');
+    // Right after a pick, a coin far away is out of reach.
+    const far = coinsNear(seed, first.x, first.y).find((c) => c.d > 1200)!;
+    expect((await call(A, 'POST', '/api/sky/pick', { key: far.key })).data.error).toBe('too_far');
+    expect((await call(A, 'POST', '/api/sky/pick', { key: 'c:999999:1:99' })).data.error).toBe('no_coin');
+    // Up to the cap (2 B = 4 coins), then no more coins.
+    const rest = coinsNear(seed, first.x, first.y).filter((c) => c.key !== first.key);
+    for (const c of rest.slice(0, 3)) {
+      await flyFor(runId, A, 60);
+      await ok(A, 'POST', '/api/sky/pick', { key: c.key });
+    }
+    await flyFor(runId, A, 60);
+    expect((await call(A, 'POST', '/api/sky/pick', { key: rest[3]!.key })).data.error).toBe('sky_cap');
+    // An egg next to everyone flying (no room here: the players seen in the last 5 minutes stand in — B's last pick
+    // was 10 minutes ago) — over the cap.
+    const eggs = await ok(OWNER, 'POST', '/api/admin/sky/eggs', { mode: 'all' });
+    expect(eggs.eggs.map((e: { near: number }) => e.near)).toEqual([A]);
+    const mine = eggs.eggs.find((e: { near: number }) => e.near === A);
+    await flyFor(runId, A, 60);
+    expect(await ok(A, 'POST', '/api/sky/pick', { key: mine.key })).toMatchObject({ kind: 'egg', value: 10, eggs: 10 });
+    expect((await ok(B, 'GET', '/api/sky')).eggs.map((e: { key: string }) => e.key)).not.toContain(mine.key);
+    expect((await ok(B, 'GET', '/api/sky')).taken).toContain(first.key);
+    const admin = await ok(OWNER, 'GET', '/api/admin/sky');
+    expect(admin.stats).toMatchObject({ players: 2, coins: 2, eggs: 10 });
+    await ok(OWNER, 'POST', '/api/admin/sky/stop');
+    expect((await ok(A, 'GET', '/api/catalog')).sky).toBeNull();
+    expect((await call(A, 'POST', '/api/sky/pick', { key: rest[4]!.key })).data.error).toBe('sky_over');
+  });
+
+  it('auto-repeat starts the next flight from the tick once its interval has passed', async () => {
+    await ok(OWNER, 'POST', '/api/admin/sky/config', { minutes: 5, max: 20, needDeposit: false, repeatHours: 2, notify: false });
+    expect(await skyTick()).toBeNull();
+    await pool.query(`UPDATE settings SET value = jsonb_set(value, '{lastStartAt}', to_jsonb($1::bigint)) WHERE key = 'sky'`, [Date.now() - 3 * 3_600_000]);
+    const runId = await skyTick();
+    expect(runId).toBeGreaterThan(0);
+    expect((await ok(3963, 'GET', '/api/catalog')).sky).toMatchObject({ runId, needDeposit: false, max: 20 });
+    // Running: no second start.
+    expect(await skyTick()).toBeNull();
+    await ok(OWNER, 'POST', '/api/admin/sky/config', { repeatHours: 0 });
+    await ok(OWNER, 'POST', '/api/admin/sky/stop');
+  });
+
+  it('the room shows who flies where: joins, snapshots of who moved, leaves, egg targets', () => {
+    let t = 1000;
+    const room = new SkyRoom(() => t);
+    const inbox = new Map<number, unknown[]>();
+    const sock = (id: number) => ({ send: (d: string) => inbox.set(id, [...(inbox.get(id) ?? []), d === 'pong' ? d : JSON.parse(d)]), close: () => {} });
+    const s1 = sock(1);
+    const s2 = sock(2);
+    room.join(1, 'Аня', s1);
+    room.join(2, 'Боря', s2);
+    expect(inbox.get(1)).toContainEqual({ t: 'j', id: 2, n: 'Боря', x: 0, y: 0 });
+    room.message(1, s1, JSON.stringify({ t: 'p', x: 100.4, y: -50, h: 1.5 }));
+    // Too soon after the last one: dropped.
+    t += 50;
+    room.message(1, s1, JSON.stringify({ t: 'p', x: 9999, y: 9999, h: 0 }));
+    expect(room.flush()).toBe(true);
+    expect(inbox.get(2)).toContainEqual({ t: 's', p: [[1, 100, -50, 1.5]] });
+    expect(room.flush()).toBe(false);
+    expect(room.targets('all')).toEqual([
+      { userId: 1, x: 100, y: -50 },
+      { userId: 2, x: 0, y: 0 },
+    ]);
+    expect(room.targets('random', 1)).toHaveLength(1);
+    room.leave(2, s2);
+    expect(inbox.get(1)).toContainEqual({ t: 'l', id: 2 });
+    expect(room.size).toBe(1);
   });
 });

@@ -11,6 +11,8 @@ import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { toast } from '../../store/toast';
 import type * as StarsApi from '../../../server/stars';
 import type * as WithdrawApi from '../../../server/withdrawals';
+import type * as SkyApi from '../../../server/sky';
+import { SKY_EGG_VALUE, SKY_MAX_CAP, SKY_MAX_MINUTES, SKY_MAX_REPEAT_HOURS } from '../../../shared/sky';
 import { OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, formatMsk } from '../../../shared/withdraw';
 import { useNow } from '../../lib/useNow';
 import { Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, fromMskInput, toMskInput, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
@@ -133,12 +135,129 @@ export function Payments() {
 export function Luck() {
   return (
     <>
+      <SkyCard />
       <SnapCard />
       <LuckCard />
       <LookEventCard kind="fuse" />
       <LookEventCard kind="upgrade" />
       <TacosCard />
     </>
+  );
+}
+
+type SkyData = Data<typeof SkyApi.adminSky>;
+
+const num = (v: string, min: number, max: number) => Math.max(min, Math.min(max, Math.floor(Number(v) || 0)));
+
+/**
+ * «Небо Meowl» (iteration 35): launch a flight for N minutes with a coin cap per player (deposits only by default),
+ * optionally repeat it every K hours, stop it, and drop rare eggs next to everyone flying or N random players.
+ */
+function SkyCard() {
+  const data = useAdminQuery<SkyData>(['sky'], '/sky');
+  const now = useNow(1000);
+  const [form, setForm] = useState<{ minutes: string; max: string; repeatHours: string; needDeposit: boolean; notify: boolean } | null>(null);
+  const [eggCount, setEggCount] = useState('3');
+  const start = useAdminAction((body: object) => adminApi<unknown>('/sky/start', 'POST', body), { success: 'Небо Meowl запущено', catalog: true });
+  const config = useAdminAction((body: object) => adminApi<unknown>('/sky/config', 'POST', body), { success: 'Настройки сохранены', catalog: true });
+  const stop = useAdminAction(() => adminApi<unknown>('/sky/stop', 'POST'), { success: 'Полёт остановлен', catalog: true });
+  const eggs = useAdminAction((body: object) => adminApi<{ spawned: number }>('/sky/eggs', 'POST', body), {
+    success: (r) => `Яйца появились рядом с ${r.spawned} игрок${r.spawned === 1 ? 'ом' : 'ами'}`,
+  });
+  const d = data.data;
+  if (!d) return null;
+  const s = d.settings;
+  const f = form ?? { minutes: String(s.minutes), max: String(s.max), repeatHours: String(s.repeatHours), needDeposit: s.needDeposit, notify: s.notify };
+  const set = (patch: Partial<typeof f>) => setForm({ ...f, ...patch });
+  const body = {
+    minutes: num(f.minutes, 1, SKY_MAX_MINUTES),
+    max: num(f.max, 1, SKY_MAX_CAP),
+    repeatHours: num(f.repeatHours, 0, SKY_MAX_REPEAT_HOURS),
+    needDeposit: f.needDeposit,
+    notify: f.notify,
+  };
+  const run = s.run;
+  const running = !!run && run.endsAt > now;
+  return (
+    <Card title="Небо Meowl">
+      <div className={cx('aluck', running && 'is-on')}>
+        <img src="/sky/meowl-1.webp" alt="" />
+        <div>
+          <p className="arow__title">{running ? `Идёт · осталось ${formatCountdown(run.endsAt - now)}` : 'Не идёт'}</p>
+          <p className="acard__text">
+            Игроки летают на Meowl над бесконечной картой и собирают монеты по 0,5 B — общие, кто первый. Яйцо — {SKY_EGG_VALUE} B сверх лимита.
+            Монеты настоящие: лимит на игрока × число игроков — это максимум, который раздаст полёт.
+          </p>
+          {running && d.stats && (
+            <p className="acard__text">
+              Взлетели {d.stats.players} · сейчас в небе {d.stats.online ?? '—'} · выдано монетами {formatCoins(d.stats.coins)} B, яйцами {formatCoins(d.stats.eggs)} B
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="agrid2">
+        <Field label="Длительность, мин">
+          <span className="ainput">
+            <input inputMode="numeric" value={f.minutes} onChange={(e) => set({ minutes: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+          </span>
+        </Field>
+        <Field label="Лимит на игрока, B">
+          <span className="ainput">
+            <Coin size={18} />
+            <input inputMode="numeric" value={f.max} onChange={(e) => set({ max: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+          </span>
+        </Field>
+      </div>
+      <Field label="Автоповтор: каждые N часов (0 — выключен)" hint={body.repeatHours ? `Новый полёт сам начнётся через ${body.repeatHours} ч после начала прошлого` : undefined}>
+        <span className="ainput">
+          <input inputMode="numeric" value={f.repeatHours} onChange={(e) => set({ repeatHours: e.target.value.replace(/\D/g, '').slice(0, 2) })} />
+        </span>
+      </Field>
+      <div className="arow">
+        <div>
+          <p className="arow__title">Только с пополнением</p>
+          <p className="acard__text">Мультиаккаунты без депозита не фармят монеты. Админы летают всегда (для проверки).</p>
+        </div>
+        <Switch on={f.needDeposit} onChange={(v) => set({ needDeposit: v })} label="Только с пополнением" />
+      </div>
+      <div className="arow">
+        <div>
+          <p className="arow__title">Сообщить всем в боте</p>
+          <p className="acard__text">Рассылка «Небо Meowl открыто» с кнопкой «Взлететь» при запуске.</p>
+        </div>
+        <Switch on={f.notify} onChange={(v) => set({ notify: v })} label="Сообщить в боте" />
+      </div>
+      <div className="abuttons">
+        <button type="button" className="btn btn--primary" disabled={start.isPending} onClick={() => start.mutate(body, { onSuccess: () => setForm(null) })}>
+          {running ? 'Перезапустить' : 'Запустить'} на {body.minutes} мин
+        </button>
+        <button type="button" className="btn btn--ghost" disabled={config.isPending} onClick={() => config.mutate(body, { onSuccess: () => setForm(null) })}>
+          Сохранить настройки
+        </button>
+        {running && (
+          <ConfirmButton className="btn btn--danger" disabled={stop.isPending} onConfirm={() => stop.mutate(undefined)}>
+            Остановить
+          </ConfirmButton>
+        )}
+      </div>
+      {running && (
+        <div className="asky-eggs">
+          <p className="arow__title">🥚 Заспавнить редкое яйцо</p>
+          <p className="acard__text">Яйцо появится рядом с игроком, у всех в небе всплывёт «{'{'}твоё имя{'}'} заспавнил редкое яйцо — успей подобрать!» со звуком.</p>
+          <div className="abuttons">
+            <button type="button" className="btn btn--primary" disabled={eggs.isPending} onClick={() => eggs.mutate({ mode: 'all' })}>
+              Всем в небе
+            </button>
+            <span className="ainput asky-eggs__count">
+              <input inputMode="numeric" value={eggCount} onChange={(e) => setEggCount(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-label="Сколько игроков" />
+            </span>
+            <button type="button" className="btn btn--ghost" disabled={eggs.isPending} onClick={() => eggs.mutate({ mode: 'random', count: num(eggCount, 1, 100) })}>
+              {num(eggCount, 1, 100)} случайным
+            </button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 

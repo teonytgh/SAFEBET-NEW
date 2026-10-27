@@ -43,6 +43,7 @@ const LOADERS = {
   crash: () => import('./pages/Crash'),
   road: () => import('./pages/Road'),
   mines: () => import('./pages/Mines'),
+  sky: () => import('./pages/Sky'),
   giveaways: () => import('./pages/Giveaways'),
   fuse: () => import('./pages/Fuse'),
   quests: () => import('./pages/Quests'),
@@ -59,6 +60,7 @@ const TourHost = lazy(() => import('./components/Tour'));
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Road = lazy(() => LOADERS.road().then((m) => ({ default: m.Road })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
+const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
 const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
 const Quests = lazy(() => LOADERS.quests().then((m) => ({ default: m.Quests })));
@@ -89,6 +91,8 @@ function Page({ route }: { route: RouteState }) {
       return <Road />;
     case 'mines':
       return <Mines />;
+    case 'sky':
+      return <Sky />;
     case 'tacos':
       // Raining Tacos has no page any more: it rains over every page while it runs. Old links land home.
       return <Home />;

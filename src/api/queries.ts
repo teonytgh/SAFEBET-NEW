@@ -4,6 +4,7 @@ import type { Announcement } from '../../server/settings';
 import type { Brainrot, CaseDef, CaseSection } from '../../shared/types';
 import type { DepositOpen } from '../../shared/deposit';
 import type { EventsState, Snap } from '../../shared/events';
+import type { SkyRun } from '../../shared/sky';
 import { ApiError, api } from './client';
 import { liveSocketOpen } from '../lib/socketState';
 
@@ -22,6 +23,8 @@ export interface CatalogResponse {
   events?: EventsState;
   /** The last «Щелчок» while its events run. */
   snap?: Snap | null;
+  /** «Небо Meowl» while it runs (its seed draws the map). */
+  sky?: SkyRun | null;
 }
 
 export interface CatalogView extends CatalogResponse {

@@ -91,7 +91,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -299,6 +299,26 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   «x8 удача» label promises odds — a do-nothing luck event would lie about real-money chances. The strongest running one
   counts (`me.luck` {x, until}); the bot broadcast names it. «Щелчок»'s default set leaves x4/x8 out
   (`SNAP_DEFAULT_EVENTS`); the admin can tick them.
+- «Небо Meowl» (iteration 35, `#/sky`, `shared/sky.ts`, `server/sky.ts`, admin «Ивенты» → Небо Meowl, Worker-applied
+  migration `sky`, tables `sky_runs|players|picks|eggs`): a multiplayer flight event. The admin launches it for N minutes
+  with a coin cap per player (default 20 B; deposits only by default — multi-accounts don't farm; staff always fly),
+  optionally repeated every K hours by the tick (`skyTick`), and can drop rare eggs (10 B, over the cap) next to
+  everyone flying or N random players — they see «<admin> заспавнил редкое яйцо — успей подобрать!» with `sfx.eggAlert`.
+  The running flight is the `sky` setting ({run, launch form}) and rides with the catalog (`catalog.sky`: seed, end, cap)
+  → home card, menu item, a square in the events row, `?open=sky` from the bot. The map and the coins come from the
+  run's seed: coins (0.5 B, trails per chunk) and natural eggs from a hash only (`chunkCoins`, `naturalEgg`), so the
+  server re-derives every pick (`skyThing`); the terrain (`src/lib/sky/terrain.ts`: hypsometric tints, hill shading
+  from the NW, contours, rivers, lakes, forests summer/autumn, rocks, villages with fields, paths and a mill) is drawn in
+  Web Workers (`terrain.worker.ts`), the game on a canvas (`src/lib/sky/engine.ts`: floating joystick / WASD / held
+  mouse, coins and eggs above the trees, Meowl's winged shadow, clouds with shadows, radar, arrows to eggs). A pick
+  (`POST /api/sky/pick`) is real coins: the coin must be in the map, not taken (`sky_picks` primary key = shared, first
+  come), within flight reach of the player's last pick or spawn (`canReach`: 1.35 × SKY_SPEED + slack) and under the
+  cap. Multiplayer is a `GameRoom` Durable Object per run (`/api/room?t=<signed ticket with the public name>`, wrangler
+  migration v2; `server/rooms/sky.ts` is the pure room logic, also served by `scripts/local-dev.mjs` over `ws`):
+  positions in at ≤ ~4 Hz while moving, one snapshot of who moved every 250 ms out, coins taken and eggs dropped pushed
+  by the API through `server/rooms/bridge.ts`; at most 150 players a room (free-plan request budget). Sprites:
+  `scripts/blender/sky_sprites.py` (Meowl from above with six wing-beat frames, pine, oak, autumn oak, rock, two houses,
+  mill) → `public/sky/*.webp` + `src/lib/sky/sprites.json` (anchor + units per pixel); the egg is the owner's picture.
 - «Щелчок» (admin «Ивенты» → Щелчок, `snap` setting): our take on Sammy's Snap from Steal a Brainrot. The admin picks
   1–180 minutes and the events; every chosen event runs until the same moment (a longer one keeps its end) and every
   open app — or one opened within 10 minutes — plays the 10-second cutscene once (`SnapOverlay`, seen-mark

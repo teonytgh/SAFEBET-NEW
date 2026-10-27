@@ -33,6 +33,7 @@ import * as stars from './stars';
 import * as withdrawals from './withdrawals';
 import { serveUpload } from './storage';
 import type { Body } from './validate';
+import * as sky from './sky';
 
 type Access = 'user' | 'admin';
 
@@ -72,6 +73,8 @@ const routes: Route[] = [
           announcement: settings.announcement,
           events: eventsOf(settings),
           snap: settings.snap,
+          // «Небо Meowl» while it runs (its seed draws the map and the coins in the app).
+          sky: settings.sky.run,
         };
       }),
   },
@@ -93,6 +96,10 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
   { method: 'GET', path: '/api/tacos', access: 'user', handler: ({ v }) => tacos.tacosState(v) },
   { method: 'POST', path: '/api/tacos/catch', access: 'user', withMe: true, handler: ({ v }) => tacos.catchTaco(v) },
+  { method: 'GET', path: '/api/sky', access: 'user', handler: ({ v }) => sky.skyState(v) },
+  { method: 'POST', path: '/api/sky/join', access: 'user', handler: ({ v }) => sky.joinSky(v) },
+  { method: 'GET', path: '/api/sky/ticket', access: 'user', handler: ({ v }) => sky.skyTicket(v) },
+  { method: 'POST', path: '/api/sky/pick', access: 'user', handler: ({ v, body }) => sky.skyPick(v, body) },
   { method: 'GET', path: '/api/fuse', access: 'user', handler: ({ v }) => fuseState(v) },
   { method: 'POST', path: '/api/fuse', access: 'user', withMe: true, handler: ({ v, body }) => runFuse(v, body) },
   { method: 'GET', path: '/api/road', access: 'user', handler: ({ v }) => roadState(v) },
@@ -167,6 +174,11 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/admin/media', access: 'admin', handler: ({ v, body }) => admin.setMedia(v, body) },
   { method: 'DELETE', path: '/api/admin/media/:id', access: 'admin', handler: ({ v, params }) => admin.removeMedia(v, params.id!) },
   { method: 'GET', path: '/api/admin/settings', access: 'admin', handler: () => admin.readSettings() },
+  { method: 'GET', path: '/api/admin/sky', access: 'admin', handler: () => sky.adminSky() },
+  { method: 'POST', path: '/api/admin/sky/start', access: 'admin', handler: ({ v, body }) => sky.adminSkyStart(v, body) },
+  { method: 'POST', path: '/api/admin/sky/config', access: 'admin', handler: ({ v, body }) => sky.adminSkyConfig(v, body) },
+  { method: 'POST', path: '/api/admin/sky/stop', access: 'admin', handler: ({ v }) => sky.adminSkyStop(v) },
+  { method: 'POST', path: '/api/admin/sky/eggs', access: 'admin', handler: ({ v, body }) => sky.adminSkyEggs(v, body) },
   { method: 'POST', path: '/api/admin/settings', access: 'admin', handler: ({ v, body }) => admin.updateSettings(v, body) },
   { method: 'GET', path: '/api/admin/brainrots', access: 'admin', handler: () => admin.adminBrainrots() },
   { method: 'POST', path: '/api/admin/brainrots', access: 'admin', handler: ({ v, body }) => admin.createBrainrot(v, body) },

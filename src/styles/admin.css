@@ -1910,3 +1910,24 @@
   padding: 2px 4px;
   font-size: 8px;
 }
+
+/* «Небо Meowl» admin card (iteration 35). */
+.agrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.asky-eggs {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: var(--r-sm);
+  border: 1px dashed color-mix(in oklch, var(--sky-egg) 55%, transparent);
+  background: color-mix(in oklch, var(--sky-egg) 8%, transparent);
+}
+
+.asky-eggs__count {
+  width: 70px;
+}

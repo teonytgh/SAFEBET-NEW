@@ -5249,3 +5249,98 @@ button.history-row {
   padding: 2px 4px;
   font-size: 8px;
 }
+
+/* «Небо Meowl» on the home page and in the menu while it runs (iteration 35). */
+.sky-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px 12px 6px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  border: 1px solid var(--blue-line);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklch, var(--sky-bottom) 55%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in oklch, var(--sky-top) 70%, var(--surface-1)), var(--surface-1) 75%);
+  color: var(--text);
+}
+
+.sky-card__meowl {
+  width: 92px;
+  rotate: 20deg;
+  filter: drop-shadow(10px 14px 0 rgb(0 0 0 / 0.22));
+  animation: sky-card-bob 2.4s ease-in-out infinite;
+}
+
+.sky-card__body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sky-card__live {
+  font: 800 10px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.sky-card__title {
+  font: 900 19px/1.05 var(--font-display);
+  text-transform: uppercase;
+}
+
+.sky-card__text {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.sky-card__go {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  font: 800 13px/1 var(--font-display);
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.sky-card__go:last-child {
+  display: inline-grid;
+}
+
+.sky-card__time {
+  padding: 4px 8px;
+  border-radius: var(--r-pill);
+  background: var(--bg-glass);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.nav__sky {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.nav__live {
+  color: #fff;
+  border-color: transparent;
+  background: var(--red);
+}
+
+@keyframes sky-card-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-card__meowl {
+    animation: none;
+  }
+}

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { NetlifyDB } from '@netlify/database-dev';
 import pg from 'pg';
 import { createServer } from 'vite';
+import { WebSocketServer } from 'ws';
 
 process.env.BOT_TOKEN ??= 'local:DEV-TOKEN';
 
@@ -21,6 +22,9 @@ if (process.env.SEED_ONLY === '1') {
 await db.applyMigrations(migrations);
 
 let api = null;
+const rooms = new Map();
+let roomOf = null;
+let verifyRoom = null;
 async function loadApi(server) {
   if (api) return api;
   const dbModule = await server.ssrLoadModule('/server/db.ts');
@@ -47,6 +51,21 @@ async function loadApi(server) {
     if (method === 'sendMessage' || method === 'sendPhoto') return { message_id: ++messageId };
     return true;
   });
+  // Multiplayer rooms («Небо Meowl») in this process: the same room logic the Worker's GameRoom wraps.
+  const { SkyRoom } = await server.ssrLoadModule('/server/rooms/sky.ts');
+  const bridge = await server.ssrLoadModule('/server/rooms/bridge.ts');
+  const room = (name) => {
+    let r = rooms.get(name);
+    if (!r) {
+      r = new SkyRoom();
+      rooms.set(name, r);
+      setInterval(() => r.flush(), 250).unref();
+    }
+    return r;
+  };
+  bridge.useRooms({ send: async (name, msg) => room(name).broadcast(msg), call: async (name, op, arg) => room(name).call(op, arg) });
+  roomOf = room;
+  verifyRoom = bridge.verifyRoomTicket;
   api = await server.ssrLoadModule('/server/router.ts');
   // Same job Netlify runs every minute (netlify/functions/tick.mts): heal cases, expire trades, notifications.
   const { runTick } = await server.ssrLoadModule('/server/tick.ts');
@@ -84,6 +103,23 @@ const localApi = {
 const server = await createServer({ plugins: [localApi], server: { port: Number(process.env.PORT ?? 5173), strictPort: true, host: true } });
 await server.listen();
 server.printUrls();
+
+// /api/room WebSockets (the Worker forwards them to a GameRoom Durable Object).
+const wss = new WebSocketServer({ noServer: true });
+server.httpServer.on('upgrade', async (req, socket, head) => {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  if (url.pathname !== '/api/room') return;
+  await loadApi(server);
+  const pass = verifyRoom(url.searchParams.get('t') ?? '');
+  if (!pass) return socket.destroy();
+  wss.handleUpgrade(req, socket, head, (ws) => {
+    const r = roomOf(pass.room);
+    const sock = { send: (d) => ws.send(d), close: (code, reason) => ws.close(code, reason) };
+    if (!r.join(pass.userId, pass.name, sock)) return;
+    ws.on('message', (data) => r.message(pass.userId, sock, String(data)));
+    ws.on('close', () => r.leave(pass.userId, sock));
+  });
+});
 
 const stop = async () => {
   await server.close();

@@ -1,5 +1,6 @@
 // Cloudflare Workers entry: /api/* goes to the router, everything else to the built app (static assets),
-// the cron trigger runs the minute tick, and /api/live is the live-updates WebSocket (one LiveHub per player).
+// the cron trigger runs the minute tick, /api/live is the live-updates WebSocket (one LiveHub for every open app) and
+// /api/room a multiplayer room (one GameRoom per «Небо Meowl» run).
 import { DurableObject } from 'cloudflare:workers';
 import pg from 'pg';
 // @ts-expect-error pg ships no types for its crypto helpers.
@@ -9,6 +10,8 @@ import { useEnv } from '../server/env';
 import { verifyLiveTicket, withLiveScope, type LivePush, type LiveTopic } from '../server/live';
 import { dropsByIds, type LiveDrop } from '../server/liveDrops';
 import { handle } from '../server/router';
+import { useRooms, verifyRoomTicket } from '../server/rooms/bridge';
+import { SkyRoom, type RoomSocket } from '../server/rooms/sky';
 import { useImageStore } from '../server/storage';
 import { runTick } from '../server/tick';
 
@@ -30,11 +33,18 @@ interface Env {
    */
   DATABASE_URL?: string;
   LIVE: DurableObjectNamespace<LiveHub>;
+  ROOMS: DurableObjectNamespace<GameRoom>;
   [key: string]: unknown;
 }
 
+const room = (env: Env, name: string) => env.ROOMS.get(env.ROOMS.idFromName(name));
+
 function setup(env: Env) {
   useEnv(env);
+  useRooms({
+    send: (name, msg) => room(env, name).send(msg),
+    call: (name, op, arg) => room(env, name).call(op, arg),
+  });
   useImageStore({
     async put(key, image) {
       await env.UPLOADS.put(key, new Uint8Array(image.bytes).buffer, { metadata: { type: image.type } });
@@ -144,6 +154,16 @@ export default {
       forward.headers.set('x-live-user', String(userId));
       return hub(env).fetch(forward);
     }
+    if (url.pathname === '/api/room') {
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
+      setup(env);
+      const pass = verifyRoomTicket(url.searchParams.get('t') ?? '');
+      if (!pass) return new Response('Bad ticket', { status: 401 });
+      const forward = new Request(req.url, req);
+      forward.headers.set('x-room-user', String(pass.userId));
+      forward.headers.set('x-room-name', encodeURIComponent(pass.name));
+      return room(env, pass.room).fetch(forward);
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     setup(env);
     const timing: Timing = { queries: 0, db: 0, connect: 0 };
@@ -216,5 +236,55 @@ export class LiveHub extends DurableObject<Env> {
 
   async webSocketClose(ws: WebSocket, code: number): Promise<void> {
     ws.close(code === 1005 ? 1000 : code, 'bye');
+  }
+}
+
+/**
+ * One multiplayer room (iteration 35: a «Небо Meowl» run, `sky:<runId>`). The logic is server/rooms/sky.ts; this only
+ * wires WebSockets and the 250 ms snapshot timer to it. The timer runs while somebody is in the room (the object
+ * stays awake for the event, then empties and sleeps). The API reaches it through `send` (a coin taken, an egg) and
+ * `call` (who is online where).
+ */
+export class GameRoom extends DurableObject<Env> {
+  private sky = new SkyRoom();
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  async fetch(req: Request): Promise<Response> {
+    const id = Number(req.headers.get('x-room-user'));
+    const name = decodeURIComponent(req.headers.get('x-room-name') ?? '') || 'Игрок';
+    const pair = new WebSocketPair();
+    const server = pair[1];
+    server.accept();
+    const sock: RoomSocket = { send: (d) => server.send(d), close: (code, reason) => server.close(code, reason) };
+    if (this.sky.join(id, name, sock)) {
+      server.addEventListener('message', (ev) => {
+        if (typeof ev.data === 'string') this.sky.message(id, sock, ev.data);
+      });
+      const bye = () => {
+        this.sky.leave(id, sock);
+        this.idle();
+      };
+      server.addEventListener('close', bye);
+      server.addEventListener('error', bye);
+      this.timer ??= setInterval(() => this.sky.flush(), 250);
+    }
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  private idle() {
+    if (this.sky.size === 0 && this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  async send(msg: unknown): Promise<void> {
+    this.sky.broadcast(msg);
+  }
+
+  async call(op: string, arg?: unknown): Promise<unknown> {
+    const result = this.sky.call(op, arg);
+    this.idle();
+    return result;
   }
 }

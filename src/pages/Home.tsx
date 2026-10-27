@@ -75,6 +75,22 @@ export function Home() {
           <span className="luck-banner__time">{formatCountdown(luckLeft)}</span>
         </div>
       )}
+      {catalog.sky && catalog.sky.endsAt > now && (
+        <a className="sky-card" href={routeHref('sky')}>
+          <img className="sky-card__meowl" src="/sky/meowl-1.webp" alt="" />
+          <span className="sky-card__body">
+            <span className="sky-card__live">LIVE · ивент</span>
+            <span className="sky-card__title">Небо Meowl</span>
+            <span className="sky-card__text">
+              Лети и собирай монеты — до {formatCoins(catalog.sky.max)} B, яйцо 10 B
+            </span>
+          </span>
+          <span className="sky-card__go">
+            <span className="sky-card__time">{formatCountdown(catalog.sky.endsAt - now)}</span>
+            Взлететь <Icon name="arrowRight" size={16} />
+          </span>
+        </a>
+      )}
       <div className="home__top">
         {freeCase && (
           <a className={cx('free-hero', freeReady && 'is-ready')} href={routeHref('case', freeCase.id)}>

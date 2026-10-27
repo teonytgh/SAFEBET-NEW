@@ -587,3 +587,15 @@
     animation: none;
   }
 }
+
+/* «Небо Meowl» (iteration 35): the sky blue square. */
+.ev-hud__chip--sky {
+  border-color: var(--blue-line);
+  background:
+    radial-gradient(90% 60% at 50% 20%, color-mix(in oklch, var(--sky-bottom) 45%, transparent), transparent 70%),
+    var(--bg-glass);
+}
+
+.ev-hud__chip--sky b {
+  color: var(--blue);
+}

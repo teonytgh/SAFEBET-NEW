@@ -5,6 +5,7 @@ import { DEFAULT_WITHDRAW_RULES, type WithdrawRules } from '../shared/withdraw';
 import { DEFAULT_DEPOSIT_OPEN, DEPOSIT_SECTIONS, type DepositOpen } from '../shared/deposit';
 import { EVENT_IDS, eventOn, type EventId, type EventsState, type Snap } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
+import { SKY_DEFAULT_MAX, type SkyRun } from '../shared/sky';
 
 export interface Maintenance {
   enabled: boolean;
@@ -37,6 +38,21 @@ export interface Settings {
   depositOpen: DepositOpen;
   /** A site-wide message from an owner, shown as a banner in the app (null = none). */
   announcement: Announcement | null;
+  /** «Небо Meowl» (iteration 35): the running flight (null when none) and the admin's launch settings. */
+  sky: SkySettings;
+}
+
+export interface SkySettings {
+  run: SkyRun | null;
+  /** The launch form: minutes, the coin cap per player, deposits only, auto-repeat every N hours (0 = off). */
+  minutes: number;
+  max: number;
+  needDeposit: boolean;
+  repeatHours: number;
+  /** Tell every player in the bot when a flight starts (auto-repeated ones too). */
+  notify: boolean;
+  /** When the last run started (ms): the tick's auto-repeat counts from it. */
+  lastStartAt: number | null;
 }
 
 /** A global in-app message with the author's Telegram name and photo. */
@@ -71,7 +87,8 @@ export type SettingKey =
   | 'upgrade_event'
   | 'luck4'
   | 'luck8'
-  | 'snap';
+  | 'snap'
+  | 'sky';
 
 /** Every setting as one row of columns — also folded into the profile query (`buildMe`), saving a round trip. */
 export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
@@ -87,7 +104,8 @@ export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'mainte
             (SELECT value FROM settings WHERE key = 'upgrade_event') AS upgrade_event,
             (SELECT value FROM settings WHERE key = 'luck4') AS luck4,
             (SELECT value FROM settings WHERE key = 'luck8') AS luck8,
-            (SELECT value FROM settings WHERE key = 'snap') AS snap`;
+            (SELECT value FROM settings WHERE key = 'snap') AS snap,
+            (SELECT value FROM settings WHERE key = 'sky') AS sky`;
 
 export type SettingsRow = {
   maintenance: Maintenance | null;
@@ -104,6 +122,7 @@ export type SettingsRow = {
   luck4: { until?: unknown } | null;
   luck8: { until?: unknown } | null;
   snap: { at?: unknown; endsAt?: unknown; events?: unknown } | null;
+  sky?: Partial<Record<string, unknown>> | null;
 };
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
@@ -134,6 +153,35 @@ export function settingsFromRow(row: SettingsRow | undefined | null): Settings {
     depositOpen: Object.fromEntries(
       DEPOSIT_SECTIONS.map((s) => [s, row?.deposit_open && typeof row.deposit_open[s] === 'boolean' ? (row.deposit_open[s] as boolean) : DEFAULT_DEPOSIT_OPEN[s]]),
     ) as DepositOpen,
+    sky: skyOf(row?.sky ?? null),
+  };
+}
+
+function skyOf(v: Partial<Record<string, unknown>> | null): SkySettings {
+  const num = (o: Partial<Record<string, unknown>> | null | undefined, k: string, fallback: number) => {
+    const x = Number(o?.[k]);
+    return Number.isFinite(x) ? x : fallback;
+  };
+  const r = v?.run && typeof v.run === 'object' ? (v.run as Partial<Record<string, unknown>>) : null;
+  const run: SkyRun | null =
+    r && num(r, 'runId', 0) > 0 && num(r, 'endsAt', 0) > Date.now()
+      ? {
+          runId: num(r, 'runId', 0),
+          seed: num(r, 'seed', 0),
+          startedAt: num(r, 'startedAt', 0),
+          endsAt: num(r, 'endsAt', 0),
+          max: num(r, 'max', SKY_DEFAULT_MAX),
+          needDeposit: r.needDeposit !== false,
+        }
+      : null;
+  return {
+    run,
+    minutes: num(v, 'minutes', 30),
+    max: num(v, 'max', SKY_DEFAULT_MAX),
+    needDeposit: v?.needDeposit !== false,
+    repeatHours: num(v, 'repeatHours', 0),
+    notify: v?.notify !== false,
+    lastStartAt: num(v, 'lastStartAt', 0) || null,
   };
 }
 

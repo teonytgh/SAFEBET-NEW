@@ -118,6 +118,17 @@ export const sfx = {
     tone({ freq: 1980, type: 'triangle', dur: 0.14, vol: 0.07, delay: 0.07 });
   },
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.22, vol: 0.09, delay: i * 0.08 })),
+  /** «Небо Meowl»: an admin dropped a rare egg — a shimmer and a rising horn call. */
+  eggAlert: () => {
+    burst({ dur: 0.7, vol: 0.06, from: 6000, to: 9000, type: 'highpass' });
+    [392, 523, 659, 784].forEach((f, i) => tone({ freq: f, type: 'sawtooth', dur: 0.28, vol: 0.035, delay: 0.05 + i * 0.12 }));
+    tone({ freq: 1046, type: 'triangle', dur: 0.6, vol: 0.06, delay: 0.55 });
+  },
+  /** «Небо Meowl»: an egg picked up — a sparkling run up. */
+  egg: () => {
+    [880, 1109, 1319, 1760, 2217].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.16, vol: 0.07, delay: i * 0.05 }));
+    burst({ dur: 0.5, vol: 0.05, from: 4000, to: 8000, type: 'bandpass', delay: 0.1 });
+  },
   bigWin: () => {
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.3, vol: 0.09, delay: i * 0.07 }));
     [1568, 2093].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.5, vol: 0.05, delay: 0.4 + i * 0.1 }));

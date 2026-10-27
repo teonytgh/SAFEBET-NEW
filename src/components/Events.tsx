@@ -80,7 +80,10 @@ export function EventsHud({ phone }: { phone: boolean }) {
   const now = useNow(1000);
   const running = useEvents(now);
   const music = useTacosMusic();
-  const shown = running.length > 0;
+  // «Небо Meowl» (iteration 35) gets its square too while it runs.
+  const sky = useCatalog().sky;
+  const skyOn = !!sky && sky.endsAt > now;
+  const shown = running.length > 0 || skyOn;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -126,12 +129,23 @@ export function EventsHud({ phone }: { phone: boolean }) {
       </a>
     );
   };
-  const half = phone ? Math.ceil(running.length / 2) : running.length;
+  const chips = running.map(chip);
+  if (skyOn) {
+    const left = clock(sky.endsAt - now);
+    chips.unshift(
+      <a key="sky" className="ev-hud__chip ev-hud__chip--sky" href={routeHref('sky')} aria-label={`Небо Meowl, ещё ${left}`}>
+        <img src="/sky/meowl-1.webp" alt="" />
+        <b>{left}</b>
+        <small>Небо</small>
+      </a>,
+    );
+  }
+  const half = phone ? Math.ceil(chips.length / 2) : chips.length;
   return (
     // A group, not a live region: the timers tick every second and would chatter in a screen reader.
     <div className={cx('ev-hud', phone && 'ev-hud--phone')} role="group" aria-label="Идут ивенты">
-      <div className="ev-hud__side">{running.slice(0, half).map(chip)}</div>
-      {phone && <div className="ev-hud__side ev-hud__side--right">{running.slice(half).map(chip)}</div>}
+      <div className="ev-hud__side">{chips.slice(0, half)}</div>
+      {phone && <div className="ev-hud__side ev-hud__side--right">{chips.slice(half)}</div>}
     </div>
   );
 }
