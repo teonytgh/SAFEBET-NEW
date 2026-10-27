@@ -95,6 +95,7 @@ export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, 
               muted={onWithdrawal}
               meta={onWithdrawal ? 'На выводе' : meta?.(item)}
               badge={at >= 0 ? at + 1 : undefined}
+              demo={item.demo}
               onClick={() => onPick(item)}
             />
           );

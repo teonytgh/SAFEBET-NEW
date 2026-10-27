@@ -15,7 +15,7 @@ const HOUSE = HOUSE_GAMES.map((g) => `'${g}'`).join(', ');
 export const PLAYER_TOTALS = `
   (SELECT coalesce(sum(p.credited), 0) FROM star_payments p WHERE p.user_id = $1)
     + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d WHERE d.user_id = $1 AND d.status = 'credited') AS deposited,
-  (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr WHERE dr.user_id = $1 AND dr.game IN (${HOUSE}) AND dr.stake_value > 0) AS played`;
+  (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr WHERE dr.user_id = $1 AND dr.game IN (${HOUSE}) AND dr.stake_value > 0 AND NOT dr.demo) AS played`;
 
 export async function totalsOf(c: Queryable, userId: number) {
   const { rows } = await c.query<{ deposited: string; played: string }>(`SELECT ${PLAYER_TOTALS}`, [userId]);

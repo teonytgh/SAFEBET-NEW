@@ -3,6 +3,8 @@ import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
 import { MediaBadge, PLATFORM_LABEL, PlatformLogo } from '../../components/MediaBadge';
 import { Sheet } from '../../components/Sheet';
+import { Switch } from '../../components/Toggle';
+import { DemoTag } from '../../components/DemoTag';
 import { RankBadge } from '../../components/RankBadge';
 import { RANKS } from '../../../shared/ranks';
 import { REF_LEVELS } from '../../../shared/bonuses';
@@ -35,9 +37,29 @@ const untilText = (until: number | null) => (until ? `до ${untilFmt.format(unt
 
 // ---------- Give ----------
 
+/** «Для демо» is remembered on this device (on by default: a gift is demo unless the admin says otherwise). */
+const DEMO_KEY = 'brainrotcrash:admin-give-demo';
+
+function savedDemo(): boolean {
+  try {
+    return localStorage.getItem(DEMO_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
 export function Give() {
   const [user, setUser] = useState(takePrefilledUser);
   const [type, setType] = useState<'coins' | 'brainrot' | 'case'>('coins');
+  const [demo, setDemoState] = useState(savedDemo);
+  const setDemo = (on: boolean) => {
+    setDemoState(on);
+    try {
+      localStorage.setItem(DEMO_KEY, on ? 'on' : 'off');
+    } catch {
+      // Just not remembered.
+    }
+  };
   const [amount, setAmount] = useState('100');
   const [brainrotId, setBrainrotId] = useState<string | null>(null);
   const [caseId, setCaseId] = useState<string | null>(null);
@@ -49,7 +71,7 @@ export function Give() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    give.mutate({ user, type, amount: Number(amount), brainrotId, caseId });
+    give.mutate({ user, type, amount: Number(amount), brainrotId, caseId, demo });
   }
 
   return (
@@ -98,8 +120,21 @@ export function Give() {
             ))}
           </div>
         )}
+        <div className={cx('arow', 'agive-demo', demo && 'is-on')}>
+          <div>
+            <p className="arow__title">
+              Для демо <DemoTag />
+            </p>
+            <p className="acard__text">
+              {demo
+                ? 'Играть можно во всё, кроме батлов, но вывести, разменять или потратить на свой промокод — нет. Всё, что выиграно с этого, тоже демо. Игрок и зрители видят метку «ДЕМО».'
+                : 'Обычная выдача: как свои монеты и брейнроты — выводятся. Выключай только для настоящих компенсаций.'}
+            </p>
+          </div>
+          <Switch on={demo} onChange={setDemo} label="Для демо" />
+        </div>
         <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={give.isPending || !user || (type === 'brainrot' && !brainrotId) || (type === 'case' && !caseId)}>
-          Выдать
+          {demo ? 'Выдать демо' : 'Выдать'}
         </button>
       </form>
     </Card>
@@ -315,7 +350,14 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
           <dl className="adl">
             <div>
               <dt>Баланс</dt>
-              <dd>{formatCoins(d.user.balance)} B</dd>
+              <dd>
+                {formatCoins(d.user.balance)} B
+                {d.user.demoBalance > 0 && (
+                  <small className="adl__demo">
+                    <DemoTag /> {formatCoins(d.user.demoBalance)} B
+                  </small>
+                )}
+              </dd>
             </div>
             <div>
               <dt>Публичный ID</dt>
@@ -379,7 +421,7 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
             </button>
           </div>
 
-          <Field label="Забрать монеты">
+          <Field label="Забрать монеты" hint={d.user.demoBalance > 0 ? 'Сначала уходят демо-монеты' : undefined}>
             <span className="ainput">
               <Coin size={18} />
               <input inputMode="numeric" value={coins} onChange={(e) => setCoins(e.target.value.replace(/\D/g, '').slice(0, 12))} placeholder="Сколько" />
@@ -391,7 +433,8 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
 
           <div className="afield">
             <span className="afield__label">
-              Инвентарь · {d.inventory.length} шт. {selected.length > 0 && `· выбрано ${selected.length}`}
+              Инвентарь · {d.inventory.length} шт.
+              {d.inventory.some((i) => i.demo) && ` · демо ${d.inventory.filter((i) => i.demo).length}`} {selected.length > 0 && `· выбрано ${selected.length}`}
             </span>
             <div className="apick-grid apick-grid--small">
               {d.inventory.map((i) => {
@@ -399,9 +442,16 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
                 if (!b) return null;
                 const on = selected.includes(i.id);
                 return (
-                  <button key={i.id} type="button" className={cx('apick-grid__item', on && 'is-on')} aria-pressed={on} onClick={() => setSelected((s) => (on ? s.filter((x) => x !== i.id) : [...s, i.id]))}>
+                  <button
+                    key={i.id}
+                    type="button"
+                    className={cx('apick-grid__item', on && 'is-on', i.demo && 'is-demo')}
+                    aria-pressed={on}
+                    onClick={() => setSelected((s) => (on ? s.filter((x) => x !== i.id) : [...s, i.id]))}
+                  >
                     <BrainrotThumb brainrot={b} size={44} />
                     <span className="apick-grid__name">{b.name}</span>
+                    {i.demo && <DemoTag corner />}
                   </button>
                 );
               })}

@@ -22,6 +22,7 @@ import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openSheet } from '../store/ui';
 import { copyText } from '../lib/copy';
+import { DemoTag } from '../components/DemoTag';
 
 const MODE_KEY = 'brainrotcrash:caseMode';
 const MODES: { value: OpenMode; label: string }[] = [
@@ -53,13 +54,15 @@ function readCount(): number {
 
 interface Opening {
   wins: CaseWin[];
+  /** Paid with demo coins or a demo key: the drops are «ДЕМО». */
+  demo: boolean;
   /** How many cases this press opened: «Крутить ещё» opens as many. */
   count: number;
   me: Me;
   key: number;
 }
 
-type CaseDrop = { brainrotId: string; itemId: number | null; coins: number };
+type CaseDrop = { brainrotId: string; itemId: number | null; coins: number; demo?: boolean };
 
 const newRequestId = () =>
   typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
@@ -129,7 +132,9 @@ export function CasePage({ id }: { id: string }) {
   // Several at once only for paid cases; gift, free and bonus openings go one by one.
   const n = costless ? 1 : count;
   const total = round2(kase.price * n);
-  const missing = costless ? 0 : round2(total - me.user.balance);
+  // Demo and own coins never mix in one payment (iteration 35): the bigger of the two pays.
+  const spendable = Math.max(me.user.demoBalance, round2(me.user.balance - me.user.demoBalance));
+  const missing = costless ? 0 : round2(total - spendable);
   const short = missing > 0;
   const frozen = !!me.user.frozen;
   const keys = me.caseKeys[kase.id] ?? 0;
@@ -174,7 +179,7 @@ export function CasePage({ id }: { id: string }) {
       }
       const wins = got.map((d) => ({ won: byId.get(d.brainrotId)!, itemId: d.itemId }));
       sfx.open();
-      setOpening({ wins, count: wins.length, me: r.me, key: Date.now() });
+      setOpening({ wins, demo: r.result.demo === true, count: wins.length, me: r.me, key: Date.now() });
       // The next free opening asks for a new share.
       if (kase.kind === 'free' && !useKey) void refreshFreeGate();
     } catch (e) {
@@ -223,7 +228,7 @@ export function CasePage({ id }: { id: string }) {
   const againKey = !!opening && opening.count === 1 && keys > 0;
   const againCount = opening && !againKey ? opening.count : 1;
   const againTotal = againKey ? 0 : round2(kase.price * againCount);
-  const againShort = costless || againKey ? 0 : round2(againTotal - me.user.balance);
+  const againShort = costless || againKey ? 0 : round2(againTotal - spendable);
 
   return (
     <section className="case-page" aria-labelledby="case-title">
@@ -291,6 +296,7 @@ export function CasePage({ id }: { id: string }) {
       {keys > 0 && (
         <button type="button" className="btn btn--gift btn--lg btn--block case-page__gift" onClick={() => void open(true)} disabled={busy || frozen}>
           <Icon name="gift" size={20} /> {referral ? `Открыть · за друзей ×${keys}` : `Открыть бесплатно · подарок ×${keys}`}
+          {(me.demoKeys?.[kase.id] ?? 0) > 0 && <DemoTag className="case-page__key-demo" />}
         </button>
       )}
       {nick && !cooling && (
@@ -333,7 +339,11 @@ export function CasePage({ id }: { id: string }) {
           <span>
             Не хватает {formatCoins(missing)} <Coin size={18} />
           </span>
-          <small>Пополнить{n > 1 ? ` · ${n} ${plural(n, 'кейс', 'кейса', 'кейсов')} за ${formatCoins(total)}` : ''}</small>
+          <small>
+            {me.user.demoBalance > 0 && me.user.balance >= total
+              ? 'Демо-монеты и свои не складываются'
+              : `Пополнить${n > 1 ? ` · ${n} ${plural(n, 'кейс', 'кейса', 'кейсов')} за ${formatCoins(total)}` : ''}`}
+          </small>
         </button>
       ) : (
         <button
@@ -388,6 +398,7 @@ export function CasePage({ id }: { id: string }) {
           kase={kase}
           pool={pool}
           wins={opening.wins}
+          demo={opening.demo}
           me={opening.me}
           mode={mode}
           again={frozen ? 'none' : againKey ? 'spin' : costless ? 'none' : againShort > 0 ? 'deposit' : 'spin'}

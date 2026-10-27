@@ -354,6 +354,8 @@ function Promos() {
   const usesN = Math.max(0, Math.floor(Number(uses) || 0));
   const unit = type === 'coins' ? Math.floor(Number(amount) || 0) : (catalog.caseById.get(caseId ?? '')?.price ?? 0);
   const cost = round2(unit * usesN);
+  // Own coins only (iteration 35): demo coins never turn into codes other players can use.
+  const own = round2(me.user.balance - me.user.demoBalance);
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -439,10 +441,11 @@ function Promos() {
           </label>
         </div>
         <p className="refs-promo__cost">
-          Спишется: <b>{formatCoins(cost)} B</b> · на балансе {formatCoins(me.user.balance)}
+          Спишется: <b>{formatCoins(cost)} B</b> · своих монет {formatCoins(own)}
+          {me.user.demoBalance > 0 && ' (демо-монеты на промокоды не идут)'}
         </p>
-        <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || cost <= 0 || cost > me.user.balance || (type === 'case' && !caseId)}>
-          {cost > me.user.balance ? 'Не хватает монет' : 'Создать промокод'}
+        <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || cost <= 0 || cost > own || (type === 'case' && !caseId)}>
+          {cost > own ? 'Не хватает монет' : 'Создать промокод'}
         </button>
       </form>
       {!!list.data?.length && (

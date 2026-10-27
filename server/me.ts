@@ -47,12 +47,12 @@ interface MeRow {
   user: UserRow;
   /** Everything ever deposited (Stars + brainrot deposits, credited coins): the brainrot rank. */
   deposited: string | number;
-  inventory: { id: number; brainrot_id: string; withdrawal_id: number | null }[];
+  inventory: { id: number; brainrot_id: string; withdrawal_id: number | null; demo?: boolean }[];
   titles: { id: number; name: string; description: string; icon: string; color: string; created_at: string; holders: number; percent: number }[];
   bonus: { status: string; percent: number } | null;
   crash: { id: number; brainrot_id: string; stake_value: number; auto_cashout: number | null; started_at: string } | null;
   best: string | null;
-  keys: { case_id: string; count: number }[];
+  keys: { case_id: string; count: number; demo?: number }[];
   consolations: number[];
   settings: SettingsRow;
   rev: number;
@@ -66,7 +66,7 @@ const ME_SQL = `
   SELECT row_to_json(u) AS user,
     (SELECT coalesce(sum(p.credited), 0) FROM star_payments p WHERE p.user_id = u.id)
       + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d WHERE d.user_id = u.id AND d.status = 'credited') AS deposited,
-    (SELECT coalesce(json_agg(json_build_object('id', i.id, 'brainrot_id', i.brainrot_id, 'withdrawal_id', i.withdrawal_id) ORDER BY i.id DESC), '[]'::json)
+    (SELECT coalesce(json_agg(json_build_object('id', i.id, 'brainrot_id', i.brainrot_id, 'withdrawal_id', i.withdrawal_id, 'demo', i.demo) ORDER BY i.id DESC), '[]'::json)
        FROM inventory i WHERE i.user_id = u.id) AS inventory,
     (SELECT coalesce(json_agg(json_build_object('id', t.id, 'name', t.name, 'description', t.description, 'icon', t.icon, 'color', t.color,
         'created_at', ut.created_at, 'holders', (SELECT count(*) FROM user_titles x WHERE x.title_id = t.id),
@@ -77,7 +77,7 @@ const ME_SQL = `
        FROM crash_rounds c WHERE c.user_id = u.id AND c.status = 'flying' LIMIT 1) AS crash,
     (SELECT d.brainrot_id FROM drops d JOIN brainrots b ON b.id = d.brainrot_id
        WHERE d.user_id = u.id AND d.result = 'win' ORDER BY b.price DESC, d.created_at DESC LIMIT 1) AS best,
-    (SELECT coalesce(json_agg(json_build_object('case_id', k.case_id, 'count', k.count)), '[]'::json) FROM case_keys k WHERE k.user_id = u.id AND k.count > 0) AS keys,
+    (SELECT coalesce(json_agg(json_build_object('case_id', k.case_id, 'count', k.count, 'demo', k.demo_count)), '[]'::json) FROM case_keys k WHERE k.user_id = u.id AND k.count > 0) AS keys,
     (SELECT coalesce(json_agg(x.id ORDER BY x.id), '[]'::json)
        FROM (SELECT id FROM consolations WHERE user_id = u.id AND opened_at IS NULL ORDER BY id LIMIT 10) x) AS consolations,
     (SELECT row_to_json(s) FROM (SELECT ${SETTINGS_COLUMNS}) s) AS settings,
@@ -122,6 +122,8 @@ export async function buildMe(v: Viewer) {
       name: [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Игрок',
       photoUrl: user.photo_url,
       balance: num(user.balance),
+      /** The demo part of the balance (iteration 35): spent first, what it buys is «ДЕМО». */
+      demoBalance: num(user.demo_balance ?? 0),
       isAdmin: v.isAdmin,
       isOwner: v.isOwner,
       media: user.media_platform,
@@ -149,8 +151,13 @@ export async function buildMe(v: Viewer) {
       },
       titles,
     },
-    /** `withdrawalId`: the item is locked on that withdrawal («НА ВЫВОДЕ»). */
-    inventory: inventory.map((i) => ({ id: num(i.id), brainrotId: i.brainrot_id, withdrawalId: i.withdrawal_id === null ? null : num(i.withdrawal_id) })),
+    /** `withdrawalId`: the item is locked on that withdrawal («НА ВЫВОДЕ»); `demo`: «ДЕМО», never withdrawn. */
+    inventory: inventory.map((i) => ({
+      id: num(i.id),
+      brainrotId: i.brainrot_id,
+      withdrawalId: i.withdrawal_id === null ? null : num(i.withdrawal_id),
+      demo: i.demo === true,
+    })),
     /** Unopened consolation spins (from big upgrade losses). */
     consolations: consolations.map((c) => num(c.id)),
     promo: {
@@ -177,6 +184,8 @@ export async function buildMe(v: Viewer) {
     /** The «Raining Tacos» party while it runs (its end), else null. */
     tacos: tacosActive(settings.tacos) ? { endsAt: settings.tacos.endsAt } : null,
     caseKeys: Object.fromEntries(keys.map((k) => [k.case_id, k.count])) as Record<string, number>,
+    /** How many of those gift openings are demo (used first). */
+    demoKeys: Object.fromEntries(keys.filter((k) => (k.demo ?? 0) > 0).map((k) => [k.case_id, k.demo ?? 0])) as Record<string, number>,
     maintenance: v.isAdmin ? settings.maintenance : { enabled: false, message: '' },
     serverNow: Date.now(),
     /**

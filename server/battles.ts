@@ -2,7 +2,7 @@ import { pickWeighted } from '../shared/cases';
 import { assertActive, type Viewer } from './auth';
 import { caseDropTable, publicName, rebalancing } from './catalog';
 import { ms, num, one, q, tx, type Queryable } from './db';
-import { addCoins, deliverDrop, recordDrop, spendCoins } from './economy';
+import { addCoins, deliverDrop, recordDrop, spendRealCoins } from './economy';
 import { siteUrl } from './env';
 import { bad, notFound } from './errors';
 import { botApi, escapeHtml } from './telegram';
@@ -108,7 +108,8 @@ export async function createBattle(v: Viewer, body: Body) {
     if (table.floating) throw bad('floating_price', 'Кейс с плавающей ценой нельзя поставить в батл: цена может смениться, пока ждёшь соперника');
     const { rows: open } = await c.query<{ n: string }>(`SELECT count(*) AS n FROM battles WHERE creator_id = $1 AND status = 'waiting'`, [v.id]);
     if (num(open[0]?.n) >= MAX_WAITING_PER_USER) throw bad('too_many', `Можно ждать не больше ${MAX_WAITING_PER_USER} батлов одновременно`);
-    await spendCoins(c, v.id, table.price);
+    // Own coins only: a demo stake against another player's real one would turn gifts into real brainrots.
+    await spendRealCoins(c, v.id, table.price);
     const { rows } = await c.query<BattleRow>('INSERT INTO battles (case_id, case_name, price, creator_id) VALUES ($1, $2, $3, $4) RETURNING *', [
       table.id,
       table.name,
@@ -163,7 +164,7 @@ export async function joinBattle(v: Viewer, idParam: string) {
       return { refunded: true as const, reason: table && table.items.length ? 'price' : 'gone' };
     }
     const price = num(b.price);
-    await spendCoins(c, v.id, price);
+    await spendRealCoins(c, v.id, price);
     // One roll each. Rerolling ties would skew the battle towards unequal pairs and pay far more than the case
     // (with hand-set chances most rolls tie on the cheap item); a tie is a draw instead, so a battle pays exactly
     // what opening the case does.

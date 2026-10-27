@@ -48,7 +48,7 @@ export async function shareWin(v: Viewer) {
   if (num(recent?.n) >= SHARE_LIMIT) throw new HttpError(429, 'too_many', 'Слишком часто — подожди пару минут');
   const win = await one<{ id: string; name: string; price: string; brainrot_id: string; image: string }>(
     `SELECT d.id, b.name, b.price, b.id AS brainrot_id, b.image FROM drops d JOIN brainrots b ON b.id = d.brainrot_id
-     WHERE d.user_id = $1 AND d.result = 'win' AND d.game = ANY($2) AND d.created_at > now() - interval '15 minutes'
+     WHERE d.user_id = $1 AND d.result = 'win' AND NOT d.demo AND d.game = ANY($2) AND d.created_at > now() - interval '15 minutes'
      ORDER BY d.id DESC LIMIT 1`,
     [v.id, SHARE_GAMES],
   );
@@ -133,7 +133,7 @@ export async function listSources(v: Viewer) {
        (SELECT coalesce(sum(p.credited), 0) FROM star_payments p JOIN users u ON u.id = p.user_id WHERE u.source = s.tag)
          + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d JOIN users u ON u.id = d.user_id WHERE u.source = s.tag AND d.status = 'credited') AS deposits,
        (SELECT coalesce(sum(w.value), 0) FROM withdrawals w JOIN users u ON u.id = w.user_id WHERE u.source = s.tag AND w.status = 'done') AS withdrawals,
-       (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr JOIN users u ON u.id = dr.user_id WHERE u.source = s.tag AND dr.stake_value > 0) AS played
+       (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr JOIN users u ON u.id = dr.user_id WHERE u.source = s.tag AND dr.stake_value > 0 AND NOT dr.demo) AS played
      FROM traffic_sources s ORDER BY s.created_at DESC`,
   );
   return rows.map((r) => ({
@@ -218,9 +218,9 @@ const ECONOMY_SQL = (since: string) => `
     (SELECT coalesce(sum(CASE WHEN l.action = 'give_coins' THEN (l.details->>'amount')::numeric
          ELSE b.price * coalesce((l.details->>'count')::int, 1) END), 0)
        FROM admin_log l LEFT JOIN brainrots b ON b.id = l.details->>'brainrotId'
-       WHERE l.action IN ('give_coins', 'give_brainrot') AND l.created_at >= ${since} AND ${notStaff('l.target_user')}) AS admin,
-    (SELECT coalesce(sum(stake_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND created_at >= ${since} AND ${notStaff('user_id')}) AS played,
-    (SELECT coalesce(sum(stake_value - payout_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND created_at >= ${since} AND ${notStaff('user_id')}) AS house`;
+       WHERE l.action IN ('give_coins', 'give_brainrot') AND l.details->>'demo' IS NULL AND l.created_at >= ${since} AND ${notStaff('l.target_user')}) AS admin,
+    (SELECT coalesce(sum(stake_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND NOT demo AND created_at >= ${since} AND ${notStaff('user_id')}) AS played,
+    (SELECT coalesce(sum(stake_value - payout_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND NOT demo AND created_at >= ${since} AND ${notStaff('user_id')}) AS house`;
 
 function economyOf(r: EconomyRow) {
   const deposits = round2(num(r.star_coins) + num(r.item_deposits));
@@ -266,9 +266,9 @@ export async function economyReport(v: Viewer) {
     one<EconomyRow>(ECONOMY_SQL(`'-infinity'::timestamptz`)),
     one<{ coins: string; ref: string; items: string; players: string }>(
       // Staff aren't players: what admins and owners hold (test coins included) is not the project's debt.
-      `SELECT (SELECT coalesce(sum(balance), 0) FROM users u WHERE ${notStaff('u.id')}) AS coins,
+      `SELECT (SELECT coalesce(sum(balance - demo_balance), 0) FROM users u WHERE ${notStaff('u.id')}) AS coins,
          (SELECT coalesce(sum(ref_balance), 0) FROM users u WHERE ${notStaff('u.id')}) AS ref,
-         (SELECT coalesce(sum(b.price), 0) FROM inventory i JOIN brainrots b ON b.id = i.brainrot_id WHERE ${notStaff('i.user_id')}) AS items,
+         (SELECT coalesce(sum(b.price), 0) FROM inventory i JOIN brainrots b ON b.id = i.brainrot_id WHERE NOT i.demo AND ${notStaff('i.user_id')}) AS items,
          (SELECT count(*) FROM users u WHERE ${notStaff('u.id')}) AS players`,
     ),
   ]);

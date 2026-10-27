@@ -2814,3 +2814,123 @@ describe('iteration 35: fresh profile, safe openings, partner codes, x4/x8 luck,
     await ok(OWNER, 'POST', `/api/admin/giveaways/${gid}/cancel`);
   });
 });
+
+describe('iteration 35: demo grants («Для демо»)', () => {
+  let n = 0;
+  const payStars = async (user: number, stars: number) => {
+    const inv = await ok(user, 'POST', '/api/stars/invoice', { stars });
+    n++;
+    await hook({
+      update_id: 9600 + n,
+      message: {
+        message_id: 9600 + n,
+        from: { id: user, first_name: `u${user}` },
+        chat: { id: user, type: 'private' },
+        successful_payment: { currency: 'XTR', total_amount: stars, invoice_payload: `stars:${inv.orderId}`, telegram_payment_charge_id: `demo-${n}`, provider_payment_charge_id: '' },
+      },
+    });
+    return inv as { coins: number };
+  };
+  const cheapCase = async (U: number) =>
+    (await ok(U, 'GET', '/api/catalog')).cases.find((c: { kind: string; price: number; bonus: string | null }) => c.kind === 'paid' && !c.bonus && c.price > 0 && c.price < 300) as {
+      id: string;
+      price: number;
+    };
+
+  it('demo coins are spent first, make the drops demo and stay out of LIVE', async () => {
+    const U = 3950;
+    await ok(U, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 1000, demo: true });
+    const me = await ok(U, 'GET', '/api/me');
+    expect(me.user.balance).toBe(1000);
+    expect(me.user.demoBalance).toBe(1000);
+    const kase = await cheapCase(U);
+    const r = await ok(U, 'POST', '/api/case/open', { caseId: kase.id, requestId: 'demo-open-0001', expectedPrice: kase.price });
+    expect(r.result.demo).toBe(true);
+    expect(r.me.user.demoBalance).toBeCloseTo(1000 - kase.price, 2);
+    expect((await pool.query('SELECT demo FROM drops WHERE user_id = $1 ORDER BY id DESC LIMIT 1', [U])).rows[0].demo).toBe(true);
+    if (r.result.itemId) expect(r.me.inventory.find((i: { id: number }) => i.id === r.result.itemId).demo).toBe(true);
+    expect((await ok(U, 'GET', '/api/history'))[0].demo).toBe(true);
+    const live = await ok(U, 'GET', '/api/drops/live');
+    expect(JSON.stringify(live)).not.toContain(me.user.publicId);
+  });
+
+  it('a demo brainrot never leaves: no withdrawal, no exchange, no mixed stakes; its wins and sales are demo', async () => {
+    const U = 3951;
+    await ok(U, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'brainrot', brainrotId: 'garama-and-madundung', amount: 3, demo: true });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'brainrot', brainrotId: 'garama-and-madundung', amount: 1, demo: false });
+    const inv = (await ok(U, 'GET', '/api/me')).inventory as { id: number; demo: boolean }[];
+    const demo = inv.filter((i) => i.demo).map((i) => i.id);
+    const real = inv.filter((i) => !i.demo).map((i) => i.id);
+    expect(demo).toHaveLength(3);
+    expect(real).toHaveLength(1);
+    const w = await call(U, 'POST', '/api/withdrawals', { itemIds: demo.slice(0, 2), robloxNick: 'Demo_Nick' });
+    expect(w.data.error).toBe('not_withdrawable');
+    expect(w.data.message).toContain('демо');
+    expect((await call(U, 'POST', '/api/withdrawals/exchange', { itemIds: [demo[0]], take: [{ brainrotId: 'garama-and-madundung', count: 1 }] })).data.error).toBe('demo_item');
+    // Still all there: the refusals rolled back.
+    expect((await ok(U, 'GET', '/api/me')).inventory).toHaveLength(4);
+    expect((await call(U, 'POST', '/api/upgrade', { itemIds: [demo[0], real[0]], targetId: 'capitano-moby' })).data.error).toBe('mixed_demo');
+    fixRandom(0.1);
+    const up = await ok(U, 'POST', '/api/upgrade', { itemIds: [demo[0]], targetId: 'jolly-jolly-sahur' });
+    vi.restoreAllMocks();
+    expect(up.result.win).toBe(true);
+    expect(up.me.inventory.find((i: { id: number }) => i.id === up.result.itemId).demo).toBe(true);
+    const before = (await ok(U, 'GET', '/api/me')).user;
+    const sold = await ok(U, 'POST', '/api/inventory/sell', { itemIds: [demo[1]] });
+    expect(sold.me.user.demoBalance).toBeCloseTo(before.demoBalance + sold.result.coins, 2);
+    expect(sold.me.user.balance).toBeCloseTo(before.balance + sold.result.coins, 2);
+  });
+
+  it('battles and own promo codes take only the player’s own coins', async () => {
+    const U = 3952;
+    await ok(U, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 5000, demo: true });
+    const kase = await cheapCase(U);
+    const b = await call(U, 'POST', '/api/battles', { caseId: kase.id });
+    expect(b.data.error).toBe('demo_coins');
+    const paid = await payStars(U, 100);
+    const me = (await ok(U, 'GET', '/api/me')).user;
+    expect(me.balance).toBeCloseTo(5000 + paid.coins, 2);
+    expect(me.demoBalance).toBe(5000);
+    // More than the own coins (the demo ones would cover it): refused.
+    const tooMuch = await call(U, 'POST', '/api/referrals/promos', { type: 'coins', amount: Math.floor(paid.coins) + 1, uses: 1 });
+    expect(tooMuch.data.error).toBe('demo_coins');
+    await ok(U, 'POST', '/api/referrals/promos', { type: 'coins', amount: 1, uses: 1 });
+    const after = (await ok(U, 'GET', '/api/me')).user;
+    expect(after.demoBalance).toBe(5000);
+    expect(after.balance).toBeCloseTo(me.balance - 1, 2);
+  });
+
+  it('demo keys open first and give demo drops; demo and own coins never mix; «Забрать» takes demo coins first', async () => {
+    const U = 3953;
+    await ok(U, 'GET', '/api/me');
+    const kase = await cheapCase(U);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'case', caseId: kase.id, amount: 1, demo: true });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'case', caseId: kase.id, amount: 1, demo: false });
+    expect((await ok(U, 'GET', '/api/me')).demoKeys[kase.id]).toBe(1);
+    expect((await ok(U, 'POST', '/api/case/open', { caseId: kase.id, useKey: true })).result.demo).toBe(true);
+    expect((await ok(U, 'POST', '/api/case/open', { caseId: kase.id, useKey: true })).result.demo).toBeFalsy();
+    // Demo and own coins never mix: demo pays only when it covers the whole price, else own coins do; a price that
+    // only both together cover is refused. (A demo key's coin prize would be demo coins: start from none.)
+    await pool.query('UPDATE users SET demo_balance = 0 WHERE id = $1', [U]);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 1000, demo: false });
+    const some = Math.floor(kase.price * 0.6);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: some, demo: true });
+    expect((await ok(U, 'POST', '/api/case/open', { caseId: kase.id, expectedPrice: kase.price })).result.demo).toBeFalsy();
+    expect((await ok(U, 'GET', '/api/me')).user.demoBalance).toBe(some);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: kase.price, demo: true });
+    expect((await ok(U, 'POST', '/api/case/open', { caseId: kase.id, expectedPrice: kase.price })).result.demo).toBe(true);
+    // 0.6 of the price in each: together enough, apart not.
+    await pool.query('UPDATE users SET balance = $2, demo_balance = $3 WHERE id = $1', [U, 2 * some, some]);
+    expect((await call(U, 'POST', '/api/case/open', { caseId: kase.id, expectedPrice: kase.price })).data.error).toBe('mixed_coins');
+    expect((await ok(U, 'GET', '/api/me')).user.balance).toBe(2 * some);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 300, demo: true });
+    const before = (await ok(U, 'GET', '/api/me')).user;
+    await ok(OWNER, 'POST', '/api/admin/take', { userId: U, coins: 100 });
+    const after = (await ok(U, 'GET', '/api/me')).user;
+    expect(after.balance).toBeCloseTo(before.balance - 100, 2);
+    expect(after.demoBalance).toBeCloseTo(before.demoBalance - 100, 2);
+  });
+});

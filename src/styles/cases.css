@@ -1814,3 +1814,14 @@
   line-height: 1.45;
   color: var(--text-2);
 }
+
+/* A demo opening's win card (iteration 35). */
+.win-card__demo {
+  position: relative;
+  margin-top: 6px;
+  font-size: 10px;
+}
+
+.case-page__key-demo {
+  margin-left: 6px;
+}

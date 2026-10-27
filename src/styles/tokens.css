@@ -78,6 +78,10 @@
   --gold: oklch(0.85 0.15 84);
   /* x8 luck (iteration 35): the rainbow clover pile's colours, the same in every palette. */
   --luck-rainbow: linear-gradient(90deg, oklch(0.7 0.2 25), oklch(0.82 0.17 75), oklch(0.85 0.19 130), oklch(0.75 0.15 230), oklch(0.65 0.2 300));
+  /* «ДЕМО» (iteration 35): an admin's demo gift and what it wins — play money, so the cool blue of a play chip. */
+  --demo: var(--blue);
+  --demo-soft: var(--blue-soft);
+  --demo-line: var(--blue-line);
   --gold-deep: oklch(0.75 0.15 70);
   --gold-soft: oklch(0.8 0.15 80 / 0.14);
   --gold-line: oklch(0.8 0.15 80 / 0.5);

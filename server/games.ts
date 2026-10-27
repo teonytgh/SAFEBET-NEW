@@ -8,7 +8,7 @@ import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
 import { ms, num, one, q, tx } from './db';
-import { addCoins, deliverDrop, giveItems, payOut, recordDrop, spendCoins, takeItem } from './economy';
+import { addCoins, deliverDrop, giveItems, payOut, recordDrop, spendCoins, stakeDemo, takeItem } from './economy';
 import { assertFreeGate } from './freeGate';
 import { grantConsolation, nickTagOk, takeNickCase } from './bonuses';
 import { bindReferral, notifyBound, referrerByCode } from './referrals';
@@ -30,6 +30,7 @@ export async function upgrade(v: Viewer, body: Body) {
   return tx(async (c) => {
     const stakes = [];
     for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
+    const demo = stakeDemo(stakes);
     const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0));
     const { rows } = await c.query<{ id: string; name: string; price: string; image: string; status: 'active'; withdrawable: boolean }>(
       `SELECT id, name, price, image, status, withdrawable, kind FROM brainrots WHERE id = $1 AND status = 'active' AND kind = 'brainrot'`,
@@ -41,7 +42,7 @@ export async function upgrade(v: Viewer, body: Body) {
     const chance = upgradeChance(stakeValue, target.price);
     if (chance > MAX_UPGRADE_CHANCE) throw bad('too_easy', `Шанс апгрейда — не больше ${MAX_UPGRADE_CHANCE * 100}%. Выбери цель дороже`);
     const { roll, win } = rollUpgrade(chance);
-    const [itemId2] = win ? await giveItems(c, v.id, target.id, 'upgrade') : [null];
+    const [itemId2] = win ? await giveItems(c, v.id, target.id, 'upgrade', 1, demo) : [null];
     await c.query('UPDATE users SET upgrades = upgrades + 1 WHERE id = $1', [v.id]);
     await recordDrop(c, {
       userId: v.id,
@@ -50,9 +51,10 @@ export async function upgrade(v: Viewer, body: Body) {
       stakeValue,
       brainrotId: win ? target.id : null,
       meta: { chance, from: stakes.map((x) => x.brainrotId), to: target.id },
+      demo,
     });
-    // A big loss earns a free consolation spin (coins only).
-    const consolationId = win ? null : await grantConsolation(c, v.id, stakeValue);
+    // A big loss earns a free consolation spin (coins only) — never for a demo stake (its coins would be real).
+    const consolationId = win || demo ? null : await grantConsolation(c, v.id, stakeValue);
     return { roll, win, chance, stakeValue, targetId: target.id, itemId: itemId2 ?? null, consolationId };
   });
 }
@@ -71,7 +73,7 @@ export async function dice(v: Viewer, body: Body) {
     const matches = countMatches(faces, color);
     const multiplier = diceMultiplier(matches);
     const payout = multiplier ? payoutFor(stake.price * multiplier, await activeBrainrots(c)) : null;
-    const newItemId = payout ? await payOut(c, v.id, payout, 'dice') : null;
+    const newItemId = payout ? await payOut(c, v.id, payout, 'dice', stake.demo) : null;
     await c.query('UPDATE users SET dice_rolls = dice_rolls + 1 WHERE id = $1', [v.id]);
     await recordDrop(c, {
       userId: v.id,
@@ -81,6 +83,7 @@ export async function dice(v: Viewer, body: Body) {
       brainrotId: payout?.brainrot?.id,
       coins: payout?.coins,
       meta: { faces, color, multiplier },
+      demo: stake.demo,
     });
     return {
       faces,
@@ -91,7 +94,14 @@ export async function dice(v: Viewer, body: Body) {
   });
 }
 
-type OpenResult = { brainrotId: string; itemId: number | null; coins: number; drops: { brainrotId: string; itemId: number | null; coins: number }[] };
+type OpenResult = {
+  brainrotId: string;
+  itemId: number | null;
+  coins: number;
+  drops: { brainrotId: string; itemId: number | null; coins: number }[];
+  /** Paid with demo coins or a demo key: the drops are «ДЕМО». */
+  demo?: boolean;
+};
 
 /** The app's id for one press of «Открыть»: letters, digits, «-» and «_». */
 function requestIdOf(raw: unknown): string | null {
@@ -172,9 +182,18 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
       throw bad('price_changed', `Цена изменилась — теперь ${table.price.toLocaleString('ru-RU')} B`, { price: table.price });
     }
     let paid = table.price;
+    // Paid with demo coins or a demo key: the drops are demo.
+    let demo = false;
     if (useKey) {
-      const key = await c.query('UPDATE case_keys SET count = count - 1 WHERE user_id = $1 AND case_id = $2 AND count > 0 RETURNING count', [v.id, caseId]);
+      // Demo keys (an admin's «для демо» gift) go first.
+      const key = await c.query<{ demo: boolean }>(
+        `WITH o AS (SELECT demo_count FROM case_keys WHERE user_id = $1 AND case_id = $2 FOR UPDATE)
+         UPDATE case_keys k SET count = k.count - 1, demo_count = greatest(k.demo_count - 1, 0)
+         FROM o WHERE k.user_id = $1 AND k.case_id = $2 AND k.count > 0 RETURNING o.demo_count > 0 AS demo`,
+        [v.id, caseId],
+      );
       if (!key.rows[0]) throw bad('no_key', 'Подарочных открытий этого кейса больше нет');
+      demo = key.rows[0].demo === true;
       paid = 0;
     } else if (table.kind === 'tickets') {
       // Quest tickets only: the price in tickets comes off the ticket balance, never coins.
@@ -201,12 +220,12 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
       if (!gateChecked) throw bad('cooldown', 'Бесплатный кейс только что перезарядился — нажми ещё раз', { nextAt: Date.now() });
       await c.query('UPDATE users SET free_case_at = now() WHERE id = $1', [v.id]);
     } else {
-      await spendCoins(c, v.id, round2(table.price * count));
+      ({ demo } = await spendCoins(c, v.id, round2(table.price * count)));
     }
     const drops: { brainrotId: string; itemId: number | null; coins: number }[] = [];
     for (let k = 0; k < count; k++) {
       const won = pickWeighted(table.items);
-      const got = await deliverDrop(c, v.id, won.brainrotId, `case:${caseId}`);
+      const got = await deliverDrop(c, v.id, won.brainrotId, `case:${caseId}`, demo);
       await recordDrop(c, {
         userId: v.id,
         game: 'case',
@@ -214,12 +233,13 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
         stakeValue: paid,
         brainrotId: won.brainrotId,
         meta: { caseId, gift: useKey || undefined, of: count > 1 ? count : undefined, tickets: table.kind === 'tickets' && !useKey ? table.ticketPrice : undefined },
+        demo,
       });
       // A coin prize is already on the balance: no item to sell.
       drops.push({ brainrotId: won.brainrotId, itemId: got.itemId, coins: got.coins });
     }
     await c.query('UPDATE users SET cases_opened = cases_opened + $2 WHERE id = $1', [v.id, count]);
-    const result: OpenResult = { ...drops[0]!, drops };
+    const result: OpenResult = { ...drops[0]!, drops, demo: demo || undefined };
     // In the same transaction: committed together with the opening, or not at all.
     if (requestId) await c.query('INSERT INTO case_open_results (user_id, request_id, result) VALUES ($1, $2, $3::jsonb)', [v.id, requestId, JSON.stringify(result)]);
     return result;
@@ -232,8 +252,8 @@ export async function buy(v: Viewer, body: Body) {
   return tx(async (c) => {
     const { rows } = await c.query<{ price: string }>(`SELECT price FROM brainrots WHERE id = $1 AND status = 'active' AND kind = 'brainrot'`, [brainrotId]);
     if (!rows[0]) throw bad('unavailable', 'Этот брейнрот нельзя купить');
-    await spendCoins(c, v.id, num(rows[0].price));
-    const [itemId] = await giveItems(c, v.id, brainrotId, 'shop');
+    const { demo } = await spendCoins(c, v.id, num(rows[0].price));
+    const [itemId] = await giveItems(c, v.id, brainrotId, 'shop', 1, demo);
     return { itemId };
   });
 }
@@ -243,23 +263,26 @@ export async function sell(v: Viewer, body: Body) {
   const all = body.all === true;
   const itemIds = all ? null : ids(body.itemIds, 'предметы');
   return tx(async (c) => {
-    const { rows } = await c.query<{ price: string }>(
+    const { rows } = await c.query<{ price: string; demo: boolean }>(
       `DELETE FROM inventory i USING brainrots b
        WHERE i.user_id = $1 AND i.withdrawal_id IS NULL AND b.id = i.brainrot_id ${all ? '' : 'AND i.id = ANY($2::bigint[])'}
-       RETURNING b.price`,
+       RETURNING b.price, i.demo`,
       all ? [v.id] : [v.id, itemIds],
     );
     // Brainrots on a withdrawal are never sold, not even by «Продать всё».
     if (!rows.length) throw bad('no_item', all ? 'Нечего продавать (брейнроты на выводе не продаются)' : 'Нечего продавать');
     const total = round2(rows.reduce((s, r) => s + num(r.price), 0));
-    await addCoins(c, v.id, total);
+    // A demo brainrot sells for demo coins.
+    const demoTotal = round2(rows.reduce((s, r) => s + (r.demo ? num(r.price) : 0), 0));
+    await addCoins(c, v.id, round2(total - demoTotal));
+    await addCoins(c, v.id, demoTotal, true);
     return { sold: rows.length, coins: total };
   });
 }
 
 export async function history(v: Viewer) {
-  const rows = await q<{ id: string; game: string; result: string; stake_value: string; brainrot_id: string | null; coins: string; created_at: string }>(
-    'SELECT id, game, result, stake_value, brainrot_id, coins, created_at FROM drops WHERE user_id = $1 ORDER BY id DESC LIMIT 40',
+  const rows = await q<{ id: string; game: string; result: string; stake_value: string; brainrot_id: string | null; coins: string; created_at: string; demo: boolean }>(
+    'SELECT id, game, result, stake_value, brainrot_id, coins, created_at, demo FROM drops WHERE user_id = $1 ORDER BY id DESC LIMIT 40',
     [v.id],
   );
   return rows.map((r) => ({
@@ -270,6 +293,7 @@ export async function history(v: Viewer) {
     brainrotId: r.brainrot_id,
     coins: num(r.coins),
     at: ms(r.created_at)!,
+    demo: r.demo === true,
   }));
 }
 

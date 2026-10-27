@@ -18,7 +18,7 @@ import {
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, publicName } from './catalog';
 import { ms, num, q, tx, type Queryable } from './db';
-import { giveItems, payOut, recordDrop, takeItem } from './economy';
+import { giveItems, payOut, recordDrop, stakeDemo, takeItem } from './economy';
 import { bad } from './errors';
 import { afterResponse } from './live';
 import { notify } from './telegram';
@@ -55,6 +55,8 @@ interface RunRow {
   bust: number | null;
   status: MinesRun['status'];
   payout: MinesRun['payout'];
+  /** Played with demo brainrots (iteration 35): the win or the refund is demo. */
+  demo: boolean;
 }
 
 function runView(r: RunRow): MinesRun {
@@ -99,7 +101,7 @@ export async function minesState(v: Viewer): Promise<MinesState> {
     q<DropRow & { first_name: string; last_name: string | null }>(
       `SELECT d.result, d.stake_value, d.payout_value, d.brainrot_id, d.meta, d.created_at, u.first_name, u.last_name
        FROM drops d JOIN users u ON u.id = d.user_id
-       WHERE d.game = 'mines' AND d.result = 'win'
+       WHERE d.game = 'mines' AND d.result = 'win' AND NOT d.demo
        ORDER BY d.payout_value DESC, d.id LIMIT 10`,
     ),
   ]);
@@ -141,6 +143,7 @@ export async function startMines(v: Viewer, body: Body): Promise<{ run: MinesRun
     if (await activeRun(c, v.id)) throw bad('run_active', 'Сначала закончи раунд');
     const stakes = [];
     for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
+    const demo = stakeDemo(stakes);
     const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0));
     if (stakeValue < MIN_MINES_STAKE) throw bad('stake_too_small', `Ставка — от ${MIN_MINES_STAKE} B`);
     if (nextPickProblem(mines, 0, stakeValue)) throw bad('limit', `Слишком большая ставка: выигрыш больше ${MAX_MINES_PAYOUT.toLocaleString('ru-RU')} B`);
@@ -149,8 +152,8 @@ export async function startMines(v: Viewer, body: Body): Promise<{ run: MinesRun
       Array.from({ length: mines }, (_, i) => sha256(minesMessage(key.seed, i))),
     );
     const { rows } = await c.query<RunRow>(
-      `INSERT INTO mines_runs (user_id, mines, stake_value, stake, seed, hash, mines_at) VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7) RETURNING *`,
-      [v.id, mines, stakeValue, JSON.stringify(stakes.map((x) => x.brainrotId)), key.seed, key.hash, minesAt],
+      `INSERT INTO mines_runs (user_id, mines, stake_value, stake, seed, hash, mines_at, demo) VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8) RETURNING *`,
+      [v.id, mines, stakeValue, JSON.stringify(stakes.map((x) => x.brainrotId)), key.seed, key.hash, minesAt, demo],
     );
     const next = newSeed();
     await c.query('UPDATE mines_seeds SET seed = $2, hash = $3, nonce = nonce + 1 WHERE user_id = $1', [v.id, next.seed, next.hash]);
@@ -164,7 +167,7 @@ async function cashOut(c: Queryable, r: RunRow): Promise<RunRow> {
   const stakeValue = num(r.stake_value);
   const multiplier = minesMultiplier(r.mines, r.picks.length);
   const payout = payoutFor(stakeValue * multiplier, await activeBrainrots(c));
-  const itemId = await payOut(c, userId, payout, 'mines');
+  const itemId = await payOut(c, userId, payout, 'mines', r.demo);
   const paid = { brainrotId: payout.brainrot?.id ?? null, coins: payout.coins, itemId, value: payout.value };
   const { rows } = await c.query<RunRow>(
     `UPDATE mines_runs SET status = 'cashed', payout = $2::jsonb, updated_at = now(), finished_at = now() WHERE id = $1 RETURNING *`,
@@ -180,6 +183,7 @@ async function cashOut(c: Queryable, r: RunRow): Promise<RunRow> {
     coins: paid.coins,
     payoutValue: paid.value,
     meta: { mines: r.mines, picks: r.picks.length, multiplier, hash: r.hash, seed: r.seed, from: r.stake },
+    demo: r.demo,
   });
   return rows[0]!;
 }
@@ -206,6 +210,7 @@ export async function pickMines(v: Viewer, body: Body): Promise<{ run: MinesRun;
         stakeValue,
         payoutValue: 0,
         meta: { mines: r.mines, picks: r.picks.length, bust: tile, multiplier: 0, hash: r.hash, seed: r.seed, from: r.stake },
+        demo: r.demo,
       });
       return { run: runView(rows[0]!), busted: true };
     }
@@ -239,7 +244,7 @@ export async function closeIdleMines(now = Date.now()) {
       const r = (await c.query<RunRow>(`SELECT * FROM mines_runs WHERE id = $1 AND status = 'active' AND updated_at < $2 FOR UPDATE`, [id, cutoff])).rows[0];
       if (!r) return null;
       if (r.picks.length >= 1) return cashOut(c, r);
-      for (const brainrotId of r.stake) await giveItems(c, num(r.user_id), brainrotId, 'mines_refund');
+      for (const brainrotId of r.stake) await giveItems(c, num(r.user_id), brainrotId, 'mines_refund', 1, r.demo);
       return (
         await c.query<RunRow>(`UPDATE mines_runs SET status = 'refunded', updated_at = now(), finished_at = now() WHERE id = $1 RETURNING *`, [r.id])
       ).rows[0]!;

@@ -49,7 +49,9 @@ function BattleLobby() {
     staleTime: 0,
   });
   const kase = paid.find((c) => c.id === caseId) ?? null;
-  const short = kase ? me.user.balance < kase.price : false;
+  // Battles take the player's own coins only (iteration 35): demo coins don't count here.
+  const own = round2(me.user.balance - me.user.demoBalance);
+  const short = kase ? own < kase.price : false;
   const frozen = !!me.user.frozen;
 
   async function create() {
@@ -108,7 +110,7 @@ function BattleLobby() {
         </div>
         {short ? (
           <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
-            Пополнить — не хватает {formatCoins(round2(kase!.price - me.user.balance))} <Coin size={18} />
+            Пополнить — не хватает {formatCoins(round2(kase!.price - own))} <Coin size={18} />
           </button>
         ) : (
           <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!kase || busy || frozen} onClick={create}>
@@ -116,6 +118,7 @@ function BattleLobby() {
           </button>
         )}
         <p className="hint">Если за 5 минут никто не зайдёт — кейс откроется тебе автоматически.</p>
+        {me.user.demoBalance > 0 && <p className="hint">Батлы — только на свои монеты: демо-монеты здесь не тратятся.</p>}
       </div>
 
       <h2 className="section-title">Открытые батлы</h2>
@@ -148,7 +151,7 @@ function BattleLobby() {
                   Твой
                 </a>
               ) : (
-                <button type="button" className="btn btn--primary btn--sm" disabled={busy || frozen || me.user.balance < b.price} onClick={() => join(b)}>
+                <button type="button" className="btn btn--primary btn--sm" disabled={busy || frozen || own < b.price} onClick={() => join(b)}>
                   Войти
                 </button>
               )}
@@ -211,6 +214,7 @@ function BattleRoom({ id }: { id: string }) {
   const me = useMe();
   const catalog = useCatalog();
   const now = useNow(250);
+  const own = round2(me.user.balance - me.user.demoBalance);
   const [busy, setBusy] = useState(false);
   const battle = useQuery({
     queryKey: ['battle', id],
@@ -365,10 +369,14 @@ function BattleRoom({ id }: { id: string }) {
           ) : (
             <>
               <p className="battle-side__wait">Свободное место</p>
-              <button type="button" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen || me.user.balance < b.price} onClick={join}>
+              <button type="button" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen || own < b.price} onClick={join}>
                 <Icon name="shield" size={20} /> Присоединиться за {formatCoins(b.price)} <Coin size={18} />
               </button>
-              {me.user.balance < b.price && <p className="hint">Не хватает {formatCoins(round2(b.price - me.user.balance))} B</p>}
+              {own < b.price && (
+                <p className="hint">
+                  Не хватает {formatCoins(round2(b.price - own))} B{me.user.demoBalance > 0 ? ' — демо-монеты в батлах не играют' : ''}
+                </p>
+              )}
             </>
           )}
         </div>

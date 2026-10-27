@@ -3,7 +3,7 @@ import { HOUSE_GAMES, REF_CODE_COOLDOWN_MS, REF_DEPOSIT_MIN, REF_MILESTONE_TURNO
 import { floor2, round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
-import { spendCoins } from './economy';
+import { spendRealCoins } from './economy';
 import { bad, notFound } from './errors';
 import { touch } from './live';
 import { botApi, escapeHtml } from './telegram';
@@ -196,7 +196,7 @@ const FRIEND_NET = `
 /** What a referred player has played since binding in cases and battles (the games that keep 12 %). */
 const FRIEND_PLAYED = `
   (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr
-    WHERE dr.user_id = u.id AND dr.game IN (${HOUSE_GAMES.map((g) => `'${g}'`).join(', ')}) AND dr.stake_value > 0 AND dr.created_at >= u.referred_at)`;
+    WHERE dr.user_id = u.id AND dr.game IN (${HOUSE_GAMES.map((g) => `'${g}'`).join(', ')}) AND dr.stake_value > 0 AND NOT dr.demo AND dr.created_at >= u.referred_at)`;
 
 export interface MilestonePaid {
   referrer: number;
@@ -255,7 +255,7 @@ export function payMilestones(c: Queryable, userId: number): Promise<MilestonePa
  */
 export async function payPlayedMilestones(): Promise<number> {
   const paid = await tx((c) =>
-    payDue(c, `EXISTS (SELECT 1 FROM drops d WHERE d.user_id = u.id AND d.created_at > now() - interval '10 minutes')`, []),
+    payDue(c, `EXISTS (SELECT 1 FROM drops d WHERE d.user_id = u.id AND NOT d.demo AND d.created_at > now() - interval '10 minutes')`, []),
   );
   if (paid.length) {
     for (const friend of new Set(paid.map((p) => p.friend))) await notifyMilestones(paid.filter((p) => p.friend === friend));
@@ -288,7 +288,7 @@ export async function referralSummary(v: Viewer) {
          (SELECT coalesce(sum(p.credited), 0) FROM star_payments p JOIN users u ON u.id = p.user_id WHERE u.referred_by = $1)
            + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d JOIN users u ON u.id = d.user_id WHERE u.referred_by = $1 AND d.status = 'credited') AS deposits,
          (SELECT coalesce(sum(w.value), 0) FROM withdrawals w JOIN users u ON u.id = w.user_id WHERE u.referred_by = $1 AND w.status = 'done') AS withdrawals,
-         (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr JOIN users u ON u.id = dr.user_id WHERE u.referred_by = $1 AND dr.stake_value > 0) AS bets,
+         (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr JOIN users u ON u.id = dr.user_id WHERE u.referred_by = $1 AND dr.stake_value > 0 AND NOT dr.demo) AS bets,
          (SELECT coalesce(sum(amount), 0) FROM ref_payouts WHERE referrer_id = $1) AS earned,
          (SELECT coalesce(sum(amount), 0) FROM ref_milestones WHERE referrer_id = $1) AS milestones`,
       [v.id],
@@ -337,7 +337,7 @@ export async function referralFriends(v: Viewer) {
        (SELECT max(rm.step) FROM ref_milestones rm WHERE rm.referral_id = u.id) AS paid_step,
        (SELECT coalesce(sum(p.credited), 0) FROM star_payments p WHERE p.user_id = u.id)
          + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d WHERE d.user_id = u.id AND d.status = 'credited') AS deposits,
-       (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr WHERE dr.user_id = u.id AND dr.stake_value > 0) AS bets,
+       (SELECT coalesce(sum(dr.stake_value), 0) FROM drops dr WHERE dr.user_id = u.id AND dr.stake_value > 0 AND NOT dr.demo) AS bets,
        (SELECT coalesce(sum(rp.amount), 0) FROM ref_payouts rp WHERE rp.referrer_id = $1 AND rp.referral_id = u.id) AS brought
      FROM users u WHERE u.referred_by = $1 ORDER BY u.referred_at DESC LIMIT 200`,
     [v.id],
@@ -437,7 +437,8 @@ export async function createUserPromo(v: Viewer, body: Body) {
     }
     if (!code) throw new Error('could not allocate a promo code');
     if (await codeTaken(c, code)) throw bad('taken', 'Такой код уже занят');
-    await spendCoins(c, v.id, cost);
+    // Own coins only: demo coins never turn into codes other players can use.
+    await spendRealCoins(c, v.id, cost);
     const { rows } = await c
       .query<{ id: string }>(
         `INSERT INTO promo_codes (code, code_key, max_uses, reward_type, reward_amount, reward_case_id, created_by, owner_id, unit_cost)

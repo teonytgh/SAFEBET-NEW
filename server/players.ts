@@ -17,11 +17,11 @@ export async function publicProfile(publicId: string) {
     userTitles(id),
     one<{ brainrot_id: string; created_at: string }>(
       `SELECT d.brainrot_id, d.created_at FROM drops d JOIN brainrots b ON b.id = d.brainrot_id
-       WHERE d.user_id = $1 AND d.result = 'win' ORDER BY b.price DESC, d.created_at DESC LIMIT 1`,
+       WHERE d.user_id = $1 AND d.result = 'win' AND NOT d.demo ORDER BY b.price DESC, d.created_at DESC LIMIT 1`,
       [id],
     ),
-    q<{ brainrot_id: string; count: string }>(
-      `SELECT i.brainrot_id, count(*) AS count FROM inventory i JOIN brainrots b ON b.id = i.brainrot_id
+    q<{ brainrot_id: string; count: string; demo: string }>(
+      `SELECT i.brainrot_id, count(*) AS count, count(*) FILTER (WHERE i.demo) AS demo FROM inventory i JOIN brainrots b ON b.id = i.brainrot_id
        WHERE i.user_id = $1 GROUP BY i.brainrot_id, b.price ORDER BY b.price DESC LIMIT 60`,
       [id],
     ),
@@ -42,7 +42,8 @@ export async function publicProfile(publicId: string) {
       crashRounds: user.crash_rounds,
       withdrawn: num(user.withdrawn_value),
     },
-    inventory: inventory.map((i) => ({ brainrotId: i.brainrot_id, count: num(i.count) })),
+    // `demo`: how many of them are «ДЕМО» (an admin's gift or won with one) — viewers see what isn't really theirs.
+    inventory: inventory.map((i) => ({ brainrotId: i.brainrot_id, count: num(i.count), demo: num(i.demo) })),
   };
 }
 

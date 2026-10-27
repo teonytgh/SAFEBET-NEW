@@ -11,6 +11,7 @@ import type { PublicProfile } from '../../server/players';
 import { cx, formatCoins } from '../lib/format';
 import { tierOf } from '../lib/tier';
 import { closePlayer, useUi } from '../store/ui';
+import { DemoTag } from './DemoTag';
 
 const joined = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -30,7 +31,7 @@ export function PlayerSheet() {
   const best = p?.bestDrop ? catalog.byId.get(p.bestDrop.brainrotId) : null;
   const items = (p?.inventory ?? []).flatMap((i) => {
     const b = catalog.byId.get(i.brainrotId);
-    return b ? [{ b, count: i.count }] : [];
+    return b ? [{ b, count: i.count, demo: i.demo ?? 0 }] : [];
   });
   const total = items.reduce((s, i) => s + i.b.price * i.count, 0);
 
@@ -89,14 +90,18 @@ export function PlayerSheet() {
               Инвентарь · {formatCoins(items.reduce((s, i) => s + i.count, 0))} шт. · {formatCoins(total)} <Coin size={13} />
             </p>
             {items.length ? (
-              <div className="player__items">
-                {items.map(({ b, count }) => (
-                  <span key={b.id} className="player__item" title={b.name}>
-                    <BrainrotThumb brainrot={b} size={56} />
-                    {count > 1 && <span className="player__count">×{count}</span>}
-                  </span>
-                ))}
-              </div>
+              <>
+                <div className="player__items">
+                  {items.map(({ b, count, demo }) => (
+                    <span key={b.id} className={cx('player__item', demo > 0 && 'is-demo')} title={demo ? `${b.name} — из них демо: ${demo}` : b.name}>
+                      <BrainrotThumb brainrot={b} size={56} />
+                      {count > 1 && <span className="player__count">×{count}</span>}
+                      {demo > 0 && <DemoTag corner />}
+                    </span>
+                  ))}
+                </div>
+                {items.some((i) => i.demo > 0) && <p className="hint hint--left">«ДЕМО» — выдано игроку для демо: играть можно, вывести нельзя.</p>}
+              </>
             ) : (
               <p className="hint hint--left">Пусто — всё продано или выведено.</p>
             )}

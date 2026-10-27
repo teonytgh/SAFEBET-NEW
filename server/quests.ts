@@ -50,7 +50,8 @@ function progressSql(q: Quest, p: Period, params: unknown[]): string {
   };
   const from = arg(new Date(p.from));
   const to = arg(new Date(p.to));
-  const paid = `user_id = $1 AND stake_value > 0 AND created_at >= ${from} AND created_at < ${to}`;
+  // Demo games (iteration 35) never count.
+  const paid = `user_id = $1 AND stake_value > 0 AND NOT demo AND created_at >= ${from} AND created_at < ${to}`;
   switch (q.type) {
     case 'case_open':
       return `(SELECT count(*) FROM drops WHERE ${paid} AND game = 'case' AND meta->>'caseId' = ${arg(q.caseId)})`;
@@ -65,7 +66,7 @@ function progressSql(q: Quest, p: Period, params: unknown[]): string {
         - (SELECT coalesce(sum(value), 0) FROM withdrawals WHERE user_id = $1 AND status = 'done' AND processed_at >= ${from} AND processed_at < ${to}))`;
     case 'friend':
       return `(SELECT count(*) FROM users f WHERE f.referred_by = $1 AND
-        (SELECT coalesce(sum(d.stake_value), 0) FROM drops d WHERE d.user_id = f.id AND d.game IN (${HOUSE}) AND d.stake_value > 0
+        (SELECT coalesce(sum(d.stake_value), 0) FROM drops d WHERE d.user_id = f.id AND d.game IN (${HOUSE}) AND d.stake_value > 0 AND NOT d.demo
            AND d.created_at >= ${from} AND d.created_at < ${to}) >= ${arg(FRIEND_QUEST_TURNOVER)})`;
     case 'days':
       return `(SELECT count(DISTINCT period) FROM quest_claims WHERE user_id = $1 AND currency = 'tickets' AND period LIKE 'd%'

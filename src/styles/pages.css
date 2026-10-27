@@ -5201,3 +5201,51 @@ button.history-row {
 .luck-banner--x8 img {
   filter: drop-shadow(0 0 16px var(--accent-glow));
 }
+
+/* «ДЕМО» in the profile (iteration 35): the demo part of the balance and demo brainrots. */
+.pcard__demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+
+.inv-card--demo {
+  position: relative;
+  border-style: dashed;
+  border-color: var(--demo-line);
+}
+
+.inv-card--demo .demo-tag--corner {
+  top: 8px;
+  left: 8px;
+  bottom: auto;
+}
+
+.inv-card__demo-note {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 32px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--demo);
+}
+
+.history-row__demo {
+  margin-left: 6px;
+  vertical-align: middle;
+  padding: 2px 5px;
+  font-size: 8px;
+}
+
+.player__item .demo-tag--corner {
+  left: -2px;
+  bottom: -2px;
+  padding: 2px 4px;
+  font-size: 8px;
+}

@@ -32,7 +32,7 @@ interface Row {
 // Staff aren't players: their test drops never reach the feed.
 const SELECT = () => `SELECT d.id, d.brainrot_id, d.game, d.created_at, u.public_id, u.first_name, u.last_name, u.photo_url
   FROM drops d JOIN users u ON u.id = d.user_id
-  WHERE d.result = 'win' AND d.brainrot_id IS NOT NULL AND ${notStaff('d.user_id')}`;
+  WHERE d.result = 'win' AND d.brainrot_id IS NOT NULL AND NOT d.demo AND ${notStaff('d.user_id')}`;
 
 const toDrop = (r: Row): LiveDrop => ({
   id: num(r.id),

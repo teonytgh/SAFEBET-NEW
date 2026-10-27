@@ -104,8 +104,8 @@ export async function userDetail(idParam: string) {
   const user = await getUser(id);
   if (!user) throw notFound('Пользователь не найден');
   const [inventory, punishments, titles, withdrawals, admin] = await Promise.all([
-    q<{ id: string; brainrot_id: string; source: string; created_at: string }>(
-      'SELECT id, brainrot_id, source, created_at FROM inventory WHERE user_id = $1 ORDER BY id DESC',
+    q<{ id: string; brainrot_id: string; source: string; created_at: string; demo: boolean }>(
+      'SELECT id, brainrot_id, source, created_at, demo FROM inventory WHERE user_id = $1 ORDER BY id DESC',
       [id],
     ),
     q<{ id: string; kind: string; until: string | null; reason: string | null; created_at: string; revoked_at: string | null; active: boolean }>(
@@ -138,8 +138,10 @@ export async function userDetail(idParam: string) {
       source: growth?.source ?? null,
       /** The partner's own referral percent (owners set it), null = the usual levels. */
       refPercent: user.ref_percent == null ? null : num(user.ref_percent),
+      /** The demo part of the balance (iteration 35: «для демо» gifts and what demo games paid in coins). */
+      demoBalance: num(user.demo_balance ?? 0),
     },
-    inventory: inventory.map((i) => ({ id: num(i.id), brainrotId: i.brainrot_id, source: i.source, at: ms(i.created_at) })),
+    inventory: inventory.map((i) => ({ id: num(i.id), brainrotId: i.brainrot_id, source: i.source, at: ms(i.created_at), demo: i.demo === true })),
     punishments: punishments.map((p) => ({ id: num(p.id), kind: p.kind, until: ms(p.until), reason: p.reason, at: ms(p.created_at), revokedAt: ms(p.revoked_at), active: p.active })),
     titles: titles.map((t) => ({ id: num(t.id), name: t.name })),
     withdrawals: withdrawals.map((w) => ({ id: num(w.id), brainrotId: w.brainrot_id, status: w.status, value: num(w.value), at: ms(w.created_at) })),
@@ -150,39 +152,45 @@ export async function give(admin: Viewer, body: Body) {
   const user = await resolveUser(body.user);
   const uid = num(user.id);
   const type = oneOf(body.type, 'тип', ['coins', 'brainrot', 'case'] as const);
+  // «Для демо» (iteration 35): the gift plays like any other but never leaves the game, nor does what it wins.
+  const demo = body.demo === true;
+  const mark = demo ? ' (демо)' : '';
   let text: string;
   if (type === 'coins') {
     const amount = money(body.amount, 'количество монет');
     await tx(async (c) => {
-      await addCoins(c, uid, amount);
-      await log(c, admin, 'give_coins', uid, { amount });
+      await addCoins(c, uid, amount, demo);
+      await log(c, admin, 'give_coins', uid, { amount, demo: demo || undefined });
     });
-    text = `${amount} B`;
+    text = `${amount} B${mark}`;
   } else if (type === 'case') {
     const count = int(body.amount, 'количество', 1, 100);
     const k = await one<{ id: string; name: string }>('SELECT id, name FROM cases WHERE id = $1', [str(body.caseId, 'кейс', 1, 80)]);
     if (!k) throw notFound('Кейс не найден');
     await tx(async (c) => {
       await c.query(
-        `INSERT INTO case_keys (user_id, case_id, count) VALUES ($1, $2, $3)
-         ON CONFLICT (user_id, case_id) DO UPDATE SET count = case_keys.count + EXCLUDED.count`,
-        [uid, k.id, count],
+        `INSERT INTO case_keys (user_id, case_id, count, demo_count) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (user_id, case_id) DO UPDATE SET count = case_keys.count + EXCLUDED.count, demo_count = case_keys.demo_count + EXCLUDED.demo_count`,
+        [uid, k.id, count, demo ? count : 0],
       );
-      await log(c, admin, 'give_case', uid, { id: k.id, count });
+      await log(c, admin, 'give_case', uid, { id: k.id, count, demo: demo || undefined });
     });
-    text = `кейс «${k.name}»${count > 1 ? ` ×${count}` : ''} — открытие бесплатно`;
+    text = `кейс «${k.name}»${count > 1 ? ` ×${count}` : ''}${mark} — открытие бесплатно`;
   } else {
     const count = int(body.amount, 'количество', 1, 100);
     const b = await one<{ id: string; name: string }>(`SELECT id, name FROM brainrots WHERE id = $1 AND status <> 'deleted' AND kind = 'brainrot'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);
     if (!b) throw notFound('Брейнрот не найден');
     await tx(async (c) => {
-      await giveItems(c, uid, b.id, 'admin', count);
-      await log(c, admin, 'give_brainrot', uid, { brainrotId: b.id, count });
+      await giveItems(c, uid, b.id, 'admin', count, demo);
+      await log(c, admin, 'give_brainrot', uid, { brainrotId: b.id, count, demo: demo || undefined });
     });
-    text = count > 1 ? `${b.name} ×${count}` : b.name;
+    text = (count > 1 ? `${b.name} ×${count}` : b.name) + mark;
   }
-  const notified = await notify(uid, `🎁 Тебе выдано: <b>${escapeHtml(text)}</b>\nЗагляни в профиль BrainrotCrash.`);
-  return { user: userBrief(user), given: text, notified };
+  const notified = await notify(
+    uid,
+    `🎁 Тебе выдано: <b>${escapeHtml(text)}</b>\n${demo ? 'Это демо: играть можно, вывести — нет.\n' : ''}Загляни в профиль BrainrotCrash.`,
+  );
+  return { user: userBrief(user), given: text, notified, demo };
 }
 
 export async function take(admin: Viewer, body: Body) {
@@ -196,9 +204,10 @@ export async function take(admin: Viewer, body: Body) {
   const result = await tx(async (c) => {
     let taken = 0;
     if (coins) {
-      // What was really taken: the balance never goes below zero.
+      // What was really taken: the balance never goes below zero. Demo coins go first (usually what is taken back).
       const { rows } = await c.query<{ taken: string }>(
-        `UPDATE users u SET balance = greatest(u.balance - $2, 0) FROM users o WHERE u.id = $1 AND o.id = u.id RETURNING least(o.balance, $2) AS taken`,
+        `UPDATE users u SET balance = greatest(u.balance - $2, 0), demo_balance = greatest(u.demo_balance - $2, 0)
+         FROM users o WHERE u.id = $1 AND o.id = u.id RETURNING least(o.balance, $2) AS taken`,
         [uid, coins],
       );
       taken = num(rows[0]?.taken);

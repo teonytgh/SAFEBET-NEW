@@ -17,6 +17,8 @@ interface RoundRow {
   started_at: string;
   status: 'flying' | 'crashed' | 'cashed';
   cashed_at: string | null;
+  /** A demo brainrot's flight (iteration 35): the cash-out is demo. */
+  demo?: boolean;
 }
 
 export interface CrashResult {
@@ -64,13 +66,14 @@ async function settle(c: Queryable, r: RoundRow, now: number, manual: boolean): 
 
   const userId = num(r.user_id);
   const stake = num(r.stake_value);
+  const demo = r.demo === true;
   if (cashAt === null) {
     await c.query(`UPDATE crash_rounds SET status = 'crashed', finished_at = now() WHERE id = $1`, [r.id]);
-    await recordDrop(c, { userId, game: 'crash', win: false, stakeValue: stake, meta: { crashPoint: t.crashPoint } });
+    await recordDrop(c, { userId, game: 'crash', win: false, stakeValue: stake, meta: { crashPoint: t.crashPoint }, demo });
     return finished({ ...r, status: 'crashed' });
   }
   const payout: Payout = payoutFor(stake * cashAt, await activeBrainrots(c));
-  const itemId = await payOut(c, userId, payout, 'crash');
+  const itemId = await payOut(c, userId, payout, 'crash', demo);
   await c.query(`UPDATE crash_rounds SET status = 'cashed', cashed_at = $2, finished_at = now() WHERE id = $1`, [r.id, cashAt]);
   await recordDrop(c, {
     userId,
@@ -80,6 +83,7 @@ async function settle(c: Queryable, r: RoundRow, now: number, manual: boolean): 
     brainrotId: payout.brainrot?.id,
     coins: payout.coins,
     meta: { crashPoint: t.crashPoint, cashedAt: cashAt },
+    demo,
   });
   return finished({ ...r, status: 'cashed', cashed_at: String(cashAt) }, {
     brainrotId: payout.brainrot?.id ?? null,
@@ -113,9 +117,9 @@ export async function startCrash(v: Viewer, body: Body) {
     const stake = await takeItem(c, v.id, itemId);
     const crashPoint = generateCrashPoint();
     const { rows } = await c.query<{ id: string; started_at: string }>(
-      `INSERT INTO crash_rounds (user_id, brainrot_id, stake_value, crash_point, auto_cashout)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id, started_at`,
-      [v.id, stake.brainrotId, stake.price, crashPoint, auto],
+      `INSERT INTO crash_rounds (user_id, brainrot_id, stake_value, crash_point, auto_cashout, demo)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, started_at`,
+      [v.id, stake.brainrotId, stake.price, crashPoint, auto, stake.demo],
     );
     await c.query('UPDATE users SET crash_rounds = crash_rounds + 1 WHERE id = $1', [v.id]);
     return { roundId: num(rows[0]!.id), startedAt: ms(rows[0]!.started_at)!, serverNow: Date.now(), auto };

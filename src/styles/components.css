@@ -1910,3 +1910,34 @@
   padding: 2px;
   cursor: pointer;
 }
+
+/* «ДЕМО» (iteration 35): a hatched blue chip — play money, never withdrawn. */
+.demo-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--demo-line);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 4px, var(--demo-soft) 4px 8px),
+    var(--bg-glass);
+  font: 800 9px/1 var(--font-display);
+  letter-spacing: 0.1em;
+  color: var(--demo);
+  white-space: nowrap;
+}
+
+.demo-tag--corner {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+}
+
+.bcard__art {
+  position: relative;
+}
+
+.bcard.is-demo {
+  border-style: dashed;
+  border-color: var(--demo-line);
+}

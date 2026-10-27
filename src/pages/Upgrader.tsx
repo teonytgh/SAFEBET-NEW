@@ -19,6 +19,7 @@ import { haptic } from '../lib/telegram';
 import { TIER_LABEL, tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 import { ShareWinButton } from '../components/ShareWin';
+import { MIXED_DEMO, mixesDemo } from '../lib/demo';
 
 type Tab = 'mine' | 'targets';
 
@@ -139,6 +140,11 @@ export function Upgrader() {
     if (picked.includes(item.id)) {
       sfx.tap();
       setPicked((list) => list.filter((id) => id !== item.id));
+      return;
+    }
+    if (mixesDemo(pickedItems.map((p) => p.item), item)) {
+      sfx.error();
+      toast(MIXED_DEMO);
       return;
     }
     if (pickedItems.length >= MAX_ITEMS) {

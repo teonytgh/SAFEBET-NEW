@@ -1,17 +1,6 @@
 import { rankOf } from '../shared/ranks';
 import { round2 } from '../shared/money';
-import {
-  CANCELLABLE_WITHDRAW_STATUSES,
-  MAX_WITHDRAW_ITEMS,
-  OPEN_WITHDRAW_STATUSES,
-  WITHDRAW_REMIND_MS,
-  WITHDRAW_TRADE_MS,
-  formatMsk,
-  parseMskDate,
-  withdrawBlock,
-  withdrawProblem,
-  type WithdrawStatus,
-} from '../shared/withdraw';
+import { CANCELLABLE_WITHDRAW_STATUSES, DEMO_BLOCK, MAX_WITHDRAW_ITEMS, OPEN_WITHDRAW_STATUSES, WITHDRAW_REMIND_MS, WITHDRAW_TRADE_MS, formatMsk, parseMskDate, withdrawBlock, withdrawProblem, type WithdrawStatus } from '../shared/withdraw';
 import { assertActive, type Viewer } from './auth';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { siteUrl } from './env';
@@ -97,15 +86,24 @@ export async function createWithdrawal(v: Viewer, body: Body) {
 
   const row = await tx(async (c) => {
     const { withdrawRules } = await getSettings(c);
-    const { rows: picked } = await c.query<{ id: string; brainrot_id: string; name: string; price: string; withdrawable: boolean; status: string; withdrawal_id: string | null }>(
-      `SELECT i.id, i.brainrot_id, b.name, b.price, b.withdrawable, b.status, i.withdrawal_id
+    const { rows: picked } = await c.query<{
+      id: string;
+      brainrot_id: string;
+      name: string;
+      price: string;
+      withdrawable: boolean;
+      status: string;
+      withdrawal_id: string | null;
+      demo: boolean;
+    }>(
+      `SELECT i.id, i.brainrot_id, b.name, b.price, b.withdrawable, b.status, i.withdrawal_id, i.demo
        FROM inventory i JOIN brainrots b ON b.id = i.brainrot_id
        WHERE i.user_id = $1 AND i.id = ANY($2::bigint[]) FOR UPDATE OF i`,
       [v.id, itemIds],
     );
     if (picked.length !== itemIds.length) throw bad('no_item', 'Некоторых предметов уже нет в инвентаре');
     if (picked.some((p) => p.withdrawal_id !== null)) throw bad('on_withdrawal', 'Некоторые брейнроты уже на выводе');
-    const items = picked.map((p) => ({ brainrotId: p.brainrot_id, name: p.name, price: num(p.price), withdrawable: p.withdrawable, status: p.status }));
+    const items = picked.map((p) => ({ brainrotId: p.brainrot_id, name: p.name, price: num(p.price), withdrawable: p.withdrawable, status: p.status, demo: p.demo }));
     for (const it of items) {
       const why = withdrawBlock(it, withdrawRules);
       if (why) throw bad('not_withdrawable', `${it.name}: ${why.toLowerCase()}`);
@@ -165,6 +163,7 @@ export async function exchangeItems(v: Viewer, body: Body) {
     const given: { brainrotId: string; price: number }[] = [];
     for (const id of itemIds) {
       const item = await takeItem(c, v.id, id);
+      if (item.demo) throw bad('demo_item', DEMO_BLOCK);
       if (item.price < withdrawRules.minItemPrice) throw bad('junk', 'Хлам не размениваем — его можно продать');
       given.push(item);
     }

@@ -23,6 +23,7 @@ import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet, openWithdraw } from '../store/ui';
 import { copyText } from '../lib/copy';
+import { DemoTag } from '../components/DemoTag';
 
 const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', dice: 'Дайс', crash: 'Краш', battle: 'Батл', pumpkins: 'Тыквы', halloween: 'Забег', trick: 'Сладость или гадость', fuse: 'Haunted Fuse' };
 const time = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -36,6 +37,8 @@ interface HistoryRow {
   brainrotId: string | null;
   coins: number;
   at: number;
+  /** Played with demo coins or brainrots (iteration 35). */
+  demo?: boolean;
 }
 
 /** The brainrot rank with the way to the next one (the ranks page opens from here: the menu no longer lists it). */
@@ -207,6 +210,11 @@ export function Profile() {
             <span className="pcard__coins">
               {formatCoins(user.balance)} <Coin size={20} />
             </span>
+            {user.demoBalance > 0 && (
+              <span className="pcard__demo" data-private="balance">
+                <DemoTag /> из них {formatCoins(user.demoBalance)} B — платят, когда их хватает на всю цену (со своими не складываются), выигрыш с них тоже демо
+              </span>
+            )}
           </div>
           <button type="button" className="wallet-btn" aria-label="Пополнить баланс" onClick={() => openSheet('deposit')}>
             <Icon name="plus" size={26} />
@@ -301,7 +309,10 @@ export function Profile() {
                 <div key={h.id} className={cx('history-row', h.win ? 'is-win' : 'is-lose')}>
                   {b ? <BrainrotThumb brainrot={b} size={38} /> : <span className="history-row__dot" aria-hidden="true" />}
                   <span className="history-row__body">
-                    <span className="history-row__game">{GAME_LABEL[h.game] ?? h.game}</span>
+                    <span className="history-row__game">
+                      {GAME_LABEL[h.game] ?? h.game}
+                      {h.demo && <DemoTag className="history-row__demo" />}
+                    </span>
                     <span className="history-row__what">
                       {h.win ? [b?.name, h.coins ? `${formatCoins(h.coins)} B` : null].filter(Boolean).join(' + ') || 'Выигрыш' : 'Проигрыш'}
                     </span>
@@ -381,8 +392,9 @@ export function Profile() {
                 );
               }
               return (
-                <div key={item.id} className={cx('inv-card', `tier-${tierOf(b.price)}`)}>
+                <div key={item.id} className={cx('inv-card', `tier-${tierOf(b.price)}`, item.demo && 'inv-card--demo')}>
                   <img src={b.image} alt="" loading="lazy" />
+                  {item.demo && <DemoTag corner />}
                   <span className="inv-card__name">{b.name}</span>
                   <span className="inv-card__price">
                     {formatCoins(b.price)} <Coin size={13} />
@@ -390,9 +402,14 @@ export function Profile() {
                   <button type="button" className="btn btn--primary btn--sm btn--block" disabled={frozen || busy} onClick={() => sell({ itemIds: [item.id] })}>
                     Продать
                   </button>
-                  <button type="button" className="btn btn--ghost btn--sm btn--block" disabled={frozen || !!openWd} onClick={() => openWithdraw(item.id)} data-private="money">
-                    Вывод
-                  </button>
+                  {item.demo ? (
+                    // A demo gift never leaves the game: no «Вывод» button to tap in vain.
+                    <span className="inv-card__demo-note">Не выводится</span>
+                  ) : (
+                    <button type="button" className="btn btn--ghost btn--sm btn--block" disabled={frozen || !!openWd} onClick={() => openWithdraw(item.id)} data-private="money">
+                      Вывод
+                    </button>
+                  )}
                 </div>
               );
             })}

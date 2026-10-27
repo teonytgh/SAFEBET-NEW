@@ -53,7 +53,8 @@ export function WithdrawSheet() {
   );
 }
 
-type RowKind = 'ok' | 'swap' | 'junk';
+/** `demo`: an admin's demo gift or its win — never withdrawn or exchanged (iteration 35). */
+type RowKind = 'ok' | 'swap' | 'junk' | 'demo';
 
 function WithdrawForm({ preselect }: { preselect: number | null }) {
   const me = useMe();
@@ -78,13 +79,13 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
         .filter((i) => !i.withdrawalId && catalog.byId.has(i.brainrotId))
         .map((item) => {
           const b = catalog.byId.get(item.brainrotId)!;
-          const kind: RowKind = !withdrawBlock(b, rules) ? 'ok' : exchangeable(b, rules) ? 'swap' : 'junk';
+          const kind: RowKind = item.demo ? 'demo' : !withdrawBlock(b, rules) ? 'ok' : exchangeable(b, rules) ? 'swap' : 'junk';
           return { item, b, kind };
         })
         .sort((x, y) => ORDER[x.kind] - ORDER[y.kind] || y.b.price - x.b.price),
     [me.inventory, catalog.byId, rules],
   );
-  const chosen = rows.filter((r) => picked.includes(r.item.id) && r.kind !== 'junk');
+  const chosen = rows.filter((r) => picked.includes(r.item.id) && r.kind !== 'junk' && r.kind !== 'demo');
   const ready = chosen.filter((r) => r.kind === 'ok');
   const toSwap = chosen.filter((r) => r.kind === 'swap');
   const total = Math.round(ready.reduce((s, r) => s + r.b.price, 0) * 100) / 100;
@@ -171,15 +172,16 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
       </div>
       <div className="grid wd-grid">
         {rows.map(({ item, b, kind }) => {
-          const on = picked.includes(item.id) && kind !== 'junk';
+          const on = picked.includes(item.id) && kind !== 'junk' && kind !== 'demo';
           return (
             <BrainrotCard
               key={item.id}
               brainrot={b}
               selected={on}
-              disabled={kind === 'junk' || busy}
+              disabled={kind === 'junk' || kind === 'demo' || busy}
               muted={kind !== 'ok'}
-              meta={kind === 'swap' ? 'Нет в наличии · размен' : kind === 'junk' ? 'Хлам — только продать' : undefined}
+              demo={kind === 'demo'}
+              meta={kind === 'swap' ? 'Нет в наличии · размен' : kind === 'junk' ? 'Хлам — только продать' : kind === 'demo' ? 'Демо — не выводится' : undefined}
               badge={on ? <Icon name={kind === 'swap' ? 'reset' : 'check'} size={12} /> : undefined}
               onClick={() => toggle(item.id)}
             />
@@ -235,7 +237,7 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
   );
 }
 
-const ORDER: Record<RowKind, number> = { ok: 0, swap: 1, junk: 2 };
+const ORDER: Record<RowKind, number> = { ok: 0, swap: 1, junk: 2, demo: 3 };
 
 /**
  * «Нет в наличии»: ready-made offers (closest fit first, then one kind each) and steppers to adjust; the change

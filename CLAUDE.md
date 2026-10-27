@@ -91,7 +91,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -154,6 +154,19 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   admin's call (the healer skips it, like hand-set chances).
 - Test deposits are gone for good (no tab, no `/api/deposit`, no `demo_deposits` setting): coins come from Stars,
   brainrot deposits or an admin.
+- «Для демо» gifts (iteration 35, admin Выдача switch, on by default and remembered per device; Worker-applied migration
+  `20261111100000_demo.sql`): demo coins are `users.demo_balance` (the demo part of `balance`; demo and own coins never
+  mix in one payment — demo pays when it covers the whole price, else own coins do, else `mixed_coins`: a «more than
+  half» rule let a top-up launder the whole gift through one dear x5 opening; triggers keep it within 0…balance), demo brainrots
+  `inventory.demo`, demo gift openings `case_keys.demo_count` (used first). Whatever a demo stake wins is demo too
+  (`stakeDemo`, `spendCoins → {demo}`, the `demo` argument of `giveItems` / `addCoins` / `deliverDrop` / `payOut`;
+  crash/mines/road rounds keep `demo`); a stake mixing demo and own brainrots is refused (`mixed_demo`). Demo never
+  leaves: no withdrawal (`withdrawBlock`), no exchange (`demo_item`), battles and own promo codes take own coins only
+  (`spendRealCoins` → `demo_coins`), no consolation spin, no share. `drops.demo` keeps demo games in the player's own
+  history only — out of quests, cashback, ranks, referral milestones, LIVE, the top drop, the games' «top wins» and
+  «Экономика» (holdings count own coins and brainrots only; demo gifts aren't «admin gifts»). «ДЕМО» (`DemoTag`, tokens
+  `--demo*`) shows on brainrots, the balance, the case win card, history, the public profile and the admin card;
+  «Забрать» takes demo coins first. A new game must carry the stake's demo mark the same way.
 - Owner-only admin sections: «Рассылка» (`announce` in `server/admin.ts`: photo + text + button to an app section, test
   to self, sent to every non-blocked player through `broadcasts` by the tick, max 40 messages a minute because of the
   Worker's subrequest limit) and «Опасная зона» (`server/danger.ts`: reset one player or wipe all players' coins,

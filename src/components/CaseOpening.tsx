@@ -15,6 +15,7 @@ import { TIER_LABEL, tierOf } from '../lib/tier';
 import { useReelSpin } from '../lib/useReelSpin';
 import { toast } from '../store/toast';
 import { ShareWinButton } from './ShareWin';
+import { DemoTag } from './DemoTag';
 
 export type OpenMode = 'slow' | 'fast' | 'skip';
 
@@ -40,6 +41,8 @@ interface Props {
   pool: { brainrot: Brainrot; weight: number }[];
   /** One drop per opened case, in the order the server rolled them. */
   wins: CaseWin[];
+  /** Paid with demo coins or a demo key: the drops are «ДЕМО» (never withdrawn, sold for demo coins). */
+  demo?: boolean;
   me: Me;
   mode: OpenMode;
   /** What the second button does: spin the same case again, top up first, or just finish (free case). */
@@ -69,7 +72,7 @@ const isBig = (b: Brainrot, kase: CaseDef) => {
  * rarity colour (confetti for the big ones) and the win card counts its price up. Several cases at once spin one
  * compact reel each, landing one after another, and end on one card with every drop.
  */
-export function CaseOpening({ kase, pool, wins, me, mode, again, againPrice, againCount, againShort, againBusy, onAgain, onDeposit, onClose }: Props) {
+export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPrice, againCount, againShort, againBusy, onAgain, onDeposit, onClose }: Props) {
   const [phase, setPhase] = useState<Phase>(mode === 'skip' ? 'result' : 'intro');
   const [instant, setInstant] = useState(false);
   const [selling, setSelling] = useState(false);
@@ -243,6 +246,7 @@ export function CaseOpening({ kase, pool, wins, me, mode, again, againPrice, aga
             </button>
             <p className="win-card__title">Вы выиграли!</p>
             <span className="win-card__tier">{multi ? `${wins.length} ${plural(wins.length, 'кейс', 'кейса', 'кейсов')} · лучший: ${TIER_LABEL[tier]}` : TIER_LABEL[tier]}</span>
+            {demo && <DemoTag className="win-card__demo" />}
             {multi ? (
               <ul className="win-grid" aria-label="Дропы">
                 {wins.map((w, i) => {
@@ -345,7 +349,8 @@ export function CaseOpening({ kase, pool, wins, me, mode, again, againPrice, aga
                 </button>
               )}
             </div>
-            <ShareWinButton className="win-card__share" />
+            {/* A demo win isn't advertised (the server refuses to share it too). */}
+            {!demo && <ShareWinButton className="win-card__share" />}
             <p className="win-card__hint">
               {coinValue > 0 && `+${formatCoins(coinValue)} B уже на балансе`}
               {coinValue > 0 && unsold.length > 0 && ' · '}

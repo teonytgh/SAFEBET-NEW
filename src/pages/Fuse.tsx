@@ -22,6 +22,7 @@ import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
+import { MIXED_DEMO, mixesDemo } from '../lib/demo';
 
 const STATE_KEY = ['fuse'] as const;
 const pt = (p: number[]) => ({ x: `${p[0]}%`, y: `${p[1]}%` });
@@ -124,6 +125,11 @@ export function Fuse() {
     if (picked.includes(item.id)) {
       sfx.tap();
       setPicked((list) => list.filter((id) => id !== item.id));
+      return;
+    }
+    if (mixesDemo(pickedItems.map((p) => p.item), item)) {
+      sfx.error();
+      toast(MIXED_DEMO);
       return;
     }
     if (pickedItems.length >= MAX_FUSE_ITEMS) {

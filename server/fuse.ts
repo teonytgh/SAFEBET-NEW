@@ -4,7 +4,7 @@ import { round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, publicName } from './catalog';
 import { ms, num, q, tx, type Queryable } from './db';
-import { giveItems, recordDrop, takeItem } from './economy';
+import { giveItems, recordDrop, stakeDemo, takeItem } from './economy';
 import { bad } from './errors';
 import { ids, type Body } from './validate';
 
@@ -38,7 +38,7 @@ export async function fuseState(v: Viewer): Promise<FuseState> {
     q<DropRow & { first_name: string; last_name: string | null }>(
       `SELECT d.stake_value, d.payout_value, d.brainrot_id, d.meta, d.created_at, u.first_name, u.last_name
        FROM drops d JOIN users u ON u.id = d.user_id
-       WHERE d.game = 'fuse' AND d.payout_value > d.stake_value
+       WHERE d.game = 'fuse' AND d.payout_value > d.stake_value AND NOT d.demo
        ORDER BY d.payout_value DESC, d.id LIMIT 10`,
     ),
   ]);
@@ -68,11 +68,12 @@ export async function runFuse(v: Viewer, body: Body): Promise<FuseResult> {
     const key = await seedRow(c, v.id, true);
     const stakes = [];
     for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
+    const demo = stakeDemo(stakes);
     const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0));
     const table = fuseTable(stakeValue, await activeBrainrots(c));
     if (!table) throw bad('stake_too_big', 'Слишком дорогой набор — машине нечем ответить. Убери что-нибудь');
     const won = pickFuse(table, sha256(fuseMessage(key.seed)));
-    const [itemId] = await giveItems(c, v.id, won.id, 'fuse');
+    const [itemId] = await giveItems(c, v.id, won.id, 'fuse', 1, demo);
     const next = newSeed();
     await c.query('UPDATE fuse_seeds SET seed = $2, hash = $3, nonce = nonce + 1 WHERE user_id = $1', [v.id, next.seed, next.hash]);
     const { multiplier } = fuseOutcome(stakeValue, won.price);
@@ -84,6 +85,7 @@ export async function runFuse(v: Viewer, body: Body): Promise<FuseResult> {
       brainrotId: won.id,
       payoutValue: won.price,
       meta: { from: stakes.map((x) => x.brainrotId), multiplier, hash: key.hash, seed: key.seed },
+      demo,
     });
     return { stakeValue, brainrotId: won.id, itemId: itemId!, value: won.price, multiplier, seed: key.seed, hash: key.hash, nextHash: next.hash };
   });

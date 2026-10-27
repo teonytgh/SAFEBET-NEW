@@ -61,7 +61,7 @@ async function weekLosses(userId: number, from: number): Promise<Map<number, num
   const rows = await q<{ week: number; loss: string }>(
     `SELECT floor((floor((extract(epoch FROM created_at) * 1000 + $4) / 86400000) + 3) / 7)::int AS week, sum(stake_value - payout_value) AS loss
      FROM drops
-     WHERE user_id = $1 AND game = ANY($3::text[]) AND payout_value IS NOT NULL AND stake_value > 0 AND created_at >= $2
+     WHERE user_id = $1 AND game = ANY($3::text[]) AND payout_value IS NOT NULL AND stake_value > 0 AND NOT demo AND created_at >= $2
      GROUP BY 1`,
     [userId, new Date(weekStart(from)), HOUSE_GAMES, MSK_MS],
   );

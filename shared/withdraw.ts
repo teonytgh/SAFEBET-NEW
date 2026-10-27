@@ -35,8 +35,12 @@ export const WITHDRAW_STATUS_LABEL: Record<WithdrawStatus, string> = {
 
 const fmt = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
 
+/** A demo brainrot (an admin's «для демо» gift or a demo game's win) never leaves the game. */
+export const DEMO_BLOCK = 'Демо-брейнрот — выдан для демо, не выводится и не меняется';
+
 /** Why this brainrot can't be withdrawn at all, or null. */
-export function withdrawBlock(b: { price: number; withdrawable: boolean; status?: string }, rules: WithdrawRules): string | null {
+export function withdrawBlock(b: { price: number; withdrawable: boolean; status?: string; demo?: boolean }, rules: WithdrawRules): string | null {
+  if (b.demo) return DEMO_BLOCK;
   if (b.status === 'deleted' || !b.withdrawable) return 'Этот брейнрот не выводится';
   if (b.price < rules.minItemPrice) return `Хлам дешевле ${fmt(rules.minItemPrice)} B не выводится`;
   return null;
