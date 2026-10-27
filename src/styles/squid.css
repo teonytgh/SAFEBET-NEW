@@ -422,8 +422,8 @@
   overflow: hidden;
   border-radius: var(--r-md);
   border: 1px solid var(--line);
-  background:
-    repeating-linear-gradient(0deg, transparent 0 38px, rgb(0 0 0 / 0.06) 38px 40px), linear-gradient(180deg, oklch(0.62 0.07 70), oklch(0.72 0.08 78));
+  /* The Blender playground (scripts/blender/squid_art.py → field.webp): sand between low walls, the raked start below. */
+  background: oklch(0.8 0.08 78) url('/squid/field.webp') center bottom / cover no-repeat;
 }
 
 .squid-field__watcher {
@@ -711,16 +711,15 @@
 
 .squid-glass {
   height: 26px;
-  border-radius: 4px;
-  border: 1px solid color-mix(in oklch, var(--squid-glass) 70%, transparent);
-  background:
-    linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.55) 38%, transparent 46%),
-    linear-gradient(135deg, color-mix(in oklch, var(--squid-glass) 55%, transparent), color-mix(in oklch, var(--squid-glass) 18%, transparent));
+  border-radius: 3px;
+  /* Blender panes (glass.webp / glass-broken.webp): a pane in its steel frame, the frame with shards. */
+  background: url('/squid/glass.webp') center / 100% 100% no-repeat;
 }
 
 .squid-glass.is-safe {
-  border-color: var(--squid-go);
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.45), color-mix(in oklch, var(--squid-go) 35%, transparent));
+  box-shadow:
+    0 0 0 2px var(--squid-go),
+    0 0 12px color-mix(in oklch, var(--squid-go) 60%, transparent);
 }
 
 .squid-glass.is-dim {
@@ -728,9 +727,8 @@
 }
 
 .squid-glass.is-broken {
-  border-style: dashed;
-  border-color: var(--squid-stop);
-  background: transparent;
+  background-image: url('/squid/glass-broken.webp');
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--squid-stop) 70%, transparent);
   animation: squid-shatter 0.5s var(--ease-out);
 }
 

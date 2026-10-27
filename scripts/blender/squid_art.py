@@ -7,6 +7,9 @@
     cookie.png        — the honeycomb candy disc from above (the app stamps the shape on it)
     sword.png         — a voxel sword for the night fight's swing
     arena.png         — the night arena from above: a stone ring with torches under a red moon's light
+    field.png         — «Тише едешь»: the sand playground from above between low walls (portrait)
+    glass.png         — a tempered pane of the bridge in its steel frame
+    glass-broken.png  — the same frame after the pane gave way: shards in the corners
 
 `cwebp -q 86 -alpha_q 90` → public/squid/*.webp.
 """
@@ -343,7 +346,148 @@ def arena():
     shoot('arena')
 
 
-JOBS = {'watcher': watcher, 'cookie': cookie, 'sword': sword, 'arena': arena}
+# ---------- «Тише едешь»: the playground from above ----------
+
+def field():
+    """Sand from wall to wall, low teal walls on both sides, a raked start strip and footprints — the app adds the
+    runners, the finish line and the statue."""
+    clear()
+    W = 48
+    H = 2 * (W + 4)  # the frame is 1:2 and shows the walls
+    setup(1024 if PREVIEW else 1280, w=(512 if PREVIEW else 640), world=(0.75, 0.72, 0.65), strength=0.5,
+          sun=(-0.8, -0.35, 0.9), energy=3.6)
+    vox = {}
+    sands = ['#d8b47c', '#d4b078', '#dab880', '#d1ad75']
+    for x in range(W):
+        for y in range(H):
+            n = h3(x, y, 0, 21)
+            vox[(x, y, 0)] = sands[int(n * 4) % 4]
+            # Small dunes: the odd raised grain.
+            if h3(x, y, 1, 22) < 0.012:
+                vox[(x, y, 1)] = '#e3c591'
+            # A raked strip at the start: furrows across the field.
+            if y < 8 and y % 2 == 0:
+                vox[(x, y, 0)] = '#c59f63'
+    # Footprints going up the field, a few trails.
+    for trail in range(4):
+        tx = 8 + trail * 11
+        for step in range(10, H - 14, 5):
+            fx = tx + (1 if (step // 5) % 2 else -1) + int(h3(trail, step, 0, 23) * 2)
+            if 0 <= fx < W:
+                vox[(fx, step, 0)] = '#b48f57'
+                if fx + 1 < W:
+                    vox[(fx + 1, step, 0)] = '#bb975f'
+    # Walls along the sides: teal concrete with a pink cap.
+    for y in range(H):
+        for x in (-2, -1, W, W + 1):
+            for z in range(0, 5):
+                vox[(x, y, z)] = '#3f8f86' if z < 4 else '#e0577f'
+    build('field', vox, scale=0.1)
+    camera((W * 0.05, H * 0.05, 30), (W * 0.05, H * 0.05, 0), H * 0.1)  # ortho = the frame's height
+    shoot('field')
+
+
+# ---------- The glass bridge: a tempered pane and a broken one ----------
+
+def glass_material(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.75, 0.9, 1.0, 1)
+    b.inputs['Transmission Weight'].default_value = 1.0
+    b.inputs['Roughness'].default_value = 0.04
+    b.inputs['IOR'].default_value = 1.45
+    return m
+
+
+def box(name, size, loc, mat):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    bev = o.modifiers.new('bevel', 'BEVEL')
+    bev.width = 0.02
+    bev.segments = 3
+    o.data.materials.append(mat)
+    return o
+
+
+def pane_light():
+    # A long soft light at an angle: its reflection is the streak that makes glass read as glass from above.
+    for i, (x, e) in enumerate(((-1.2, 260), (1.6, 120))):
+        a = bpy.data.lights.new(f'streak{i}', 'AREA')
+        a.energy = e
+        a.shape = 'RECTANGLE'
+        a.size = 0.3
+        a.size_y = 4
+        o = bpy.data.objects.new(f'streak{i}', a)
+        o.location = (x, 0.3, 3.0)
+        o.rotation_euler = (Vector((0, 0, 0)) - Vector(o.location)).to_track_quat('-Z', 'Y').to_euler()
+        scene.collection.objects.link(o)
+
+
+def glass_pane(broken):
+    clear()
+    setup(256 if PREVIEW else 400, w=(1024 if PREVIEW else 1600), world=(0.35, 0.45, 0.6), strength=0.4,
+          sun=(-0.5, -0.8, 1.0), energy=2.0)
+    scene.render.resolution_x = 512 if PREVIEW else 800
+    scene.render.resolution_y = 128 if PREVIEW else 200
+    scene.cycles.film_transparent_glass = True
+    steel = material('#7d8794')
+    steel.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.9
+    steel.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.35
+    W, H, T = 3.8, 0.9, 0.08
+    # The frame: four bars.
+    box('top', (W + 0.2, 0.1, 0.14), (0, H / 2 + 0.05, 0), steel)
+    box('bottom', (W + 0.2, 0.1, 0.14), (0, -H / 2 - 0.05, 0), steel)
+    box('left', (0.1, H, 0.14), (-W / 2 - 0.05, 0, 0), steel)
+    box('right', (0.1, H, 0.14), (W / 2 + 0.05, 0, 0), steel)
+    for bx in (-W / 2, W / 2):
+        for by in (-H / 2, H / 2):
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.035, depth=0.04, location=(bx * 0.97, by * 0.86, 0.08))
+            bpy.context.active_object.data.materials.append(material('#b8c0cc'))
+    g = glass_material('glass')
+    if not broken:
+        box('pane', (W, H, T), (0, 0, 0), g)
+    else:
+        # Shards left in the frame's corners and edges, tilted down where the pane gave way.
+        import random
+        rnd = random.Random(7)
+        for i in range(14):
+            side = rnd.choice(((-1, 0), (1, 0), (0, -1), (0, 1)))
+            if side[0]:
+                cx = side[0] * (W / 2 - 0.12)
+                cy = rnd.uniform(-H / 2 + 0.1, H / 2 - 0.1)
+            else:
+                cx = rnd.uniform(-W / 2 + 0.1, W / 2 - 0.1)
+                cy = side[1] * (H / 2 - 0.1)
+            r = rnd.uniform(0.08, 0.2)
+            bm = bmesh.new()
+            pts = []
+            for k in range(3):
+                a = rnd.uniform(0, math.pi * 2)
+                pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r * 0.7))
+            top = [bm.verts.new((x, y, T / 2)) for x, y in pts]
+            bot = [bm.verts.new((x, y, -T / 2)) for x, y in pts]
+            bm.faces.new(top)
+            bm.faces.new(bot[::-1])
+            for k in range(3):
+                bm.faces.new((top[k], top[(k + 1) % 3], bot[(k + 1) % 3], bot[k]))
+            me = bpy.data.meshes.new(f'shard{i}')
+            bm.to_mesh(me)
+            bm.free()
+            o = bpy.data.objects.new(f'shard{i}', me)
+            o.data.materials.append(g)
+            o.rotation_euler = (rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4), 0)
+            scene.collection.objects.link(o)
+    pane_light()
+    camera((0, 0, 10), (0, 0, 0), W + 0.3)
+    shoot('glass-broken' if broken else 'glass')
+
+
+JOBS = {'watcher': watcher, 'cookie': cookie, 'sword': sword, 'arena': arena, 'field': field,
+        'glass': lambda: glass_pane(False), 'glass-broken': lambda: glass_pane(True)}
 for name, job in JOBS.items():
     if ONLY and name not in ONLY:
         continue
