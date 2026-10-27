@@ -8,6 +8,13 @@
   gap: 14px;
 }
 
+/* PC: a phone-sized game column in the middle — the field, the arena and the bridge never stretch over a wide window. */
+:root[data-layout='pc'] .squid-page {
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+}
+
 /* ---------- Hero ---------- */
 .squid-hero {
   position: relative;
@@ -710,7 +717,8 @@
 }
 
 .squid-glass {
-  height: 26px;
+  /* The Blender pane is 4:1: its height follows the width, so it never squashes into a strip. */
+  aspect-ratio: 4 / 1;
   border-radius: 3px;
   /* Blender panes (glass.webp / glass-broken.webp): a pane in its steel frame, the frame with shards. */
   background: url('/squid/glass.webp') center / 100% 100% no-repeat;
