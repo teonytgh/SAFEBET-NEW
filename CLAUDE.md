@@ -199,6 +199,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   tickets, items, history, keys, claimed quests, open withdrawals…; admins, titles, Stars payments, brainrot deposits,
   done withdrawals, rank gifts and referral milestones stay — a new game-state table/column must be added to `wipe`). The danger zone
   password is the Worker secret `WIPE_PASSWORD` — never in the repo; 5 wrong tries lock it for 15 minutes.
+  Iteration 38: «Обнулить всех, кто подобрал яйцо» (`resetEggPlayers`, `POST /api/admin/danger/reset-eggs`): every
+  non-staff player with `sky_players.eggs > 0` is reset like «Обнулить игрока» in one set-based wipe (`wipe(c, ids)`);
+  the card lists them first; logged `danger_reset_eggs` with the ids.
 - Spiders (`src/components/Spiders.tsx`, Halloween skin only): one dangles on a thread, two crawl along the edges; a tap
   scares them off. CSS/DOM only, off with reduced motion.
 - «Бесплатный кейс готов» reminder: the owner's own banner `public/promo/free-case.jpg` (he chose it over a matte

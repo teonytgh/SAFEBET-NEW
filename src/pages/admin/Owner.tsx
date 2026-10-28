@@ -241,6 +241,51 @@ export function Announce() {
 
 // ---------- Danger zone ----------
 
+type EggResetResult = Data<typeof DangerApi.resetEggPlayers>;
+
+/** «Небо Meowl» (iteration 38, the owner): every player who picked up an egg is reset at once; the list shows who. */
+function EggResetCard({ players }: { players: { id: number; name: string; eggs: number }[] }) {
+  const [password, setPassword] = useState('');
+  const reset = useAdminAction((body: object) => adminApi<EggResetResult>('/danger/reset-eggs', 'POST', body), {
+    success: (r) => `Обнулено игроков: ${r.players}, предметов удалено ${formatCoins(r.items)}`,
+  });
+  return (
+    <Card title="Обнулить всех, кто подобрал яйцо" className="acard--danger">
+      <p className="acard__text">
+        Все игроки, которые подобрали яйцо в «Небе Meowl», обнуляются как в «Обнулить игрока»: монеты, инвентарь, история, ключи, задания, открытые выводы.
+        Админы и владельцы в список не попадают.
+      </p>
+      {players.length ? (
+        <ul className="aaudit__rows">
+          {players.map((p) => (
+            <li key={p.id}>
+              <span>
+                {p.name} <small>ID {p.id}</small>
+              </span>
+              <span>яйца {formatCoins(p.eggs)} B</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="acard__text">Никто из игроков не подбирал яйцо.</p>
+      )}
+      <Field label="Пароль">
+        <span className="ainput">
+          <input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Пароль для обнуления по яйцам" />
+        </span>
+      </Field>
+      <ConfirmButton
+        className="btn btn--danger btn--block"
+        disabled={!players.length || !password || reset.isPending}
+        confirmText={`Обнулить ${players.length} игрок.?`}
+        onConfirm={() => reset.mutate({ password }, { onSettled: () => setPassword('') })}
+      >
+        <Icon name="reset" size={16} /> Обнулить всех с яйцом ({players.length})
+      </ConfirmButton>
+    </Card>
+  );
+}
+
 type DangerInfo = Data<typeof DangerApi.dangerInfo>;
 type ResetResult = Data<typeof DangerApi.resetPlayer>;
 type WipeResult = Data<typeof DangerApi.wipeAllPlayers>;
@@ -295,6 +340,7 @@ export function DangerZone() {
           <Icon name="reset" size={16} /> Обнулить игрока
         </ConfirmButton>
       </Card>
+      <EggResetCard players={info.data?.eggPlayers ?? []} />
       <Card title="Обнулить всех игроков" className="acard--danger">
         <p className="acard__text">
           У <b>всех</b> игроков: монеты, реферальные балансы и тикеты → 0, инвентари, вся история игр и дропов (LIVE, топ дроп), батлы, ключи, задания, открытые

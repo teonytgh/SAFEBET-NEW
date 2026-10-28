@@ -242,6 +242,7 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/danger', access: 'admin', handler: ({ v }) => danger.dangerInfo(v) },
   { method: 'POST', path: '/api/admin/danger/reset', access: 'admin', handler: ({ v, body }) => danger.resetPlayer(v, body) },
   { method: 'POST', path: '/api/admin/danger/wipe', access: 'admin', handler: ({ v, body }) => danger.wipeAllPlayers(v, body) },
+  { method: 'POST', path: '/api/admin/danger/reset-eggs', access: 'admin', handler: ({ v, body }) => danger.resetEggPlayers(v, body) },
   { method: 'GET', path: '/api/admin/free-gate', access: 'admin', handler: () => freeGate.adminFreeGate() },
   { method: 'GET', path: '/api/admin/giveaways', access: 'admin', handler: () => giveaways.adminGiveaways() },
   { method: 'POST', path: '/api/admin/giveaways', access: 'admin', handler: ({ v, body }) => giveaways.createGiveaway(v, body) },

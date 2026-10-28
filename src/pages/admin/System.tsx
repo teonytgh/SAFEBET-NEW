@@ -1053,6 +1053,7 @@ const ACTION: Record<string, string> = {
   announce_stop: 'остановил рассылку',
   danger_reset: 'обнулил игрока',
   danger_wipe: 'обнулил ВСЕХ игроков',
+  danger_reset_eggs: 'обнулил всех, кто подобрал яйцо',
   danger_denied: 'ввёл неверный пароль опасной зоны',
   brainrot_update: 'изменил брейнрота',
   brainrot_delete: 'удалил брейнрота',

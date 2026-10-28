@@ -1,9 +1,10 @@
 import type { Viewer } from './auth';
 import { ensureSchema } from './autoMigrate';
-import { num, one, tx, type Queryable } from './db';
+import { num, one, q, tx, type Queryable } from './db';
 import { env, isOwnerId } from './env';
 import { HttpError, bad, forbidden } from './errors';
 import { broadcast, touch } from './live';
+import { notStaff } from './staff';
 import { displayName, resolveUser } from './users';
 import { str, type Body } from './validate';
 
@@ -54,11 +55,11 @@ async function checkPassword(admin: Viewer, body: Body) {
 /** Open withdrawals are closed first: their brainrots are locked against deletion until then. */
 const OPEN_WITHDRAWALS = `status IN ('pending', 'scheduled', 'trading', 'expired')`;
 
-/** One player's (or, with null, every player's) coins, items, history and game state; the account itself stays. */
-async function wipe(c: Queryable, userId: number | null) {
-  const only = (col: string) => (userId === null ? '' : `WHERE ${col} = $1`);
-  const and = (col: string) => (userId === null ? '' : `AND ${col} = $1`);
-  const p = userId === null ? [] : [userId];
+/** These players' (or, with null, every player's) coins, items, history and game state; the accounts stay. */
+async function wipe(c: Queryable, userIds: number[] | null) {
+  const only = (col: string) => (userIds === null ? '' : `WHERE ${col} = ANY($1::bigint[])`);
+  const and = (col: string) => (userIds === null ? '' : `AND ${col} = ANY($1::bigint[])`);
+  const p = userIds === null ? [] : [userIds];
   const count = async (sql: string) => (await c.query(sql, p)).rowCount ?? 0;
   const out = {
     withdrawals: await count(
@@ -102,7 +103,7 @@ async function wipe(c: Queryable, userId: number | null) {
   await c.query(`DELETE FROM ref_payouts ${only('referrer_id')}`, p);
   // ref_milestones and rank_gifts stay: a threshold already paid (ranks come from deposits, which stay) never pays twice.
   // A battle is shared history: a reset player loses only the ones nobody joined yet.
-  await c.query(userId === null ? 'DELETE FROM battles' : `DELETE FROM battles WHERE status = 'waiting' AND creator_id = $1`, p);
+  await c.query(userIds === null ? 'DELETE FROM battles' : `DELETE FROM battles WHERE status = 'waiting' AND creator_id = ANY($1::bigint[])`, p);
   // Players' own promo codes were paid from the coins being wiped.
   await c.query(`DELETE FROM promo_codes WHERE owner_id IS NOT NULL ${and('owner_id')}`, p);
   await c.query(
@@ -121,7 +122,7 @@ export async function resetPlayer(admin: Viewer, body: Body) {
   const id = num(user.id);
   if (isOwnerId(id) && id !== admin.id) throw forbidden('Владельца может обнулить только он сам');
   const result = await tx(async (c) => {
-    const r = await wipe(c, id);
+    const r = await wipe(c, [id]);
     await c.query(`INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, 'danger_reset', $2, $3::jsonb)`, [
       admin.id,
       id,
@@ -152,16 +153,54 @@ export async function wipeAllPlayers(admin: Viewer, body: Body) {
   return result;
 }
 
+/** Players (staff aside) who picked up an egg in «Небо Meowl», with what the eggs gave them. */
+const EGG_PLAYERS_SQL = `
+  SELECT u.id, u.first_name, u.last_name, u.username, sum(p.eggs) AS eggs
+  FROM sky_players p JOIN users u ON u.id = p.user_id
+  WHERE p.eggs > 0 AND ${notStaff('u.id')}
+  GROUP BY u.id ORDER BY sum(p.eggs) DESC, u.id`;
+
+type EggRow = { id: string; first_name: string; last_name: string | null; username: string | null; eggs: string };
+
+/**
+ * «Обнулить всех с яйцом» (iteration 38, the owner): every player who picked up an egg in «Небо Meowl» is reset like
+ * «Обнулить игрока» — one set-based wipe in one transaction. The panel lists them first.
+ */
+export async function resetEggPlayers(admin: Viewer, body: Body) {
+  await checkPassword(admin, body);
+  await ensureSchema();
+  const result = await tx(async (c) => {
+    const rows = (await c.query<EggRow>(EGG_PLAYERS_SQL)).rows;
+    const ids = rows.map((r) => num(r.id));
+    if (!ids.length) throw bad('nobody', 'Никто из игроков не подбирал яйцо');
+    const r = { players: ids.length, ...(await wipe(c, ids)) };
+    await c.query(`INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, 'danger_reset_eggs', NULL, $2::jsonb)`, [
+      admin.id,
+      JSON.stringify({ ...r, ids }),
+    ]);
+    return { ...r, ids };
+  });
+  for (const id of result.ids) touch(id, 'me', 'withdrawal', 'bonuses', 'battles');
+  broadcast('battles');
+  return { players: result.players, items: result.items, history: result.history };
+}
+
 /** What the panel shows before anything is pressed. */
 export async function dangerInfo(admin: Viewer) {
   if (!admin.isOwner) throw forbidden('Опасная зона — только для владельцев');
-  const last = await one<{
-    created_at: string;
-    details: Record<string, unknown>;
-  }>(`SELECT created_at, details FROM admin_log WHERE action = 'danger_wipe' ORDER BY id DESC LIMIT 1`);
+  await ensureSchema();
+  const [last, eggs] = await Promise.all([
+    one<{
+      created_at: string;
+      details: Record<string, unknown>;
+    }>(`SELECT created_at, details FROM admin_log WHERE action = 'danger_wipe' ORDER BY id DESC LIMIT 1`),
+    q<EggRow>(EGG_PLAYERS_SQL),
+  ]);
   return {
     enabled: !!env('WIPE_PASSWORD'),
     phrase: WIPE_PHRASE,
     lastWipe: last ? { at: new Date(last.created_at).getTime(), details: last.details } : null,
+    /** Who would be reset by «Обнулить всех с яйцом». */
+    eggPlayers: eggs.map((r) => ({ id: num(r.id), name: displayName(r), eggs: num(r.eggs) })),
   };
 }
