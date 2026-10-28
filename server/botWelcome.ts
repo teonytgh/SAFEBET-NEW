@@ -4,10 +4,10 @@ import { HttpError } from './errors';
 import { promo } from './env';
 import { activatePromo } from './games';
 import { escapeHtml, type TelegramUser } from './telegram';
+import { NEWS_URL, SUPPORT_URL } from '../shared/links';
 
 /** The /start welcome: the owner's banner, his words and up to four buttons («Новости» / «Поддержка» only when set). */
-export const NEWS_URL = 'https://t.me/BrainrotCrash';
-export const SUPPORT_URL = '';
+export { NEWS_URL, SUPPORT_URL };
 const WELCOME_PHOTO = promo('welcome.jpg');
 export const CODE_BUTTON = 'code';
 /** The bot recognises the player's answer by this prompt (a force-reply). */

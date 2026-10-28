@@ -1,6 +1,9 @@
 /**
  * «Небо Meowl» (iteration 35): an event in which every player flies Meowl with a joystick over an endless map and
- * collects coins of 0.5 B, up to the run's cap (an admin sets it, 20 B by default). The world is drawn from the run's
+ * collects coins of 0.5 B, up to the run's cap per player and the run's pool for everybody (iteration 37: 100 players
+ * must share a pool, not take 20 B each). Coins lie one at a time in different places; natural eggs are close to
+ * unfindable. Every 3 minutes (a wall-clock schedule, the same in every room and app) the sky turns into a 30-second
+ * fight: everyone against everyone with swords, for fun — no coins change hands. The world is drawn from the run's
  * seed, chunk by chunk; the coins and the rare natural eggs come from the seed alone (a hash, no terrain), so the
  * server places them exactly where the app draws them and checks every pick against that. A coin is shared: the first
  * player to take it gets it and it vanishes for everyone. Eggs are worth 10 B over the cap: a few hide in the map by
@@ -11,8 +14,13 @@
 export const SKY_CHUNK = 512;
 export const SKY_COIN_VALUE = 0.5;
 export const SKY_EGG_VALUE = 10;
-export const SKY_DEFAULT_MAX = 20;
+export const SKY_DEFAULT_MAX = 10;
 export const SKY_MAX_CAP = 500;
+/** The run's coin pool for everybody (iteration 37), B; the admin sets it. */
+export const SKY_DEFAULT_POOL = 100;
+export const SKY_MAX_POOL = 100_000;
+/** A chunk holds one coin this often (iteration 37: single coins in different places, not trails). */
+export const SKY_COIN_CHANCE = 0.18;
 export const SKY_MAX_MINUTES = 180;
 export const SKY_MAX_REPEAT_HOURS = 48;
 /** Meowl's cruising speed (units per second). */
@@ -21,8 +29,8 @@ export const SKY_SPEED = 260;
 export const SKY_PICK_RADIUS = 44;
 /** New players start somewhere in this ring around the map's origin (not all on one spot). */
 export const SKY_SPAWN_RADIUS = 1400;
-/** Natural eggs: about one chunk in this many hides one. */
-export const SKY_EGG_CHUNKS = 70;
+/** Natural eggs: about one chunk in this many hides one — close to unfindable (iteration 37). */
+export const SKY_EGG_CHUNKS = 4000;
 /** A spawned egg lands this far from its player. */
 export const SKY_EGG_NEAR = [180, 340] as const;
 /** The room's player cap (free-plan request budget: see docs/SPEC.md, iteration 35). */
@@ -37,6 +45,8 @@ export interface SkyRun {
   max: number;
   /** Only players with a real deposit play (multi-accounts don't farm). */
   needDeposit: boolean;
+  /** The coins of the whole run for everybody, B (iteration 37); null for older runs (no pool). */
+  pool?: number | null;
 }
 
 export interface SkyPoint {
@@ -65,30 +75,11 @@ export function hashInts(...v: number[]): number {
 /** A number in [0, 1) from the seed and a few integers. */
 export const rand01 = (...v: number[]) => hashInts(...v) / 4294967296;
 
-const COIN_STEP = 40;
-
-/**
- * The coins of one chunk: 0–2 trails of 3–6 coins along a gentle curve, like a breadcrumb path. Keys are
- * `c:<cx>:<cy>:<i>`, unique for the run.
- */
+/** The coin of one chunk, if it has one (SKY_COIN_CHANCE): a single coin somewhere in it, key `c:<cx>:<cy>:0`. */
 export function chunkCoins(seed: number, cx: number, cy: number): SkyCoin[] {
   const r = (salt: number) => rand01(seed, cx, cy, salt);
-  const trails = r(1) < 0.4 ? 0 : r(2) < 0.75 ? 1 : 2;
-  const out: SkyCoin[] = [];
-  for (let t = 0; t < trails; t++) {
-    const n = 3 + Math.floor(r(10 + t) * 4);
-    let x = cx * SKY_CHUNK + 90 + r(20 + t) * (SKY_CHUNK - 180);
-    let y = cy * SKY_CHUNK + 90 + r(30 + t) * (SKY_CHUNK - 180);
-    let a = r(40 + t) * Math.PI * 2;
-    const turn = (r(50 + t) - 0.5) * 0.7;
-    for (let i = 0; i < n; i++) {
-      out.push({ key: `c:${cx}:${cy}:${t * 8 + i}`, x: Math.round(x), y: Math.round(y) });
-      a += turn;
-      x += Math.cos(a) * COIN_STEP;
-      y += Math.sin(a) * COIN_STEP;
-    }
-  }
-  return out;
+  if (r(1) >= SKY_COIN_CHANCE) return [];
+  return [{ key: `c:${cx}:${cy}:0`, x: Math.round(cx * SKY_CHUNK + 60 + r(2) * (SKY_CHUNK - 120)), y: Math.round(cy * SKY_CHUNK + 60 + r(3) * (SKY_CHUNK - 120)) }];
 }
 
 /** A natural egg hidden in this chunk (about one chunk in SKY_EGG_CHUNKS), key `n:<cx>:<cy>`. */
@@ -139,3 +130,22 @@ export const skyLeft = (ms: number) => {
   const m = Math.max(0, Math.ceil(ms / 60000));
   return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`;
 };
+
+// ---------- Fights (iteration 37) ----------
+
+/** Every 3 minutes of the wall clock the last 30 seconds are a fight. */
+export const SKY_FIGHT_EVERY_MS = 180_000;
+export const SKY_FIGHT_MS = 30_000;
+export const SKY_HP = 100;
+export const SKY_HIT = 20;
+/** A sword reaches this far (world units) from Meowl's centre. */
+export const SKY_HIT_REACH = 110;
+export const SKY_HIT_COOLDOWN_MS = 600;
+
+/** The fight on the wall clock: is one on, when it ends, when the next starts. */
+export function skyFight(now: number): { on: boolean; until: number; next: number } {
+  const start = Math.floor(now / SKY_FIGHT_EVERY_MS) * SKY_FIGHT_EVERY_MS;
+  const fightAt = start + SKY_FIGHT_EVERY_MS - SKY_FIGHT_MS;
+  const end = start + SKY_FIGHT_EVERY_MS;
+  return now >= fightAt ? { on: true, until: end, next: fightAt + SKY_FIGHT_EVERY_MS } : { on: false, until: fightAt, next: fightAt };
+}

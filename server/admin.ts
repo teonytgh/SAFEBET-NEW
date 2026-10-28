@@ -20,6 +20,7 @@ import { getSettings, setSetting } from './settings';
 import { EVENT_IDS, MAX_EVENT_MINUTES, MAX_SNAP_MINUTES, SNAP_DEFAULT_EVENTS, type EventId } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
 import { MAX_WAGER_MULTIPLIER } from '../shared/withdraw';
+import { SHOUT_COLORS, SHOUT_COOLDOWN_MS, SHOUT_MAX, type Shout } from '../shared/shout';
 import { rankOf } from '../shared/ranks';
 import { isImageUrl, saveUpload } from './storage';
 import { escapeHtml, notify } from './telegram';
@@ -204,6 +205,48 @@ export async function give(admin: Viewer, body: Body) {
     `🎁 Тебе выдано: <b>${escapeHtml(text)}</b>\n${demo ? 'Это демо: играть можно, вывести — нет.\n' : ''}Загляни в профиль BrainrotCrash.`,
   );
   return { user: userBrief(user), given: text, notified, demo };
+}
+
+/**
+ * «Анонс в игре» (iteration 37): every open app shows the line on top with this admin's photo, name and a sound
+ * (it rides with the catalog — this admin write broadcasts it). One at a time: SHOUT_COOLDOWN_MS between two.
+ */
+export async function shout(admin: Viewer, body: Body) {
+  const text = str(body.text, 'текст анонса', 1, SHOUT_MAX).replace(/\s+/g, ' ').trim();
+  const color = body.color === undefined ? 'accent' : oneOf(body.color, 'цвет', SHOUT_COLORS);
+  return tx(async (c) => {
+    // Two admins at once: the lock makes the cooldown hold.
+    await c.query(`SELECT pg_advisory_xact_lock(hashtext('shout'))`);
+    const { shout: last } = await getSettings(c);
+    const now = Date.now();
+    if (last && now - last.at < SHOUT_COOLDOWN_MS) {
+      throw bad('too_soon', `Предыдущий анонс ещё на экране — подожди ${Math.ceil((SHOUT_COOLDOWN_MS - (now - last.at)) / 1000)} с`);
+    }
+    const prof = (await c.query<{ first_name: string; last_name: string | null; photo_url: string | null }>('SELECT first_name, last_name, photo_url FROM users WHERE id = $1', [admin.id])).rows[0];
+    const value: Shout = {
+      text,
+      color,
+      authorName: [prof?.first_name, prof?.last_name].filter(Boolean).join(' ') || 'BrainrotCrash',
+      authorPhoto: prof?.photo_url ?? null,
+      at: now,
+    };
+    await setSetting(c, 'shout', value);
+    await log(c, admin, 'shout', null, { text, color });
+    return { shout: value };
+  });
+}
+
+/** Immortality for trailers (iteration 37): this admin's own switch; the next room pass carries it. */
+export async function setImmortal(admin: Viewer, body: Body) {
+  const on = bool(body.on);
+  return tx(async (c) => {
+    await c.query(`SELECT pg_advisory_xact_lock(hashtext('immortal'))`);
+    const { immortal } = await getSettings(c);
+    const next = on ? [...new Set([...immortal, admin.id])] : immortal.filter((id) => id !== admin.id);
+    await setSetting(c, 'immortal', next);
+    await log(c, admin, on ? 'immortal_on' : 'immortal_off', admin.id, {});
+    return { on };
+  });
 }
 
 /** «Снять отыгрыш» (owners only): the player may withdraw at once; written to the log with what was left. */

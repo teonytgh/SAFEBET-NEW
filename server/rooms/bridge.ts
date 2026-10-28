@@ -46,11 +46,13 @@ export interface RoomPass {
   /** The name other players see (`publicName`: never the @username). */
   name: string;
   room: string;
+  /** An admin's immortality for trailers (iteration 37): no damage, no knock-out in the room's games. */
+  god?: boolean;
 }
 
 /** A short-lived signed pass into one room, carrying the player's public name (the room has no database). */
 export function roomTicket(pass: RoomPass, now = Date.now()): string {
-  const body = Buffer.from(JSON.stringify({ u: pass.userId, n: pass.name, r: pass.room, e: now + TICKET_TTL_MS })).toString('base64url');
+  const body = Buffer.from(JSON.stringify({ u: pass.userId, n: pass.name, r: pass.room, e: now + TICKET_TTL_MS, ...(pass.god ? { g: 1 } : {}) })).toString('base64url');
   return `${body}.${createHmac('sha256', key()).update(body).digest('base64url')}`;
 }
 
@@ -60,9 +62,9 @@ export function verifyRoomTicket(ticket: string, now = Date.now()): RoomPass | n
   const sig = createHmac('sha256', key()).update(m[1]!).digest('base64url');
   if (!timingSafeEqual(Buffer.from(sig), Buffer.from(m[2]!))) return null;
   try {
-    const p = JSON.parse(Buffer.from(m[1]!, 'base64url').toString('utf8')) as { u?: unknown; n?: unknown; r?: unknown; e?: unknown };
+    const p = JSON.parse(Buffer.from(m[1]!, 'base64url').toString('utf8')) as { u?: unknown; n?: unknown; r?: unknown; e?: unknown; g?: unknown };
     if (typeof p.u !== 'number' || typeof p.n !== 'string' || typeof p.r !== 'string' || typeof p.e !== 'number' || p.e < now) return null;
-    return { userId: p.u, name: p.n.slice(0, 40), room: p.r };
+    return { userId: p.u, name: p.n.slice(0, 40), room: p.r, god: p.g === 1 };
   } catch {
     return null;
   }

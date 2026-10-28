@@ -6,14 +6,15 @@ import { Coin } from '../../components/Coin';
 import { Icon } from '../../components/Icon';
 import { Switch } from '../../components/Toggle';
 import { EVENT_INFO, MAX_SNAP_MINUTES, SNAP_DEFAULT_EVENTS, type EventId } from '../../../shared/events';
-import { useCatalog } from '../../api/queries';
+import { useCatalog, useMe } from '../../api/queries';
+import { SHOUT_COLORS, SHOUT_COLOR_LABEL, SHOUT_MAX, type ShoutColor } from '../../../shared/shout';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { toast } from '../../store/toast';
 import type * as StarsApi from '../../../server/stars';
 import type * as WithdrawApi from '../../../server/withdrawals';
 import type * as SkyApi from '../../../server/sky';
 import type * as SquidApi from '../../../server/squid';
-import { SKY_EGG_VALUE, SKY_MAX_CAP, SKY_MAX_MINUTES, SKY_MAX_REPEAT_HOURS } from '../../../shared/sky';
+import { SKY_EGG_VALUE, SKY_MAX_CAP, SKY_MAX_MINUTES, SKY_MAX_POOL, SKY_MAX_REPEAT_HOURS } from '../../../shared/sky';
 import { SQUID_LOBBY_MS, SQUID_MAX_PLACES, SQUID_STAGE, type SquidPhase, type SquidPrize, type SquidStage } from '../../../shared/squid';
 import { OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, formatMsk } from '../../../shared/withdraw';
 import { useNow } from '../../lib/useNow';
@@ -137,6 +138,8 @@ export function Payments() {
 export function Luck() {
   return (
     <>
+      <ShoutCard />
+      <ImmortalCard />
       <SquidCard />
       <SkyCard />
       <SnapCard />
@@ -145,6 +148,61 @@ export function Luck() {
       <LookEventCard kind="upgrade" />
       <TacosCard />
     </>
+  );
+}
+
+/**
+ * «Анонс в игре» (iteration 37, like Sammy in Steal a Brainrot): the line drops in on top of every open app with this
+ * admin's photo and name and a sound. One every 20 seconds.
+ */
+function ShoutCard() {
+  const [text, setText] = useState('');
+  const [color, setColor] = useState<ShoutColor>('accent');
+  const send = useAdminAction((body: object) => adminApi<unknown>('/shout', 'POST', body), { success: 'Анонс показан всем в игре', catalog: true });
+  const t = text.trim();
+  return (
+    <Card title="Анонс в игре">
+      <p className="acard__text">
+        Как у Sammy в Steal a Brainrot: у всех, кто сейчас в приложении, сверху выезжает твоя аватарка, имя и текст со звуком (8 секунд). Кто зайдёт в течение 2 минут —
+        тоже увидит. Не чаще раза в 20 секунд, всё пишется в журнал.
+      </p>
+      <Field label={`Текст · ${t.length}/${SHOUT_MAX}`}>
+        <textarea className="atextarea" rows={3} maxLength={SHOUT_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Через 5 минут — Игра Кальмара! Заходите 🦑" />
+      </Field>
+      <Segmented label="Цвет" value={color} onChange={setColor} options={SHOUT_COLORS.map((c) => ({ value: c, label: SHOUT_COLOR_LABEL[c] }))} />
+      <button
+        type="button"
+        className="btn btn--primary btn--block"
+        disabled={!t || send.isPending}
+        onClick={() => send.mutate({ text: t, color }, { onSuccess: () => setText('') })}
+      >
+        <Icon name="send" size={16} /> Показать всем
+      </button>
+    </Card>
+  );
+}
+
+/** Immortality for trailers (iteration 37): this admin only; the next entry into Кальмар or «Небо» carries it. */
+function ImmortalCard() {
+  const me = useMe();
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const toggle = useAdminAction((body: { on: boolean }) => adminApi<{ on: boolean }>('/immortal', 'POST', body), {
+    success: (r) => (r.on ? 'Бессмертие включено — зайди в игру заново' : 'Бессмертие выключено'),
+  });
+  const on = !!settings.data?.immortal.includes(me.user.id);
+  return (
+    <Card title="Бессмертие для трейлеров">
+      <div className={cx('arow', on && 'is-on')}>
+        <div>
+          <p className="arow__title">{on ? 'Ты бессмертен' : 'Выключено'}</p>
+          <p className="acard__text">
+            Только для тебя. В «Игре Кальмара» не выбываешь (красный свет, удары, соты, стекло), в боях «Неба Meowl» не получаешь урона. Мест и призов админам не положено. Включи
+            перед входом в игру. Уйти или стоять без дела всё равно нельзя.
+          </p>
+        </div>
+        <Switch on={on} onChange={(v) => toggle.mutate({ on: v })} label="Бессмертие" />
+      </div>
+    </Card>
   );
 }
 
@@ -159,7 +217,7 @@ const num = (v: string, min: number, max: number) => Math.max(min, Math.min(max,
 function SkyCard() {
   const data = useAdminQuery<SkyData>(['sky'], '/sky');
   const now = useNow(1000);
-  const [form, setForm] = useState<{ minutes: string; max: string; repeatHours: string; needDeposit: boolean; notify: boolean } | null>(null);
+  const [form, setForm] = useState<{ minutes: string; max: string; pool: string; repeatHours: string; needDeposit: boolean; notify: boolean } | null>(null);
   const [eggCount, setEggCount] = useState('3');
   const start = useAdminAction((body: object) => adminApi<unknown>('/sky/start', 'POST', body), { success: 'Небо Meowl запущено', catalog: true });
   const config = useAdminAction((body: object) => adminApi<unknown>('/sky/config', 'POST', body), { success: 'Настройки сохранены', catalog: true });
@@ -170,11 +228,12 @@ function SkyCard() {
   const d = data.data;
   if (!d) return null;
   const s = d.settings;
-  const f = form ?? { minutes: String(s.minutes), max: String(s.max), repeatHours: String(s.repeatHours), needDeposit: s.needDeposit, notify: s.notify };
+  const f = form ?? { minutes: String(s.minutes), max: String(s.max), pool: String(s.pool), repeatHours: String(s.repeatHours), needDeposit: s.needDeposit, notify: s.notify };
   const set = (patch: Partial<typeof f>) => setForm({ ...f, ...patch });
   const body = {
     minutes: num(f.minutes, 1, SKY_MAX_MINUTES),
     max: num(f.max, 1, SKY_MAX_CAP),
+    pool: num(f.pool, 1, SKY_MAX_POOL),
     repeatHours: num(f.repeatHours, 0, SKY_MAX_REPEAT_HOURS),
     needDeposit: f.needDeposit,
     notify: f.notify,
@@ -184,16 +243,18 @@ function SkyCard() {
   return (
     <Card title="Небо Meowl">
       <div className={cx('aluck', running && 'is-on')}>
-        <img src="/sky/meowl-1.webp" alt="" />
+        <img src="/sky/meowl-face.webp" alt="" />
         <div>
           <p className="arow__title">{running ? `Идёт · осталось ${formatCountdown(run.endsAt - now)}` : 'Не идёт'}</p>
           <p className="acard__text">
-            Игроки летают на Meowl над бесконечной картой и собирают монеты по 0,5 B — общие, кто первый. Яйцо — {SKY_EGG_VALUE} B сверх лимита.
-            Монеты настоящие: лимит на игрока × число игроков — это максимум, который раздаст полёт.
+            Игроки летают на Meowl над бесконечной картой и собирают монеты по 0,5 B — по одной в разных местах, общие, кто первый. Монеты настоящие:
+            полёт раздаст не больше фонда на всех, а один игрок — не больше лимита. Каждые 3 минуты — бой на мечах 30 секунд (для веселья, монеты не
+            теряются). Яйцо — {SKY_EGG_VALUE} B: на карте его почти не найти, роняешь его ты.
           </p>
           {running && d.stats && (
             <p className="acard__text">
-              Взлетели {d.stats.players} · сейчас в небе {d.stats.online ?? '—'} · выдано монетами {formatCoins(d.stats.coins)} B, яйцами {formatCoins(d.stats.eggs)} B
+              Взлетели {d.stats.players} · сейчас в небе {d.stats.online ?? '—'} · выдано монетами {formatCoins(d.stats.coins)} B
+              {d.stats.pool !== null ? ` из фонда ${formatCoins(d.stats.pool)} B` : ''}, яйцами {formatCoins(d.stats.eggs)} B
             </p>
           )}
         </div>
@@ -211,6 +272,12 @@ function SkyCard() {
           </span>
         </Field>
       </div>
+      <Field label="Фонд на всех за полёт, B" hint="Сколько монет полёт раздаст всем игрокам вместе. Кончился — монеты больше не платят (яйца — сверху).">
+        <span className="ainput">
+          <Coin size={18} />
+          <input inputMode="numeric" value={f.pool} onChange={(e) => set({ pool: e.target.value.replace(/\D/g, '').slice(0, 6) })} />
+        </span>
+      </Field>
       <Field label="Автоповтор: каждые N часов (0 — выключен)" hint={body.repeatHours ? `Новый полёт сам начнётся через ${body.repeatHours} ч после начала прошлого` : undefined}>
         <span className="ainput">
           <input inputMode="numeric" value={f.repeatHours} onChange={(e) => set({ repeatHours: e.target.value.replace(/\D/g, '').slice(0, 2) })} />

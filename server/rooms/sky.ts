@@ -1,5 +1,5 @@
-import { SKY_ROOM_LIMIT } from '../../shared/sky';
-import type { RoomLogic, RoomSocket } from './types';
+import { SKY_HIT, SKY_HIT_COOLDOWN_MS, SKY_HIT_REACH, SKY_HP, SKY_ROOM_LIMIT, skyFight } from '../../shared/sky';
+import type { JoinOpts, RoomLogic, RoomSocket } from './types';
 
 export type { RoomSocket };
 
@@ -10,7 +10,12 @@ export type { RoomSocket };
  * Players send `{t:'p', x, y, h}` (position, heading) at most ~4 times a second while they move; the room sends
  * everyone one snapshot of what moved every `flush()` (`{t:'s', p:[[id, x, y, h], …]}`), joins (`{t:'j'}`) and leaves
  * (`{t:'l'}`), and whatever the API broadcasts (a coin taken, an egg dropped, the run's end). Positions here are only
- * for drawing other players and for placing eggs next to them; picks are checked by the API against the database.
+ * for drawing other players, placing eggs next to them and the sword's reach; picks are checked by the API.
+ *
+ * Fights (iteration 37): the last 30 s of every 3 minutes of the wall clock (`skyFight`, the same in the app). At the
+ * start everyone has 100 HP (`{t:'f', on:true, until}`); `{t:'hit'}` swings the sword — the nearest flyer within reach
+ * loses 20 HP (`{t:'hit', from, to, hp}`), at 0 they are knocked out (`{t:'ko', id}`) and frozen until the fight ends
+ * (`{t:'f', on:false, next}`). For fun only: no coins change hands. An immortal admin (trailers) takes no damage.
  */
 interface Player {
   id: number;
@@ -22,15 +27,23 @@ interface Player {
   dirty: boolean;
   lastMsgAt: number;
   seenAt: number;
+  /** An admin's immortality for trailers (iteration 37). */
+  god: boolean;
+  hp: number;
+  ko: boolean;
+  hitAt: number;
 }
 
 /** Faster position messages than this are dropped (the client sends ~4 a second). */
 const MIN_MSG_MS = 180;
 const LIMIT = 1e7;
+/** Positions here lag the screen by up to a message: the sword gets that much slack. */
+const REACH_SLACK = 50;
 
 export class SkyRoom implements RoomLogic {
   readonly tickMs = 250;
   private players = new Map<number, Player>();
+  private fighting = false;
 
   constructor(private now: () => number = Date.now) {}
 
@@ -38,7 +51,7 @@ export class SkyRoom implements RoomLogic {
     return this.players.size;
   }
 
-  join(id: number, name: string, sock: RoomSocket, at: { x: number; y: number } = { x: 0, y: 0 }): boolean {
+  join(id: number, name: string, sock: RoomSocket, opts: JoinOpts = {}): boolean {
     const old = this.players.get(id);
     if (!old && this.players.size >= SKY_ROOM_LIMIT) {
       sock.send(JSON.stringify({ t: 'full' }));
@@ -52,9 +65,32 @@ export class SkyRoom implements RoomLogic {
         // Already gone.
       }
     }
-    const p: Player = { id, name, x: old?.x ?? at.x, y: old?.y ?? at.y, h: old?.h ?? 0, sock, dirty: false, lastMsgAt: 0, seenAt: this.now() };
+    const p: Player = {
+      id,
+      name,
+      x: old?.x ?? 0,
+      y: old?.y ?? 0,
+      h: old?.h ?? 0,
+      sock,
+      dirty: false,
+      lastMsgAt: 0,
+      seenAt: this.now(),
+      god: opts.god === true,
+      hp: old?.hp ?? SKY_HP,
+      ko: old?.ko ?? false,
+      hitAt: 0,
+    };
     this.players.set(id, p);
-    sock.send(JSON.stringify({ t: 'w', you: id, players: [...this.players.values()].map((q) => [q.id, q.name, q.x, q.y, q.h]) }));
+    const fight = skyFight(this.now());
+    sock.send(
+      JSON.stringify({
+        t: 'w',
+        you: id,
+        players: [...this.players.values()].map((q) => [q.id, q.name, q.x, q.y, q.h]),
+        fight: { on: this.fighting && fight.on, until: fight.until, next: fight.next },
+        hp: [...this.players.values()].map((q) => [q.id, q.hp, q.ko ? 1 : 0]),
+      }),
+    );
     this.broadcast({ t: 'j', id, n: name, x: p.x, y: p.y }, id);
     return true;
   }
@@ -69,7 +105,10 @@ export class SkyRoom implements RoomLogic {
     } catch {
       return;
     }
+    if (m.t === 'hit') return this.hit(p);
     if (m.t !== 'p') return;
+    // Knocked out: they lie where they fell until the fight is over.
+    if (p.ko) return;
     const now = this.now();
     if (now - p.lastMsgAt < MIN_MSG_MS) return;
     const x = Number(m.x);
@@ -92,7 +131,45 @@ export class SkyRoom implements RoomLogic {
   }
 
   tick() {
+    this.fightTick();
     this.flush();
+  }
+
+  /** Starts and ends the fights on the wall clock's schedule. */
+  fightTick() {
+    const f = skyFight(this.now());
+    if (f.on === this.fighting) return;
+    this.fighting = f.on;
+    for (const p of this.players.values()) {
+      p.hp = SKY_HP;
+      p.ko = false;
+      p.hitAt = 0;
+    }
+    this.broadcast(f.on ? { t: 'f', on: true, until: f.until } : { t: 'f', on: false, next: f.next });
+  }
+
+  private hit(p: Player) {
+    const now = this.now();
+    if (!this.fighting || p.ko || now - p.hitAt < SKY_HIT_COOLDOWN_MS) return;
+    p.hitAt = now;
+    let target: Player | null = null;
+    let best = SKY_HIT_REACH + REACH_SLACK;
+    for (const q of this.players.values()) {
+      if (q === p || q.ko) continue;
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d <= best) {
+        best = d;
+        target = q;
+      }
+    }
+    this.broadcast({ t: 'sw', id: p.id });
+    if (!target) return;
+    if (!target.god) target.hp = Math.max(0, target.hp - SKY_HIT);
+    this.broadcast({ t: 'hit', from: p.id, to: target.id, hp: target.hp });
+    if (target.hp <= 0) {
+      target.ko = true;
+      this.broadcast({ t: 'ko', id: target.id, by: p.id });
+    }
   }
 
   /** One snapshot of everyone who moved since the last one; returns whether anything was sent. */

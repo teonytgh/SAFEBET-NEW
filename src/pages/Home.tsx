@@ -91,7 +91,7 @@ export function Home() {
       )}
       {catalog.sky && catalog.sky.endsAt > now && (
         <a className="sky-card" href={routeHref('sky')}>
-          <img className="sky-card__meowl" src="/sky/meowl-1.webp" alt="" />
+          <img className="sky-card__meowl" src="/sky/meowl-face.webp" alt="" />
           <span className="sky-card__body">
             <span className="sky-card__live">LIVE · ивент</span>
             <span className="sky-card__title">Небо Meowl</span>

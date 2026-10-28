@@ -64,6 +64,14 @@ const PATHS = {
       <path d="M8 6H5.2v1.2A3.3 3.3 0 0 0 8 10.5M16 6h2.8v1.2a3.3 3.3 0 0 1-2.8 3.3M12 13v3.5M8.5 20h7M10 16.5h4V20h-4z" />
     </>
   ),
+  chat: (
+    <>
+      <path d="M5.5 5h13a2 2 0 0 1 2 2v8.2a2 2 0 0 1-2 2H11l-4.2 3.3v-3.3H5.5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+      <circle cx="8.6" cy="11.1" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="11.1" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="15.4" cy="11.1" r="0.9" fill="currentColor" stroke="none" />
+    </>
+  ),
   help: (
     <>
       <circle cx="12" cy="12" r="8.6" />

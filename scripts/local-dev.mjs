@@ -128,7 +128,7 @@ server.httpServer.on('upgrade', async (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => {
     const r = roomOf(pass.room);
     const sock = { send: (d) => ws.send(d), close: (code, reason) => ws.close(code, reason) };
-    if (!r.join(pass.userId, pass.name, sock)) return;
+    if (!r.join(pass.userId, pass.name, sock, { god: pass.god })) return;
     ws.on('message', (data) => r.message(pass.userId, sock, String(data)));
     ws.on('close', () => r.leave(pass.userId, sock));
   });

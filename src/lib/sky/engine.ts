@@ -1,4 +1,4 @@
-import { SKY_CHUNK, SKY_PICK_RADIUS, SKY_SPEED, chunkCoins, chunkOf, naturalEgg, rand01, type SkyCoin } from '../../../shared/sky';
+import { SKY_CHUNK, SKY_HIT_REACH, SKY_HP, SKY_PICK_RADIUS, SKY_SPEED, chunkCoins, chunkOf, naturalEgg, rand01, type SkyCoin } from '../../../shared/sky';
 import { RES, type ChunkPaint, type Thing, type ThingKind } from './terrain';
 import layout from './sprites.json';
 
@@ -9,8 +9,9 @@ import layout from './sprites.json';
  * (`picked`, `refused`). Only transform/opacity-like canvas work per frame; nothing allocates much.
  */
 
-type SpriteName = ThingKind | `meowl-${number}`;
-type SpriteInfo = { w: number; h: number; ax: number; ay: number; upp: number };
+type SpriteName = ThingKind | 'meowl-broom';
+/** `split`: where the broom's bristles start (they flutter on their own). */
+type SpriteInfo = { w: number; h: number; ax: number; ay: number; upp: number; split?: number };
 const SPRITES = layout as Record<string, SpriteInfo>;
 
 interface Chunk {
@@ -30,6 +31,12 @@ interface Other {
   ty: number;
   th: number;
   seen: boolean;
+  /** How fast they turn (rad/s, smoothed): the lean of the broom. */
+  turn: number;
+  speed: number;
+  hp: number;
+  ko: boolean;
+  swingAt: number;
 }
 
 interface Effect {
@@ -38,6 +45,7 @@ interface Effect {
   text: string;
   born: number;
   big: boolean;
+  hit?: boolean;
 }
 
 export interface EngineOptions {
@@ -50,11 +58,15 @@ export interface EngineOptions {
   onPick: (key: string, kind: 'coin' | 'egg') => void;
 }
 
-const MEOWL_FRAMES = 6;
 const COIN_SIZE = 28;
+/** The broom Meowl (iteration 37, the owner's art): one picture, its bristles drawn apart so they flutter. */
+const MEOWL = 'meowl-broom';
 const EGG_SIZE = 64;
 const KEEP_CHUNKS = 4;
 const WIND = { x: 9, y: 4 };
+
+/** A new player in sight: full HP, standing, never swung. */
+const FRESH = { turn: 0, speed: 0, hp: SKY_HP, ko: false, swingAt: -10 };
 
 const img = (src: string) => {
   const i = new Image();
@@ -95,6 +107,15 @@ export class SkyEngine {
   capped: boolean;
   zoom = 1;
   readonly others = new Map<number, Other>();
+  /** Fights (iteration 37): on/off, our HP, knocked out, our last swing (engine time). */
+  fighting = false;
+  hp = SKY_HP;
+  ko = false;
+  private swingAt = -10;
+  private turn = 0;
+  private trail: { x: number; y: number; born: number }[] = [];
+  private trailAt = 0;
+  private readonly swordImg = img('/squid/sword.webp');
 
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -108,7 +129,7 @@ export class SkyEngine {
   private readonly queue: [number, number][] = [];
   private readonly workers: { w: Worker; busy: boolean }[] = [];
   private readonly sprites = new Map<string, HTMLImageElement>();
-  /** Meowl's frames as dark silhouettes: the shadow on the ground has his wings too. */
+  /** Meowl as a dark silhouette: his shadow on the ground.  */
   private readonly shadows = new Map<string, HTMLCanvasElement>();
   private readonly coinImg = img('/coin-256.webp');
   private readonly eggImg = img('/sky/egg.webp');
@@ -212,12 +233,12 @@ export class SkyEngine {
 
   setOthers(list: [number, string, number, number, number][]) {
     this.others.clear();
-    for (const [id, name, x, y, h] of list) if (id !== this.me) this.others.set(id, { id, name, x, y, h, tx: x, ty: y, th: h, seen: x !== 0 || y !== 0 });
+    for (const [id, name, x, y, h] of list) if (id !== this.me) this.others.set(id, { id, name, x, y, h, tx: x, ty: y, th: h, seen: x !== 0 || y !== 0, ...FRESH });
   }
 
   joined(id: number, name: string, x: number, y: number) {
     if (id === this.me) return;
-    this.others.set(id, { id, name, x, y, h: 0, tx: x, ty: y, th: 0, seen: x !== 0 || y !== 0 });
+    this.others.set(id, { id, name, x, y, h: 0, tx: x, ty: y, th: 0, seen: x !== 0 || y !== 0, ...FRESH });
   }
 
   left(id: number) {
@@ -240,6 +261,57 @@ export class SkyEngine {
     }
   }
 
+  // ---------- Fights (iteration 37) ----------
+
+  /** A fight starts or ends: everyone back to full HP and on their feet. */
+  setFight(on: boolean) {
+    this.fighting = on;
+    this.hp = SKY_HP;
+    this.ko = false;
+    for (const o of this.others.values()) {
+      o.hp = SKY_HP;
+      o.ko = false;
+    }
+  }
+
+  setHp(id: number, hp: number, ko = false) {
+    if (id === this.me) {
+      this.hp = hp;
+      this.ko = this.ko || ko;
+      return;
+    }
+    const o = this.others.get(id);
+    if (o) {
+      o.hp = hp;
+      o.ko = o.ko || ko;
+    }
+  }
+
+  knockOut(id: number) {
+    this.setHp(id, 0, true);
+    if (id === this.me) this.input = { x: 0, y: 0 };
+  }
+
+  swing(id: number) {
+    if (id === this.me) this.swingAt = this.time;
+    else {
+      const o = this.others.get(id);
+      if (o) o.swingAt = this.time;
+    }
+  }
+
+  /** A floating «−20» over whoever was hit. */
+  hitMark(id: number) {
+    const at = id === this.me ? { x: this.x, y: this.y } : this.others.get(id);
+    if (at) this.effects.push({ x: at.x, y: at.y - 30, text: '−20', born: this.time, big: false, hit: true });
+  }
+
+  /** Is anybody within the sword's reach (the HUD lights the button)? */
+  inReach(): boolean {
+    for (const o of this.others.values()) if (o.seen && !o.ko && Math.hypot(o.x - this.x, o.y - this.y) <= SKY_HIT_REACH) return true;
+    return false;
+  }
+
   /** The nearest egg (for the HUD's pointer), or null. */
   nearestEgg(): { dx: number; dy: number; d: number } | null {
     let best: { dx: number; dy: number; d: number } | null = null;
@@ -255,6 +327,8 @@ export class SkyEngine {
   // ---------- Simulation ----------
 
   private update(dt: number) {
+    // Knocked out: no flying until the fight is over.
+    if (this.ko) this.input = { x: 0, y: 0 };
     const len = Math.hypot(this.input.x, this.input.y);
     const k = len > 1 ? 1 / len : 1;
     const tx = this.input.x * k * SKY_SPEED;
@@ -269,16 +343,30 @@ export class SkyEngine {
       let d = want - this.heading;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      this.heading += d * Math.min(1, dt * 8);
+      const step = d * Math.min(1, dt * 8);
+      this.heading += step;
+      this.turn += (step / Math.max(dt, 1e-3) - this.turn) * Math.min(1, dt * 6);
+    } else this.turn *= 1 - Math.min(1, dt * 4);
+    // Sparkles off the bristles while flying fast.
+    const speed = Math.hypot(this.vx, this.vy);
+    if (speed > 80 && this.time - this.trailAt > 0.05) {
+      this.trailAt = this.time;
+      const back = 70;
+      this.trail.push({ x: this.x - Math.cos(this.heading) * back + (Math.random() - 0.5) * 14, y: this.y - Math.sin(this.heading) * back + (Math.random() - 0.5) * 14, born: this.time });
+      if (this.trail.length > 24) this.trail.shift();
     }
     for (const o of this.others.values()) {
       const f = Math.min(1, dt * 7);
+      const px = o.x;
+      const py = o.y;
       o.x += (o.tx - o.x) * f;
       o.y += (o.ty - o.y) * f;
+      o.speed += (Math.hypot(o.x - px, o.y - py) / Math.max(dt, 1e-3) - o.speed) * Math.min(1, dt * 4);
       let d = o.th - o.h;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
       o.h += d * f;
+      o.turn += ((d * f) / Math.max(dt, 1e-3) - o.turn) * Math.min(1, dt * 6);
     }
     this.effects = this.effects.filter((e) => this.time - e.born < 1.1);
     this.ensureChunks();
@@ -286,6 +374,7 @@ export class SkyEngine {
   }
 
   private checkPicks() {
+    if (this.ko) return;
     const r2 = (SKY_PICK_RADIUS - 6) ** 2;
     const cx = chunkOf(this.x);
     const cy = chunkOf(this.y);
@@ -460,10 +549,10 @@ export class SkyEngine {
     // Coins and eggs hang in the air: above the trees, never hidden in a forest.
     for (const [, , c] of visible) for (const coin of c.coins) if (!this.taken.has(coin.key)) this.drawCoin(coin);
     for (const e of this.allEggs()) this.drawEgg(e.x, e.y);
-    // Players: shadows first, then the other Meowls, then ours on top.
-    const frame = Math.floor(this.time * 9) % MEOWL_FRAMES;
-    for (const o of this.others.values()) if (o.seen) this.drawMeowl(o.x, o.y, o.h, (frame + (o.id % MEOWL_FRAMES)) % MEOWL_FRAMES, 0.95);
-    this.drawMeowl(this.x, this.y, this.heading, Math.floor(this.time * (Math.hypot(this.vx, this.vy) > 40 ? 10 : 6)) % MEOWL_FRAMES, 1);
+    // Players: the other Meowls, then ours on top (each with its shadow), and the sparkles behind ours.
+    this.drawTrail();
+    for (const o of this.others.values()) if (o.seen) this.drawMeowl(o.x, o.y, o.h, 0.95, { turn: o.turn, speed: o.speed, ko: o.ko, swingAt: o.swingAt, seed: o.id % 97 });
+    this.drawMeowl(this.x, this.y, this.heading, 1, { turn: this.turn, speed: Math.hypot(this.vx, this.vy), ko: this.ko, swingAt: this.swingAt, seed: 0 });
     this.drawClouds(v, false);
     this.drawEffects();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -536,25 +625,95 @@ export class SkyEngine {
     return c;
   }
 
-  private drawMeowl(x: number, y: number, heading: number, frame: number, alpha: number) {
+  /**
+   * The broom Meowl: a shadow down-right (the sun is in the north-west), a gentle bob, a lean into turns (narrower and
+   * sliding outwards, seen from above), the bristles fluttering on their own — harder the faster he flies. In a fight he
+   * holds a sword at his side and sweeps it on a swing; knocked out, he spins faded until the fight ends.
+   */
+  private drawMeowl(x: number, y: number, heading: number, alpha: number, st: { turn: number; speed: number; ko: boolean; swingAt: number; seed: number }) {
     const ctx = this.ctx;
-    const angle = heading + Math.PI / 2;
-    // His shadow on the ground, down-right of him (the sun is in the north-west), a little smaller: he flies high.
-    const name = `meowl-${frame}`;
-    const shadow = this.shadowOf(name);
-    const s = SPRITES[name];
-    if (shadow && s) {
-      const u = s.upp * 0.86;
+    const im = this.sprites.get(MEOWL);
+    const s = SPRITES[MEOWL];
+    if (!im?.complete || !im.naturalWidth || !s) return;
+    const u = s.upp;
+    const t = this.time + st.seed;
+    const angle = heading + Math.PI / 2 + (st.ko ? t * 2.6 : 0);
+    const bob = 1 + Math.sin(t * 3.2) * 0.03;
+    const lean = Math.max(-1, Math.min(1, st.turn / 3));
+    const sx = (1 - Math.abs(lean) * 0.16) * bob;
+    const split = s.split ?? s.h * 0.75;
+    const shadow = this.shadowOf(MEOWL);
+    if (shadow) {
       ctx.save();
-      ctx.globalAlpha = 0.24 * alpha;
+      ctx.globalAlpha = (st.ko ? 0.36 : 0.24) * alpha;
       ctx.translate(x + 30, y + 46);
       ctx.rotate(angle);
+      ctx.scale(sx * 0.86, bob * 0.86);
       ctx.drawImage(shadow, -s.ax * u, -s.ay * u, s.w * u, s.h * u);
       ctx.restore();
     }
-    ctx.globalAlpha = alpha;
-    const bob = 1 + Math.sin(this.time * 3 + x * 0.001) * 0.025;
-    this.sprite(`meowl-${frame}`, x, y, bob, angle);
+    ctx.save();
+    ctx.globalAlpha = alpha * (st.ko ? 0.62 : 1);
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.translate(lean * 6, 0);
+    ctx.scale(sx, bob);
+    // The bristles first (the body covers the binding), swinging around it.
+    const k = im.naturalHeight / s.h;
+    const flutter = Math.sin(t * 22) * (0.03 + Math.min(1, st.speed / SKY_SPEED) * 0.07) - lean * 0.12;
+    ctx.save();
+    ctx.translate(0, (split - s.ay) * u);
+    ctx.rotate(flutter);
+    ctx.drawImage(im, 0, split * k, im.naturalWidth, im.naturalHeight - split * k, -s.ax * u, 0, s.w * u, (s.h - split) * u);
+    ctx.restore();
+    ctx.drawImage(im, 0, 0, im.naturalWidth, split * k, -s.ax * u, -s.ay * u, s.w * u, split * u);
+    if (this.fighting && !st.ko) this.drawSword(t, this.time - st.swingAt);
+    ctx.restore();
+  }
+
+  /** The sword at Meowl's right paw (local space: forward is up); a swing sweeps it across the front with a gleam. */
+  private drawSword(t: number, since: number) {
+    const ctx = this.ctx;
+    const swinging = since < 0.3;
+    const p = swinging ? since / 0.3 : 0;
+    // Resting: held up and a little out; swinging: from the right round to the left.
+    const a = swinging ? 0.9 - p * 2.6 : 0.5 + Math.sin(t * 2) * 0.05;
+    ctx.save();
+    ctx.translate(18, -6);
+    ctx.rotate(a);
+    if (this.swordImg.complete && this.swordImg.naturalWidth) {
+      const h = 64;
+      const w = (h * this.swordImg.naturalWidth) / this.swordImg.naturalHeight;
+      ctx.drawImage(this.swordImg, -w / 2, -h, w, h);
+    } else {
+      ctx.fillStyle = '#dfe7f2';
+      ctx.fillRect(-2, -60, 4, 60);
+    }
+    ctx.restore();
+    if (swinging) {
+      ctx.save();
+      ctx.globalAlpha = 0.55 * (1 - p);
+      ctx.strokeStyle = '#fff4d6';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, -10, 74, -Math.PI / 2 + 0.9 - p * 2.6, -Math.PI / 2 + 0.9, false);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /** Gold sparkles left behind by the broom. */
+  private drawTrail() {
+    const ctx = this.ctx;
+    for (const d of this.trail) {
+      const age = this.time - d.born;
+      if (age > 0.7) continue;
+      ctx.globalAlpha = (1 - age / 0.7) * 0.8;
+      ctx.fillStyle = age < 0.2 ? '#fff1b8' : '#ffb347';
+      const r = 3.2 * (1 - age / 0.7) + 1;
+      ctx.fillRect(d.x - r, d.y - r, r * 2, r * 2);
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -603,8 +762,9 @@ export class SkyEngine {
       ctx.lineWidth = 4;
       ctx.strokeStyle = 'rgba(20,14,4,0.7)';
       ctx.strokeText(e.text, e.x, y);
-      ctx.fillStyle = e.big ? '#ffd1f0' : '#ffd75e';
+      ctx.fillStyle = e.hit ? '#ff6b5e' : e.big ? '#ffd1f0' : '#ffd75e';
       ctx.fillText(e.text, e.x, y);
+      if (e.hit) continue;
       // Sparkles flying out.
       ctx.fillStyle = e.big ? '#ffe9a8' : '#fff3b0';
       for (let i = 0; i < (e.big ? 14 : 7); i++) {
@@ -632,7 +792,30 @@ export class SkyEngine {
       ctx.fill();
       ctx.fillStyle = '#eaf2ff';
       ctx.fillText(o.name, sx, sy + 3);
+      if (this.fighting) this.drawHp(sx, sy - 16, o.hp, o.ko);
     }
+    if (this.fighting) this.drawHp(this.w / 2, this.h / 2 - 62 * this.zoom, this.hp, this.ko);
+  }
+
+  /** A small HP bar (screen space) over a Meowl in a fight; knocked out shows «сбит». */
+  private drawHp(x: number, y: number, hp: number, ko: boolean) {
+    const ctx = this.ctx;
+    const w = 46;
+    ctx.fillStyle = 'rgba(8,12,24,0.7)';
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2 - 2, y - 4, w + 4, 8, 4);
+    ctx.fill();
+    if (ko) {
+      ctx.font = `800 10px 'Manrope Variable', system-ui, sans-serif`;
+      ctx.fillStyle = '#ff8a80';
+      ctx.fillText('сбит', x, y + 3.5);
+      return;
+    }
+    const k = Math.max(0, Math.min(1, hp / SKY_HP));
+    ctx.fillStyle = k > 0.5 ? '#5fe08a' : k > 0.25 ? '#ffc04d' : '#ff5e57';
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - 2, w * k, 4, 2);
+    ctx.fill();
   }
 
   /** A little radar under the HUD: coins (gold), eggs (pink), other players (blue) within 1 500 units. */

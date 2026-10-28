@@ -37,7 +37,8 @@ async function hasDeposited(c: Queryable, userId: number) {
 /** The game in progress, whether this player may play, and a pass into its room (to play in the lobby, else to watch). */
 export async function squidState(v: Viewer) {
   await ensureSchema();
-  const game = (await getSettings()).squid;
+  const settings = await getSettings();
+  const game = settings.squid;
   if (!game) return { game: null };
   const lobby = Date.now() < game.lobbyUntil;
   const block = !v.termsOk
@@ -51,7 +52,13 @@ export async function squidState(v: Viewer) {
   // While the lobby is open only those who may play get in; afterwards anyone can watch.
   if (!block || !lobby) {
     const u = await one<{ first_name: string; last_name: string | null }>('SELECT first_name, last_name FROM users WHERE id = $1', [v.id]);
-    ticket = roomTicket({ userId: v.id, name: publicName(u ?? { first_name: 'Игрок', last_name: null }), room: squidRoom(game.gameId) });
+    ticket = roomTicket({
+      userId: v.id,
+      name: publicName(u ?? { first_name: 'Игрок', last_name: null }),
+      room: squidRoom(game.gameId),
+      // An admin's immortality for trailers (iteration 37).
+      god: v.isAdmin && settings.immortal.includes(v.id),
+    });
   }
   return { game, block, ticket, serverNow: Date.now() };
 }

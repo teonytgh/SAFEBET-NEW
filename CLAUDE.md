@@ -49,8 +49,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/env.ts`, the `URL` var in `wrangler.jsonc`), its own Cloudflare (worker `safebet`, KV `9fa1ea5b…`) and
   Supabase (project ref `nvbdjvdvgqfwyqfpmoql`, eu-west-1). No «BrainZone» anywhere in texts, art, localStorage keys
   (`brainrotcrash:`) or signatures — only the history in `docs/SPEC.md` and already-applied migrations keep it.
-  News channel @BrainrotCrash (`NEWS_URL` in `server/botWelcome.ts`, the /start «📢 Новости» button); no support bot
-  yet (`SUPPORT_URL` empty, its button hides).
+  News channel @BrainrotCrash and support bot @bcrashsupport_bot (`NEWS_URL` / `SUPPORT_URL` in `shared/links.ts`: the
+  /start buttons; iteration 37: a round chat button `SupportButton` in the corner on pages without a sticky action bar,
+  and «Поддержка» in the menu).
 - Owners (permanent admins): Telegram IDs 7263901569, 8044175101 and 8621306718 (`OWNER_IDS` in `server/env.ts`).
   `server/api.test.ts` mocks its own two owners, so the list can change freely.
 - Money has two decimals (NUMERIC(16,2)); round with `shared/money.ts`.
@@ -91,7 +92,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -314,6 +315,17 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   «x8 удача» label promises odds — a do-nothing luck event would lie about real-money chances. The strongest running one
   counts (`me.luck` {x, until}); the bot broadcast names it. «Щелчок»'s default set leaves x4/x8 out
   (`SNAP_DEFAULT_EVENTS`); the admin can tick them.
+- «Небо Meowl» 2.0 (iteration 37): coins lie one at a time (`SKY_COIN_CHANCE` 18 % of chunks), natural eggs are near
+  impossible (`SKY_EGG_CHUNKS` 4 000); a run has a pool for everybody (`sky_runs.pool/paid`, admin «Фонд на всех»,
+  default 100 B; per-player cap default 10 B) — a pick spends it in the same transaction, a spent pool refuses
+  `sky_pool`. Fights: the last 30 s of every 3 minutes of the wall clock (`skyFight`, same in the room and the app):
+  100 HP, a sword hit 20 within `SKY_HIT_REACH`, 0.6 s cooldown, 0 HP = knocked out (frozen, no picks) until the fight
+  ends; fun only, no coins move (`server/rooms/sky.ts`: `f`/`sw`/`hit`/`ko`; button «Удар» / F). The flyer is the
+  owner's broom Meowl (`public/sky/meowl-broom.webp`, background cut from the owner's picture — the checkerboard was
+  painted in; `meowl-face.webp` for menus): the engine draws it from one image with the bristles fluttering apart
+  (`split` in sprites.json), a lean into turns, a shadow, gold sparkles, the sword in fights; sounds `sfx.wind`
+  (speed), `sfx.catMeow`, `swing`/`hit`/`ko`/`horn`. The old six winged frames are gone (`sky_sprites.py` still makes
+  trees and houses).
 - «Небо Meowl» (iteration 35, `#/sky`, `shared/sky.ts`, `server/sky.ts`, admin «Ивенты» → Небо Meowl, Worker-applied
   migration `sky`, tables `sky_runs|players|picks|eggs`): a multiplayer flight event. The admin launches it for N minutes
   with a coin cap per player (default 20 B; deposits only by default — multi-accounts don't farm; staff always fly),
@@ -334,6 +346,15 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   by the API through `server/rooms/bridge.ts`; at most 150 players a room (free-plan request budget). Sprites:
   `scripts/blender/sky_sprites.py` (Meowl from above with six wing-beat frames, pine, oak, autumn oak, rock, two houses,
   mill) → `public/sky/*.webp` + `src/lib/sky/sprites.json` (anchor + units per pixel); the egg is the owner's picture.
+- «Анонс в игре» (iteration 37, like Sammy in Steal a Brainrot; admin «Ивенты» → «Анонс в игре», `shout` in
+  `server/admin.ts`, rules `shared/shout.ts`): any admin, ≤ 200 chars, colour accent/red/green/gold, one per 20 s
+  (advisory lock), logged; the `shout` setting rides with the catalog, `ShoutOverlay` drops it on top of every open app
+  with the admin's round photo, name and `sfx.announce` for 8 s (an app opened within 2 min still gets it, once per
+  device, `brainrotcrash:shout-seen`). Not the owner's «Сообщение на сайте» banner, not the bot broadcast.
+- Immortality for trailers (iteration 37, admin «Ивенты», `POST /api/admin/immortal`, setting `immortal` = admin ids):
+  each admin's own switch; the signed room pass carries `g:1` (`roomTicket({god})`, header `x-room-god`, `join(…, {god})`).
+  In «Игра Кальмара» red light, hits, the candy and the glass never take them out (a wrong pane breaks, they walk on);
+  leaving / idling / the hidden net still do (`NOT_GAMEPLAY`). In «Небо Meowl» fights they take no damage.
 - «Игра Кальмара» (iteration 35, `#/squid`, rules in `shared/squid.ts`, `server/squid.ts`, the referee
   `server/rooms/squid.ts`, Worker-applied migration `squid`, tables `squid_games`, `squid_players`, setting `squid`): an
   admin event (admin «Ивенты» → Игра Кальмара): 1–10 prize places (a brainrot or coins each), «только с пополнением»
@@ -345,7 +366,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   shows «Добежали 3 из 7» instead, and nobody waits for stragglers — 15 s disconnected = out «вышел», 20 s of green stood
   still = «уснул», 40 s without tracing the candy = «соты засохли»; a hidden 10-minute net (`SQUID_STAGE_CAP_MS`) only
   closes an abandoned room. «Тише едешь» (hold to run on
-  green; moving on red after a 400 ms grace = out; the room caps the speed), «Кровавая ночь» (30 s, all
+  green; moving on red after a 650 ms grace = out — easier since iteration 37: field 1 800, longer green, shorter red; the room caps the speed), «Кровавая ночь» (30 s, all
   against all, 100 HP, a sword hit 15–20 within reach, 600 ms cooldown), «Сахарные соты» (trace your shape —
   circle, triangle, star, heart — off the line or too fast cracks it; a stroke starts only on the line; the app sends a
   point every ≥ 50 ms so finger jitter never reads as «too fast»), «Стеклянный мост» (as many spans as players reach it,

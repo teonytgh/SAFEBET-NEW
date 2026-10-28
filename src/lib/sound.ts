@@ -83,6 +83,54 @@ function burst({ dur = 0.4, vol = 0.2, from = 2000, to = 300, type = 'lowpass' a
   src.stop(t + dur + 0.05);
 }
 
+/** A cat's «мяу» (iteration 37, the broom Meowl): a buzzy voice through two vowel formants, gliding up then down. */
+function catMeow(vol = 0.07) {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  const dur = 0.5 + Math.random() * 0.15;
+  const base = 520 + Math.random() * 120;
+  const osc = ac.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(base * 0.85, t);
+  osc.frequency.linearRampToValueAtTime(base * 1.45, t + dur * 0.35);
+  osc.frequency.exponentialRampToValueAtTime(base * 0.8, t + dur);
+  const vib = ac.createOscillator();
+  const vibGain = ac.createGain();
+  vib.frequency.value = 7;
+  vibGain.gain.value = 9;
+  vib.connect(vibGain).connect(osc.frequency);
+  const out = ac.createGain();
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(vol, t + 0.05);
+  out.gain.setValueAtTime(vol, t + dur * 0.6);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  // «i» → «a» → «u»: the formants slide with the vowel.
+  for (const [f0, f1, f2, q] of [
+    [2300, 1300, 800, 6],
+    [700, 1100, 450, 5],
+  ] as const) {
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = q;
+    bp.frequency.setValueAtTime(f0, t);
+    bp.frequency.linearRampToValueAtTime(f1, t + dur * 0.4);
+    bp.frequency.linearRampToValueAtTime(f2, t + dur);
+    osc.connect(bp).connect(out);
+  }
+  out.connect(ac.destination);
+  osc.start(t);
+  vib.start(t);
+  osc.stop(t + dur + 0.05);
+  vib.stop(t + dur + 0.05);
+}
+
+/** A loop of wind for the flight: `set(0…1)` follows the speed, `stop()` fades it out. */
+export interface WindLoop {
+  set(level: number): void;
+  stop(): void;
+}
+
 export const sfx = {
   tap: () => {
     if (performance.now() - lastPress < 160) return;
@@ -106,6 +154,58 @@ export const sfx = {
     tone({ freq: 520, to: 880, type: 'triangle', dur: 0.14, vol: 0.06 });
     tone({ freq: 880, to: 440, type: 'triangle', dur: 0.24, vol: 0.05, delay: 0.13 });
   },
+  /** The broom Meowl's own «мяу» (a coin, an egg). */
+  catMeow: () => catMeow(),
+  /** «Небо Meowl»: the wind of the flight, louder and brighter with speed. */
+  wind: (): WindLoop => {
+    const ac = audio();
+    if (!ac) return { set: () => {}, stop: () => {} };
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuffer(ac);
+    src.loop = true;
+    const filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 0.8;
+    filter.frequency.value = 500;
+    const gain = ac.createGain();
+    gain.gain.value = 0.0001;
+    src.connect(filter).connect(gain).connect(ac.destination);
+    src.start();
+    let stopped = false;
+    return {
+      set(level: number) {
+        if (stopped) return;
+        const v = Math.max(0, Math.min(1, level));
+        const t = ac.currentTime;
+        gain.gain.setTargetAtTime(0.0001 + v * 0.05, t, 0.25);
+        filter.frequency.setTargetAtTime(380 + v * 900, t, 0.3);
+      },
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        gain.gain.setTargetAtTime(0.0001, ac.currentTime, 0.15);
+        src.stop(ac.currentTime + 0.6);
+      },
+    };
+  },
+  /** A sword cutting the air. */
+  swing: () => burst({ dur: 0.18, vol: 0.09, from: 1800, to: 5200, type: 'bandpass' }),
+  /** A sword landing. */
+  hit: () => {
+    burst({ dur: 0.12, vol: 0.12, from: 2400, to: 600, type: 'lowpass' });
+    tone({ freq: 240, to: 120, type: 'square', dur: 0.1, vol: 0.05 });
+  },
+  /** Knocked out of the sky: a falling whistle and a thump. */
+  ko: () => {
+    tone({ freq: 1200, to: 220, type: 'sine', dur: 0.6, vol: 0.06 });
+    tone({ freq: 110, to: 60, type: 'sine', dur: 0.25, vol: 0.14, delay: 0.55 });
+  },
+  /** The fight begins (and ends): a war horn. */
+  horn: () => {
+    tone({ freq: 196, type: 'sawtooth', dur: 0.7, vol: 0.05 });
+    tone({ freq: 294, type: 'sawtooth', dur: 0.7, vol: 0.035, delay: 0.05 });
+    tone({ freq: 392, type: 'triangle', dur: 0.5, vol: 0.04, delay: 0.35 });
+  },
   /** Rate-limited so fast reels don't turn into a buzz. */
   tick: () => {
     const now = performance.now();
@@ -123,6 +223,13 @@ export const sfx = {
     burst({ dur: 0.7, vol: 0.06, from: 6000, to: 9000, type: 'highpass' });
     [392, 523, 659, 784].forEach((f, i) => tone({ freq: f, type: 'sawtooth', dur: 0.28, vol: 0.035, delay: 0.05 + i * 0.12 }));
     tone({ freq: 1046, type: 'triangle', dur: 0.6, vol: 0.06, delay: 0.55 });
+  },
+  /** «Анонс в игре»: a two-note fanfare with a shimmer — someone important is talking. */
+  announce: () => {
+    burst({ dur: 0.5, vol: 0.05, from: 5000, to: 9000, type: 'highpass' });
+    tone({ freq: 659, type: 'triangle', dur: 0.22, vol: 0.1 });
+    tone({ freq: 988, type: 'triangle', dur: 0.4, vol: 0.1, delay: 0.16 });
+    tone({ freq: 1319, type: 'sine', dur: 0.5, vol: 0.05, delay: 0.32 });
   },
   /** «Небо Meowl»: an egg picked up — a sparkling run up. */
   egg: () => {

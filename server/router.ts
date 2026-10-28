@@ -78,6 +78,8 @@ const routes: Route[] = [
           sky: settings.sky.run,
           // «Игра Кальмара» from its start until it is settled (the invite in every open app).
           squid: settings.squid,
+          // «Анонс в игре»: every open app shows a fresh one on top.
+          shout: settings.shout,
         };
       }),
   },
@@ -166,6 +168,8 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/users/:id', access: 'admin', handler: ({ params }) => admin.userDetail(params.id!) },
   { method: 'POST', path: '/api/admin/give', access: 'admin', handler: ({ v, body }) => admin.give(v, body) },
   { method: 'POST', path: '/api/admin/users/:id/partner', access: 'admin', handler: ({ v, params, body }) => setPartner(v, params.id!, body) },
+  { method: 'POST', path: '/api/admin/shout', access: 'admin', handler: ({ v, body }) => admin.shout(v, body) },
+  { method: 'POST', path: '/api/admin/immortal', access: 'admin', handler: ({ v, body }) => admin.setImmortal(v, body) },
   { method: 'POST', path: '/api/admin/users/:id/wager/clear', access: 'admin', handler: ({ v, params }) => admin.clearWager(v, params.id!) },
   { method: 'GET', path: '/api/admin/economy', access: 'admin', handler: ({ v }) => economyReport(v) },
   { method: 'GET', path: '/api/admin/sources', access: 'admin', handler: ({ v }) => listSources(v) },

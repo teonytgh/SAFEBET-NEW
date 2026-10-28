@@ -4,6 +4,12 @@ export interface RoomSocket {
   close(code?: number, reason?: string): void;
 }
 
+/** What the signed pass says about the player beyond who they are. */
+export interface JoinOpts {
+  /** An admin's immortality for trailers (iteration 37). */
+  god?: boolean;
+}
+
 /**
  * A multiplayer room's logic, independent of where it runs: the host (GameRoom in worker/index.ts, the local dev
  * server) wires sockets to join/message/leave, calls tick() every `tickMs` while somebody is in, and forwards the
@@ -12,7 +18,7 @@ export interface RoomSocket {
 export interface RoomLogic {
   readonly size: number;
   readonly tickMs: number;
-  join(id: number, name: string, sock: RoomSocket): boolean;
+  join(id: number, name: string, sock: RoomSocket, opts?: JoinOpts): boolean;
   message(id: number, sock: RoomSocket, raw: string): void;
   leave(id: number, sock: RoomSocket): void;
   tick(): void;

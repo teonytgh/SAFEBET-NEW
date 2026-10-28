@@ -34,7 +34,7 @@ import {
   type SquidPhase,
   type SquidStage,
 } from '../../shared/squid';
-import type { RoomLogic, RoomSocket } from './types';
+import type { JoinOpts, RoomLogic, RoomSocket } from './types';
 
 /**
  * «Игра Кальмара» (iteration 35, rules in shared/squid.ts): one game's room — the referee. Phases run on its clock
@@ -56,6 +56,8 @@ interface Player {
   sock: RoomSocket | null;
   /** When the socket went away during the game (0 = connected). */
   goneAt: number;
+  /** An admin's immortality for trailers (iteration 37): red light, HP, the candy and the glass never take them out. */
+  god: boolean;
   alive: boolean;
   /** Joined after the lobby: watches only. */
   spectator: boolean;
@@ -81,6 +83,8 @@ interface Player {
 }
 
 const pick = (rng: () => number, [a, b]: readonly [number, number]) => a + rng() * (b - a);
+/** Not the game's doing: these take even an immortal admin out (else a stage would wait for them). */
+const NOT_GAMEPLAY = new Set(['idle', 'gone', 'time']);
 
 export class SquidRoom implements RoomLogic {
   readonly tickMs = 100;
@@ -123,7 +127,7 @@ export class SquidRoom implements RoomLogic {
 
   // ---------- Joining ----------
 
-  join(id: number, name: string, sock: RoomSocket): boolean {
+  join(id: number, name: string, sock: RoomSocket, opts: JoinOpts = {}): boolean {
     const old = this.players.get(id);
     if (old) {
       if (old.sock && old.sock !== sock) {
@@ -135,6 +139,7 @@ export class SquidRoom implements RoomLogic {
       }
       old.sock = sock;
       old.goneAt = 0;
+      old.god = opts.god === true;
     } else {
       if (this.players.size >= SQUID_ROOM_LIMIT) {
         sock.send(JSON.stringify({ t: 'full' }));
@@ -147,6 +152,7 @@ export class SquidRoom implements RoomLogic {
         name,
         sock,
         goneAt: 0,
+        god: opts.god === true,
         alive: playing,
         spectator: !playing,
         lane: this.players.size,
@@ -242,6 +248,8 @@ export class SquidRoom implements RoomLogic {
 
   private eliminate(p: Player, stage: SquidStage | 'lobby', why: string) {
     if (!p.alive) return;
+    // Immortal for trailers: the game never takes them out — leaving or standing idle still does (or the stage waits).
+    if (p.god && !NOT_GAMEPLAY.has(why)) return;
     p.alive = false;
     this.out.set(p.id, stage);
     this.broadcast({ t: 'out', id: p.id, why });
@@ -363,7 +371,7 @@ export class SquidRoom implements RoomLogic {
     const maxGain = (LIGHT_SPEED * 1.3 * (now - p.progAt)) / 1000 + 12;
     const want = Math.max(p.prog, Math.min(raw, p.prog + maxGain));
     const moved = want - p.prog > LIGHT_TOLERANCE;
-    if (moved && !this.green && now - this.redSince > LIGHT_GRACE_MS) {
+    if (moved && !this.green && now - this.redSince > LIGHT_GRACE_MS && !p.god) {
       this.eliminate(p, 'light', 'moved');
       return;
     }
@@ -420,7 +428,7 @@ export class SquidRoom implements RoomLogic {
     }
     this.broadcast({ t: 'sw', id: p.id });
     if (!target) return;
-    const dmg = Math.round(pick(this.rng, [NIGHT_DAMAGE[0], NIGHT_DAMAGE[1] + 0.999]) - 0.5);
+    const dmg = target.god ? 0 : Math.round(pick(this.rng, [NIGHT_DAMAGE[0], NIGHT_DAMAGE[1] + 0.999]) - 0.5);
     target.hp = Math.max(0, target.hp - dmg);
     this.broadcast({ t: 'hit', from: p.id, to: target.id, dmg, hp: target.hp });
     if (target.hp <= 0) {
@@ -443,11 +451,15 @@ export class SquidRoom implements RoomLogic {
       if (![x, y, t].every(Number.isFinite)) return;
       // The app's clock may not run ahead of the room's (a slow trace can't be faked by stamping times).
       if (t > now - p.traceStart + 1500) return;
-      if (outlineDistance(outline, x, y) > COOKIE_TOLERANCE) return this.crack(p, 'off');
+      if (outlineDistance(outline, x, y) > COOKIE_TOLERANCE) {
+        // Off the line: cracked — an immortal admin's stray point is simply not counted.
+        if (p.god) continue;
+        return this.crack(p, 'off');
+      }
       const prev = p.last;
       if (prev && t - prev[2] > 16 && t - prev[2] < 250) {
         const speed = Math.hypot(x - prev[0], y - prev[1]) / ((t - prev[2]) / 1000);
-        if (speed > COOKIE_MAX_SPEED) return this.crack(p, 'fast');
+        if (speed > COOKIE_MAX_SPEED && !p.god) return this.crack(p, 'fast');
       }
       if (prev && t < prev[2]) return;
       p.last = [x, y, t];
@@ -513,7 +525,8 @@ export class SquidRoom implements RoomLogic {
     // A step tells everyone which glass holds there: the one stepped on, or the other one.
     this.known[at] = this.glass[at]!;
     this.broadcast({ t: 'st', id: p.id, span: at, side, ok, auto });
-    if (!ok) {
+    // An immortal admin's pane breaks like anyone's, but they hop onto the tempered one and walk on.
+    if (!ok && !p.god) {
       this.eliminate(p, 'bridge', 'fell');
       this.turn++;
       return this.nextWalker();

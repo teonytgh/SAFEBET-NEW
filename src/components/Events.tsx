@@ -134,7 +134,7 @@ export function EventsHud({ phone }: { phone: boolean }) {
     const left = clock(sky.endsAt - now);
     chips.unshift(
       <a key="sky" className="ev-hud__chip ev-hud__chip--sky" href={routeHref('sky')} aria-label={`Небо Meowl, ещё ${left}`}>
-        <img src="/sky/meowl-1.webp" alt="" />
+        <img src="/sky/meowl-face.webp" alt="" />
         <b>{left}</b>
         <small>Небо</small>
       </a>,

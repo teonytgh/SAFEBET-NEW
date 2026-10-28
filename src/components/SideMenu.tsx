@@ -7,6 +7,8 @@ import { useCatalog, useMe } from '../api/queries';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
+import { openTelegramLink } from '../lib/telegram';
+import { SUPPORT_URL } from '../../shared/links';
 
 export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; fresh?: boolean }[] = [
   { route: 'home', label: 'Главная', icon: 'home' },
@@ -81,7 +83,7 @@ function MenuContent() {
           {sky && sky.endsAt > Date.now() && (
             <li>
               <a href={routeHref('sky')} className="nav__link nav__link--sky" aria-current={route.name === 'sky' ? 'page' : undefined} onClick={closeMenu}>
-                <img className="nav__icon nav__sky" src="/sky/meowl-1.webp" alt="" />
+                <img className="nav__icon nav__sky" src="/sky/meowl-face.webp" alt="" />
                 <span>Небо Meowl</span>
                 <span className="nav__soon nav__live">live</span>
               </a>
@@ -106,6 +108,19 @@ function MenuContent() {
               </a>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              className="nav__link"
+              onClick={() => {
+                closeMenu();
+                openTelegramLink(SUPPORT_URL);
+              }}
+            >
+              <Icon name="chat" className="nav__icon" />
+              <span>Поддержка</span>
+            </button>
+          </li>
           {user.isAdmin && (
             <li>
               <a href={routeHref('admin')} className="nav__link nav__link--admin" aria-current={route.name === 'admin' ? 'page' : undefined} onClick={closeMenu}>

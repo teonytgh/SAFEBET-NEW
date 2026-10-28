@@ -6,6 +6,7 @@ import type { DepositOpen } from '../../shared/deposit';
 import type { EventsState, Snap } from '../../shared/events';
 import type { SkyRun } from '../../shared/sky';
 import type { SquidGameView } from '../../shared/squid';
+import type { Shout } from '../../shared/shout';
 import { ApiError, api } from './client';
 import { liveSocketOpen } from '../lib/socketState';
 
@@ -28,6 +29,8 @@ export interface CatalogResponse {
   sky?: SkyRun | null;
   /** «Игра Кальмара» from its start until it is settled (the invite shows while its lobby is open). */
   squid?: SquidGameView | null;
+  /** «Анонс в игре» (iteration 37): the latest admin shout; shown on top while fresh. */
+  shout?: Shout | null;
 }
 
 export interface CatalogView extends CatalogResponse {

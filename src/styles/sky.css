@@ -54,11 +54,13 @@
 
 .sky-hero__meowl {
   position: absolute;
-  right: 6px;
+  right: 34px;
   top: 50%;
-  width: 150px;
+  /* The broom Meowl (iteration 37) is tall: flying diagonally across the corner. */
+  height: 92%;
+  width: auto;
   translate: 0 -50%;
-  rotate: 18deg;
+  rotate: 38deg;
   filter: drop-shadow(18px 26px 0 rgb(10 40 30 / 0.22));
   animation: sky-bob 2.4s ease-in-out infinite;
 }
@@ -501,4 +503,128 @@
   .sky-hud__chip.is-hot {
     animation: none;
   }
+}
+
+/* ---------- Iteration 37: the coin pool, fights ---------- */
+
+.sky-loot__pool {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.75);
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-hud__fight.is-on {
+  background: rgb(150 20 30 / 0.85);
+  animation: sky-blink 1s ease-in-out infinite;
+}
+
+.sky-hp {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 58px);
+  right: 12px;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: rgb(8 14 28 / 0.66);
+  color: #fff;
+  font: 800 12px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-hp__bar {
+  width: 110px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.14);
+}
+
+.sky-hp__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff5e57, #ffc04d 45%, #5fe08a);
+  transform-origin: left center;
+  transition: transform 0.25s var(--ease-out);
+}
+
+.sky-hp.is-ko b {
+  color: #ff8a80;
+}
+
+/* The sword button: bottom right, above the radar. */
+.sky-attack {
+  position: absolute;
+  right: 14px;
+  bottom: calc(env(safe-area-inset-bottom) + 170px);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 200 120 / 0.85);
+  background: radial-gradient(circle at 35% 30%, rgb(190 40 50 / 0.95), rgb(90 10 20 / 0.95));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 5px rgb(255 120 80 / 0.18);
+  color: #fff;
+  font: 800 11px/1 var(--font-display);
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sky-attack img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  rotate: -35deg;
+}
+
+.sky-attack:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.sky-attack:disabled {
+  opacity: 0.45;
+}
+
+.sky-fightbanner {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  padding: 12px 18px;
+  border-radius: var(--r-md);
+  background: rgb(60 8 16 / 0.86);
+  border: 1px solid rgb(255 140 110 / 0.6);
+  color: #fff;
+  font: 900 18px/1.2 var(--font-display);
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+  animation: sky-fight-in 0.35s var(--ease-out) both;
+}
+
+@keyframes sky-fight-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-hud__fight.is-on,
+  .sky-fightbanner {
+    animation: none;
+  }
+}
+
+/* Four facts (with the pool) sit two by two. */
+.sky-facts:has(> :nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

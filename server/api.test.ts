@@ -21,7 +21,7 @@ import { SUPPORT_URL } from './botWelcome';
 import { skyTick } from './sky';
 import { SkyRoom } from './rooms/sky';
 import { SquidRoom } from './rooms/squid';
-import { useRooms } from './rooms/bridge';
+import { roomTicket, useRooms, verifyRoomTicket } from './rooms/bridge';
 import { SKY_CHUNK, chunkCoins, type SkyCoin } from '../shared/sky';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
@@ -3028,6 +3028,29 @@ describe('iteration 35: «Небо Meowl»', () => {
     expect((await call(A, 'POST', '/api/sky/pick', { key: rest[4]!.key })).data.error).toBe('sky_over');
   });
 
+  it("iteration 37: the run's pool is shared — once it is spent, coins pay nobody (eggs still do)", { timeout: 30_000 }, async () => {
+    const A = 3964;
+    const B = 3965;
+    for (const u of [A, B]) await ok(u, 'GET', '/api/me');
+    const started = await ok(OWNER, 'POST', '/api/admin/sky/start', { minutes: 10, max: 5, pool: 1, needDeposit: false, repeatHours: 0, notify: false });
+    const runId = started.run.runId as number;
+    expect(started.run).toMatchObject({ pool: 1, max: 5 });
+    const seed = started.run.seed as number;
+    const a = await ok(A, 'POST', '/api/sky/join');
+    expect(a.poolLeft).toBe(1);
+    await ok(B, 'POST', '/api/sky/join');
+    const near = coinsNear(seed, a.me.x, a.me.y);
+    await flyFor(runId, A, 600);
+    expect(await ok(A, 'POST', '/api/sky/pick', { key: near[0]!.key })).toMatchObject({ coins: 0.5, poolLeft: 0.5 });
+    await flyFor(runId, B, 6000);
+    expect(await ok(B, 'POST', '/api/sky/pick', { key: near[1]!.key })).toMatchObject({ coins: 0.5, poolLeft: 0 });
+    await flyFor(runId, A, 600);
+    expect((await call(A, 'POST', '/api/sky/pick', { key: near[2]!.key })).data.error).toBe('sky_pool');
+    expect((await ok(A, 'GET', '/api/sky')).poolLeft).toBe(0);
+    expect((await ok(OWNER, 'GET', '/api/admin/sky')).stats).toMatchObject({ pool: 1, paid: 1 });
+    await ok(OWNER, 'POST', '/api/admin/sky/stop');
+  });
+
   it('auto-repeat starts the next flight from the tick once its interval has passed', async () => {
     await ok(OWNER, 'POST', '/api/admin/sky/config', { minutes: 5, max: 20, needDeposit: false, repeatHours: 2, notify: false });
     expect(await skyTick()).toBeNull();
@@ -3211,5 +3234,31 @@ describe('iteration 36: wagering («отыгрыш») before a withdrawal', () =
     expect(await wager()).toEqual({ left: 0, total: 0 });
     const logged = await pool.query(`SELECT details FROM admin_log WHERE action = 'wager_clear' AND target_user = $1`, [W]);
     expect(logged.rows[0].details).toEqual({ left });
+  });
+});
+
+describe('iteration 37: «Анонс в игре», immortality for trailers', () => {
+  it('an admin shouts to every open app (photo, name, colour), one at a time, logged; players cannot', async () => {
+    expect((await call(ALICE, 'POST', '/api/admin/shout', { text: 'hi' })).status).toBe(403);
+    expect((await call(OWNER, 'POST', '/api/admin/shout', { text: '', color: 'red' })).status).toBe(400);
+    expect((await call(OWNER, 'POST', '/api/admin/shout', { text: 'x', color: 'pink' })).status).toBe(400);
+    const r = await ok(OWNER, 'POST', '/api/admin/shout', { text: '  Через 5 минут —   Кальмар!  ', color: 'green' });
+    expect(r.shout).toMatchObject({ text: 'Через 5 минут — Кальмар!', color: 'green', authorName: 'owner' });
+    const catalog = await ok(ALICE, 'GET', '/api/catalog');
+    expect(catalog.shout).toMatchObject({ text: 'Через 5 минут — Кальмар!', color: 'green' });
+    expect((await call(OWNER, 'POST', '/api/admin/shout', { text: 'ещё' })).data.error).toBe('too_soon');
+    const logged = await pool.query(`SELECT details FROM admin_log WHERE action = 'shout' ORDER BY id DESC LIMIT 1`);
+    expect(logged.rows[0].details).toEqual({ text: 'Через 5 минут — Кальмар!', color: 'green' });
+  });
+
+  it("immortality is each admin's own switch and rides in the room pass", async () => {
+    expect((await call(ALICE, 'POST', '/api/admin/immortal', { on: true })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/immortal', { on: true });
+    expect((await ok(OWNER, 'GET', '/api/admin/settings')).immortal).toEqual([OWNER]);
+    const pass = verifyRoomTicket(roomTicket({ userId: OWNER, name: 'owner', room: 'squid:1', god: true }));
+    expect(pass).toMatchObject({ userId: OWNER, god: true });
+    expect(verifyRoomTicket(roomTicket({ userId: ALICE, name: 'alice', room: 'squid:1' }))).toMatchObject({ god: false });
+    await ok(OWNER, 'POST', '/api/admin/immortal', { on: false });
+    expect((await ok(OWNER, 'GET', '/api/admin/settings')).immortal).toEqual([]);
   });
 });

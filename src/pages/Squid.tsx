@@ -269,7 +269,9 @@ function Prizes({ prizes }: { prizes: SquidPrize[] }) {
 
 // ---------- The live game ----------
 
-function SquidLive({ game, ticket, skew }: { game: SquidGameView; ticket: string; skew: number }) {
+function SquidLive({ game, ticket, skew: measured }: { game: SquidGameView; ticket: string; skew: number }) {
+  // Measured once: the parent re-renders with the same old serverNow and a newer clock, which would drift it.
+  const [skew] = useState(measured);
   const me = useMe();
   const g = useRef<Game>(newGame(me.user.id));
   const [, render] = useReducer((n: number) => n + 1, 0);

@@ -5,8 +5,9 @@ import { DEFAULT_WITHDRAW_RULES, MAX_WAGER_MULTIPLIER, type WithdrawRules } from
 import { DEFAULT_DEPOSIT_OPEN, DEPOSIT_SECTIONS, type DepositOpen } from '../shared/deposit';
 import { EVENT_IDS, eventOn, type EventId, type EventsState, type Snap } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
-import { SKY_DEFAULT_MAX, type SkyRun } from '../shared/sky';
+import { SKY_DEFAULT_MAX, SKY_DEFAULT_POOL, type SkyRun } from '../shared/sky';
 import type { SquidGameView } from '../shared/squid';
+import { SHOUT_COLORS, type Shout, type ShoutColor } from '../shared/shout';
 
 export interface Maintenance {
   enabled: boolean;
@@ -43,6 +44,10 @@ export interface Settings {
   sky: SkySettings;
   /** «Игра Кальмара» (iteration 35): the game in progress (lobby or stages), until it is settled. */
   squid: SquidGameView | null;
+  /** «Анонс в игре» (iteration 37): the latest admin shout (apps show it only while it is fresh). */
+  shout: Shout | null;
+  /** Admins who turned immortality on for trailers (iteration 37): their room passes carry it. */
+  immortal: number[];
 }
 
 export interface SkySettings {
@@ -50,6 +55,8 @@ export interface SkySettings {
   /** The launch form: minutes, the coin cap per player, deposits only, auto-repeat every N hours (0 = off). */
   minutes: number;
   max: number;
+  /** The coins of a whole run for everybody (iteration 37). */
+  pool: number;
   needDeposit: boolean;
   repeatHours: number;
   /** Tell every player in the bot when a flight starts (auto-repeated ones too). */
@@ -92,7 +99,9 @@ export type SettingKey =
   | 'luck8'
   | 'snap'
   | 'sky'
-  | 'squid';
+  | 'squid'
+  | 'shout'
+  | 'immortal';
 
 /** Every setting as one row of columns — also folded into the profile query (`buildMe`), saving a round trip. */
 export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
@@ -110,7 +119,9 @@ export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'mainte
             (SELECT value FROM settings WHERE key = 'luck8') AS luck8,
             (SELECT value FROM settings WHERE key = 'snap') AS snap,
             (SELECT value FROM settings WHERE key = 'sky') AS sky,
-            (SELECT value FROM settings WHERE key = 'squid') AS squid`;
+            (SELECT value FROM settings WHERE key = 'squid') AS squid,
+            (SELECT value FROM settings WHERE key = 'shout') AS shout,
+            (SELECT value FROM settings WHERE key = 'immortal') AS immortal`;
 
 export type SettingsRow = {
   maintenance: Maintenance | null;
@@ -129,6 +140,8 @@ export type SettingsRow = {
   snap: { at?: unknown; endsAt?: unknown; events?: unknown } | null;
   sky?: Partial<Record<string, unknown>> | null;
   squid?: Partial<Record<string, unknown>> | null;
+  shout?: Partial<Record<string, unknown>> | null;
+  immortal?: unknown;
 };
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
@@ -161,6 +174,21 @@ export function settingsFromRow(row: SettingsRow | undefined | null): Settings {
     ) as DepositOpen,
     sky: skyOf(row?.sky ?? null),
     squid: squidOf(row?.squid ?? null),
+    shout: shoutOf(row?.shout ?? null),
+    immortal: Array.isArray(row?.immortal) ? (row.immortal as unknown[]).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0) : [],
+  };
+}
+
+function shoutOf(v: Partial<Record<string, unknown>> | null): Shout | null {
+  const text = typeof v?.text === 'string' ? v.text.trim() : '';
+  const at = Number(v?.at);
+  if (!text || !Number.isFinite(at)) return null;
+  return {
+    text,
+    color: SHOUT_COLORS.includes(v?.color as ShoutColor) ? (v!.color as ShoutColor) : 'accent',
+    authorName: typeof v?.authorName === 'string' && v.authorName ? v.authorName : 'BrainrotCrash',
+    authorPhoto: typeof v?.authorPhoto === 'string' && v.authorPhoto ? v.authorPhoto : null,
+    at,
   };
 }
 
@@ -186,12 +214,15 @@ function skyOf(v: Partial<Record<string, unknown>> | null): SkySettings {
           endsAt: num(r, 'endsAt', 0),
           max: num(r, 'max', SKY_DEFAULT_MAX),
           needDeposit: r.needDeposit !== false,
+          // Runs started before iteration 37 have no pool.
+          pool: r.pool === undefined || r.pool === null ? null : num(r, 'pool', SKY_DEFAULT_POOL),
         }
       : null;
   return {
     run,
     minutes: num(v, 'minutes', 30),
     max: num(v, 'max', SKY_DEFAULT_MAX),
+    pool: num(v, 'pool', SKY_DEFAULT_POOL),
     needDeposit: v?.needDeposit !== false,
     repeatHours: num(v, 'repeatHours', 0),
     notify: v?.notify !== false,

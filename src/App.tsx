@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
+import { SupportButton } from './components/SupportButton';
+import { ShoutOverlay } from './components/ShoutOverlay';
 import { SpookyLayer } from './components/HalloweenArt';
 import { Spiders } from './components/Spiders';
 import { Suspense, lazy, useEffect } from 'react';
@@ -168,6 +170,8 @@ function Shell() {
       <EventsHud phone={mode === 'phone'} />
       {mode === 'phone' && <BottomNav />}
       <Spiders />
+      <SupportButton />
+      <ShoutOverlay />
       <SideMenu />
       <DepositSheet />
       <PromoSheet />

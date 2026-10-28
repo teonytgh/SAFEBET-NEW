@@ -58,14 +58,14 @@ export const SQUID_STAGE_CAP_MS = 10 * 60_000;
 // ---------- Stage 1: red light, green light ----------
 
 /** The field's length (units); a lane per player across it. */
-export const LIGHT_FIELD = 2400;
-export const LIGHT_SPEED = 120;
-/** Movement this soon after «red» is forgiven (reaction and lag). */
-export const LIGHT_GRACE_MS = 400;
+export const LIGHT_FIELD = 1800;
+export const LIGHT_SPEED = 130;
+/** Movement this soon after «red» is forgiven (reaction and lag; 650 ms since iteration 37 — easier to win). */
+export const LIGHT_GRACE_MS = 650;
 /** Moves of less than this on red are noise, not running. */
 export const LIGHT_TOLERANCE = 3;
-export const LIGHT_GREEN_MS = [2200, 5200] as const;
-export const LIGHT_RED_MS = [1800, 3600] as const;
+export const LIGHT_GREEN_MS = [2600, 5600] as const;
+export const LIGHT_RED_MS = [1600, 3000] as const;
 /** Standing still for this much green light is out («уснул»): without a clock the stage would wait for them forever. */
 export const LIGHT_IDLE_MS = 20_000;
 /** Running this far (half a second) counts as running for the idle check. */

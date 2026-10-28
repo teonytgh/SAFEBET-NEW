@@ -221,6 +221,40 @@ describe('«Игра Кальмара» room', () => {
     expect((s.room.call('stats', null) as { players: number }).players).toBe(1);
   });
 
+  it('an immortal admin (trailers) survives running on red and a broken pane', () => {
+    let t = 1_000_000;
+    const room = new SquidRoom(() => t, () => 0.5);
+    const msgs: Record<string, unknown>[] = [];
+    const sock = { send: (d: string) => d !== 'pong' && msgs.push(JSON.parse(d)), close: () => {} };
+    room.join(1, 'admin', sock, { god: true });
+    room.join(2, 'p2', { send: () => {}, close: () => {} });
+    room.init(t + 1000);
+    const advance = (ms: number) => {
+      const end = t + ms;
+      while (t < end) {
+        t = Math.min(end, t + 100);
+        room.tick();
+      }
+    };
+    advance(1000 + SQUID_BREAK_MS + 100);
+    expect(room.phase).toBe('light');
+    // Runs straight through red: never out.
+    for (let i = 1; i <= 140; i++) {
+      room.message(1, sock, JSON.stringify({ t: 'mv', p: i * 12 }));
+      room.message(2, { send: () => {}, close: () => {} } as never, JSON.stringify({ t: 'mv', p: 0 }));
+      advance(100);
+    }
+    expect(room.out.has(1)).toBe(false);
+    // The glass (rng 0.5: every tempered pane is on the right): the left one breaks, the admin walks on.
+    (room as unknown as { startStage(stage: string): void }).startStage('bridge');
+    const br = msgs.filter((m) => m.t === 'br').at(-1)!;
+    if (br.walker === 1) {
+      room.message(1, sock, JSON.stringify({ t: 'ch', side: 'l' }));
+      expect(msgs.filter((m) => m.t === 'st').at(-1)).toMatchObject({ ok: false, id: 1 });
+      expect(room.out.has(1)).toBe(false);
+    }
+  });
+
   it('the bridge has as many spans as players reach it, 2 to 18', () => {
     expect([1, 2, 5, 16, 18, 40].map(bridgeSpans)).toEqual([2, 2, 5, 16, 18, 18]);
   });

@@ -165,6 +165,7 @@ export default {
       forward.headers.set('x-room-user', String(pass.userId));
       forward.headers.set('x-room-name', encodeURIComponent(pass.name));
       forward.headers.set('x-room', pass.room);
+      if (pass.god) forward.headers.set('x-room-god', '1');
       return room(env, pass.room).fetch(forward);
     }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
@@ -265,7 +266,7 @@ export class GameRoom extends DurableObject<Env> {
     const server = pair[1];
     server.accept();
     const sock: RoomSocket = { send: (d) => server.send(d), close: (code, reason) => server.close(code, reason) };
-    if (logic.join(id, name, sock)) {
+    if (logic.join(id, name, sock, { god: req.headers.get('x-room-god') === '1' })) {
       server.addEventListener('message', (ev) => {
         if (typeof ev.data === 'string') logic.message(id, sock, ev.data);
       });

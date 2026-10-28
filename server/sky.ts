@@ -1,10 +1,12 @@
 import {
   SKY_COIN_VALUE,
   SKY_DEFAULT_MAX,
+  SKY_DEFAULT_POOL,
   SKY_EGG_NEAR,
   SKY_EGG_VALUE,
   SKY_MAX_CAP,
   SKY_MAX_MINUTES,
+  SKY_MAX_POOL,
   SKY_MAX_REPEAT_HOURS,
   canReach,
   skyThing,
@@ -59,8 +61,15 @@ async function blockOf(c: Queryable, v: Viewer, run: SkyRun): Promise<string | n
 const playerOf = (r: PlayerRow | undefined) =>
   r ? { x: r.x, y: r.y, at: ms(r.at)!, coins: num(r.coins), eggs: num(r.eggs) } : null;
 
+/** What is left of the run's coin pool (null: an older run without one). */
+async function poolLeft(run: SkyRun): Promise<number | null> {
+  if (run.pool === null || run.pool === undefined) return null;
+  const row = await one<{ left: string }>('SELECT greatest(pool - paid, 0) AS left FROM sky_runs WHERE id = $1', [run.runId]);
+  return row ? num(row.left) : run.pool;
+}
+
 async function runState(v: Viewer, run: SkyRun) {
-  const [player, taken, eggs, block] = await Promise.all([
+  const [player, taken, eggs, block, left] = await Promise.all([
     one<PlayerRow>('SELECT x, y, at, coins, eggs FROM sky_players WHERE run_id = $1 AND user_id = $2', [run.runId, v.id]),
     q<{ key: string }>('SELECT key FROM sky_picks WHERE run_id = $1 ORDER BY created_at DESC LIMIT 20000', [run.runId]),
     q<{ id: string; x: number; y: number }>(
@@ -70,10 +79,12 @@ async function runState(v: Viewer, run: SkyRun) {
       [run.runId],
     ),
     tx((c) => blockOf(c, v, run)),
+    poolLeft(run),
   ]);
   return {
     run,
     block,
+    poolLeft: left,
     me: playerOf(player),
     taken: taken.map((t) => t.key),
     eggs: eggs.map((e) => ({ key: `e:${e.id}`, x: e.x, y: e.y })),
@@ -93,7 +104,8 @@ export async function skyState(v: Viewer) {
 export async function joinSky(v: Viewer) {
   assertActive(v);
   await ensureSchema();
-  const run = (await getSettings()).sky.run;
+  const settings = await getSettings();
+  const run = settings.sky.run;
   if (!run) throw bad('sky_over', 'Сейчас «Небо Meowl» не идёт');
   const name = await tx(async (c) => {
     const block = await blockOf(c, v, run);
@@ -103,19 +115,21 @@ export async function joinSky(v: Viewer) {
     const { rows } = await c.query<{ first_name: string; last_name: string | null }>('SELECT first_name, last_name FROM users WHERE id = $1', [v.id]);
     return publicName(rows[0] ?? { first_name: 'Игрок', last_name: null });
   });
-  return { ...(await runState(v, run)), ticket: roomTicket({ userId: v.id, name, room: skyRoom(run.runId) }) };
+  const god = v.isAdmin && settings.immortal.includes(v.id);
+  return { ...(await runState(v, run)), ticket: roomTicket({ userId: v.id, name, room: skyRoom(run.runId), god }) };
 }
 
 /** A fresh pass for a reconnect (they live a minute). */
 export async function skyTicket(v: Viewer) {
-  const run = (await getSettings()).sky.run;
+  const settings = await getSettings();
+  const run = settings.sky.run;
   if (!run) throw bad('sky_over', 'Полёт закончился');
   const row = await one<{ first_name: string; last_name: string | null }>(
     `SELECT u.first_name, u.last_name FROM sky_players p JOIN users u ON u.id = p.user_id WHERE p.run_id = $1 AND p.user_id = $2`,
     [run.runId, v.id],
   );
   if (!row) throw bad('not_joined', 'Сначала взлети');
-  return { ticket: roomTicket({ userId: v.id, name: publicName(row), room: skyRoom(run.runId) }) };
+  return { ticket: roomTicket({ userId: v.id, name: publicName(row), room: skyRoom(run.runId), god: v.isAdmin && settings.immortal.includes(v.id) }) };
 }
 
 /** One coin or egg: shared (first come), within flight reach, coins up to the run's cap, eggs on top of it. */
@@ -142,6 +156,13 @@ export async function skyPick(v: Viewer, body: Body) {
     if (target!.kind === 'coin' && num(p.coins) + value > run.max + 1e-9) {
       throw bad('sky_cap', `Лимит ${run.max.toLocaleString('ru-RU')} B за полёт собран — дальше только яйца`);
     }
+    // The run's pool for everybody (iteration 37): taken before the coin is marked, so a spent pool pays nobody.
+    let left: number | null = null;
+    if (target!.kind === 'coin' && run.pool !== null && run.pool !== undefined) {
+      const spent = await c.query<{ left: string }>('UPDATE sky_runs SET paid = paid + $2 WHERE id = $1 AND paid + $2 <= pool RETURNING pool - paid AS left', [run.runId, value]);
+      if (!spent.rows[0]) throw bad('sky_pool', 'Монеты этого полёта закончились — остались только яйца');
+      left = num(spent.rows[0].left);
+    }
     const ins = await c.query('INSERT INTO sky_picks (run_id, key, user_id, value) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING 1', [run.runId, key, v.id, value]);
     if (!ins.rows.length) throw bad('taken', target!.kind === 'egg' ? 'Яйцо уже подобрали' : 'Эту монету уже подобрали');
     const coin = target!.kind === 'coin' ? value : 0;
@@ -153,9 +174,9 @@ export async function skyPick(v: Viewer, body: Body) {
     await addCoins(c, v.id, value);
     await addWager(c, v.id, value, 'bonus');
     const bal = (await c.query<{ balance: string }>('SELECT balance FROM users WHERE id = $1', [v.id])).rows[0];
-    return { key, kind: target!.kind, value, coins: num(rows[0]?.coins), eggs: num(rows[0]?.eggs), balance: num(bal?.balance) };
+    return { key, kind: target!.kind, value, coins: num(rows[0]?.coins), eggs: num(rows[0]?.eggs), balance: num(bal?.balance), poolLeft: left };
   });
-  await afterResponse(() => roomSend(skyRoom(run.runId), { t: 'c', k: key, by: v.id }));
+  await afterResponse(() => roomSend(skyRoom(run.runId), { t: 'c', k: key, by: v.id, left: result.poolLeft }));
   return result;
 }
 
@@ -167,8 +188,10 @@ export async function adminSky() {
   const run = s.run;
   const [stats, room] = await Promise.all([
     run
-      ? one<{ players: string; coins: string; eggs: string; picks: string }>(
+      ? one<{ players: string; coins: string; eggs: string; picks: string; pool: string | null; paid: string }>(
           `SELECT (SELECT count(*) FROM sky_players WHERE run_id = $1) AS players,
+             (SELECT pool FROM sky_runs WHERE id = $1) AS pool,
+             (SELECT paid FROM sky_runs WHERE id = $1) AS paid,
              (SELECT coalesce(sum(coins), 0) FROM sky_players WHERE run_id = $1) AS coins,
              (SELECT coalesce(sum(eggs), 0) FROM sky_players WHERE run_id = $1) AS eggs,
              (SELECT count(*) FROM sky_picks WHERE run_id = $1) AS picks`,
@@ -179,7 +202,17 @@ export async function adminSky() {
   ]);
   return {
     settings: s,
-    stats: stats ? { players: num(stats.players), coins: num(stats.coins), eggs: num(stats.eggs), picks: num(stats.picks), online: room?.online ?? null } : null,
+    stats: stats
+      ? {
+          players: num(stats.players),
+          coins: num(stats.coins),
+          eggs: num(stats.eggs),
+          picks: num(stats.picks),
+          online: room?.online ?? null,
+          pool: stats.pool === null ? null : num(stats.pool),
+          paid: num(stats.paid),
+        }
+      : null,
   };
 }
 
@@ -187,6 +220,7 @@ function configOf(body: Body, s: SkySettings) {
   return {
     minutes: body.minutes === undefined ? s.minutes : int(body.minutes, 'длительность', 1, SKY_MAX_MINUTES),
     max: body.max === undefined ? s.max : int(body.max, 'лимит на игрока', 1, SKY_MAX_CAP),
+    pool: body.pool === undefined ? s.pool : int(body.pool, 'фонд полёта', 1, SKY_MAX_POOL),
     needDeposit: body.needDeposit === undefined ? s.needDeposit : bool(body.needDeposit),
     repeatHours: body.repeatHours === undefined ? s.repeatHours : int(body.repeatHours, 'автоповтор', 0, SKY_MAX_REPEAT_HOURS),
     notify: body.notify === undefined ? s.notify : bool(body.notify),
@@ -200,6 +234,7 @@ const skySetting = (run: SkyRun | null, cfg: SkyConfig, lastStartAt: number | nu
   run,
   minutes: cfg.minutes,
   max: cfg.max,
+  pool: cfg.pool,
   needDeposit: cfg.needDeposit,
   repeatHours: cfg.repeatHours,
   notify: cfg.notify,
@@ -214,14 +249,14 @@ async function startRun(c: Queryable, by: number | null, cfg: SkyConfig): Promis
   const startedAt = Date.now();
   const endsAt = startedAt + cfg.minutes * 60_000;
   const { rows } = await c.query<{ id: string }>(
-    `INSERT INTO sky_runs (seed, started_at, ends_at, max_per_player, need_deposit, created_by, auto) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [seed, new Date(startedAt), new Date(endsAt), cfg.max, cfg.needDeposit, by, by === null],
+    `INSERT INTO sky_runs (seed, started_at, ends_at, max_per_player, need_deposit, created_by, auto, pool) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [seed, new Date(startedAt), new Date(endsAt), cfg.max, cfg.needDeposit, by, by === null, cfg.pool],
   );
-  const run: SkyRun = { runId: num(rows[0]!.id), seed, startedAt, endsAt, max: cfg.max, needDeposit: cfg.needDeposit };
+  const run: SkyRun = { runId: num(rows[0]!.id), seed, startedAt, endsAt, max: cfg.max, needDeposit: cfg.needDeposit, pool: cfg.pool };
   await setSetting(c, 'sky', skySetting(run, cfg, startedAt));
   if (cfg.notify && by !== null) {
     await queueBroadcast(c, by, 'sky', {
-      html: `🪽 <b>Небо Meowl</b> открыто на ${cfg.minutes} мин! Лети на Meowl и собирай монеты — до ${cfg.max} B за полёт, а редкое яйцо даёт ${SKY_EGG_VALUE} B.`,
+      html: `🪽 <b>Небо Meowl</b> открыто на ${cfg.minutes} мин! Лети на Meowl и собирай монеты — до ${cfg.max} B за полёт (фонд ${cfg.pool} B на всех), а каждые 3 минуты — бой на мечах.`,
       button: { text: '🪽 Взлететь', open: 'sky' },
     });
   }
@@ -262,7 +297,7 @@ export async function adminSkyStop(admin: Viewer) {
   const run = s.run;
   await tx(async (c) => {
     await c.query('UPDATE sky_runs SET ends_at = now() WHERE id = $1', [run.runId]);
-    await setSetting(c, 'sky', skySetting(null, { minutes: s.minutes, max: s.max, needDeposit: s.needDeposit, repeatHours: s.repeatHours, notify: s.notify }, s.lastStartAt));
+    await setSetting(c, 'sky', skySetting(null, { minutes: s.minutes, max: s.max, pool: s.pool, needDeposit: s.needDeposit, repeatHours: s.repeatHours, notify: s.notify }, s.lastStartAt));
     await logAdmin(c, admin, 'sky_stop', { runId: run.runId });
   });
   await afterResponse(() => roomCall(skyRoom(run.runId), 'close'));
@@ -319,7 +354,14 @@ export async function skyTick(now = Date.now()): Promise<number | null> {
     await c.query(`SELECT pg_advisory_xact_lock(hashtext('sky-repeat'))`);
     const fresh = (await getSettings(c)).sky;
     if (fresh.run || !fresh.lastStartAt || now - fresh.lastStartAt < fresh.repeatHours * 3_600_000) return null;
-    return startRun(c, null, { minutes: fresh.minutes, max: fresh.max || SKY_DEFAULT_MAX, needDeposit: fresh.needDeposit, repeatHours: fresh.repeatHours, notify: fresh.notify });
+    return startRun(c, null, {
+      minutes: fresh.minutes,
+      max: fresh.max || SKY_DEFAULT_MAX,
+      pool: fresh.pool || SKY_DEFAULT_POOL,
+      needDeposit: fresh.needDeposit,
+      repeatHours: fresh.repeatHours,
+      notify: fresh.notify,
+    });
   });
   if (!run) return null;
   await bumpCatalogVersion();
