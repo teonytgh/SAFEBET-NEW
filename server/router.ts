@@ -4,6 +4,7 @@ import { ensureSchema } from './autoMigrate';
 import * as pass from './pass';
 import { checkDepositPromo } from './depositPromo';
 import * as admin from './admin';
+import * as cryptoPay from './crypto';
 import * as audit from './audit';
 import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections, topDrop24h } from './catalog';
@@ -139,6 +140,10 @@ const routes: Route[] = [
     handler: ({ v, url }) => checkDepositPromo(v.id, url.searchParams.get('code'), url.searchParams.get('via')),
   },
   { method: 'GET', path: '/api/stars/orders/:id', access: 'user', handler: ({ v, params }) => stars.orderStatus(v, params.id!) },
+  // Crypto deposits through @CryptoBot (iteration 38).
+  { method: 'GET', path: '/api/crypto', access: 'user', handler: () => cryptoPay.cryptoInfo() },
+  { method: 'POST', path: '/api/crypto/invoice', access: 'user', handler: ({ v, body }) => cryptoPay.createCryptoInvoice(v, body) },
+  { method: 'GET', path: '/api/crypto/orders/:id', access: 'user', handler: ({ v, params }) => cryptoPay.cryptoOrderStatus(v, params.id!) },
   // Before /:publicId: «search» would match it too.
   { method: 'GET', path: '/api/players/search', access: 'user', handler: ({ v, url }) => searchPlayers(v, url.searchParams.get('q')) },
   { method: 'GET', path: '/api/players/:publicId', access: 'user', handler: ({ params }) => publicProfile(params.publicId!) },
@@ -234,6 +239,7 @@ const routes: Route[] = [
   { method: 'DELETE', path: '/api/admin/admins/:id', access: 'admin', handler: ({ v, params }) => admin.removeAdmin(v, params.id!) },
   { method: 'GET', path: '/api/admin/logs', access: 'admin', handler: () => admin.logs() },
   { method: 'GET', path: '/api/admin/payments', access: 'admin', handler: () => stars.adminPayments() },
+  { method: 'GET', path: '/api/admin/crypto', access: 'admin', handler: () => cryptoPay.adminCryptoPayments() },
   { method: 'GET', path: '/api/admin/item-deposits', access: 'admin', handler: ({ url }) => deposits.adminItemDeposits(url.searchParams.get('status')) },
   { method: 'POST', path: '/api/admin/item-deposits/:id', access: 'admin', handler: ({ v, params, body }) => deposits.adminItemDepositAction(v, params.id!, body) },
   { method: 'GET', path: '/api/admin/broadcasts', access: 'admin', handler: () => admin.broadcasts() },
@@ -272,6 +278,15 @@ export async function handle(req: Request): Promise<Response> {
   await ensureSchema().catch((e) => console.error('auto-migrate', e));
   const img = /^\/api\/img\/([^/]+)$/.exec(url.pathname);
   if (img && req.method === 'GET') return serveUpload(img[1]!);
+  // CryptoBot's invoice updates: authenticated by their HMAC signature (server/crypto.ts), not by initData.
+  if (url.pathname === '/api/crypto/webhook' && req.method === 'POST') {
+    try {
+      return await cryptoPay.cryptoWebhook(req);
+    } catch (e) {
+      console.error('crypto webhook error', e);
+      return json({ error: 'server_error' }, 500);
+    }
+  }
   // Telegram's own calls: authenticated by the webhook secret header, not by initData.
   if (url.pathname === '/api/telegram/webhook' && req.method === 'POST') {
     try {

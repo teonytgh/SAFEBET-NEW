@@ -180,6 +180,7 @@ export async function noteSource(userId: number, tag: string) {
 
 interface EconomyRow {
   stars: string;
+  crypto_rub: string;
   pass_stars: string;
   pass_rewards: string;
   star_coins: string;
@@ -204,6 +205,7 @@ const ECONOMY_SQL = (since: string) => `
   SELECT
     (SELECT coalesce(sum(stars), 0) FROM star_payments WHERE created_at >= ${since}) AS stars,
     (SELECT coalesce(sum(credited), 0) FROM star_payments WHERE created_at >= ${since}) AS star_coins,
+    (SELECT coalesce(sum(rub), 0) FROM crypto_orders WHERE status = 'paid' AND paid_at >= ${since}) AS crypto_rub,
     (SELECT coalesce(sum(stars), 0) FROM pass_orders WHERE status = 'paid' AND paid_at >= ${since}) AS pass_stars,
     (SELECT coalesce(sum(value), 0) FROM pass_claims WHERE reward->>'kind' = 'brainrot' AND created_at >= ${since} AND ${notStaff('user_id')}) AS pass_rewards,
     (SELECT coalesce(sum(credited), 0) FROM item_deposits WHERE status = 'credited' AND updated_at >= ${since}) AS item_deposits,
@@ -247,6 +249,8 @@ function economyOf(r: EconomyRow, starRate: number) {
   };
   return {
     stars: num(r.stars),
+    /** Roubles paid in crypto (iteration 38); their coins are in `deposits` (star_payments rows with 0 stars). */
+    cryptoRub: num(r.crypto_rub),
     /** BPlus sold (iteration 37): Stars that bought no coins — income at today's rate. */
     passStars: num(r.pass_stars),
     passCoins: round2(num(r.pass_stars) * starRate),

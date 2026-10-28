@@ -5,10 +5,10 @@ import { secureRandom, type Rng } from './random';
 export const MIN_UPGRADE_STAKE = 10;
 
 /**
- * The best chance an upgrade may have: the target costs at least stake × UPGRADE_RTP / 0.5 (iteration 38, the owner:
- * «почти всегда окуп падает», «зелёный большой — изи вин»; was 75 %).
+ * The best chance an upgrade may have: the target costs at least stake × UPGRADE_RTP / 0.75 (the owner took it down to
+ * 50 % in iteration 38 and back to 75 % the same day; the 20 % commission stayed).
  */
-export const MAX_UPGRADE_CHANCE = 0.5;
+export const MAX_UPGRADE_CHANCE = 0.75;
 
 /**
  * What an upgrade pays back on average: its chance is the stake/target price ratio times this, so the house keeps

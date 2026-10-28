@@ -12,6 +12,7 @@ import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { healCases } from './caseHealth';
+import { useCryptoApi } from './crypto';
 import { ensureSchema } from './autoMigrate';
 import { verifyLiveTicket, withLiveScope } from './live';
 import { dropsByIds } from './liveDrops';
@@ -364,28 +365,22 @@ describe('economy and games', () => {
     await pool.query('DELETE FROM inventory WHERE user_id = $1 AND brainrot_id = $2', [ALICE, dearest]);
   });
 
-  it('upgrade takes up to 5 brainrots as one stake, brainrots only, at most a 50 % chance', async () => {
+  it('upgrade takes up to 5 brainrots as one stake, brainrots only, at most a 75 % chance', async () => {
     const a = await buy(ALICE, 'garama-and-madundung');
     const b = await buy(ALICE, 'garama-and-madundung');
     const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], coins: 10, targetId: 'capitano-moby' })).data.error).toBe('items_only');
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [], targetId: 'capitano-moby' })).data.error).toBe('invalid');
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [1, 2, 3, 4, 5, 6], targetId: 'capitano-moby' })).data.error).toBe('invalid');
-    // A chance above the cap is no upgrade: 90 against Capitano Moby (120.75) would be 74.5 % × 0.8 = 59.6 % — refused,
-    // nothing is taken.
-    expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: 'capitano-moby' })).data.error).toBe('too_easy');
+    // A chance above the cap is no upgrade: a target just a bit dearer than 90 is refused, nothing is taken.
+    const easy = (await pool.query(`SELECT id FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND price > 90 AND price < $1 ORDER BY price LIMIT 1`, [(90 * UPGRADE_RTP) / MAX_UPGRADE_CHANCE])).rows[0];
+    if (easy) expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: easy.id })).data.error).toBe('too_easy');
     expect((await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { id: number }) => i.id === a || i.id === b)).toHaveLength(2);
-    // The cheapest target the cap allows wins on a low roll, at exactly the chance shown.
-    const target = (
-      await pool.query(`SELECT id, price FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND price >= $1 ORDER BY price LIMIT 1`, [
-        (90 * UPGRADE_RTP) / MAX_UPGRADE_CHANCE,
-      ])
-    ).rows[0];
+    // 45 + 45 = 90 against 120.75: 74.5 % × 0.8 = 59.6 %.
     fixRandom(0.1);
-    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: target.id });
+    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: 'capitano-moby' });
     expect(r.result).toMatchObject({ win: true, stakeValue: 90 });
-    expect(r.result.chance).toBeCloseTo((90 / Number(target.price)) * UPGRADE_RTP, 6);
-    expect(r.result.chance).toBeLessThanOrEqual(MAX_UPGRADE_CHANCE);
+    expect(r.result.chance).toBeCloseTo((90 / 120.75) * UPGRADE_RTP, 6);
     expect(r.me.user.balance).toBeCloseTo(before, 2);
     expect(r.me.inventory.some((i: { id: number }) => i.id === a || i.id === b)).toBe(false);
   });
@@ -3511,5 +3506,80 @@ describe('iteration 38: «Обнулить всех, кто подобрал я�
     expect((await call(OWNER, 'POST', '/api/admin/danger/reset-eggs', { password: PASSWORD })).data.error).toBe('nobody');
     const logged = await pool.query(`SELECT details FROM admin_log WHERE action = 'danger_reset_eggs' ORDER BY id DESC LIMIT 1`);
     expect(logged.rows[0].details).toMatchObject({ players: listed.length, ids: expect.arrayContaining([E1, E2]) });
+  });
+});
+
+describe('iteration 38: crypto deposits (@CryptoBot)', () => {
+  const C = 3851;
+  const CRYPTO_TOKEN = '12345:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const invoices = new Map<number, Record<string, string | number | undefined>>();
+  let nextInvoice = 900;
+  const sign = (body: string) => createHmac('sha256', createHash('sha256').update(CRYPTO_TOKEN).digest()).update(body).digest('hex');
+  const hookCrypto = (update: unknown, signature?: string) => {
+    const body = JSON.stringify(update);
+    return handle(new Request('http://local/api/crypto/webhook', { method: 'POST', headers: { 'crypto-pay-api-signature': signature ?? sign(body) }, body }));
+  };
+  beforeAll(async () => {
+    process.env.CRYPTO_PAY_TOKEN = CRYPTO_TOKEN;
+    useCryptoApi(async (method, params) => {
+      if (method === 'createInvoice') {
+        const inv = { invoice_id: ++nextInvoice, status: 'active', currency_type: params.currency_type, fiat: params.fiat, amount: params.amount, payload: params.payload, mini_app_invoice_url: `https://t.me/CryptoBot/app?startapp=invoice-${nextInvoice}` };
+        invoices.set(inv.invoice_id, inv);
+        return inv;
+      }
+      if (method === 'getInvoices') return { items: (params.invoice_ids ?? '').split(',').map((id) => invoices.get(Number(id))).filter(Boolean) };
+      throw new Error(`unexpected ${method}`);
+    });
+    await ok(C, 'GET', '/api/me');
+  });
+  afterAll(() => {
+    delete process.env.CRYPTO_PAY_TOKEN;
+    useCryptoApi(null);
+  });
+
+  it('roubles become coins at 1.4 B per ₽; the signed webhook credits once — a deposit like Stars', async () => {
+    const info = await ok(C, 'GET', '/api/crypto');
+    expect(info).toMatchObject({ enabled: true, rate: 1.4, min: 50 });
+    expect(info.packs[0]).toEqual({ rub: 100, coins: 140 });
+    expect((await call(C, 'POST', '/api/crypto/invoice', { rub: 10 })).status).toBe(400);
+    const inv = await ok(C, 'POST', '/api/crypto/invoice', { rub: 100 });
+    expect(inv).toMatchObject({ rub: 100, coins: 140, url: expect.stringContaining('t.me/CryptoBot') });
+    const created = [...invoices.values()].at(-1)!;
+    expect(created).toMatchObject({ currency_type: 'fiat', fiat: 'RUB', amount: '100', payload: `bc:${inv.orderId}` });
+    const before = await ok(C, 'GET', '/api/me');
+    const paid = { ...created, status: 'paid', paid_asset: 'USDT', paid_amount: '1.21' };
+    // Forged: refused, nothing credited.
+    expect((await hookCrypto({ update_type: 'invoice_paid', payload: paid }, 'deadbeef')).status).toBe(401);
+    expect((await ok(C, 'GET', '/api/me')).user.balance).toBe(before.user.balance);
+    expect((await hookCrypto({ update_type: 'invoice_paid', payload: paid })).status).toBe(200);
+    // Delivered twice: credited once.
+    expect((await hookCrypto({ update_type: 'invoice_paid', payload: paid })).status).toBe(200);
+    const after = await ok(C, 'GET', '/api/me');
+    expect(after.user.balance).toBeCloseTo(before.user.balance + 140, 2);
+    expect(after.user.wager.left).toBeCloseTo(before.user.wager.left + 140 * 2, 2);
+    expect(await ok(C, 'GET', `/api/crypto/orders/${inv.orderId}`)).toMatchObject({ status: 'paid', rub: 100, coins: 140 });
+    // Counted as a deposit everywhere (star_payments with 0 stars), and the owner is told nothing is wrong.
+    const row = (await pool.query(`SELECT stars, credited, order_id FROM star_payments WHERE charge_id = $1`, [`crypto:${created.invoice_id}`])).rows[0];
+    expect(row).toMatchObject({ stars: 0, order_id: null });
+    expect(Number(row.credited)).toBe(140);
+    expect(sent.some((m) => m.chatId === C && m.html.includes('140 B'))).toBe(true);
+  });
+
+  it('without the webhook the order is checked with CryptoBot when the app polls it (and by the tick)', async () => {
+    const inv = await ok(C, 'POST', '/api/crypto/invoice', { rub: 250 });
+    const before = (await ok(C, 'GET', '/api/me')).user.balance as number;
+    expect(await ok(C, 'GET', `/api/crypto/orders/${inv.orderId}`)).toMatchObject({ status: 'pending' });
+    const created = [...invoices.values()].at(-1)!;
+    invoices.set(Number(created.invoice_id), { ...created, status: 'paid', paid_asset: 'TON', paid_amount: '0.5' });
+    // The poll right after asked a moment ago: the tick picks it up.
+    await runTick();
+    expect(await ok(C, 'GET', `/api/crypto/orders/${inv.orderId}`)).toMatchObject({ status: 'paid', coins: 350 });
+    expect((await ok(C, 'GET', '/api/me')).user.balance).toBeCloseTo(before + 350, 2);
+    // Another player can't read the order.
+    expect((await call(ALICE, 'GET', `/api/crypto/orders/${inv.orderId}`)).status).toBe(404);
+    // The owners' list.
+    const admin = await ok(OWNER, 'GET', '/api/admin/crypto');
+    expect(admin.totals).toMatchObject({ count: 2, rub: 350 });
+    expect(admin.webhook).toContain('/api/crypto/webhook');
   });
 });

@@ -11,7 +11,7 @@ import { UpgradeRing, type UpgradeRingHandle } from '../components/UpgradeRing';
 import { errorMessage } from '../api/client';
 import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { Brainrot } from '../../shared/types';
-import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, pointerAngle, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, pointerAngle, targetForChance, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
 import { useNow } from '../lib/useNow';
 import { cx, formatChance, formatCoins } from '../lib/format';
 import { SOUND_EVENT, isMuted, setMuted, sfx } from '../lib/sound';
@@ -23,7 +23,8 @@ import { MIXED_DEMO, mixesDemo } from '../lib/demo';
 
 type Tab = 'mine' | 'targets';
 
-const QUICK = [2, 3, 5, 10, 20];
+/** Quick picks by chance (the owner's 75 / 50 / 30 / 10 %): the target whose real chance is closest. */
+const QUICK = [0.75, 0.5, 0.3, 0.1];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
 
@@ -164,14 +165,14 @@ export function Upgrader() {
     setResult(null);
   }
 
-  function quickPick(mult: number) {
+  function quickPick(chance: number) {
     if (busy) return;
     if (!stake) {
       toast('Сначала выбери брейнротов в ставку');
       setTab('mine');
       return;
     }
-    const found = targetForMultiplier(stakeValue, mult, catalog.active);
+    const found = targetForChance(stakeValue, chance, catalog.active);
     if (!found) {
       toast('Дороже брейнрота пока нет');
       return;
@@ -388,12 +389,12 @@ export function Upgrader() {
         {result?.win && <ShareWinButton className="up-share" />}
       </div>
 
-      <div className="up-quick" role="group" aria-label="Во сколько раз дороже цель">
-        {QUICK.map((m) => {
-          const on = !!(stake && target && Math.abs(Math.log(target.price / stakeValue / m)) < 0.2);
+      <div className="up-quick" role="group" aria-label="Шанс апгрейда">
+        {QUICK.map((c) => {
+          const on = liveChance !== null && Math.abs(Math.log(liveChance / c)) < 0.15;
           return (
-            <button key={m} type="button" className={cx('chip', on && 'is-active')} onClick={() => quickPick(m)} disabled={busy}>
-              x{m}
+            <button key={c} type="button" className={cx('chip', on && 'is-active')} onClick={() => quickPick(c)} disabled={busy}>
+              {Math.round(c * 100)}%
             </button>
           );
         })}

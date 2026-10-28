@@ -64,6 +64,13 @@ const PATHS = {
       <path d="M8 6H5.2v1.2A3.3 3.3 0 0 0 8 10.5M16 6h2.8v1.2a3.3 3.3 0 0 1-2.8 3.3M12 13v3.5M8.5 20h7M10 16.5h4V20h-4z" />
     </>
   ),
+  // A coin-like token (crypto deposits, iteration 38).
+  crypto: (
+    <>
+      <path d="M12 2.6l8.1 4.7v9.4L12 21.4l-8.1-4.7V7.3z" />
+      <path d="M12 7.2l3.3 4.8L12 16.8 8.7 12z" />
+    </>
+  ),
   chat: (
     <>
       <path d="M5.5 5h13a2 2 0 0 1 2 2v8.2a2 2 0 0 1-2 2H11l-4.2 3.3v-3.3H5.5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />

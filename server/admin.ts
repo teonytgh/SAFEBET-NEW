@@ -1,6 +1,7 @@
 import { AUTO_PROMO_WORDS, currentPromo } from '../shared/promo';
 import { MIN_FIXED_CHANCE, OKUP_CUTS } from '../shared/cases';
 import { STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
+import { CRYPTO_RATE_MAX, CRYPTO_RATE_MIN } from '../shared/crypto';
 import { MEDIA_PLATFORMS, type MediaPlatform } from '../shared/types';
 import type { Viewer } from './auth';
 import { allBrainrots, allCases, caseSections } from './catalog';
@@ -548,6 +549,15 @@ export async function updateSettings(admin: Viewer, body: Body) {
       }
       await setSetting(c, 'stars', { rate });
       await log(c, admin, 'star_rate', null, { rate });
+    }
+    if (body.cryptoRate !== undefined) {
+      if (!admin.isOwner) throw forbidden('Курс крипты меняют только владельцы');
+      const rate = Number(body.cryptoRate);
+      if (!Number.isFinite(rate) || rate < CRYPTO_RATE_MIN || rate > CRYPTO_RATE_MAX || Math.abs(Math.round(rate * 100) - rate * 100) > 1e-6) {
+        throw bad('invalid', `Курс: число от ${CRYPTO_RATE_MIN} до ${CRYPTO_RATE_MAX}, не больше двух знаков после запятой`);
+      }
+      await setSetting(c, 'crypto', { rate });
+      await log(c, admin, 'crypto_rate', null, { rate });
     }
     // x2 / x4 / x8 luck (`x`, default 2): each is its own event; the strongest running one counts.
     if (body.luck && typeof body.luck === 'object') {

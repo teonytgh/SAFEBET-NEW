@@ -15,6 +15,8 @@ import type * as StarsApi from '../../../server/stars';
 import type * as WithdrawApi from '../../../server/withdrawals';
 import type * as SkyApi from '../../../server/sky';
 import type * as SquidApi from '../../../server/squid';
+import type * as CryptoApi from '../../../server/crypto';
+import { CRYPTO_RATE_MAX, CRYPTO_RATE_MIN, rubToCoins } from '../../../shared/crypto';
 import { SKY_EGG_VALUE, SKY_MAX_CAP, SKY_MAX_MINUTES, SKY_MAX_POOL, SKY_MAX_REPEAT_HOURS } from '../../../shared/sky';
 import { SQUID_LOBBY_MS, SQUID_MAX_PLACES, SQUID_STAGE, type SquidPhase, type SquidPrize, type SquidStage } from '../../../shared/squid';
 import { OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, formatMsk } from '../../../shared/withdraw';
@@ -125,6 +127,90 @@ export function Payments() {
               </p>
               <small>
                 Счёт #{p.orderId} · ID {p.userId} · {p.chargeId.slice(0, 18)}…
+              </small>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <CryptoCard />
+    </>
+  );
+}
+
+type CryptoData = Data<typeof CryptoApi.adminCryptoPayments>;
+
+/** Crypto deposits through @CryptoBot (iteration 38): status, the rate (owners), the webhook address, the payments. */
+function CryptoCard() {
+  const me = useMe();
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const data = useAdminQuery<CryptoData>(['crypto'], '/crypto');
+  const [rate, setRate] = useState('');
+  const save = useAdminAction((body: object) => adminApi<SettingsData>('/settings', 'POST', body), { success: 'Курс крипты сохранён' });
+  useEffect(() => {
+    if (settings.data) setRate(String(settings.data.cryptoRate).replace('.', ','));
+  }, [settings.data]);
+  const parsed = Number(rate.replace(',', '.'));
+  const valid = rate !== '' && Number.isFinite(parsed) && parsed >= CRYPTO_RATE_MIN && parsed <= CRYPTO_RATE_MAX && /^\d+([.,]\d{1,2})?$/.test(rate);
+  const d = data.data;
+  return (
+    <>
+      <Card title="Крипта · CryptoBot">
+        <div className={cx('arow', d?.enabled && 'is-on')}>
+          <div>
+            <p className="arow__title">{d ? (d.enabled ? 'Подключена' : 'Не подключена') : '…'}</p>
+            <p className="acard__text">
+              {d?.enabled
+                ? 'Игроки пополняют в рублях, платят USDT, TON, BTC и др. Монеты приходят сами: по вебхуку CryptoBot или проверкой раз в минуту.'
+                : 'Нужен секрет CRYPTO_PAY_TOKEN у Worker (токен приложения из @CryptoBot → Crypto Pay → Create App).'}
+            </p>
+          </div>
+        </div>
+        {d && (
+          <Field label="Вебхук для @CryptoBot (Crypto Pay → приложение → Webhooks)">
+            <span className="ainput">
+              <input readOnly value={d.webhook} aria-label="Адрес вебхука" onFocus={(e) => e.currentTarget.select()} />
+            </span>
+          </Field>
+        )}
+        {me.user.isOwner && (
+          <>
+            <Field label="1 ₽ =" hint={valid ? `100 ₽ → ${formatCoins(rubToCoins(100, parsed))} B` : `Число от ${CRYPTO_RATE_MIN} до ${CRYPTO_RATE_MAX}, до двух знаков`}>
+              <span className="ainput">
+                <input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))} aria-label="Курс: монет за рубль" />
+                <Coin size={18} />
+              </span>
+            </Field>
+            <button type="button" className="btn btn--primary btn--block" disabled={!valid || save.isPending} onClick={() => save.mutate({ cryptoRate: parsed })}>
+              Сохранить курс
+            </button>
+          </>
+        )}
+      </Card>
+      <div className="atiles">
+        <div className="atile">
+          <span className="atile__value">{d ? formatCoins(d.totals.rub) : '…'} ₽</span>
+          <span className="atile__label">Криптой всего</span>
+        </div>
+        <div className="atile">
+          <span className="atile__value">{d ? formatCoins(d.totals.rub24) : '…'} ₽</span>
+          <span className="atile__label">За 24 часа</span>
+        </div>
+        <div className="atile">
+          <span className="atile__value">{d ? formatCoins(d.totals.count) : '…'}</span>
+          <span className="atile__label">Оплат</span>
+        </div>
+      </div>
+      <Card title="Крипто-оплаты">
+        {d?.payments.length === 0 && <Empty>Оплат криптой пока не было.</Empty>}
+        <ul className="alog">
+          {(d?.payments ?? []).map((p) => (
+            <li key={p.id}>
+              <time>{formatWhen(p.at)}</time>
+              <p>
+                <strong>{p.user}</strong> · {formatCoins(p.rub)} ₽ → {formatCoins(p.coins)} B
+              </p>
+              <small>
+                {p.amount !== null && p.asset ? `${p.amount} ${p.asset} · ` : ''}заказ #{p.id} · ID {p.userId}
               </small>
             </li>
           ))}
@@ -1044,6 +1130,7 @@ const ACTION: Record<string, string> = {
   maintenance_off: 'выключил тех. работы',
   demo_deposits: 'переключил тест. пополнения',
   star_rate: 'изменил курс звёзд',
+  crypto_rate: 'изменил курс крипты',
   give_case: 'выдал кейс',
   luck_on: 'включил x2 удачу',
   halloween_on: 'настроил Хэллоуин-ивент',

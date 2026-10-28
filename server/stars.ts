@@ -371,7 +371,7 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
       'SELECT stars, credited, created_at FROM star_payments WHERE user_id = $1 ORDER BY created_at DESC LIMIT 3',
       [from.id],
     );
-    const recent = payments.length ? payments.map((p) => `${p.stars} ⭐ → ${fmt(num(p.credited))} B`).join(', ') : 'нет';
+    const recent = payments.length ? payments.map((p) => `${p.stars ? `${p.stars} ⭐` : 'крипта'} → ${fmt(num(p.credited))} B`).join(', ') : 'нет';
     await alertOwners(
       `🆘 Поддержка по оплате от <a href="tg://user?id=${from.id}">${escapeHtml(displayName(user))}</a> (ID ${from.id})\n${escapeHtml(problem)}\nПоследние оплаты: ${recent}`,
     );
@@ -410,7 +410,7 @@ export async function adminPayments() {
     one<{ stars: string; coins: string; count: string; stars24: string }>(
       `SELECT coalesce(sum(stars), 0) AS stars, coalesce(sum(credited), 0) AS coins, count(*) AS count,
          coalesce(sum(stars) FILTER (WHERE created_at > now() - interval '24 hours'), 0) AS stars24
-       FROM star_payments`,
+       FROM star_payments WHERE stars > 0`,
     ),
   ]);
   return {

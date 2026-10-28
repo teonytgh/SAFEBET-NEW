@@ -9,6 +9,7 @@ import { SKY_DEFAULT_MAX, SKY_DEFAULT_POOL, type SkyRun } from '../shared/sky';
 import type { SquidGameView } from '../shared/squid';
 import { SHOUT_COLORS, type Shout, type ShoutColor } from '../shared/shout';
 import { OKUP_CUTS } from '../shared/cases';
+import { CRYPTO_RATE_MAX, CRYPTO_RATE_MIN, DEFAULT_CRYPTO_RATE } from '../shared/crypto';
 
 export interface Maintenance {
   enabled: boolean;
@@ -19,6 +20,8 @@ export interface Settings {
   maintenance: Maintenance;
   /** Coins credited per Telegram Star. */
   starRate: number;
+  /** Coins credited per rouble of a crypto deposit (iteration 38). */
+  cryptoRate: number;
   /** x2 luck event end (ms) while it runs, else null. */
   luckUntil: number | null;
   /** x4 and x8 luck (iteration 35): their end while they run, else null. */
@@ -111,7 +114,8 @@ export type SettingKey =
   | 'squid'
   | 'shout'
   | 'immortal'
-  | 'okup_cut';
+  | 'okup_cut'
+  | 'crypto';
 
 /** Every setting as one row of columns — also folded into the profile query (`buildMe`), saving a round trip. */
 export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
@@ -132,7 +136,8 @@ export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'mainte
             (SELECT value FROM settings WHERE key = 'squid') AS squid,
             (SELECT value FROM settings WHERE key = 'shout') AS shout,
             (SELECT value FROM settings WHERE key = 'immortal') AS immortal,
-            (SELECT value FROM settings WHERE key = 'okup_cut') AS okup_cut`;
+            (SELECT value FROM settings WHERE key = 'okup_cut') AS okup_cut,
+            (SELECT value FROM settings WHERE key = 'crypto') AS crypto`;
 
 export type SettingsRow = {
   maintenance: Maintenance | null;
@@ -154,6 +159,7 @@ export type SettingsRow = {
   shout?: Partial<Record<string, unknown>> | null;
   immortal?: unknown;
   okup_cut?: { factor?: unknown; until?: unknown } | null;
+  crypto?: { rate?: unknown } | null;
 };
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
@@ -164,10 +170,12 @@ export async function getSettings(db?: Queryable): Promise<Settings> {
 
 export function settingsFromRow(row: SettingsRow | undefined | null): Settings {
   const rate = Number(row?.stars?.rate);
+  const cryptoRate = Number(row?.crypto?.rate);
   const until = Number(row?.luck?.until);
   return {
     maintenance: { enabled: !!row?.maintenance?.enabled, message: row?.maintenance?.message ?? '' },
     starRate: Number.isFinite(rate) && rate >= STAR_RATE_MIN && rate <= STAR_RATE_MAX ? rate : DEFAULT_STAR_RATE,
+    cryptoRate: Number.isFinite(cryptoRate) && cryptoRate >= CRYPTO_RATE_MIN && cryptoRate <= CRYPTO_RATE_MAX ? cryptoRate : DEFAULT_CRYPTO_RATE,
     luckUntil: Number.isFinite(until) && until > Date.now() ? until : null,
     luck4Until: untilOf(row?.luck4),
     luck8Until: untilOf(row?.luck8),

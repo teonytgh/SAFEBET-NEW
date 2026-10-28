@@ -97,8 +97,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2). `handle()` also runs `ensureSchema()` once per
-  isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto). `handle()` also runs `ensureSchema()` once per
+  isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
   The old Netlify site (netlify/functions, netlify.toml) is no longer used.
@@ -155,8 +155,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   counted before stay, new credits count ×2.
 - Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`), chance = stake / target ×
   `UPGRADE_RTP` 0.8 (`upgradeChance` in `shared/upgrader.ts`: the house keeps 20 % since iteration 38 — the owner: «почти
-  всегда окуп падает», «зелёный большой»; was 0.88), at most 50 % (`MAX_UPGRADE_CHANCE`, was 75 %; server refuses
-  `too_easy`); quick picks x2/x3/x5/x10/x20. The owner also asked for the needle to «не докрутить» (fake near-misses)
+  всегда окуп падает», «зелёный большой»; was 0.88), at most 75 % (`MAX_UPGRADE_CHANCE`; 50 % for a few hours of
+  iteration 38, then back at the owner's word; server refuses `too_easy`); quick picks by chance 75 / 50 / 30 / 10 %
+  (`targetForChance`: the target whose real chance is closest — the catalog decides how close). The owner also asked for the needle to «не докрутить» (fake near-misses)
   and for luck events that do nothing — refused, see the luck notes: only real, shown odds change. The ring, the % on screen, the target list and the server roll all
   use that one function — the shown chance is the rolled chance (the owner asked to show 75 % and roll 50 %; refused:
   that would be lying to players about real-money odds). No shop anywhere in the app: the owner removed it from the upgrader
@@ -329,6 +330,17 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   the header's empty middle — at the bottom it covered the upgrader's button; a narrow PC window drops the names); a tap
   leads to the event's game, the tacos square mutes / unmutes the music. While it shows on a phone,
   `<html data-hud="phone">` sets `--hud-h`, so pages and sticky `.action-bar`s make room (PC reserves nothing).
+- Crypto deposits (iteration 38, `server/crypto.ts`, rules `shared/crypto.ts`, migration `crypto`): Crypto Pay
+  (@CryptoBot) — the deposit sheet's «Крипта» tab: RUB packs 100…5 000 ₽ or any 50…200 000 ₽ at `cryptoRate` B per ₽
+  (setting `crypto` {rate}, default 1.4 = the owner's «100 ₽ — 140 монет»; owners change it in «Платежи»), a fiat
+  invoice (`currency_type=fiat`, RUB) payable in USDT/TON/BTC/ETH/LTC/TRX/USDC/SOL, opened in Telegram
+  (`mini_app_invoice_url`). Credited once (row lock + `crypto:<invoice_id>` in star_payments) by the signed webhook
+  `POST /api/crypto/webhook` (HMAC-SHA256 of the body, key = SHA-256 of the token; the owner pastes the address shown in
+  «Платежи» into the CryptoBot app's Webhooks) OR by asking CryptoBot (`getInvoices`) when the app polls the order and in
+  the tick (`checkCryptoOrders`, 2 h back). A paid crypto invoice is also a `star_payments` row with stars = 0 and no
+  order: every «deposited» sum (ranks, races, quests, milestones, sources, economy) counts it; Stars-only totals filter
+  `stars > 0`. Like Stars: coins, wagering, the referrer's share, milestones; no promo/partner bonus. Secrets:
+  `CRYPTO_PAY_TOKEN` (never in the repo), optional `CRYPTO_PAY_NET=testnet`. Tests fake CryptoBot with `useCryptoApi`.
 - «Окуп в кейсах» (iteration 38, the owner: «укорочь шансы, в минус уйдём», temporary; owners only, admin «Ивенты»,
   setting `okup_cut` {factor 1/0.75/0.5/0.25/0.1/0 «Без окупа», until|null; one tap in the card applies it; luck can't run with 0
   — `luck_running` / `okup_zero` — or its «шанс окупа ×2» would lie; zero-chance drops vanish from the players' prize list}, `POST /api/admin/okup-cut`, logged): every drop dearer than a

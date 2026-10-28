@@ -96,6 +96,10 @@ export function Economy() {
             <span className="atile__label">Звёзд</span>
           </div>
           <div className="atile">
+            <span className="atile__value">{formatCoins(p.cryptoRub)}</span>
+            <span className="atile__label">Криптой, ₽</span>
+          </div>
+          <div className="atile">
             <span className="atile__value">{formatCoins(p.deposits)}</span>
             <span className="atile__label">Пополнено, B</span>
           </div>

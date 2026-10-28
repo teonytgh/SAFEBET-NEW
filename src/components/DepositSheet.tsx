@@ -9,15 +9,16 @@ import { api, errorMessage } from '../api/client';
 import { queryClient, useMe } from '../api/queries';
 import type { DepositSection } from '../../shared/deposit';
 import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../../shared/stars';
+import { rubToCoins } from '../../shared/crypto';
 import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
-import { haptic, openInvoice } from '../lib/telegram';
+import { haptic, openInvoice, openTelegramLink } from '../lib/telegram';
 import { useDebounced } from '../lib/useDebounced';
 import { toast } from '../store/toast';
 import { closeSheet, useUi } from '../store/ui';
 import { DepositWagerNote } from './Wager';
 
-type Tab = 'stars' | DepositSection;
+type Tab = 'stars' | 'crypto' | DepositSection;
 
 interface Invoice {
   orderId: number;
@@ -37,7 +38,13 @@ interface OrderStatus {
   percent: number;
 }
 
-type Phase = { kind: 'form' } | { kind: 'confirming'; orderId: number; external: boolean } | { kind: 'done'; order: OrderStatus } | { kind: 'late' };
+type Phase =
+  | { kind: 'form' }
+  | { kind: 'confirming'; orderId: number; external: boolean }
+  | { kind: 'done'; order: OrderStatus }
+  | { kind: 'late' }
+  | { kind: 'crypto'; orderId: number; url: string }
+  | { kind: 'cryptoDone'; order: CryptoOrder };
 
 export function DepositSheet() {
   const { sheet } = useUi();
@@ -63,6 +70,8 @@ export function DepositSheet() {
     <Sheet open={open} onClose={closeSheet} title="Пополнение баланса">
       {phase.kind === 'confirming' && <Confirming orderId={phase.orderId} external={phase.external} onPaid={(order) => setPhase({ kind: 'done', order })} onLate={() => setPhase({ kind: 'late' })} />}
       {phase.kind === 'done' && <Success order={phase.order} />}
+      {phase.kind === 'crypto' && <CryptoWaiting orderId={phase.orderId} url={phase.url} onPaid={(order) => setPhase({ kind: 'cryptoDone', order })} onBack={() => setPhase({ kind: 'form' })} />}
+      {phase.kind === 'cryptoDone' && <CryptoSuccess order={phase.order} />}
       {phase.kind === 'late' && (
         <div className="deposit-state">
           <span className="deposit-state__icon deposit-state__icon--wait">
@@ -83,14 +92,17 @@ export function DepositSheet() {
             onChange={setTab}
             options={[
               { value: 'stars', label: 'Звёзды' },
+              { value: 'crypto', label: 'Крипта' },
               { value: 'brainrots', label: 'Брейнроты' },
               { value: 'gears', label: 'Гирсы' },
             ]}
           />
-          {tab !== 'stars' ? (
-            <BrainrotDeposit key={tab} section={tab} onClose={closeSheet} />
-          ) : (
+          {tab === 'stars' ? (
             <StarsForm onInvoice={(orderId, external) => setPhase({ kind: 'confirming', orderId, external })} />
+          ) : tab === 'crypto' ? (
+            <CryptoForm onInvoice={(orderId, url) => setPhase({ kind: 'crypto', orderId, url })} />
+          ) : (
+            <BrainrotDeposit key={tab} section={tab} onClose={closeSheet} />
           )}
         </>
       )}
@@ -341,3 +353,218 @@ function Success({ order }: { order: OrderStatus }) {
 }
 
 
+
+// ---------- Crypto (iteration 38): roubles → coins, paid in USDT / TON / BTC… through @CryptoBot ----------
+
+interface CryptoInfo {
+  enabled: boolean;
+  rate: number;
+  min: number;
+  max: number;
+  assets: string[];
+  packs: { rub: number; coins: number }[];
+}
+
+interface CryptoOrder {
+  orderId: number;
+  status: 'pending' | 'paid' | 'expired';
+  rub: number;
+  coins: number;
+}
+
+const rub = (n: number) => `${formatCoins(n)} ₽`;
+
+/** Opens CryptoBot's invoice: a t.me link stays inside Telegram, anything else in the browser. */
+function openPay(url: string) {
+  if (url.startsWith('https://t.me/')) openTelegramLink(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
+function CryptoForm({ onInvoice }: { onInvoice: (orderId: number, url: string) => void }) {
+  const me = useMe();
+  const info = useQuery({ queryKey: ['crypto'], queryFn: () => api<CryptoInfo>('/api/crypto'), staleTime: 60_000 });
+  const [amount, setAmount] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const d = info.data;
+  if (!d) return <div className="page-loading" aria-busy="true" />;
+  if (!d.enabled) {
+    return (
+      <div className="deposit-state">
+        <span className="deposit-state__icon deposit-state__icon--wait">
+          <Icon name="crypto" size={32} />
+        </span>
+        <p className="deposit-state__title">Крипта скоро</p>
+        <p className="deposit-state__text">Оплату криптой ещё подключают — пока пополняй звёздами или брейнротами.</p>
+      </div>
+    );
+  }
+  const n = Number(amount);
+  const valid = amount !== '' && Number.isInteger(n) && n >= d.min && n <= d.max;
+  const coins = valid ? rubToCoins(n, d.rate) : 0;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!valid) {
+      setError(`От ${rub(d!.min)} до ${rub(d!.max)}`);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const inv = await api<{ orderId: number; url: string }>('/api/crypto/invoice', { body: { rub: n } });
+      haptic('tap');
+      openPay(inv.url);
+      onInvoice(inv.orderId, inv.url);
+    } catch (err) {
+      sfx.error();
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="form" onSubmit={submit} noValidate>
+      <div className="crypto-hero">
+        <span className="crypto-hero__badge" aria-hidden="true">
+          <Icon name="crypto" size={26} />
+        </span>
+        <span>
+          <span className="crypto-hero__title">Криптовалюта</span>
+          <span className="crypto-hero__text">Оплата через @CryptoBot · монеты придут сами</span>
+        </span>
+      </div>
+      <ul className="crypto-assets" aria-label="Чем можно оплатить">
+        {d.assets.map((a) => (
+          <li key={a} className={`crypto-asset crypto-asset--${a.toLowerCase()}`}>
+            {a}
+          </li>
+        ))}
+      </ul>
+
+      <div className="crypto-packs" role="group" aria-label="Сумма пополнения">
+        {d.packs.map((p) => (
+          <button
+            key={p.rub}
+            type="button"
+            className={cx('crypto-pack', String(p.rub) === amount && 'is-active')}
+            aria-pressed={String(p.rub) === amount}
+            onClick={() => {
+              setAmount(String(p.rub));
+              setError(null);
+            }}
+          >
+            <span className="crypto-pack__coins">
+              {formatCoins(p.coins)} <Coin size={16} />
+            </span>
+            <span className="crypto-pack__rub">{rub(p.rub)}</span>
+          </button>
+        ))}
+      </div>
+
+      <label className="field">
+        <span className="field__label">Своя сумма, ₽</span>
+        <span className="stars-calc">
+          <span className={cx('field__control', error && 'has-error')}>
+            <span className="crypto-rub" aria-hidden="true">
+              ₽
+            </span>
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="Например: 300"
+              value={amount}
+              aria-invalid={!!error}
+              onChange={(e) => {
+                setAmount(e.target.value.replace(/\D/g, '').slice(0, 6));
+                setError(null);
+              }}
+            />
+          </span>
+          <span className={cx('stars-calc__result', !valid && 'is-empty')} aria-live="polite">
+            = {valid ? formatCoins(coins) : '0'} <Coin size={20} />
+          </span>
+        </span>
+        {error ? (
+          <span className="field__error">{error}</span>
+        ) : (
+          <span className="field__hint">
+            1 ₽ = {String(d.rate).replace('.', ',')} B · от {rub(d.min)} до {rub(d.max)} · курс монеты — по CryptoBot
+          </span>
+        )}
+      </label>
+
+      <DepositWagerNote rules={me.withdrawRules} />
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen}>
+        <Icon name="crypto" size={18} /> {busy ? 'Создаём счёт…' : valid ? `Оплатить ${rub(n)} криптой` : 'Оплатить криптой'}
+      </button>
+      <p className="form__note form__note--center">
+        {me.user.frozen ? 'Аккаунт заморожен — пополнение недоступно.' : 'Откроется @CryptoBot: выбери монету и оплати — баланс пополнится сам.'}
+      </p>
+    </form>
+  );
+}
+
+/** The player pays in CryptoBot; the order flips to paid by the webhook or the server's own check. */
+function CryptoWaiting({ orderId, url, onPaid, onBack }: { orderId: number; url: string; onPaid: (o: CryptoOrder) => void; onBack: () => void }) {
+  const order = useQuery({
+    queryKey: ['cryptoOrder', orderId],
+    queryFn: () => api<CryptoOrder>(`/api/crypto/orders/${orderId}`),
+    refetchInterval: (q) => (q.state.data && q.state.data.status !== 'pending' ? false : 2500),
+    staleTime: 0,
+  });
+  const handlers = useRef({ onPaid });
+  handlers.current = { onPaid };
+  useEffect(() => {
+    if (order.data?.status !== 'paid') return;
+    void queryClient.invalidateQueries({ queryKey: ['me'] });
+    handlers.current.onPaid(order.data);
+  }, [order.data]);
+  const expired = order.data?.status === 'expired';
+  return (
+    <div className="deposit-state" role="status">
+      <span className={cx('deposit-state__icon', expired ? 'deposit-state__icon--wait' : 'deposit-state__icon--spin')} aria-hidden="true">
+        <Icon name="crypto" size={32} />
+      </span>
+      <p className="deposit-state__title">{expired ? 'Счёт истёк' : 'Ждём оплату в CryptoBot'}</p>
+      <p className="deposit-state__text">
+        {expired
+          ? 'Счёт действовал час. Создай новый — это быстро.'
+          : order.data
+            ? `${rub(order.data.rub)} → ${formatCoins(order.data.coins)} B. Оплати счёт в @CryptoBot — баланс обновится сам, а бот пришлёт сообщение.`
+            : 'Оплати счёт в @CryptoBot — баланс обновится сам.'}
+      </p>
+      {!expired && (
+        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openPay(url)}>
+          <Icon name="crypto" size={18} /> Открыть счёт ещё раз
+        </button>
+      )}
+      <button type="button" className="btn btn--ghost btn--block" onClick={expired ? onBack : closeSheet}>
+        {expired ? 'Новый счёт' : 'Закрыть — оплачу позже'}
+      </button>
+    </div>
+  );
+}
+
+function CryptoSuccess({ order }: { order: CryptoOrder }) {
+  useEffect(() => {
+    sfx.bigWin();
+    haptic('success');
+  }, []);
+  return (
+    <div className="deposit-state deposit-state--done">
+      <span className="deposit-state__icon deposit-state__icon--done" aria-hidden="true">
+        <Icon name="check" size={38} />
+      </span>
+      <p className="deposit-state__title">Баланс успешно пополнен</p>
+      <p className="deposit-state__amount">
+        +{formatCoins(order.coins)} <Coin size={26} />
+      </p>
+      <p className="deposit-state__text">{rub(order.rub)} криптой</p>
+      <button type="button" className="btn btn--primary btn--lg btn--block" onClick={closeSheet} autoFocus>
+        Отлично
+      </button>
+    </div>
+  );
+}
