@@ -33,6 +33,13 @@ import {
   type Data,
 } from './ui';
 
+/** «Окуп в кейсах» (iteration 38): the factor running now — the shown chances must be the real ones. */
+function useOkupCut(): number {
+  return useAdminQuery<Data<typeof AdminApi.readSettings>>(['settings'], '/settings').data?.okupCut.factor ?? 1;
+}
+
+const okupText = (f: number) => `×${String(f).replace('.', ',')}`;
+
 const STATUS_LABEL: Record<Exclude<BrainrotStatus, 'deleted'>, string> = { active: 'Активен', hidden: 'Скрыт', disabled: 'Отключён' };
 const STATUS_HINT: Record<Exclude<BrainrotStatus, 'deleted'>, string> = {
   active: 'Есть в апгрейдере, кейсах и выплатах.',
@@ -390,6 +397,8 @@ export function Cases() {
   const sections = useAdminQuery<SectionRow[]>(['sections'], '/sections');
   const [editing, setEditing] = useState<AdminCase | 'new' | null>(null);
   const sectionName = (id: number | null) => sections.data?.find((s) => s.id === id)?.title;
+  const catalog = useCatalog();
+  const cut = useOkupCut();
   return (
     <>
       <FreeCaseRules />
@@ -407,9 +416,28 @@ export function Cases() {
           По умолчанию шансы считаются сами из цен каталога: средний дроп — 88% цены кейса, окуп (дроп дороже кейса) — {pct(PROFIT_SHARE)}. Любому брейнроту в
           кейсе можно задать свой шанс (от 0,0001%) или «Невозможно» — изменения сразу видят все игроки. Кейс с ручными шансами сервер сам не пересобирает.
         </p>
+        {cut < 1 && (
+          <div className="anote anote--warn" role="status">
+            <p>
+              Включён «Окуп {okupText(cut)}» (Ивенты): во всех платных кейсах дропы дороже кейса выпадают в {Math.round(1 / cut)} раза реже. Ниже — реальные шансы и дроп с
+              учётом этого.
+            </p>
+          </div>
+        )}
         <ul className="alist">
           {(list.data ?? []).map((c) => {
             const h = c.health;
+            // A paid case shows what it really pays now (the server's weights carry «Окуп ×…»).
+            const real =
+              c.price > 0 && c.items.length
+                ? c.items.reduce(
+                    (acc, i) => {
+                      const price = catalog.byId.get(i.brainrotId)?.price ?? 0;
+                      return { ev: acc.ev + price * i.weight, profit: acc.profit + (price > c.price ? i.weight : 0) };
+                    },
+                    { ev: 0, profit: 0 },
+                  )
+                : null;
             return (
               <li key={c.id}>
                 <button type="button" className={cx('alist__btn acat-row', c.status !== 'active' && 'is-dim')} onClick={() => setEditing(c)}>
@@ -417,7 +445,12 @@ export function Cases() {
                   <span className="acat-row__text">
                     <span className="acat-row__name">{c.name}</span>
                     <span className="acat-row__meta">
-                      {c.items.length} предм.{h ? ` · дроп ${pct(h.rtp)}${c.kind !== 'paid' ? ' от 34 B' : ''} · окуп ${pct(h.profit)}` : ''}
+                      {c.items.length} предм.
+                      {real
+                        ? ` · дроп ${pct(real.ev / c.price)} · окуп ${pct(real.profit)}`
+                        : h
+                          ? ` · дроп ${pct(h.rtp)}${c.kind !== 'paid' ? ' от 34 B' : ''} · окуп ${pct(h.profit)}`
+                          : ''}
                       {c.mystery ? ' · мистери' : ''}
                       {c.kind === 'paid' && sectionName(c.sectionId) ? ` · ${sectionName(c.sectionId)}` : ''}
                     </span>
@@ -650,6 +683,15 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
     free ? 0 : p,
   );
   const chances = solved.probs;
+  // What the case really rolls now: «Окуп ×…» on top (a «Свой %» starts from the chance before it, as stored).
+  const cut = useOkupCut();
+  const real = solveCaseChances(
+    priced.map((i) => i.price),
+    fixedNow,
+    free ? 0 : p,
+    1,
+    cut,
+  );
   const fixedSum = fixedNow.reduce<number>((s, f) => s + (f ?? 0), 0);
   const badChance = priced.some((it, k) => {
     if (modeOf(it.fixed) !== 'fixed') return false;
@@ -796,9 +838,10 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
       </div>
       <div className="ametric">
         <span>
-          Средний дроп: {formatCoins(Math.round(solved.ev))} B{!free && p > 0 ? ` (${pct(solved.rtp)} цены)` : ''}
+          Средний дроп: {formatCoins(Math.round(real.ev))} B{!free && p > 0 ? ` (${pct(real.rtp)} цены)` : ''}
         </span>
-        {!free && p > 0 && <span className="pill pill--green">окуп {pct(solved.profit)}</span>}
+        {!free && p > 0 && <span className="pill pill--green">окуп {pct(real.profit)}</span>}
+        {!free && p > 0 && cut < 1 && <span className="pill pill--gold">окуп {okupText(cut)} включён</span>}
         {solved.manual && <span className="pill pill--gold">ручные шансы</span>}
       </div>
       {chanceError && (
@@ -806,9 +849,9 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
           <p>{chanceError}</p>
         </div>
       )}
-      {solved.manual && !free && p > 0 && solved.rtp > 1 && (
+      {solved.manual && !free && p > 0 && real.rtp > 1 && (
         <div className="anote anote--warn" role="status">
-          <p>С такими шансами кейс в минусе: в среднем выдаёт {pct(solved.rtp)} своей цены. Кейс откроется как настроено — проверь, что так и задумано.</p>
+          <p>С такими шансами кейс в минусе: в среднем выдаёт {pct(real.rtp)} своей цены. Кейс откроется как настроено — проверь, что так и задумано.</p>
         </div>
       )}
       {items.length >= 2 && (free || p > 0) && !solved.ok && !solved.manual && (
@@ -839,7 +882,8 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
                 <span className="aitems__name">
                   {b?.name ?? it.brainrotId}
                   <small>
-                    {formatCoins(it.price)} B · <b className={cx('achance__now', mode !== 'auto' && 'is-manual')}>{mode === 'never' ? 'невозможно' : formatAdminChance(chances[k]!)}</b>
+                    {formatCoins(it.price)} B · <b className={cx('achance__now', mode !== 'auto' && 'is-manual')}>{mode === 'never' ? 'невозможно' : formatAdminChance(real.probs[k]!)}</b>
+                    {mode === 'fixed' && cut < 1 && it.price > p && p > 0 && <> · задан {formatAdminChance(chances[k]!)}</>}
                   </small>
                 </span>
                 <button type="button" className="icon-btn icon-btn--ghost" aria-label="Убрать" onClick={() => setItems((list) => list.filter((x) => x.brainrotId !== it.brainrotId))}>
