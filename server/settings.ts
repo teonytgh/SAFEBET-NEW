@@ -8,6 +8,7 @@ import { tacosActive } from '../shared/tacos';
 import { SKY_DEFAULT_MAX, SKY_DEFAULT_POOL, type SkyRun } from '../shared/sky';
 import type { SquidGameView } from '../shared/squid';
 import { SHOUT_COLORS, type Shout, type ShoutColor } from '../shared/shout';
+import { OKUP_CUTS } from '../shared/cases';
 
 export interface Maintenance {
   enabled: boolean;
@@ -48,6 +49,14 @@ export interface Settings {
   shout: Shout | null;
   /** Admins who turned immortality on for trailers (iteration 37): their room passes carry it. */
   immortal: number[];
+  /** «Окуп в кейсах» (iteration 38, owners): the окуп chance of paid cases × factor until `until` (null = until switched off). */
+  okupCut: OkupCut;
+}
+
+export interface OkupCut {
+  /** 1 = as usual; 0.5 = drops dearer than the case half as often. */
+  factor: number;
+  until: number | null;
 }
 
 export interface SkySettings {
@@ -101,7 +110,8 @@ export type SettingKey =
   | 'sky'
   | 'squid'
   | 'shout'
-  | 'immortal';
+  | 'immortal'
+  | 'okup_cut';
 
 /** Every setting as one row of columns — also folded into the profile query (`buildMe`), saving a round trip. */
 export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,
@@ -121,7 +131,8 @@ export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'mainte
             (SELECT value FROM settings WHERE key = 'sky') AS sky,
             (SELECT value FROM settings WHERE key = 'squid') AS squid,
             (SELECT value FROM settings WHERE key = 'shout') AS shout,
-            (SELECT value FROM settings WHERE key = 'immortal') AS immortal`;
+            (SELECT value FROM settings WHERE key = 'immortal') AS immortal,
+            (SELECT value FROM settings WHERE key = 'okup_cut') AS okup_cut`;
 
 export type SettingsRow = {
   maintenance: Maintenance | null;
@@ -142,6 +153,7 @@ export type SettingsRow = {
   squid?: Partial<Record<string, unknown>> | null;
   shout?: Partial<Record<string, unknown>> | null;
   immortal?: unknown;
+  okup_cut?: { factor?: unknown; until?: unknown } | null;
 };
 
 export async function getSettings(db?: Queryable): Promise<Settings> {
@@ -176,7 +188,17 @@ export function settingsFromRow(row: SettingsRow | undefined | null): Settings {
     squid: squidOf(row?.squid ?? null),
     shout: shoutOf(row?.shout ?? null),
     immortal: Array.isArray(row?.immortal) ? (row.immortal as unknown[]).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0) : [],
+    okupCut: okupCutOf(row?.okup_cut ?? null),
   };
+}
+
+/** A cut that has run out is no cut. */
+function okupCutOf(v: { factor?: unknown; until?: unknown } | null): OkupCut {
+  const factor = Number(v?.factor);
+  const until = Number(v?.until);
+  if (!(OKUP_CUTS as readonly number[]).includes(factor) || factor >= 1) return { factor: 1, until: null };
+  if (Number.isFinite(until) && until > 0) return until > Date.now() ? { factor, until } : { factor: 1, until: null };
+  return { factor, until: null };
 }
 
 function shoutOf(v: Partial<Record<string, unknown>> | null): Shout | null {

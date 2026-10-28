@@ -141,9 +141,39 @@ export const MIN_FIXED_CHANCE = 0.000001;
  * Chances with the admin's hand-set ones (`fixed[i]`, 0…1; null = automatic). Fixed items get exactly their
  * chance; the automatic ones share what is left, in the proportions solveChances gives them. Without
  * automatic items (or when the fixed ones take everything) the fixed chances are scaled to 100 %. A case
- * with any fixed chance is the admin's call: `ok` only says whether it can drop anything at all.
+ * with any fixed chance is the admin's call: `ok` only says whether it can drop anything at all. `cut` < 1 is the
+ * temporary «Окуп ×0.5» on top (cutOkup).
  */
-export function solveCaseChances(prices: readonly number[], fixed: readonly (number | null)[], casePrice: number, luck = 1): ChanceSolution & { manual: boolean } {
+export function solveCaseChances(prices: readonly number[], fixed: readonly (number | null)[], casePrice: number, luck = 1, cut = 1): ChanceSolution & { manual: boolean } {
+  const s = solveCaseChancesAt(prices, fixed, casePrice, luck);
+  if (!(cut < 1) || casePrice <= 0) return s;
+  const probs = cutOkup(s.probs, prices, casePrice, cut);
+  const ps = prices.map((p) => Math.max(p, 0.01));
+  const ev = mean(ps, probs);
+  return { ...s, probs, ev, rtp: ev / casePrice, profit: probs.reduce((sum, x, i) => sum + (ps[i]! > casePrice ? x : 0), 0) };
+}
+
+/** The choices of «Окуп в кейсах» (admin «Ивенты»): 1 = as usual. */
+export const OKUP_CUTS = [1, 0.75, 0.5, 0.25] as const;
+
+/**
+ * «Окуп ×0.5» (iteration 38, the owner, for a while): every drop dearer than a paid case gets `factor` of its chance
+ * — the hand-set ones too — and the freed chance goes to the cheaper drops in their own proportions, so the case pays
+ * less on average. Free and bonus cases (no price) stay as they are.
+ */
+export function cutOkup(probs: readonly number[], prices: readonly number[], casePrice: number, factor: number): number[] {
+  if (!(factor < 1) || casePrice <= 0) return [...probs];
+  const f = Math.max(0, factor);
+  const dear = prices.map((p) => Math.max(p, 0.01) > casePrice);
+  const dearSum = probs.reduce((s, x, i) => s + (dear[i] ? x : 0), 0);
+  const cheapSum = probs.reduce((s, x, i) => s + (dear[i] ? 0 : x), 0);
+  // Nothing dear to cut, or nothing cheaper to give the chance to: as it is.
+  if (dearSum <= 0 || cheapSum <= 0) return [...probs];
+  const grow = 1 + (dearSum * (1 - f)) / cheapSum;
+  return probs.map((x, i) => (dear[i] ? x * f : x * grow));
+}
+
+function solveCaseChancesAt(prices: readonly number[], fixed: readonly (number | null)[], casePrice: number, luck: number): ChanceSolution & { manual: boolean } {
   const manual = fixed.some((f) => f !== null && f !== undefined);
   if (!manual) return { ...solveChances(prices, casePrice, luck), manual };
   const n = prices.length;

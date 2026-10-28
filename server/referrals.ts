@@ -88,9 +88,20 @@ async function giveReferralCase(c: Queryable, userId: number) {
 export type BindResult = 'bound' | 'self' | 'already' | 'cycle' | 'missing';
 
 /**
- * Makes `userId` a referral of `referrerId` if they aren't anyone's yet; both get a referral case opening
- * right away (the owner's call). Runs inside the caller's transaction; the referrer is told in the bot
- * afterwards (see notifyBound).
+ * The referral case comes ONCE per account (the owner: «хоть миллион позовет — один раз»): at the account's first
+ * referral link — when it is bound to someone, or when its first friend comes, whichever is first. An account that
+ * is somebody's referral or already has a friend has had it.
+ */
+async function hadReferralCase(c: Queryable, userId: number, referredBy: string | null): Promise<boolean> {
+  if (referredBy) return true;
+  const { rows } = await c.query('SELECT 1 FROM users WHERE referred_by = $1 LIMIT 1', [userId]);
+  return rows.length > 0;
+}
+
+/**
+ * Makes `userId` a referral of `referrerId` if they aren't anyone's yet. Each of them gets a referral case opening
+ * right away (the owner's call) unless their account has had one already (hadReferralCase). Runs inside the
+ * caller's transaction; the referrer is told in the bot afterwards (see notifyBound).
  */
 export async function bindReferral(c: Queryable, userId: number, referrerId: number): Promise<BindResult> {
   if (userId === referrerId) return 'self';
@@ -111,18 +122,28 @@ export async function bindReferral(c: Queryable, userId: number, referrerId: num
     [referrerId, userId],
   );
   if (loop.length) return 'cycle';
+  // Asked before the binding below (it would make the referrer look as if they had a friend already).
+  const friendGets = !(await hadReferralCase(c, userId, me.referred_by));
+  const referrerGets = !(await hadReferralCase(c, referrerId, rows.find((r) => num(r.id) === referrerId)!.referred_by));
   await c.query('UPDATE users SET referred_by = $2, referred_at = now() WHERE id = $1', [userId, referrerId]);
-  await giveReferralCase(c, userId);
-  await giveReferralCase(c, referrerId);
+  if (friendGets) await giveReferralCase(c, userId);
+  if (referrerGets) await giveReferralCase(c, referrerId);
   return 'bound';
 }
 
 export async function notifyBound(referrerId: number, userId: number) {
   const u = await one<{ id: string; username: string | null; first_name: string; last_name: string | null }>('SELECT id, username, first_name, last_name FROM users WHERE id = $1', [userId]);
+  // The referrer's case came with this friend only if it is their first and nobody brought them (hadReferralCase).
+  const r = await one<{ first: boolean }>(
+    `SELECT (referred_by IS NULL AND (SELECT count(*) FROM users f WHERE f.referred_by = $1) = 1) AS first FROM users WHERE id = $1`,
+    [referrerId],
+  );
   await botApi('sendMessage', {
     chat_id: referrerId,
     parse_mode: 'HTML',
-    text: `🎉 По твоей ссылке пришёл ${escapeHtml(u ? displayName(u) : 'новый друг')}!\nТебе и другу — по реферальному кейсу. С каждого его пополнения тебе — процент на реферальный баланс, сразу.`,
+    text: `🎉 По твоей ссылке пришёл ${escapeHtml(u ? displayName(u) : 'новый друг')}!\n${
+      r?.first ? 'Тебе и другу — по реферальному кейсу (он даётся один раз на аккаунт).' : 'Другу — реферальный кейс (тебе он уже доставался: один раз на аккаунт).'
+    } С каждого его пополнения тебе — процент на реферальный баланс, сразу.`,
   });
 }
 

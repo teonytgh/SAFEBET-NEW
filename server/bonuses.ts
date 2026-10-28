@@ -159,8 +159,10 @@ export async function openConsolation(v: Viewer, idParam: string) {
 
 export async function bonusSummary(v: Viewer) {
   const [u, keys, consolations, cashback] = await Promise.all([
-    one<{ free_case_at: string | null; nick_case_at: string | null; first_name: string; last_name: string | null }>(
-      'SELECT free_case_at, nick_case_at, first_name, last_name FROM users WHERE id = $1',
+    one<{ free_case_at: string | null; nick_case_at: string | null; first_name: string; last_name: string | null; ref_had: boolean }>(
+      `SELECT free_case_at, nick_case_at, first_name, last_name,
+              (referred_by IS NOT NULL OR EXISTS (SELECT 1 FROM users f WHERE f.referred_by = users.id)) AS ref_had
+       FROM users WHERE id = $1`,
       [v.id],
     ),
     q<{ case_id: string; count: number }>('SELECT case_id, count FROM case_keys WHERE user_id = $1 AND count > 0', [v.id]),
@@ -173,6 +175,8 @@ export async function bonusSummary(v: Viewer) {
     free: { readyAt: freeAt ? freeAt + FREE_CASE_COOLDOWN_MS : null },
     nick: { readyAt: nickAt ? nickAt + NICK_CASE_COOLDOWN_MS : null, tag: NICK_TAG, tagged: !!u && hasNickTag(u.first_name, u.last_name) },
     referralKeys: keys.find((k) => k.case_id === 'referral')?.count ?? 0,
+    /** The referral case comes once per account (iteration 38): true once this account has had it. */
+    referralHad: !!u?.ref_had,
     cashback,
     consolations: consolations.map((c) => ({ id: num(c.id), stake: num(c.stake_value) })),
   };

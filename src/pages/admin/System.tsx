@@ -8,6 +8,7 @@ import { Switch } from '../../components/Toggle';
 import { EVENT_INFO, MAX_SNAP_MINUTES, SNAP_DEFAULT_EVENTS, type EventId } from '../../../shared/events';
 import { useCatalog, useMe } from '../../api/queries';
 import { SHOUT_COLORS, SHOUT_COLOR_LABEL, SHOUT_MAX, type ShoutColor } from '../../../shared/shout';
+import { OKUP_CUTS } from '../../../shared/cases';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { toast } from '../../store/toast';
 import type * as StarsApi from '../../../server/stars';
@@ -136,8 +137,10 @@ export function Payments() {
 // ---------- Events: x2 luck and Halloween ----------
 
 export function Luck() {
+  const me = useMe();
   return (
     <>
+      {me.user.isOwner && <OkupCutCard />}
       <ShoutCard />
       <ImmortalCard />
       <SquidCard />
@@ -148,6 +151,55 @@ export function Luck() {
       <LookEventCard kind="upgrade" />
       <TacosCard />
     </>
+  );
+}
+
+/**
+ * «Окуп в кейсах» (iteration 38, owners): for a while the drops dearer than a paid case come out ×0.75 / ×0.5 / ×0.25
+ * as often — hand-set chances too; the freed chance goes to the cheaper drops.
+ */
+const okupLabel = (f: number) => (f >= 1 ? 'Обычный' : `×${String(f).replace('.', ',')}`);
+
+function OkupCutCard() {
+  const label = okupLabel;
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const now = useNow(1000);
+  const [factor, setFactor] = useState<number | null>(null);
+  const [hours, setHours] = useState('0');
+  const save = useAdminAction((body: { factor: number; hours: number }) => adminApi<Data<typeof AdminApi.setOkupCut>>('/okup-cut', 'POST', body), {
+    success: (r) => (r.okupCut.factor >= 1 ? 'Окуп снова обычный' : `Окуп ${label(r.okupCut.factor)} включён во всех платных кейсах`),
+    catalog: true,
+  });
+  const cut = settings.data?.okupCut;
+  if (!cut) return null;
+  const on = cut.factor < 1;
+  const pick = factor ?? (on ? cut.factor : 0.5);
+  const h = Math.min(720, Math.floor(Number(hours) || 0));
+  return (
+    <Card title="Окуп в кейсах">
+      <div className={cx('arow', on && 'is-on')}>
+        <div>
+          <p className="arow__title">
+            {on ? `Сейчас ${label(cut.factor)}${cut.until ? ` · ещё ${formatCountdown(Math.max(0, cut.until - now))}` : ' · пока не выключишь'}` : 'Сейчас обычный'}
+          </p>
+          <p className="acard__text">
+            Во всех платных кейсах и батлах дропы дороже кейса выпадают реже во столько раз — и с ручными шансами тоже. Освободившийся шанс уходит дешёвым дропам, поэтому
+            в среднем кейсы отдают меньше. Бесплатные, бонусные и тикетные кейсы не меняются. Удача x2/x4/x8 умножает уже урезанный шанс.
+          </p>
+        </div>
+      </div>
+      <Segmented label="Множитель окупа" value={String(pick)} onChange={(v) => setFactor(Number(v))} options={OKUP_CUTS.map((f) => ({ value: String(f), label: label(f) }))} />
+      {pick < 1 && (
+        <Field label="На сколько часов (0 — пока не выключишь)">
+          <span className="ainput ainput--short">
+            <input inputMode="numeric" aria-label="Часы" value={hours} onChange={(e) => setHours(e.target.value.replace(/\D/g, '').slice(0, 3))} />
+          </span>
+        </Field>
+      )}
+      <button type="button" className="btn btn--primary btn--block" disabled={save.isPending} onClick={() => save.mutate({ factor: pick, hours: pick < 1 ? h : 0 })}>
+        {pick >= 1 ? 'Вернуть обычный окуп' : `Включить ${label(pick)}${h ? ` на ${h} ч` : ''}`}
+      </button>
+    </Card>
   );
 }
 
@@ -698,7 +750,7 @@ function LuckCard() {
           </p>
           <p className="acard__text">
             Пока ивент идёт, шанс окупных дропов (дороже кейса) во всех кейсах и батлах {level.text}, а среднее остаётся 88 % — дешёвые дропы
-            становятся дешевле. На главной висит баннер с таймером. Если идут несколько, действует самая сильная.
+            становятся дешевле. На главной висит баннер с таймером. Если идут несколько, действует самая сильная. При урезанном окупе удача умножает уже урезанный шанс.
           </p>
         </div>
       </div>
@@ -1016,6 +1068,7 @@ const ACTION: Record<string, string> = {
   withdraw_reject: 'отклонил вывод',
   withdraw_rules: 'изменил правила вывода',
   wager_clear: 'снял отыгрыш',
+  okup_cut: 'изменил шанс окупа в кейсах',
   admin_add: 'выдал админку',
   admin_remove: 'снял админку',
   section_create: 'создал тему',

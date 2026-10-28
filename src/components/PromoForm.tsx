@@ -42,7 +42,7 @@ export function PromoForm({ onDone, inline, cta = 'Активировать', pl
       }
       toast(
         res.type === 'referral'
-          ? 'Ты теперь в команде друга — реферальный кейс уже ждёт в «Бонусах»'
+          ? 'Ты теперь в команде друга — реферальный кейс (один на аккаунт) ждёт в «Бонусах», если ещё не доставался'
           : res.type === 'case'
             ? `Бесплатное открытие кейса «${catalog.caseById.get(res.caseId)?.name ?? res.caseId}» добавлено`
             : res.type === 'coins'

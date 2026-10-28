@@ -207,7 +207,7 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
       }
       paid = 0;
     } else if (table.bonus === 'referral') {
-      throw bad('need_invite', 'Пригласи друга по своей ссылке — и вы оба получите этот кейс');
+      throw bad('need_invite', 'Реферальный кейс даётся один раз на аккаунт: за вход по ссылке друга или за первого друга по твоей ссылке');
     } else if (table.bonus === 'nick') {
       await takeNickCase(c, v.id, nickTagged);
       // Free: its drop is bonus value (the wagering adds it), never a played stake.
@@ -332,7 +332,7 @@ export async function activatePromo(v: Viewer, body: Body) {
     }>('SELECT * FROM promo_codes WHERE code_key = $1 FOR UPDATE', [key]);
     const promo = rows[0];
     if (!promo) {
-      // A friend's partner code: you become their referral (once), and you both get a referral case.
+      // A friend's partner code: you become their referral (once); the referral case comes once per account.
       const referrer = /^[a-z0-9_]{4,16}$/i.test(code.trim()) ? await referrerByCode(c, code) : null;
       if (referrer === null) throw bad('promo_invalid', 'Такого промокода нет');
       const bound = await bindReferral(c, v.id, referrer);

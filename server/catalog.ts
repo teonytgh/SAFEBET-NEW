@@ -66,12 +66,13 @@ interface ItemRow {
  * Chances come from current prices (solveChances), so a price edit in the catalog re-balances every case;
  * chances the admin set by hand stay exactly as set and the rest share what is left.
  */
-function withChances(items: ItemRow[], casePrice: number, luck: number) {
+function withChances(items: ItemRow[], casePrice: number, luck: number, cut: number) {
   const solution = solveCaseChances(
     items.map((i) => i.price),
     items.map((i) => i.fixed),
     casePrice,
     luck,
+    cut,
   );
   return { solution, items: items.map((i, k): CaseItem => ({ brainrotId: i.brainrotId, weight: solution.probs[k]!, fixed: i.fixed })) };
 }
@@ -108,10 +109,11 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
     ).catch(() => []),
   ]);
   const luck = luckMultiplier(settings);
+  const cut = settings.okupCut.factor;
   return cases.map((c) => {
     const price = num(c.price);
     const own = items.filter((i) => i.case_id === c.id).map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price), fixed: fixedOf(i.fixed_chance) }));
-    const table = withChances(own, price, luck).items;
+    const table = withChances(own, price, luck, cut).items;
     return {
       id: c.id,
       name: c.name,
@@ -157,9 +159,9 @@ export async function caseDropTable(c: Queryable, caseId: string) {
     )
   ).rows.map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price), fixed: fixedOf(i.fixed_chance) }));
   const price = num(kase.price);
-  const luck = luckMultiplier(await getSettings(c));
+  const settings = await getSettings(c);
   const priceOf = new Map(items.map((i) => [i.brainrotId, i.price]));
-  const { solution, items: table } = withChances(items, price, luck);
+  const { solution, items: table } = withChances(items, price, luckMultiplier(settings), settings.okupCut.factor);
   // A case whose every item costs more than the case would pay out at a loss; the healer fixes it within a minute.
   // Hand-set chances are the admin's decision: such a case opens as configured.
   const losing = price > 0 && !solution.manual && solution.rtp > 1;

@@ -1,5 +1,5 @@
 import { AUTO_PROMO_WORDS, currentPromo } from '../shared/promo';
-import { MIN_FIXED_CHANCE } from '../shared/cases';
+import { MIN_FIXED_CHANCE, OKUP_CUTS } from '../shared/cases';
 import { STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
 import { MEDIA_PLATFORMS, type MediaPlatform } from '../shared/types';
 import type { Viewer } from './auth';
@@ -247,6 +247,23 @@ export async function setImmortal(admin: Viewer, body: Body) {
     await log(c, admin, on ? 'immortal_on' : 'immortal_off', admin.id, {});
     return { on };
   });
+}
+
+/**
+ * «Окуп в кейсах» (iteration 38, owners): every drop dearer than a paid case — hand-set chances too — × factor, for N
+ * hours or until switched back (0 h). The freed chance goes to the cheaper drops, so cases pay less on average.
+ */
+export async function setOkupCut(admin: Viewer, body: Body) {
+  if (!admin.isOwner) throw forbidden('Шанс окупа меняет только владелец');
+  const factor = Number(body.factor);
+  if (!(OKUP_CUTS as readonly number[]).includes(factor)) throw bad('invalid', 'Выбери множитель окупа');
+  const hours = body.hours === undefined || body.hours === null ? 0 : int(body.hours, 'часы', 0, 720);
+  const value = factor >= 1 ? { factor: 1, until: null } : { factor, until: hours ? Date.now() + hours * 3_600_000 : null };
+  await tx(async (c) => {
+    await setSetting(c, 'okup_cut', value);
+    await log(c, admin, 'okup_cut', null, value);
+  });
+  return { okupCut: value };
 }
 
 /** «Снять отыгрыш» (owners only): the player may withdraw at once; written to the log with what was left. */

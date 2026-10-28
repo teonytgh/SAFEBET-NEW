@@ -97,7 +97,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -319,6 +319,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   the header's empty middle — at the bottom it covered the upgrader's button; a narrow PC window drops the names); a tap
   leads to the event's game, the tacos square mutes / unmutes the music. While it shows on a phone,
   `<html data-hud="phone">` sets `--hud-h`, so pages and sticky `.action-bar`s make room (PC reserves nothing).
+- «Окуп в кейсах» (iteration 38, the owner: «укорочь шансы, в минус уйдём», temporary; owners only, admin «Ивенты»,
+  setting `okup_cut` {factor 1/0.75/0.5/0.25, until|null}, `POST /api/admin/okup-cut`, logged): every drop dearer than a
+  PAID case — hand-set chances too — × factor, the freed chance goes to the cheaper drops in their proportions, so cases
+  and battles pay less on average (`cutOkup` → `solveCaseChances(…, cut)`, applied in `withChances` only: the healer and
+  the case editor keep the usual model). Free, bonus and ticket cases (price 0) don't change; luck multiplies the cut
+  chance. Migration `ref_once` switched ×0.5 on; tests delete the setting. No player text may promise «88 %» while it runs.
 - Luck x4 / x8 (iteration 35, settings `luck4` / `luck8`, admin «Ивенты» → Удача x2/x4/x8, the owner's icons
   `public/events/luck-x4|x8.webp`): REAL like x2 — the окуп share is ×4 / ×8 (capped at 50 %) and the average stays 88 %
   (`luckMultiplier` → `solveChances`). The owner asked for «ничего не делают» like the FUSE events; refused, because a
@@ -465,8 +471,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   {text, authorName, authorPhoto, at} — the posting owner's Telegram name and photo; rides with `/api/catalog`, so it
   appears live in every open app as `AnnouncementBanner` under the header; each device hides it by its `at`
   (`brainrotcrash:announce-seen`), a new one shows again; empty text clears it. Not the bot broadcast.
-- «Бонусы» (`server/bonuses.ts`): bonus cases `kind='bonus'` — `referral` (a key for both sides right on
-  binding — the owner's explicit choice, don't move it back to the deposit) and `nick` (name ends with «@BrainrotCrash», any case — `NICK_TAG`, getChat on every open, 12 h);
+- «Бонусы» (`server/bonuses.ts`): bonus cases `kind='bonus'` — `referral` (a key right on binding — the owner's
+  explicit choice, don't move it back to the deposit; iteration 38: ONCE per account, «хоть миллион позовет»: at the
+  account's first referral link — bound to someone, or its first friend, whichever comes first (`hadReferralCase` in
+  `server/referrals.ts`); migration `ref_once` trimmed the unopened extras, what it took is in `ref_case_trim`) and `nick` (name ends with «@BrainrotCrash», any case — `NICK_TAG`, getChat on every open, 12 h);
   weekly cashback on net loss (cases, battles) at the brainrot rank's percent (3–8 %, `cashbackPercent` in
   `server/ranks.ts`), collected on Fridays (MSK) only — every finished week not collected
   yet, up to 4 back (`not_friday` otherwise); consolation spin (coins 1–30) after losing an upgrade with stake ≥ 300,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_RTP, PROFIT_SHARE, solveCaseChances, solveChances } from './cases';
+import { MAX_RTP, PROFIT_SHARE, cutOkup, solveCaseChances, solveChances } from './cases';
 
 const PRICES = [45, 45, 55, 71, 90, 120, 160, 420, 2100];
 
@@ -48,5 +48,33 @@ describe('x4 / x8 luck (iteration 35)', () => {
       expect(s.rtp).toBeCloseTo(base.rtp, 2);
       expect(s.rtp).toBeLessThanOrEqual(MAX_RTP + 1e-9);
     }
+  });
+});
+
+describe('«Окуп ×0.5» (iteration 38)', () => {
+  const mean = (probs: number[], prices: number[]) => probs.reduce((s, p, i) => s + p * prices[i]!, 0);
+  it('halves the chance of every drop dearer than the case and gives it to the cheaper ones', () => {
+    const s = solveCaseChances(PRICES, PRICES.map(() => null), 99);
+    const c = solveCaseChances(PRICES, PRICES.map(() => null), 99, 1, 0.5);
+    expect(c.profit).toBeCloseTo(s.profit / 2, 12);
+    expect(c.probs.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+    expect(c.ev).toBeLessThan(s.ev);
+    expect(c.ev).toBeCloseTo(mean(c.probs, PRICES), 9);
+    // The cheaper drops keep their proportions.
+    expect(c.probs[0]! / c.probs[3]!).toBeCloseTo(s.probs[0]! / s.probs[3]!, 9);
+  });
+
+  it('cuts hand-set chances too; leaves free cases, all-dear and nothing-dear cases alone', () => {
+    const fixed = PRICES.map((_, i) => (i === 8 ? 0.2 : null));
+    const c = solveCaseChances(PRICES, fixed, 99, 1, 0.5);
+    expect(c.probs[8]).toBeCloseTo(0.1, 12);
+    expect(c.rtp).toBeLessThan(solveCaseChances(PRICES, fixed, 99).rtp);
+    expect(cutOkup([0.5, 0.5], [10, 20], 0, 0.5)).toEqual([0.5, 0.5]);
+    expect(cutOkup([0.5, 0.5], [100, 200], 50, 0.5)).toEqual([0.5, 0.5]);
+    expect(cutOkup([0.5, 0.5], [10, 20], 50, 0.5)).toEqual([0.5, 0.5]);
+    expect(cutOkup([0.9, 0.1], [10, 100], 50, 1)).toEqual([0.9, 0.1]);
+    const half = cutOkup([0.9, 0.1], [10, 100], 50, 0.5);
+    expect(half[1]).toBeCloseTo(0.05, 12);
+    expect(half[0]).toBeCloseTo(0.95, 12);
   });
 });

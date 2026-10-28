@@ -12,6 +12,7 @@ import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { healCases } from './caseHealth';
+import { ensureSchema } from './autoMigrate';
 import { verifyLiveTicket, withLiveScope } from './live';
 import { dropsByIds } from './liveDrops';
 import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared/bonuses';
@@ -131,6 +132,10 @@ beforeAll(async () => {
   // 18+: the test players have accepted the consent (the iteration 31 tests check the gate with a player who hasn't).
   await pool.query(`ALTER TABLE users ALTER COLUMN terms_version SET DEFAULT ${TERMS_VERSION}`);
   usePool(pool as unknown as PoolLike);
+  // The Worker's own migrations run once here (as on the first request), then: iteration 38 switched «Окуп ×0.5» on
+  // for production; the tests check the usual model unless they turn it on.
+  await ensureSchema();
+  await pool.query(`DELETE FROM settings WHERE key = 'okup_cut'`);
   useNotifier(async (chatId, html) => {
     sent.push({ chatId, html });
     return true;
@@ -1479,7 +1484,8 @@ describe('referrals and bonuses', () => {
     const ref = String((await pool.query('SELECT referred_by FROM users WHERE id = $1', [NEW6])).rows[0].referred_by);
     expect([String(FRANK), String(EVE)]).toContain(ref);
     expect(await keys(NEW6)).toBe(1);
-    expect((await keys(FRANK)) - fk + ((await keys(EVE)) - ek)).toBe(1);
+    // At most one more on the referrers' side: the referral case comes once per account (iteration 38).
+    expect((await keys(FRANK)) - fk + ((await keys(EVE)) - ek)).toBeLessThanOrEqual(1);
     // Your own link: nothing.
     const own = await stats(FRANK);
     await start(FRANK, `/start r-${frank}`);
@@ -3325,5 +3331,103 @@ describe('iteration 37: «Батл пасс»', () => {
     s = await ok(P, 'GET', '/api/pass');
     expect(s.claimed).toContain('plus:1');
     expect((await call(P, 'POST', '/api/pass/claim')).data.error).toBe('nothing');
+  });
+});
+
+describe('iteration 38: the referral case once per account, «Окуп ×0.5»', () => {
+  const start = (id: number, text: string) => hook({ update_id: 38000 + id, message: { message_id: id, from: { id, first_name: `n${id}` }, chat: { id, type: 'private' }, text } });
+  const keys = async (id: number) => (await ok(id, 'GET', '/api/me')).caseKeys.referral ?? 0;
+
+  it('a million friends still give one referral case; a player who came by a link gets none for their own friends', async () => {
+    const [R, F1, F2, F3, G1] = [3801, 3802, 3803, 3804, 3805];
+    await start(R, '/start');
+    const code = (await ok(R, 'GET', '/api/referrals')).code;
+    // The first friend: a case for both.
+    await start(F1, `/start r-${code}`);
+    expect(await keys(R)).toBe(1);
+    expect(await keys(F1)).toBe(1);
+    // More friends: each friend gets theirs, the referrer nothing more.
+    await start(F2, `/start r-${code}`);
+    await ok(F3, 'GET', '/api/me');
+    expect((await ok(F3, 'POST', '/api/promo', { code })).result).toMatchObject({ type: 'referral' });
+    expect(await keys(F2)).toBe(1);
+    expect(await keys(F3)).toBe(1);
+    expect(await keys(R)).toBe(1);
+    expect((await ok(R, 'GET', '/api/referrals')).invited).toBe(3);
+    // F1 came by R's link and had the case then: F1's own friend gets one, F1 doesn't get a second.
+    const f1code = (await ok(F1, 'GET', '/api/referrals')).code;
+    await start(G1, `/start r-${f1code}`);
+    expect(await keys(G1)).toBe(1);
+    expect(await keys(F1)).toBe(1);
+    expect((await ok(F1, 'GET', '/api/bonuses')).referralHad).toBe(true);
+    // Opening it: gone for good, «уже получен», and the case itself refuses without a key.
+    await ok(R, 'POST', '/api/case/open', { caseId: 'referral', useKey: true });
+    expect(await keys(R)).toBe(0);
+    expect((await ok(R, 'GET', '/api/bonuses')).referralHad).toBe(true);
+    expect((await call(R, 'POST', '/api/case/open', { caseId: 'referral' })).data.error).toBe('need_invite');
+  }, 20_000);
+
+  it('the migration trims unopened extra referral cases and remembers what was taken', async () => {
+    const [A, B, C] = [3811, 3812, 3813];
+    for (const id of [A, B, C]) await ok(id, 'GET', '/api/me');
+    const set = (id: number, n: number) =>
+      pool.query(`INSERT INTO case_keys (user_id, case_id, count) VALUES ($1, 'referral', $2) ON CONFLICT (user_id, case_id) DO UPDATE SET count = $2`, [id, n]);
+    await set(A, 5); // never opened one: keeps 1
+    await set(B, 3); // opened one already: keeps none
+    await set(C, 1); // just the one: untouched
+    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, meta) VALUES ($1, 'case', 'win', 0, '{"caseId": "referral", "gift": true}')`, [B]);
+    const sql = readFileSync('./netlify/database/migrations/20261117100000_ref_once.sql', 'utf8');
+    await pool.query(sql);
+    await pool.query(sql); // twice: nothing more happens
+    expect(await keys(A)).toBe(1);
+    expect(await keys(B)).toBe(0);
+    expect(await keys(C)).toBe(1);
+    const trimmed = await pool.query('SELECT user_id, had, kept, opened FROM ref_case_trim WHERE user_id = ANY($1) ORDER BY user_id', [[A, B, C]]);
+    expect(trimmed.rows.map((r) => [Number(r.user_id), r.had, r.kept, r.opened])).toEqual([
+      [A, 5, 1, 0],
+      [B, 3, 0, 1],
+    ]);
+    // The migration also switched the cut on (×0.5): back to the usual model for the tests below.
+    expect((await ok(OWNER, 'GET', '/api/admin/settings')).okupCut).toEqual({ factor: 0.5, until: null });
+    await pool.query(`DELETE FROM settings WHERE key = 'okup_cut'`);
+  });
+
+  it('«Окуп ×0.5»: owners only; drops dearer than a paid case come half as often, the case pays less; back to usual', async () => {
+    const ADM = 3821;
+    await ok(ADM, 'GET', '/api/me');
+    await pool.query('INSERT INTO admins (user_id, added_by) VALUES ($1, $2) ON CONFLICT DO NOTHING', [ADM, OWNER]);
+    expect((await call(ALICE, 'POST', '/api/admin/okup-cut', { factor: 0.5 })).status).toBe(403);
+    expect((await call(ADM, 'POST', '/api/admin/okup-cut', { factor: 0.5 })).status).toBe(403);
+    expect((await call(OWNER, 'POST', '/api/admin/okup-cut', { factor: 0.4 })).status).toBe(400);
+    const share = async () => {
+      const cases = await ok(OWNER, 'GET', '/api/admin/cases');
+      const paid = cases.filter((k: { price: number; kind: string; items: unknown[] }) => k.price > 0 && k.kind === 'paid' && k.items.length > 2);
+      const cat = await ok(OWNER, 'GET', '/api/catalog');
+      const price = new Map(cat.brainrots.map((b: { id: string; price: number }) => [b.id, b.price]));
+      return paid.map((k: { id: string; price: number; items: { brainrotId: string; weight: number }[] }) => {
+        const dear = k.items.filter((i) => (price.get(i.brainrotId) as number) > k.price).reduce((s, i) => s + i.weight, 0);
+        const ev = k.items.reduce((s, i) => s + (price.get(i.brainrotId) as number) * i.weight, 0);
+        return { id: k.id, dear, ev };
+      });
+    };
+    const before = await share();
+    const withDear = before.filter((k: { dear: number }) => k.dear > 0);
+    expect(withDear.length).toBeGreaterThan(0);
+    const r = await ok(OWNER, 'POST', '/api/admin/okup-cut', { factor: 0.5, hours: 2 });
+    expect(r.okupCut.factor).toBe(0.5);
+    expect(r.okupCut.until).toBeGreaterThan(Date.now() + 3_600_000);
+    const after = new Map((await share()).map((k: { id: string }) => [k.id, k]));
+    for (const k of withDear) {
+      const a = after.get(k.id) as { dear: number; ev: number };
+      expect(a.dear).toBeCloseTo(k.dear / 2, 9);
+      expect(a.ev).toBeLessThan(k.ev);
+    }
+    expect((await pool.query(`SELECT details FROM admin_log WHERE action = 'okup_cut' ORDER BY id DESC LIMIT 1`)).rows[0].details).toMatchObject({ factor: 0.5 });
+    // A cut that has run out is no cut.
+    await pool.query(`UPDATE settings SET value = '{"factor": 0.5, "until": 1}'::jsonb WHERE key = 'okup_cut'`);
+    expect((await ok(OWNER, 'GET', '/api/admin/settings')).okupCut).toEqual({ factor: 1, until: null });
+    await ok(OWNER, 'POST', '/api/admin/okup-cut', { factor: 1 });
+    const back = new Map((await share()).map((k: { id: string }) => [k.id, k]));
+    for (const k of withDear) expect((back.get(k.id) as { dear: number }).dear).toBeCloseTo(k.dear, 9);
   });
 });

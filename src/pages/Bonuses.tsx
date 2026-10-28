@@ -84,7 +84,7 @@ export function Bonuses() {
         <div className="bnc__copy">
           <p className="bnc__kicker">Бонус-код</p>
           <h2 className="bnc__title">Есть код? Вводи</h2>
-          <p className="bnc__text">Коды из канала, от партнёров и друзей. Код друга сделает тебя его рефералом — и вам обоим по кейсу.</p>
+          <p className="bnc__text">Коды из канала, от партнёров и друзей. Код друга сделает тебя его рефералом — и даст реферальный кейс, если он у тебя ещё не был.</p>
         </div>
         {art('los-hackers') && <img className="bnc__art bnc__art--code" src={art('los-hackers')} alt="" />}
         <PromoForm inline cta="Применить" placeholder="Бонус-код" onDone={() => void queryClient.invalidateQueries({ queryKey: ['bonuses'] })} />
@@ -118,9 +118,9 @@ export function Bonuses() {
           title="Реферальный"
           tone="orange"
           wide
-          status={referralKeys > 0 ? `открытий: ${referralKeys}` : 'приведи друга'}
+          status={referralKeys > 0 ? `открытий: ${referralKeys}` : s?.referralHad ? 'уже получен' : 'приведи друга'}
           ready={referralKeys > 0}
-          rule="Друг заходит по твоей ссылке — кейс получаете вы оба"
+          rule="Один раз на аккаунт: за вход по ссылке друга или за первого друга по твоей ссылке"
           action={referralKeys > 0 ? `Открыть ×${referralKeys}` : 'Пригласить друга'}
           href={referralKeys > 0 ? undefined : routeHref('referrals')}
         />

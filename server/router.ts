@@ -174,6 +174,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/pass/buy', access: 'user', handler: ({ v }) => pass.buyPlus(v) },
   { method: 'GET', path: '/api/pass/orders/:id', access: 'user', handler: ({ v, params }) => pass.passOrderStatus(v, params.id!) },
   { method: 'POST', path: '/api/admin/shout', access: 'admin', handler: ({ v, body }) => admin.shout(v, body) },
+  { method: 'POST', path: '/api/admin/okup-cut', access: 'admin', handler: ({ v, body }) => admin.setOkupCut(v, body) },
   { method: 'POST', path: '/api/admin/immortal', access: 'admin', handler: ({ v, body }) => admin.setImmortal(v, body) },
   { method: 'POST', path: '/api/admin/users/:id/wager/clear', access: 'admin', handler: ({ v, params }) => admin.clearWager(v, params.id!) },
   { method: 'GET', path: '/api/admin/economy', access: 'admin', handler: ({ v }) => economyReport(v) },

@@ -99,7 +99,7 @@ function Level({ s }: { s: Summary }) {
           )}
         </p>
         <p className="refs-level__hint">
-          Получаешь {s.percent}% с каждого пополнения приглашённых друзей — сразу на реферальный баланс — и реферальный кейс за каждого друга. Со ставок
+          Получаешь {s.percent}% с каждого пополнения приглашённых друзей — сразу на реферальный баланс — а за первого друга реферальный кейс (он даётся один раз на аккаунт). Со ставок
           ничего не начисляется. Уровень растёт с числом активных друзей: тех, кто пополнил баланс от {REF_DEPOSIT_MIN} B.
         </p>
       </div>
@@ -165,7 +165,7 @@ function LinkCard({ s }: { s: Summary }) {
       <button
         type="button"
         className="btn btn--primary btn--lg btn--block"
-        onClick={() => share('🎁 Залетай в BrainrotCrash: бесплатный кейс каждые 12 часов, а по моей ссылке — ещё и реферальный кейс нам обоим!', s.link)}
+        onClick={() => share('🎁 Залетай в BrainrotCrash: бесплатный кейс каждые 12 часов, а по моей ссылке — ещё и реферальный кейс!', s.link)}
       >
         <Icon name="arrowRight" size={18} /> Отправить друзьям
       </button>
@@ -305,7 +305,7 @@ function Stats({ s }: { s: Summary }) {
 function Friends() {
   const list = useQuery({ queryKey: ['referrals', 'friends'], queryFn: () => api<Friend[]>('/api/referrals/friends'), staleTime: 30_000 });
   if (list.isPending) return <p className="hint">Загружаем…</p>;
-  if (!list.data?.length) return <p className="hint">Пока никого. Отправь ссылку — друг получит реферальный кейс, и ты тоже.</p>;
+  if (!list.data?.length) return <p className="hint">Пока никого. Отправь ссылку — друг получит реферальный кейс, и ты тоже, если он у тебя ещё не был: один на аккаунт.</p>;
   return (
     <ul className="refs-friends">
       {list.data.map((f, i) => (
