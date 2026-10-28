@@ -164,7 +164,6 @@ function OkupCutCard() {
   const label = okupLabel;
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
   const now = useNow(1000);
-  const [factor, setFactor] = useState<number | null>(null);
   const [hours, setHours] = useState('0');
   const save = useAdminAction((body: { factor: number; hours: number }) => adminApi<Data<typeof AdminApi.setOkupCut>>('/okup-cut', 'POST', body), {
     success: (r) => (r.okupCut.factor >= 1 ? 'Окуп снова обычный' : `Окуп ${label(r.okupCut.factor)} включён во всех платных кейсах`),
@@ -173,8 +172,8 @@ function OkupCutCard() {
   const cut = settings.data?.okupCut;
   if (!cut) return null;
   const on = cut.factor < 1;
-  const pick = factor ?? (on ? cut.factor : 0.5);
   const h = Math.min(720, Math.floor(Number(hours) || 0));
+  // One tap applies the choice at once: the highlighted option is always what the server runs now.
   return (
     <Card title="Окуп в кейсах">
       <div className={cx('arow', on && 'is-on')}>
@@ -183,22 +182,25 @@ function OkupCutCard() {
             {on ? `Сейчас ${label(cut.factor)}${cut.until ? ` · ещё ${formatCountdown(Math.max(0, cut.until - now))}` : ' · пока не выключишь'}` : 'Сейчас обычный'}
           </p>
           <p className="acard__text">
-            Во всех платных кейсах и батлах дропы дороже кейса выпадают реже во столько раз — и с ручными шансами тоже. Освободившийся шанс уходит дешёвым дропам, поэтому
-            в среднем кейсы отдают меньше. Бесплатные, бонусные и тикетные кейсы не меняются. Удача x2/x4/x8 умножает уже урезанный шанс.
+            Нажми вариант — он сразу включится. Во всех платных кейсах и батлах дропы дороже кейса выпадают реже во столько раз — и с ручными шансами тоже;
+            освободившийся шанс уходит дешёвым дропам. «Обычный» — выключить. Бесплатные, бонусные и тикетные кейсы не меняются.
           </p>
         </div>
       </div>
-      <Segmented label="Множитель окупа" value={String(pick)} onChange={(v) => setFactor(Number(v))} options={OKUP_CUTS.map((f) => ({ value: String(f), label: label(f) }))} />
-      {pick < 1 && (
-        <Field label="На сколько часов (0 — пока не выключишь)">
-          <span className="ainput ainput--short">
-            <input inputMode="numeric" aria-label="Часы" value={hours} onChange={(e) => setHours(e.target.value.replace(/\D/g, '').slice(0, 3))} />
-          </span>
-        </Field>
-      )}
-      <button type="button" className="btn btn--primary btn--block" disabled={save.isPending} onClick={() => save.mutate({ factor: pick, hours: pick < 1 ? h : 0 })}>
-        {pick >= 1 ? 'Вернуть обычный окуп' : `Включить ${label(pick)}${h ? ` на ${h} ч` : ''}`}
-      </button>
+      <Field label="На сколько часов включать (0 — пока не выключишь)">
+        <span className="ainput ainput--short">
+          <input inputMode="numeric" aria-label="Часы" value={hours} onChange={(e) => setHours(e.target.value.replace(/\D/g, '').slice(0, 3))} />
+        </span>
+      </Field>
+      <Segmented
+        label="Множитель окупа"
+        value={String(cut.factor)}
+        onChange={(v) => {
+          const factor = Number(v);
+          if (!save.isPending) save.mutate({ factor, hours: factor < 1 ? h : 0 });
+        }}
+        options={OKUP_CUTS.map((f) => ({ value: String(f), label: label(f) }))}
+      />
     </Card>
   );
 }
