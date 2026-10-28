@@ -13,6 +13,7 @@ import type { MediaPlatform } from '../../../shared/types';
 import { cx, formatCoins } from '../../lib/format';
 import { navigate } from '../../lib/router';
 import { prefillUser, takePrefilledUser } from './prefill';
+import { AuditBlock } from './Audit';
 import {
   BrainrotPicker,
   Card,
@@ -436,6 +437,7 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
           {d.user.media && <MediaBadge platform={d.user.media} />}
           {me.user.isOwner && <PartnerField userId={d.user.id} percent={d.user.refPercent} />}
           {me.user.isOwner && d.user.wager.left > 0 && <ClearWager userId={d.user.id} left={d.user.wager.left} />}
+          {me.user.isOwner && <AuditBlock key={d.user.id} userId={d.user.id} />}
           <div className="abuttons">
             <button
               type="button"

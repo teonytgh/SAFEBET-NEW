@@ -325,6 +325,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   and battles pay less on average (`cutOkup` → `solveCaseChances(…, cut)`, applied in `withChances` only: the healer and
   the case editor keep the usual model). Free, bonus and ticket cases (price 0) don't change; luck multiplies the cut
   chance. Migration `ref_once` switched ×0.5 on; tests delete the setting. No player text may promise «88 %» while it runs.
+- «Откуда инвентарь» (iteration 38, owners; the owner: «чел с инвентарём на 15 тысяч — как он получает»): a button on
+  the admin player card → `GET /api/admin/users/:id/audit` (`server/audit.ts`, `src/pages/admin/Audit.tsx`): deposits,
+  withdrawals and holdings (+ what is beyond the deposits), real stakes vs payouts per game, free drops by case, other
+  bonuses, admin gifts, inventory by source, top drops and the friends brought (no deposit and no play = twink flag).
 - Luck x4 / x8 (iteration 35, settings `luck4` / `luck8`, admin «Ивенты» → Удача x2/x4/x8, the owner's icons
   `public/events/luck-x4|x8.webp`): REAL like x2 — the окуп share is ×4 / ×8 (capped at 50 %) and the average stays 88 %
   (`luckMultiplier` → `solveChances`). The owner asked for «ничего не делают» like the FUSE events; refused, because a

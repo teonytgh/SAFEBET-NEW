@@ -4,6 +4,7 @@ import { ensureSchema } from './autoMigrate';
 import * as pass from './pass';
 import { checkDepositPromo } from './depositPromo';
 import * as admin from './admin';
+import * as audit from './audit';
 import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections, topDrop24h } from './catalog';
 import { cashOutCrash, startCrash, waitCrash } from './crash';
@@ -167,6 +168,7 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/stats', access: 'admin', handler: () => admin.stats() },
   { method: 'GET', path: '/api/admin/users', access: 'admin', handler: ({ url }) => admin.searchUsers(url.searchParams.get('q')) },
   { method: 'GET', path: '/api/admin/users/:id', access: 'admin', handler: ({ params }) => admin.userDetail(params.id!) },
+  { method: 'GET', path: '/api/admin/users/:id/audit', access: 'admin', handler: ({ v, params }) => audit.playerAudit(v, params.id!) },
   { method: 'POST', path: '/api/admin/give', access: 'admin', handler: ({ v, body }) => admin.give(v, body) },
   { method: 'POST', path: '/api/admin/users/:id/partner', access: 'admin', handler: ({ v, params, body }) => setPartner(v, params.id!, body) },
   { method: 'GET', path: '/api/pass', access: 'user', handler: ({ v }) => pass.passState(v) },

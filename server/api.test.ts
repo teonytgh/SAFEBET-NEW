@@ -3431,3 +3431,33 @@ describe('iteration 38: the referral case once per account, «Окуп ×0.5»',
     for (const k of withDear) expect((back.get(k.id) as { dear: number }).dear).toBeCloseTo(k.dear, 9);
   });
 });
+
+describe('iteration 38: «Откуда инвентарь»', () => {
+  it('owners see where a player’s coins and brainrots came from: games, free cases, gifts, inventory, friends', async () => {
+    const [P, F1, F2] = [3831, 3832, 3833];
+    await ok(P, 'GET', '/api/me');
+    for (const f of [F1, F2]) {
+      await ok(f, 'GET', '/api/me');
+      await pool.query('UPDATE users SET referred_by = $2, referred_at = now() WHERE id = $1', [f, P]);
+    }
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(P), type: 'coins', amount: 70 });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(P), type: 'brainrot', brainrotId: 'meowl', amount: 1 });
+    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value) VALUES ($1, 'upgrade', 'win', 100, 300), ($1, 'case', 'lose', 50, 0)`, [P]);
+    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, meta) VALUES ($1, 'case', 'win', 0, 40, '{"caseId": "referral", "gift": true}')`, [P]);
+    expect((await call(ALICE, 'GET', `/api/admin/users/${P}/audit`)).status).toBe(403);
+    const a = await ok(OWNER, 'GET', `/api/admin/users/${P}/audit`);
+    expect(a.money).toMatchObject({ deposited: 0, withdrawn: 0 });
+    expect(a.money.balance).toBeGreaterThanOrEqual(70);
+    expect(a.games).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ game: 'upgrade', count: 1, staked: 100, won: 300 }),
+        expect.objectContaining({ game: 'case', count: 1, staked: 50, won: 0 }),
+      ]),
+    );
+    expect(a.free).toEqual([expect.objectContaining({ game: 'case', caseId: 'referral', count: 1, won: 40 })]);
+    expect(a.gifts.map((g: { action: string }) => g.action).sort()).toEqual(['give_brainrot', 'give_coins']);
+    expect(a.inventory).toEqual([expect.objectContaining({ source: 'admin', count: 1, demo: false })]);
+    expect(a.friends).toMatchObject({ count: 2, deposited: 0, empty: 2 });
+    expect(a.friends.list[0]).toMatchObject({ deposited: 0, staked: 0 });
+  });
+});
