@@ -15,6 +15,7 @@ import { haptic, openInvoice } from '../lib/telegram';
 import { useDebounced } from '../lib/useDebounced';
 import { toast } from '../store/toast';
 import { closeSheet, useUi } from '../store/ui';
+import { DepositWagerNote } from './Wager';
 
 type Tab = 'stars' | DepositSection;
 
@@ -268,6 +269,7 @@ function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boole
         </p>
       )}
 
+      <DepositWagerNote rules={me.withdrawRules} />
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen}>
         <Icon name="star" size={18} /> {busy ? 'Создаём счёт…' : 'Создать счёт в звёздах'}
       </button>

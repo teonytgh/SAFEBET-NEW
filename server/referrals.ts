@@ -3,7 +3,7 @@ import { HOUSE_GAMES, REF_CODE_COOLDOWN_MS, REF_DEPOSIT_MIN, REF_MILESTONE_TURNO
 import { floor2, round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
-import { spendRealCoins } from './economy';
+import { addWager, spendRealCoins } from './economy';
 import { bad, notFound } from './errors';
 import { touch } from './live';
 import { botApi, escapeHtml } from './telegram';
@@ -364,6 +364,8 @@ export async function transferRefBalance(v: Viewer) {
     const moved = num(rows[0]?.ref_balance);
     if (moved <= 0) throw bad('empty', 'На реферальном балансе пока пусто');
     await c.query('UPDATE users SET balance = balance + ref_balance, ref_balance = 0 WHERE id = $1', [v.id]);
+    // Referral income is free value: played through like any bonus before a withdrawal.
+    await addWager(c, v.id, moved, 'bonus');
     return { moved };
   });
 }

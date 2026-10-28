@@ -63,6 +63,23 @@ export async function addCoins(c: Queryable, userId: number, amount: number, dem
 }
 
 /**
+ * «Отыгрыш» (iteration 36): a deposit (`deposit`) or anything free (`bonus`) must be played through × the admin's
+ * multiplier before a withdrawal. Never for demo (it can't leave anyway). Stakes play it down by themselves: a trigger on
+ * `drops` (migration 20261114100000_wager.sql), which also adds the free drops of bonus, gift and ticket cases.
+ */
+export async function addWager(c: Queryable, userId: number, amount: number, kind: 'deposit' | 'bonus') {
+  if (!(amount > 0)) return;
+  await c.query('SELECT wager_add($1, $2, $3)', [userId, round2(amount), kind]);
+  touch(userId, 'me');
+}
+
+/** `addWager` for brainrots given for free (prizes), at their catalog price. */
+export async function addItemWager(c: Queryable, userId: number, brainrotId: string, count = 1) {
+  await c.query(`SELECT wager_add($1, (SELECT price FROM brainrots WHERE id = $2) * $3, 'bonus')`, [userId, brainrotId, count]);
+  touch(userId, 'me');
+}
+
+/**
  * A stake is all demo or all the player's own: mixing would either free demo brainrots or mark real ones, so it is
  * refused. Returns whether the stake is demo.
  */

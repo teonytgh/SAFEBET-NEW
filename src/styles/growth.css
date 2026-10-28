@@ -1157,3 +1157,17 @@
     animation: none;
   }
 }
+
+/* Iteration 36: what changed in the agreement, for a player who had accepted an older one. */
+.consent__news {
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in oklch, var(--accent) 45%, transparent);
+  background: var(--accent-soft);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--text);
+}

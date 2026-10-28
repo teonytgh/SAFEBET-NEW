@@ -15,7 +15,7 @@ import {
 import { assertActive, type Viewer } from './auth';
 import { publicName } from './catalog';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
-import { giveItems } from './economy';
+import { addItemWager, giveItems } from './economy';
 import { OWNER_IDS } from './env';
 import { bad, notFound } from './errors';
 import { channelStatus, channelUrl } from './freeGate';
@@ -351,6 +351,7 @@ export async function settleGiveaway(idParam: string, now = Date.now()) {
       if (!w) continue;
       const userId = num(w.user_id);
       const [itemId] = await giveItems(c, userId, prize.brainrotId, 'giveaway');
+      await addItemWager(c, userId, prize.brainrotId);
       await c.query('INSERT INTO giveaway_winners (giveaway_id, place, user_id, brainrot_id, item_id, score) VALUES ($1, $2, $3, $4, $5, $6)', [
         g.id,
         prize.place,

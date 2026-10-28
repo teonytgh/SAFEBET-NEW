@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BrandMark, Logo } from './Logo';
 import { Sheet } from './Sheet';
 import { errorMessage } from '../api/client';
-import { act, setMe } from '../api/queries';
+import { act, setMe, useMe } from '../api/queries';
 import { MIN_AGE, TERMS_VERSION } from '../../shared/legal';
 import { cx } from '../lib/format';
 import { PRIVACY, TERMS, type LegalDoc } from '../lib/legalDocs';
@@ -36,6 +36,7 @@ export function ConsentScreen() {
   const [agree, setAgree] = useState(false);
   const [doc, setDoc] = useState<LegalDoc | null>(null);
   const [busy, setBusy] = useState(false);
+  const me = useMe();
   const ready = adult && agree;
 
   async function accept() {
@@ -65,6 +66,11 @@ export function ConsentScreen() {
       <p className="gate__text">
         Кейсы, апгрейды и игры на брейнротах — только для взрослых. Монеты и брейнроты здесь для развлечения, это не способ заработать.
       </p>
+      {me.user.termsUpdated && (
+        <p className="consent__news" role="status">
+          Соглашение обновлено (п. 2): перед выводом пополнения и бонусы нужно отыграть — поставить их в играх. Сколько осталось, видно в окне вывода.
+        </p>
+      )}
       <div className="consent__checks">
         <label className={cx('consent__check', adult && 'is-on')}>
           <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />

@@ -15,6 +15,7 @@ import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
+import { DepositWagerNote } from './Wager';
 
 const MAX_ITEMS = MAX_DEPOSIT_ITEMS;
 const NICK_KEY = 'brainrotcrash:robloxNick';
@@ -232,6 +233,7 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
             {error}
           </p>
         )}
+        <DepositWagerNote rules={me.withdrawRules} />
         <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen}>
           {busy ? 'Создаём заявку…' : 'Создать заявку'}
         </button>

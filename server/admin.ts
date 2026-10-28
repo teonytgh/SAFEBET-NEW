@@ -9,7 +9,7 @@ import { caseReport, healCases, SYSTEM_ADMIN_ID } from './caseHealth';
 import { priceCycleOf, setPriceCycle } from './floatingPrice';
 import { ANNOUNCE_OPEN, CAPTION_MAX, MESSAGE_MAX, announceHtml, deliver, luckBroadcast, queueBroadcast, recentBroadcasts, stopBroadcast, type Outgoing } from './notifications';
 import { ms, num, one, q, tx, type Queryable } from './db';
-import { addCoins, giveItems } from './economy';
+import { addCoins, addWager, giveItems } from './economy';
 import { OWNER_IDS, isOwnerId } from './env';
 import { HttpError, bad, forbidden, notFound } from './errors';
 import { promoKey } from './games';
@@ -19,6 +19,7 @@ import { notStaff } from './staff';
 import { getSettings, setSetting } from './settings';
 import { EVENT_IDS, MAX_EVENT_MINUTES, MAX_SNAP_MINUTES, SNAP_DEFAULT_EVENTS, type EventId } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
+import { MAX_WAGER_MULTIPLIER } from '../shared/withdraw';
 import { rankOf } from '../shared/ranks';
 import { isImageUrl, saveUpload } from './storage';
 import { escapeHtml, notify } from './telegram';
@@ -140,6 +141,8 @@ export async function userDetail(idParam: string) {
       refPercent: user.ref_percent == null ? null : num(user.ref_percent),
       /** The demo part of the balance (iteration 35: «для демо» gifts and what demo games paid in coins). */
       demoBalance: num(user.demo_balance ?? 0),
+      /** «Отыгрыш» (iteration 36): left to play before a withdrawal, of the current round. */
+      wager: { left: num(user.wager_left ?? 0), total: num(user.wager_total ?? 0) },
     },
     inventory: inventory.map((i) => ({ id: num(i.id), brainrotId: i.brainrot_id, source: i.source, at: ms(i.created_at), demo: i.demo === true })),
     punishments: punishments.map((p) => ({ id: num(p.id), kind: p.kind, until: ms(p.until), reason: p.reason, at: ms(p.created_at), revokedAt: ms(p.revoked_at), active: p.active })),
@@ -154,13 +157,19 @@ export async function give(admin: Viewer, body: Body) {
   const type = oneOf(body.type, 'тип', ['coins', 'brainrot', 'case'] as const);
   // «Для демо» (iteration 35): the gift plays like any other but never leaves the game, nor does what it wins.
   const demo = body.demo === true;
+  // A real gift is free value: played through ×wagerBonus before a withdrawal, unless the admin says it is owed
+  // (a compensation, a prize handed out by hand) — «без отыгрыша». Gift keys count through their drops.
+  // Only an owner gives without it: an admin could otherwise hand out coins that leave at once.
+  if (body.noWager === true && !admin.isOwner) throw forbidden('«Без отыгрыша» выдаёт только владелец');
+  const wager = !demo && body.noWager !== true;
   const mark = demo ? ' (демо)' : '';
   let text: string;
   if (type === 'coins') {
     const amount = money(body.amount, 'количество монет');
     await tx(async (c) => {
       await addCoins(c, uid, amount, demo);
-      await log(c, admin, 'give_coins', uid, { amount, demo: demo || undefined });
+      if (wager) await addWager(c, uid, amount, 'bonus');
+      await log(c, admin, 'give_coins', uid, { amount, demo: demo || undefined, noWager: (!demo && !wager) || undefined });
     });
     text = `${amount} B${mark}`;
   } else if (type === 'case') {
@@ -178,11 +187,15 @@ export async function give(admin: Viewer, body: Body) {
     text = `кейс «${k.name}»${count > 1 ? ` ×${count}` : ''}${mark} — открытие бесплатно`;
   } else {
     const count = int(body.amount, 'количество', 1, 100);
-    const b = await one<{ id: string; name: string }>(`SELECT id, name FROM brainrots WHERE id = $1 AND status <> 'deleted' AND kind = 'brainrot'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);
+    const b = await one<{ id: string; name: string; price: string }>(
+      `SELECT id, name, price FROM brainrots WHERE id = $1 AND status <> 'deleted' AND kind = 'brainrot'`,
+      [str(body.brainrotId, 'брейнрот', 1, 80)],
+    );
     if (!b) throw notFound('Брейнрот не найден');
     await tx(async (c) => {
       await giveItems(c, uid, b.id, 'admin', count, demo);
-      await log(c, admin, 'give_brainrot', uid, { brainrotId: b.id, count, demo: demo || undefined });
+      if (wager) await addWager(c, uid, num(b.price) * count, 'bonus');
+      await log(c, admin, 'give_brainrot', uid, { brainrotId: b.id, count, demo: demo || undefined, noWager: (!demo && !wager) || undefined });
     });
     text = (count > 1 ? `${b.name} ×${count}` : b.name) + mark;
   }
@@ -191,6 +204,25 @@ export async function give(admin: Viewer, body: Body) {
     `🎁 Тебе выдано: <b>${escapeHtml(text)}</b>\n${demo ? 'Это демо: играть можно, вывести — нет.\n' : ''}Загляни в профиль BrainrotCrash.`,
   );
   return { user: userBrief(user), given: text, notified, demo };
+}
+
+/** «Снять отыгрыш» (owners only): the player may withdraw at once; written to the log with what was left. */
+export async function clearWager(admin: Viewer, idParam: string) {
+  if (!admin.isOwner) throw forbidden('Снять отыгрыш может только владелец');
+  const id = int(idParam, 'игрок');
+  await ensureSchema();
+  const left = await tx(async (c) => {
+    const { rows } = await c.query<{ left: string }>(
+      `UPDATE users u SET wager_left = 0, wager_total = 0 FROM (SELECT wager_left FROM users WHERE id = $1 FOR UPDATE) o
+       WHERE u.id = $1 RETURNING o.wager_left AS left`,
+      [id],
+    );
+    if (!rows[0]) throw notFound('Игрок не найден');
+    await log(c, admin, 'wager_clear', id, { left: num(rows[0].left) });
+    return num(rows[0].left);
+  });
+  touch(id, 'me');
+  return { cleared: left };
 }
 
 export async function take(admin: Viewer, body: Body) {
@@ -519,10 +551,14 @@ export async function updateSettings(admin: Viewer, body: Body) {
     }
     if (body.withdrawRules && typeof body.withdrawRules === 'object') {
       const r = body.withdrawRules as Body;
+      const { withdrawRules: was } = await getSettings(c);
       const value = {
         minValue: money(r.minValue, 'минимальная сумма вывода', 0, 1_000_000),
         minItems: int(r.minItems, 'минимум брейнротов', 1, 20),
         minItemPrice: money(r.minItemPrice, 'порог хлама', 0, 1_000_000),
+        // Older admin pages send only the first three: the multipliers stay as they were.
+        wagerDeposit: r.wagerDeposit === undefined ? was.wagerDeposit : money(r.wagerDeposit, 'отыгрыш пополнений', 0, MAX_WAGER_MULTIPLIER),
+        wagerBonus: r.wagerBonus === undefined ? was.wagerBonus : money(r.wagerBonus, 'отыгрыш бонусов', 0, MAX_WAGER_MULTIPLIER),
       };
       await setSetting(c, 'withdraw_rules', value);
       await log(c, admin, 'withdraw_rules', null, value);

@@ -2,7 +2,7 @@ import { noteSource } from './growth';
 import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../shared/stars';
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx } from './db';
-import { addCoins } from './economy';
+import { addCoins, addWager } from './economy';
 import {
   bindReferral,
   markActiveReferral,
@@ -234,6 +234,8 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     if (!ins.rows.length) return { duplicate: true as const };
     await c.query(`UPDATE star_orders SET status = 'paid', paid_at = coalesce(paid_at, now()) WHERE id = $1`, [o.id]);
     await addCoins(c, userId, total);
+    // «Отыгрыш»: a deposit is played through before a withdrawal (the promo bonus on top with it).
+    await addWager(c, userId, total, 'deposit');
     const referrer = await markActiveReferral(c, userId, total);
     // The referrer's share: of what was paid for (the promo bonus on top doesn't count).
     const share = await payDepositShare(c, userId, exact ? num(o.coins) : total);
@@ -271,6 +273,7 @@ const TERMS = [
   '• Сервис только для совершеннолетних: при входе ты подтверждаешь, что тебе есть 18 лет.',
   '• Монеты B и брейнроты — внутриигровые предметы без денежной стоимости, обмену на деньги не подлежат.',
   '• Пополнение звёздами Telegram зачисляет монеты сразу после оплаты по курсу, показанному в приложении.',
+  '• Перед выводом пополнения и бонусы нужно отыграть — поставить в играх (множитель и остаток видны в окне вывода).',
   '• Возврат звёзд возможен, если монеты не пришли из-за технической ошибки — пиши /paysupport.',
   '• За нарушения (мультиаккаунты, обман, баги) аккаунт может быть заблокирован или заморожен.',
   'Полные тексты — Пользовательское соглашение и Политика конфиденциальности — по кнопкам ниже.',

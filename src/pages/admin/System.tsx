@@ -840,6 +840,8 @@ function WithdrawRulesCard({ rules }: { rules: SettingsData['withdrawRules'] }) 
   const [minValue, setMinValue] = useState(String(rules.minValue));
   const [minItems, setMinItems] = useState(String(rules.minItems));
   const [minItemPrice, setMinItemPrice] = useState(String(rules.minItemPrice));
+  const [wagerDeposit, setWagerDeposit] = useState(String(rules.wagerDeposit));
+  const [wagerBonus, setWagerBonus] = useState(String(rules.wagerBonus));
   const save = useAdminAction((body: object) => adminApi('/settings', 'POST', body), { success: 'Правила вывода сохранены' });
   return (
     <Card title="Правила вывода">
@@ -864,11 +866,37 @@ function WithdrawRulesCard({ rules }: { rules: SettingsData['withdrawRules'] }) 
           </span>
         </Field>
       </div>
+      <p className="acard__text">
+        <b>Отыгрыш.</b> Перед выводом игрок ставит в играх пополнения × первый множитель и всё бесплатное (бонусные и подарочные кейсы, кэшбэк, промокоды,
+        призы, реферальный баланс, выдача) × второй. Каждая ставка засчитывается целиком, выигрыши со своих ставок — нет. 0 — выключить.
+      </p>
+      <div className="agrid2">
+        <Field label="Пополнения ×">
+          <span className="ainput">
+            <input inputMode="decimal" value={wagerDeposit} onChange={(e) => setWagerDeposit(e.target.value)} />
+          </span>
+        </Field>
+        <Field label="Бонусы и призы ×">
+          <span className="ainput">
+            <input inputMode="decimal" value={wagerBonus} onChange={(e) => setWagerBonus(e.target.value)} />
+          </span>
+        </Field>
+      </div>
       <button
         type="button"
         className="btn btn--primary btn--block"
         disabled={save.isPending}
-        onClick={() => save.mutate({ withdrawRules: { minValue: minValue.replace(',', '.'), minItems: Number(minItems), minItemPrice: minItemPrice.replace(',', '.') } })}
+        onClick={() =>
+          save.mutate({
+            withdrawRules: {
+              minValue: minValue.replace(',', '.'),
+              minItems: Number(minItems),
+              minItemPrice: minItemPrice.replace(',', '.'),
+              wagerDeposit: wagerDeposit.replace(',', '.'),
+              wagerBonus: wagerBonus.replace(',', '.'),
+            },
+          })
+        }
       >
         Сохранить правила
       </button>
@@ -920,6 +948,7 @@ const ACTION: Record<string, string> = {
   withdraw_done: 'выполнил вывод',
   withdraw_reject: 'отклонил вывод',
   withdraw_rules: 'изменил правила вывода',
+  wager_clear: 'снял отыгрыш',
   admin_add: 'выдал админку',
   admin_remove: 'снял админку',
   section_create: 'создал тему',

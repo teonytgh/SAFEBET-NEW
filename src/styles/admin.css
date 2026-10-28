@@ -2006,3 +2006,13 @@
   font-weight: 800;
   color: var(--text);
 }
+
+/* Iteration 36: a read-only value inside an input row (the player's «Отыгрыш» next to «Снять отыгрыш»). */
+.ainput__text {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}

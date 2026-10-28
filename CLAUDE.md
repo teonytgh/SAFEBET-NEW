@@ -91,7 +91,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -121,6 +121,21 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (admin reschedules or closes). The player cancels only before the first trade window (dupe guard). Bot buttons
   `w:<id>:<t|m|c|p|b|n|d|r|u>`, admins' «📤 Очередь выводов»; the tick sends the 5-minute heads-up, opens and expires
   windows (`advanceWithdrawals`).
+- «Отыгрыш» (iteration 36, wagering; the owner: «отыграть до 1.25», researched against casino/case-site wager rules):
+  `users.wager_left` (left to play) + `wager_total` (the current round, for the bar). Deposits (Stars incl. the promo
+  bonus, brainrot deposits) add × `withdrawRules.wagerDeposit`, everything free × `wagerBonus` (both 1.25 by default,
+  0…10, admin «Выводы» → «Правила вывода»; the SQL `wager_rate` has the same default): bonus/gift/ticket case drops
+  (a `drops` row with stake 0, by the trigger), cashback, consolation spin, promo codes, the referral balance transfer,
+  rank gifts, giveaway and squid prizes, sky coins/eggs, tacos, admin gifts (`addWager` / `addItemWager` in
+  `server/economy.ts`, SQL `wager_add`). Every real stake in any game plays it down — the AFTER INSERT trigger
+  `drops_wager` (migration `20261114100000_wager.sql`) sees every game; demo touches nothing. Winnings of own stakes
+  add NOTHING (each stake returns 0.88 on average: adding 1.25 × that would grow faster than it is played — never make
+  wins wagered). `createWithdrawal` refuses `wager` (after the selection's own problems) until it is 0; exchange and
+  sell still work. Shown in the withdraw sheet (`WagerMeter`), the profile (`WagerChip`), the deposit sheets
+  (`DepositWagerNote`), the agreement (TERMS_VERSION 2) and the admin player card. Owners only: «Без отыгрыша» in
+  Выдача (`noWager`) and «Снять отыгрыш» (`POST /api/admin/users/:id/wager/clear`, logged `wager_clear`) — an admin
+  could otherwise hand out coins that leave at once. Old players started at 0; the danger zone zeroes it. A new
+  free credit must call `addWager(…, 'bonus')`; a new game only needs to record its drop.
 - Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`.
 - Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`), chance = stake / target ×
   `UPGRADE_RTP` 0.88 (`upgradeChance` in `shared/upgrader.ts`: the house keeps 12 %, like cases), at most 75 %
@@ -324,9 +339,14 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   admin event (admin «Ивенты» → Игра Кальмара): 1–10 prize places (a brainrot or coins each), «только с пополнением»
   (default on), the bot invite (default on; stopped once the lobby closes). The start puts the game in the catalog, so
   every open app gets `SquidInvite` at once (and a square in the events row, a home card, a menu item); 2 minutes to get
-  in (`SQUID_LOBBY_MS`), then 4 knock-out stages with a 9-second break before each: «Тише едешь» (3 min: hold to run on
-  green; moving on red after a 400 ms grace or not finishing = out; the room caps the speed), «Кровавая ночь» (30 s, all
-  against all, 100 HP, a sword hit 15–20 within reach, 600 ms cooldown), «Сахарные соты» (3 min: trace your shape —
+  in (`SQUID_LOBBY_MS`), then 4 knock-out stages with a 9-second break before each. Iteration 36 (the owner: «не
+  заканчивался таймер — само закончилось, когда игрок пройдёт фулл»): only the lobby, the breaks and the night have a
+  clock (`SQUID_STAGE[s].ms`, null = none); the other stages end when everyone still in is through or out, the top bar
+  shows «Добежали 3 из 7» instead, and nobody waits for stragglers — 15 s disconnected = out «вышел», 20 s of green stood
+  still = «уснул», 40 s without tracing the candy = «соты засохли»; a hidden 10-minute net (`SQUID_STAGE_CAP_MS`) only
+  closes an abandoned room. «Тише едешь» (hold to run on
+  green; moving on red after a 400 ms grace = out; the room caps the speed), «Кровавая ночь» (30 s, all
+  against all, 100 HP, a sword hit 15–20 within reach, 600 ms cooldown), «Сахарные соты» (trace your shape —
   circle, triangle, star, heart — off the line or too fast cracks it; a stroke starts only on the line; the app sends a
   point every ≥ 50 ms so finger jitter never reads as «too fast»), «Стеклянный мост» (as many spans as players reach it,
   2–18 — `bridgeSpans`, else a few survivors would all fall; 7 s a step, the room steps for an idle walker; a step
@@ -409,7 +429,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/ranks.ts`), collected on Fridays (MSK) only — every finished week not collected
   yet, up to 4 back (`not_friday` otherwise); consolation spin (coins 1–30) after losing an upgrade with stake ≥ 300,
   once a day.
-- 18+ (iteration 31): `users.terms_version` must be ≥ `TERMS_VERSION` (`shared/legal.ts`), else `assertActive` refuses
+- 18+ (iteration 31; TERMS_VERSION 2 since iteration 36 — the wagering clause; a player who had accepted an older one
+  sees «Соглашение обновлено» on the consent screen, `me.user.termsUpdated`): `users.terms_version` must be ≥ `TERMS_VERSION` (`shared/legal.ts`), else `assertActive` refuses
   every action with 403 `terms_required` and the app shows `ConsentScreen` (two checkboxes: 18+ and the documents)
   before anything else; `POST /api/legal/accept {adult: true, version}`. The texts are in `src/lib/legalDocs.ts`
   (`#/terms`, `#/privacy`, linked from Настройки and the bot's /terms) — a change players must accept again = a new

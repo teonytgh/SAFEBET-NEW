@@ -1,6 +1,6 @@
 import { rankOf } from '../shared/ranks';
 import { round2 } from '../shared/money';
-import { CANCELLABLE_WITHDRAW_STATUSES, DEMO_BLOCK, MAX_WITHDRAW_ITEMS, OPEN_WITHDRAW_STATUSES, WITHDRAW_REMIND_MS, WITHDRAW_TRADE_MS, formatMsk, parseMskDate, withdrawBlock, withdrawProblem, type WithdrawStatus } from '../shared/withdraw';
+import { CANCELLABLE_WITHDRAW_STATUSES, DEMO_BLOCK, MAX_WITHDRAW_ITEMS, OPEN_WITHDRAW_STATUSES, WITHDRAW_REMIND_MS, WITHDRAW_TRADE_MS, formatMsk, parseMskDate, wagerProblem, withdrawBlock, withdrawProblem, type WithdrawStatus } from '../shared/withdraw';
 import { assertActive, type Viewer } from './auth';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { siteUrl } from './env';
@@ -110,6 +110,12 @@ export async function createWithdrawal(v: Viewer, body: Body) {
     }
     const problem = withdrawProblem(items, withdrawRules);
     if (problem) throw bad('withdraw_min', problem);
+    // «Отыгрыш» (iteration 36): deposits and bonuses must be played through first (after what is wrong
+    // with the selection itself, which the player fixes in the same sheet).
+    const { rows: me } = await c.query<{ wager_left: string; wager_total: string }>('SELECT wager_left, wager_total FROM users WHERE id = $1', [v.id]);
+    const wager = { left: num(me[0]?.wager_left), total: num(me[0]?.wager_total) };
+    const unplayed = wagerProblem(wager);
+    if (unplayed) throw bad('wager', unplayed, wager);
     const grouped = new Map<string, Item>();
     for (const it of items) {
       const g = grouped.get(it.brainrotId);

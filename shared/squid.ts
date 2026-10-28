@@ -18,29 +18,42 @@ export const SQUID_STAGES = ['light', 'night', 'cookie', 'bridge'] as const;
 export type SquidStage = (typeof SQUID_STAGES)[number];
 export type SquidPhase = 'lobby' | 'break' | SquidStage | 'done';
 
-export const SQUID_STAGE: Record<SquidStage, { name: string; ms: number; rules: string }> = {
+/**
+ * `ms`: the stage's clock, or null — no clock: the stage ends when everyone still in has finished or is out (the owner:
+ * «не заканчивался таймер — само закончилось, когда игрок пройдёт фулл»). Only the night keeps one: surviving till dawn
+ * is what passing it means.
+ */
+export const SQUID_STAGE: Record<SquidStage, { name: string; ms: number | null; rules: string }> = {
   light: {
     name: 'Тише едешь',
-    ms: 180_000,
-    rules: 'Беги, пока статуя Meowl смотрит в сторону (зелёный). Она обернулась (красный) — замри: кто двинулся, выбывает. Не добежал за 3 минуты — тоже.',
+    ms: null,
+    rules: 'Беги, пока статуя Meowl смотрит в сторону (зелёный). Она обернулась (красный) — замри: кто двинулся, выбывает. Без таймера: этап кончится, когда все добегут. Стоишь на зелёном 20 секунд — уснул и выбыл.',
   },
   night: {
     name: 'Кровавая ночь',
     ms: 30_000,
-    rules: 'Все против всех 30 секунд: у каждого 100 HP, удар мечом снимает 15–20. Кончились HP — выбыл. Продержись до рассвета.',
+    rules: 'Все против всех: у каждого 100 HP, удар мечом снимает 15–20. Кончились HP — выбыл. Продержись 30 секунд до рассвета.',
   },
   cookie: {
     name: 'Сахарные соты',
-    ms: 180_000,
-    rules: 'Вырежи фигуру из сотов: веди пальцем точно по контуру и не спеши. Съехал с линии или слишком быстро — соты треснули. 3 минуты.',
+    ms: null,
+    rules: 'Вырежи фигуру из сотов: веди пальцем точно по контуру и не спеши. Съехал с линии или слишком быстро — соты треснули. Без таймера, но 40 секунд без резьбы — соты засохли.',
   },
   bridge: {
     name: 'Стеклянный мост',
-    ms: 300_000,
+    ms: null,
     rules:
-      'Сколько игроков дошло, столько и пролётов (до 18): в каждом одно стекло закалённое, другое ломается. Игроки идут по очереди, у каждого 7 секунд на шаг. Пройденные стёкла видят все.',
+      'Сколько игроков дошло, столько и пролётов (до 18): в каждом одно стекло закалённое, другое ломается. Игроки идут по очереди, у каждого 7 секунд на шаг. Пройденные стёкла видят все. Мост кончается, когда все прошли свою очередь.',
   },
 };
+
+/** A player who lost the connection for this long during a stage without a clock is out («вышел»). */
+export const SQUID_GONE_MS = 15_000;
+/**
+ * The hidden safety net of a stage without a clock: only an abandoned room ever reaches it (players finish in a
+ * minute or two). Never shown as a countdown.
+ */
+export const SQUID_STAGE_CAP_MS = 10 * 60_000;
 
 // ---------- Stage 1: red light, green light ----------
 
@@ -53,6 +66,10 @@ export const LIGHT_GRACE_MS = 400;
 export const LIGHT_TOLERANCE = 3;
 export const LIGHT_GREEN_MS = [2200, 5200] as const;
 export const LIGHT_RED_MS = [1800, 3600] as const;
+/** Standing still for this much green light is out («уснул»): without a clock the stage would wait for them forever. */
+export const LIGHT_IDLE_MS = 20_000;
+/** Running this far (half a second) counts as running for the idle check. */
+export const LIGHT_IDLE_GAIN = 60;
 
 // ---------- Stage 2: the night fight ----------
 
@@ -74,6 +91,8 @@ export const COOKIE_TOLERANCE = 0.075;
 export const COOKIE_MAX_SPEED = 1.15;
 /** The share of the outline that must be traced. */
 export const COOKIE_COVER = 0.95;
+/** No new piece of the outline traced for this long — the candy dried out, the player is out. */
+export const COOKIE_IDLE_MS = 40_000;
 
 /** The shape's outline as a closed polyline in −1…1 (y down). */
 export function cookieOutline(shape: CookieShape): [number, number][] {

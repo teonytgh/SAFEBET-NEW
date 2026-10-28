@@ -26,6 +26,7 @@ import { SKY_CHUNK, chunkCoins, type SkyCoin } from '../shared/sky';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
 import { REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../shared/bonuses';
+import { TERMS_VERSION } from '../shared/legal';
 import { RANKS, RANK_GIFT_TURNOVER } from '../shared/ranks';
 import { DEPOSIT_QUEST, FRIEND_QUEST_REWARD, type Quest } from '../shared/quests';
 import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, minesMultiplier, nextPickProblem } from '../shared/mines';
@@ -127,7 +128,7 @@ beforeAll(async () => {
   await db.applyMigrations(dir);
   pool = new pg.Pool({ connectionString: cs, max: 1 });
   // 18+: the test players have accepted the consent (the iteration 31 tests check the gate with a player who hasn't).
-  await pool.query('ALTER TABLE users ALTER COLUMN terms_version SET DEFAULT 1');
+  await pool.query(`ALTER TABLE users ALTER COLUMN terms_version SET DEFAULT ${TERMS_VERSION}`);
   usePool(pool as unknown as PoolLike);
   useNotifier(async (chatId, html) => {
     sent.push({ chatId, html });
@@ -527,7 +528,7 @@ describe('telegram stars', () => {
 
   it('invoice → checkout → payment credits coins and the promo bonus exactly once', async () => {
     const promo = currentPromo();
-    const before = (await ok(DAVE, 'GET', '/api/me')).user.balance;
+    const { balance: before, wager: wagerBefore } = (await ok(DAVE, 'GET', '/api/me')).user;
     expect((await call(DAVE, 'POST', '/api/stars/invoice', { stars: 5 })).status).toBe(400);
     expect((await call(DAVE, 'POST', '/api/stars/invoice', { stars: 100, promo: 'NOT-A-CODE' })).data.error).toBe('promo_invalid');
 
@@ -552,6 +553,8 @@ describe('telegram stars', () => {
     const me = await ok(DAVE, 'GET', '/api/me');
     expect(me.user.balance).toBe(before + 135 + bonus);
     expect(me.promo.bonus).toMatchObject({ status: 'used' });
+    // «Отыгрыш» (iteration 36): the deposit with its bonus is played through ×1.25 before a withdrawal.
+    expect(me.user.wager.left).toBeCloseTo(wagerBefore.left + Math.round((135 + bonus) * 125) / 100, 2);
 
     expect((await paid(DAVE, payload, 100, 'charge-1')).data).toEqual({});
     expect((await ok(DAVE, 'GET', '/api/me')).user.balance).toBe(before + 135 + bonus);
@@ -983,7 +986,8 @@ describe('withdrawals', () => {
 
   beforeAll(async () => {
     await ok(GRACE, 'GET', '/api/me');
-    await ok(OWNER, 'POST', '/api/admin/give', { user: String(GRACE), type: 'coins', amount: 5000 });
+    // «Без отыгрыша» (iteration 36, owners only): these tests are about the withdrawal rules themselves.
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(GRACE), type: 'coins', amount: 5000, noWager: true });
   });
 
   it('needs 100 B or 2 brainrots; junk and brainrots the admin closed never go out', async () => {
@@ -2297,11 +2301,11 @@ describe('iteration 31: 18+, ranks, quests, partners, sources, economy, clean-up
     expect(me.user.termsOk).toBe(false);
     expect((await call(U, 'POST', '/api/shop/buy', { brainrotId: 'garama-and-madundung' })).data.error).toBe('terms_required');
     expect((await call(U, 'POST', '/api/stars/invoice', { stars: 100 })).data.error).toBe('terms_required');
-    expect((await call(U, 'POST', '/api/legal/accept', { adult: false, version: 1 })).data.error).toBe('invalid');
-    expect((await call(U, 'POST', '/api/legal/accept', { adult: true, version: 0 })).data.error).toBe('terms_changed');
-    const accepted = await ok(U, 'POST', '/api/legal/accept', { adult: true, version: 1 });
+    expect((await call(U, 'POST', '/api/legal/accept', { adult: false, version: TERMS_VERSION })).data.error).toBe('invalid');
+    expect((await call(U, 'POST', '/api/legal/accept', { adult: true, version: TERMS_VERSION - 1 })).data.error).toBe('terms_changed');
+    const accepted = await ok(U, 'POST', '/api/legal/accept', { adult: true, version: TERMS_VERSION });
     expect(accepted.me.user.termsOk).toBe(true);
-    expect((await pool.query('SELECT terms_version, terms_accepted_at FROM users WHERE id = $1', [U])).rows[0]).toMatchObject({ terms_version: 1 });
+    expect((await pool.query('SELECT terms_version, terms_accepted_at FROM users WHERE id = $1', [U])).rows[0]).toMatchObject({ terms_version: TERMS_VERSION });
     await ok(U, 'POST', '/api/shop/buy', { brainrotId: 'garama-and-madundung' });
   });
 
@@ -3132,5 +3136,80 @@ describe('iteration 35: «Игра Кальмара»', () => {
     } finally {
       useRooms(null);
     }
+  });
+});
+
+describe('iteration 36: wagering («отыгрыш») before a withdrawal', () => {
+  const W = 3601;
+  const ADM = 3602;
+  const nick = { robloxNick: 'Wager_Rbx' };
+  const wager = async (id = W) => (await ok(id, 'GET', '/api/me')).user.wager as { left: number; total: number };
+  const rules = (wagerDeposit: number, wagerBonus: number) =>
+    ok(OWNER, 'POST', '/api/admin/settings', { withdrawRules: { minValue: 100, minItems: 2, minItemPrice: 45, wagerDeposit, wagerBonus } });
+
+  beforeAll(async () => {
+    await ok(W, 'GET', '/api/me');
+    await ok(ADM, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/admins', { user: String(ADM) });
+  });
+
+  it('a gift is played through ×1.25; a purchase is no stake; every paid case plays it down; then the withdrawal opens', async () => {
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 400 });
+    expect(await wager()).toEqual({ left: 500, total: 500 });
+    const a = await buy(W, 'garama-and-madundung');
+    const b = await buy(W, 'garama-and-madundung');
+    expect((await wager()).left).toBe(500);
+    const refused = await call(W, 'POST', '/api/withdrawals', { itemIds: [a, b], ...nick });
+    expect(refused.data).toMatchObject({ error: 'wager', left: 500, total: 500 });
+    expect(refused.data.message).toContain('500');
+    // Coins to play with that need no wagering of their own (an owner's «без отыгрыша»).
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 1000, noWager: true });
+    expect((await wager()).left).toBe(500);
+    const price = Number((await pool.query(`SELECT price FROM cases WHERE id = 'noobini'`)).rows[0].price);
+    await ok(W, 'POST', '/api/case/open', { caseId: 'noobini' });
+    expect(await wager()).toEqual({ left: 500 - price, total: 500 });
+    for (let i = 0; i < 20 && (await wager()).left > 0; i++) await ok(W, 'POST', '/api/case/open', { caseId: 'noobini', count: 5 });
+    expect((await wager()).left).toBe(0);
+    const w = await ok(W, 'POST', '/api/withdrawals', { itemIds: [a, b], ...nick });
+    expect(w.result.status).toBe('pending');
+    await ok(W, 'POST', `/api/withdrawals/${w.result.id}/cancel`);
+  }, 60_000);
+
+  it("the admin's multipliers; a gift key's drop is free value; demo touches nothing", async () => {
+    await rules(1, 2);
+    try {
+      await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 50 });
+      expect(await wager()).toEqual({ left: 100, total: 100 });
+      // A demo gift and a demo game leave it as it is.
+      await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 300, demo: true });
+      expect((await wager()).left).toBe(100);
+      // A gift opening (stake 0): what it dropped is added × the bonus multiplier.
+      await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'case', caseId: 'noobini', amount: 1 });
+      const opened = await ok(W, 'POST', '/api/case/open', { caseId: 'noobini', useKey: true });
+      const drop = (await pool.query('SELECT payout_value, stake_value FROM drops WHERE user_id = $1 ORDER BY id DESC LIMIT 1', [W])).rows[0];
+      expect(Number(drop.stake_value)).toBe(0);
+      expect(opened.result.brainrotId).toBeTruthy();
+      expect((await wager()).left).toBeCloseTo(100 + Number(drop.payout_value) * 2, 2);
+      // 0 switches it off.
+      await rules(0, 0);
+      const before = await wager();
+      await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 70 });
+      expect(await wager()).toEqual(before);
+    } finally {
+      await rules(1.25, 1.25);
+    }
+    expect((await ok(OWNER, 'GET', '/api/admin/settings')).withdrawRules).toMatchObject({ wagerDeposit: 1.25, wagerBonus: 1.25 });
+  });
+
+  it('only an owner gives without wagering or clears it (logged); the admin card shows it', async () => {
+    expect((await call(ADM, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 10, noWager: true })).status).toBe(403);
+    expect((await call(ADM, 'POST', `/api/admin/users/${W}/wager/clear`)).status).toBe(403);
+    const left = (await wager()).left;
+    expect(left).toBeGreaterThan(0);
+    expect((await ok(ADM, 'GET', `/api/admin/users/${W}`)).user.wager.left).toBe(left);
+    expect(await ok(OWNER, 'POST', `/api/admin/users/${W}/wager/clear`)).toEqual({ cleared: left });
+    expect(await wager()).toEqual({ left: 0, total: 0 });
+    const logged = await pool.query(`SELECT details FROM admin_log WHERE action = 'wager_clear' AND target_user = $1`, [W]);
+    expect(logged.rows[0].details).toEqual({ left });
   });
 });

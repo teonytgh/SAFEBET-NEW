@@ -8,7 +8,7 @@ import { Sheet } from './Sheet';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
 import type { WithdrawalView } from '../../server/withdrawals';
-import { MAX_WITHDRAW_ITEMS, OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, exchangeOffers, exchangeable, formatMsk, inStock, withdrawBlock, withdrawProblem, type ExchangeOffer } from '../../shared/withdraw';
+import { MAX_WITHDRAW_ITEMS, OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, exchangeOffers, exchangeable, formatMsk, inStock, wagerProblem, withdrawBlock, withdrawProblem, type ExchangeOffer } from '../../shared/withdraw';
 import type { Brainrot } from '../../shared/types';
 import { tierOf } from '../lib/tier';
 import { cx, formatCoins } from '../lib/format';
@@ -18,6 +18,8 @@ import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { closeWithdraw, useUi } from '../store/ui';
 import { copyText } from '../lib/copy';
+import { navigate } from '../lib/router';
+import { WagerMeter } from './Wager';
 
 const NICK_KEY = 'brainrotcrash:robloxNick';
 const SEEN_KEY = 'brainrotcrash:withdrawSeen';
@@ -90,6 +92,8 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
   const toSwap = chosen.filter((r) => r.kind === 'swap');
   const total = Math.round(ready.reduce((s, r) => s + r.b.price, 0) * 100) / 100;
   const problem = toSwap.length ? null : withdrawProblem(ready.map((r) => r.b), rules);
+  // «Отыгрыш» (iteration 36): the server refuses the request until it is played out; exchanging still works.
+  const unplayed = wagerProblem(me.user.wager);
 
   function toggle(id: number) {
     setError(null);
@@ -113,6 +117,11 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
     }
     if (problem) {
       setError(problem);
+      sfx.error();
+      return;
+    }
+    if (unplayed) {
+      setError(unplayed);
       sfx.error();
       return;
     }
@@ -148,6 +157,14 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
 
   return (
     <form className="form wd-form" onSubmit={submit} noValidate>
+      <WagerMeter
+        wager={me.user.wager}
+        rules={rules}
+        onPlay={() => {
+          closeWithdraw();
+          navigate('home');
+        }}
+      />
       <div className="wd-stock">
         <p className="wd-stock__title">
           <Icon name="check" size={14} /> В наличии для вывода
@@ -229,8 +246,8 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
         </span>
         {error && <span className="field__error">{error}</span>}
       </label>
-      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !ready.length || toSwap.length > 0}>
-        <Icon name="arrowUp" size={18} /> Отправить вывод
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !ready.length || toSwap.length > 0 || !!unplayed}>
+        <Icon name={unplayed ? 'lock' : 'arrowUp'} size={18} /> {unplayed ? `Сначала отыграй ${formatCoins(me.user.wager.left)} B` : 'Отправить вывод'}
       </button>
       <p className="form__note">Брейнроты остаются в инвентаре с пометкой «НА ВЫВОДЕ» — их нельзя продать или поставить. Админ назначит время и бота для трейда, мы пришлём сообщение в бот.</p>
     </form>

@@ -8,6 +8,7 @@ import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
+import { WagerChip } from '../components/Wager';
 import { MediaBadge } from '../components/MediaBadge';
 import { PromoForm } from '../components/PromoForm';
 import { TitleBadges } from '../components/TitleBadge';
@@ -332,6 +333,7 @@ export function Profile() {
             <p className="panel__sub" data-private="balance">
               {items.length} шт. · {formatCoins(inventoryValue)} <Coin size={13} />
             </p>
+            <WagerChip wager={me.user.wager} />
           </div>
           <div className="panel__actions">
             <button

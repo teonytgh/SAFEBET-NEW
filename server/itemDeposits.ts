@@ -3,7 +3,7 @@ import { assertActive, type Viewer } from './auth';
 import { ms, num, one, q, tx } from './db';
 import { depositPrices } from './depositList';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
-import { addCoins } from './economy';
+import { addCoins, addWager } from './economy';
 import { afterResponse, touch } from './live';
 import { markActiveReferral, notifyActiveFriend, notifyDepositShare, notifyMilestones, payDepositShare, payMilestones, type MilestonePaid } from './referrals';
 import { OWNER_IDS, isOwnerId, siteUrl } from './env';
@@ -297,6 +297,9 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
       if (!bonusOk) d = (await c.query<DepositRow>('UPDATE item_deposits SET bonus = 0, bonus_percent = 0, credited = value WHERE id = $1 RETURNING *', [d.id])).rows[0]!;
     }
     await addCoins(c, num(d.user_id), total(d));
+    // «Отыгрыш»: deposited brainrots are played through before anything goes out (no swap of one brainrot for
+    // another at catalog price without playing).
+    await addWager(c, num(d.user_id), total(d), 'deposit');
     referrer = await markActiveReferral(c, num(d.user_id), total(d));
     // The referrer's share: of the brainrots' value (the promo bonus on top doesn't count).
     share = await payDepositShare(c, num(d.user_id), num(d.value));

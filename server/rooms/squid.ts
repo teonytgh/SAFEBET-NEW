@@ -2,12 +2,15 @@ import {
   bridgeSpans,
   BRIDGE_TURN_MS,
   COOKIE_COVER,
+  COOKIE_IDLE_MS,
   COOKIE_MAX_SPEED,
   COOKIE_SHAPES,
   COOKIE_TOLERANCE,
   LIGHT_FIELD,
   LIGHT_GRACE_MS,
   LIGHT_GREEN_MS,
+  LIGHT_IDLE_GAIN,
+  LIGHT_IDLE_MS,
   LIGHT_RED_MS,
   LIGHT_SPEED,
   LIGHT_TOLERANCE,
@@ -18,8 +21,10 @@ import {
   NIGHT_REACH,
   NIGHT_SPEED,
   SQUID_BREAK_MS,
+  SQUID_GONE_MS,
   SQUID_ROOM_LIMIT,
   SQUID_STAGE,
+  SQUID_STAGE_CAP_MS,
   SQUID_STAGES,
   cookieOutline,
   outlineDistance,
@@ -33,7 +38,9 @@ import type { RoomLogic, RoomSocket } from './types';
 
 /**
  * «Игра Кальмара» (iteration 35, rules in shared/squid.ts): one game's room — the referee. Phases run on its clock
- * (tick every 100 ms): lobby → (break → stage) × 4 → done. Players send only their input; the room decides who moved
+ * (tick every 100 ms): lobby → (break → stage) × 4 → done. Since iteration 36 only the lobby, the breaks and the night
+ * have a clock: the other stages end when everyone still in is through (or out); players who left or stand still are
+ * taken out so nobody waits for them, and a hidden 10-minute net closes an abandoned room. Players send only their input; the room decides who moved
  * on red, who hit whom and for how much, whether a candy cracked, which glass holds. When the game is over the API
  * asks for the results (`call('results')`) and pays the places.
  *
@@ -47,12 +54,16 @@ interface Player {
   id: number;
   name: string;
   sock: RoomSocket | null;
+  /** When the socket went away during the game (0 = connected). */
+  goneAt: number;
   alive: boolean;
   /** Joined after the lobby: watches only. */
   spectator: boolean;
   lane: number;
   prog: number;
   progAt: number;
+  /** Green light (ms) stood through without running. */
+  idle: number;
   finished: boolean;
   x: number;
   y: number;
@@ -63,6 +74,8 @@ interface Player {
   cover: Set<number>;
   last: [number, number, number] | null;
   traceStart: number;
+  /** The last time the traced part of the outline grew. */
+  coverAt: number;
   done: boolean;
   dirty: boolean;
 }
@@ -74,6 +87,10 @@ export class SquidRoom implements RoomLogic {
   private players = new Map<number, Player>();
   phase: SquidPhase = 'lobby';
   phaseEnds = Number.POSITIVE_INFINITY;
+  private phaseStart = 0;
+  /** The phase's clock is shown (lobby, break, night); otherwise `phaseEnds` is only the hidden safety net. */
+  private timed = true;
+  private lastTick = 0;
   private next: SquidStage | null = null;
   private stageIndex = -1;
   private green = true;
@@ -117,6 +134,7 @@ export class SquidRoom implements RoomLogic {
         }
       }
       old.sock = sock;
+      old.goneAt = 0;
     } else {
       if (this.players.size >= SQUID_ROOM_LIMIT) {
         sock.send(JSON.stringify({ t: 'full' }));
@@ -128,11 +146,13 @@ export class SquidRoom implements RoomLogic {
         id,
         name,
         sock,
+        goneAt: 0,
         alive: playing,
         spectator: !playing,
         lane: this.players.size,
         prog: 0,
         progAt: this.now(),
+        idle: 0,
         finished: false,
         x: 0,
         y: 0,
@@ -143,6 +163,7 @@ export class SquidRoom implements RoomLogic {
         cover: new Set(),
         last: null,
         traceStart: 0,
+        coverAt: 0,
         done: false,
         dirty: false,
       });
@@ -156,7 +177,9 @@ export class SquidRoom implements RoomLogic {
     const p = this.players.get(id);
     if (!p || p.sock !== sock) return;
     p.sock = null;
-    // In the lobby leaving means not playing; later a player stays in the game (and is played for by the clock).
+    p.goneAt = this.now();
+    // In the lobby leaving means not playing; later a player stays in the game: the bridge steps for them, and in a
+    // stage without a clock they are out after SQUID_GONE_MS unless they come back.
     if (this.phase === 'lobby') {
       this.players.delete(id);
       this.broadcast({ t: 'l', id });
@@ -169,7 +192,8 @@ export class SquidRoom implements RoomLogic {
       t: 'w',
       you: id,
       phase: this.phase,
-      ends: this.phaseEnds,
+      ends: this.shownEnds(),
+      start: this.phaseStart,
       next: this.next,
       players: [...this.players.values()].filter((p) => !p.spectator).map((p) => [p.id, p.name, p.alive ? 1 : 0, p.lane]),
       light: { green: this.green, until: this.lightUntil },
@@ -189,10 +213,18 @@ export class SquidRoom implements RoomLogic {
     if (this.phase === 'lobby') this.phaseEnds = lobbyUntil;
   }
 
-  private setPhase(phase: SquidPhase, ms: number) {
+  /** The clock players see: null for a stage that ends when everyone is through. */
+  private shownEnds(): number | null {
+    return this.timed && Number.isFinite(this.phaseEnds) ? this.phaseEnds : null;
+  }
+
+  /** `ms` null: no clock — the stage ends when everyone is through (the hidden net aside). */
+  private setPhase(phase: SquidPhase, ms: number | null) {
     this.phase = phase;
-    this.phaseEnds = this.now() + ms;
-    this.broadcast({ t: 'ph', phase, ends: this.phaseEnds, next: this.next });
+    this.phaseStart = this.now();
+    this.timed = ms !== null;
+    this.phaseEnds = this.phaseStart + (ms ?? SQUID_STAGE_CAP_MS);
+    this.broadcast({ t: 'ph', phase, ends: this.shownEnds(), start: this.phaseStart, next: this.next });
   }
 
   private toBreak() {
@@ -217,7 +249,10 @@ export class SquidRoom implements RoomLogic {
 
   tick() {
     const now = this.now();
+    const dt = this.lastTick ? Math.min(now - this.lastTick, 1000) : 0;
+    this.lastTick = now;
     if (this.phase === 'done') return;
+    if (this.phase === 'light' || this.phase === 'cookie') this.dropStragglers(now, dt);
     if (this.phase === 'light') this.lightTick(now);
     if (this.phase === 'bridge' && now >= this.turnEnds) this.step(this.rng() < 0.5 ? 'l' : 'r', true);
     if ((this.phase === 'light' || this.phase === 'night') && now - this.snapAt >= 200) this.snapshot(now);
@@ -229,6 +264,7 @@ export class SquidRoom implements RoomLogic {
       case 'break':
         return this.startStage(this.next!);
       case 'light':
+        // Only the hidden net gets here with someone still running (an abandoned room).
         for (const p of this.alive()) if (!p.finished) this.eliminate(p, 'light', 'time');
         return this.toBreak();
       case 'night':
@@ -242,6 +278,24 @@ export class SquidRoom implements RoomLogic {
     }
   }
 
+  /**
+   * A stage without a clock waits for everyone still in: who left for good, stands still on green or stopped tracing
+   * is taken out, so it never hangs on them.
+   */
+  private dropStragglers(now: number, dt: number) {
+    const light = this.phase === 'light';
+    for (const p of this.alive()) {
+      if (light ? p.finished : p.done) continue;
+      if (!p.sock && p.goneAt && now - p.goneAt >= SQUID_GONE_MS) {
+        this.eliminate(p, this.phase as SquidStage, 'gone');
+        continue;
+      }
+      if (light && this.green) p.idle += dt;
+      if (light ? p.idle >= LIGHT_IDLE_MS : now - p.coverAt >= COOKIE_IDLE_MS) this.eliminate(p, this.phase as SquidStage, 'idle');
+    }
+    if (this.alive().every((q) => (light ? q.finished : q.done))) this.phaseEnds = Math.min(this.phaseEnds, now);
+  }
+
   private startStage(stage: SquidStage) {
     this.stageIndex = SQUID_STAGES.indexOf(stage);
     const alive = this.alive();
@@ -250,6 +304,7 @@ export class SquidRoom implements RoomLogic {
       alive.forEach((p, i) => {
         p.prog = 0;
         p.progAt = now;
+        p.idle = 0;
         p.finished = false;
         p.lane = i;
       });
@@ -273,6 +328,7 @@ export class SquidRoom implements RoomLogic {
         p.last = null;
         p.done = false;
         p.traceStart = now;
+        p.coverAt = now;
       }
     } else {
       const spans = bridgeSpans(alive.length);
@@ -311,6 +367,7 @@ export class SquidRoom implements RoomLogic {
       this.eliminate(p, 'light', 'moved');
       return;
     }
+    if (Math.floor(want / LIGHT_IDLE_GAIN) > Math.floor(p.prog / LIGHT_IDLE_GAIN)) p.idle = 0;
     p.prog = want;
     p.progAt = now;
     p.dirty = true;
@@ -379,6 +436,7 @@ export class SquidRoom implements RoomLogic {
     const now = this.now();
     const outline = cookieOutline(p.shape);
     const samples = outlineSamples(outline);
+    const before = p.cover.size;
     for (const raw of pts) {
       if (!Array.isArray(raw) || raw.length !== 3) return;
       const [x, y, t] = raw.map(Number) as [number, number, number];
@@ -397,6 +455,7 @@ export class SquidRoom implements RoomLogic {
         if (Math.hypot(sx - x, sy - y) <= COOKIE_TOLERANCE * 1.4) p.cover.add(i);
       });
     }
+    if (p.cover.size > before) p.coverAt = now;
     const cover = p.cover.size / samples.length;
     this.sendTo(p, { t: 'cv', cover: Math.round(cover * 100) / 100 });
     if (cover >= COOKIE_COVER) {
@@ -531,7 +590,7 @@ export class SquidRoom implements RoomLogic {
       };
     }
     if (op === 'stats')
-      return { phase: this.phase, ends: this.phaseEnds, players: [...this.players.values()].filter((p) => !p.spectator).length, alive: this.alive().length };
+      return { phase: this.phase, ends: this.shownEnds(), players: [...this.players.values()].filter((p) => !p.spectator).length, alive: this.alive().length };
     if (op === 'close') {
       this.broadcast({ t: 'end' });
       for (const p of this.players.values()) {

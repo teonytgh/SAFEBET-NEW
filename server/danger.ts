@@ -105,7 +105,7 @@ async function wipe(c: Queryable, userId: number | null) {
   await c.query(`DELETE FROM promo_codes WHERE owner_id IS NOT NULL ${and('owner_id')}`, p);
   await c.query(
     `UPDATE users SET balance = 0, ref_balance = 0, ref_carry = 0, tickets = 0, cases_opened = 0, upgrades = 0, dice_rolls = 0, crash_rounds = 0,
-       withdrawn_value = 0, free_case_at = NULL, free_share_at = NULL, nick_case_at = NULL, free_notified_at = NULL ${only('id')}`,
+       withdrawn_value = 0, wager_left = 0, wager_total = 0, free_case_at = NULL, free_share_at = NULL, nick_case_at = NULL, free_notified_at = NULL ${only('id')}`,
     p,
   );
   return out;

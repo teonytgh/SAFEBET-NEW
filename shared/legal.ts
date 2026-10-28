@@ -4,5 +4,6 @@
  * (`users.terms_version`) and refuses to play, deposit or withdraw without it (`terms_required`, in assertActive).
  * Changing the documents in a way players must agree to again = bumping TERMS_VERSION.
  */
-export const TERMS_VERSION = 1;
+/** 2 (iteration 36): the wagering before a withdrawal («отыгрыш») was added to the agreement. */
+export const TERMS_VERSION = 2;
 export const MIN_AGE = 18;

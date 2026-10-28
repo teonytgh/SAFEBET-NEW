@@ -58,7 +58,10 @@ interface Bridge {
 interface Game {
   me: number;
   phase: SquidPhase;
+  /** The phase's clock; Infinity for a stage without one (it ends when everyone is through). */
   ends: number;
+  /** When the phase began (the candy's trace times count from it). */
+  start: number;
   next: SquidStage | null;
   spectator: boolean;
   players: Map<number, { name: string; alive: boolean }>;
@@ -81,12 +84,27 @@ interface Game {
 const STAGE_NO: Record<SquidStage, number> = { light: 1, night: 2, cookie: 3, bridge: 4 };
 const OUT_WHY: Record<string, string> = {
   moved: 'двинулся на красный',
+  'idle-light': 'уснул — стоял на зелёном',
+  'idle-cookie': 'соты засохли — долго не вёл',
+  gone: 'вышел из игры',
   time: 'не успел',
   hp: 'кончились HP',
   off: 'соты треснули — мимо линии',
   fast: 'соты треснули — слишком быстро',
   fell: 'стекло разбилось',
 };
+
+/** The room sends null for a stage without a clock. */
+const endsOf = (v: unknown) => (v === null || v === undefined ? Number.POSITIVE_INFINITY : Number(v));
+
+/** What the top bar shows instead of a clock while a stage waits for everyone. */
+function stageProgress(g: Game): string | null {
+  const alive = [...g.players.values()].filter((p) => p.alive).length;
+  if (g.phase === 'light') return `Добежали ${g.passed.size} из ${alive}`;
+  if (g.phase === 'cookie') return `Вырезали ${g.passed.size} из ${alive}`;
+  if (g.phase === 'bridge') return `Перешли ${g.places.length}`;
+  return null;
+}
 
 const clock = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -98,6 +116,7 @@ function newGame(me: number): Game {
     me,
     phase: 'lobby',
     ends: 0,
+    start: 0,
     next: null,
     spectator: false,
     players: new Map(),
@@ -275,14 +294,18 @@ function SquidLive({ game, ticket, skew }: { game: SquidGameView; ticket: string
       switch (m.t) {
         case 'w': {
           s.phase = m.phase as SquidPhase;
-          s.ends = Number(m.ends);
+          s.ends = endsOf(m.ends);
+          s.start = Number(m.start) || 0;
           s.next = (m.next as SquidStage | null) ?? null;
           s.spectator = m.spectator === true;
           s.players = new Map((m.players as [number, string, number][]).map(([id, n, alive]) => [id, { name: n, alive: !!alive }]));
           const light = m.light as { green: boolean; until: number };
           s.green = light.green;
           s.lightUntil = light.until;
-          for (const [id, p] of m.prog as [number, number][]) s.prog.set(id, p);
+          for (const [id, p] of m.prog as [number, number][]) {
+            s.prog.set(id, p);
+            if (s.phase === 'light' && p >= LIGHT_FIELD) s.passed.add(id);
+          }
           for (const [id, x, y, hp] of m.night as [number, number, number, number][]) s.night.set(id, { x, y, hp, tx: x, ty: y });
           const cookie = m.cookie as { shape: CookieShape; cover: number; done: boolean } | null;
           if (cookie) s.cookie = { shape: cookie.shape, cover: cookie.cover / 120, done: cookie.done };
@@ -298,7 +321,8 @@ function SquidLive({ game, ticket, skew }: { game: SquidGameView; ticket: string
           break;
         case 'ph':
           s.phase = m.phase as SquidPhase;
-          s.ends = Number(m.ends);
+          s.ends = endsOf(m.ends);
+          s.start = Number(m.start) || 0;
           s.next = (m.next as SquidStage | null) ?? null;
           s.passed = new Set();
           if (s.phase === 'light') {
@@ -337,8 +361,10 @@ function SquidLive({ game, ticket, skew }: { game: SquidGameView; ticket: string
           const id = Number(m.id);
           const p = s.players.get(id);
           if (p) p.alive = false;
-          s.out.set(id, String(m.why));
-          feed(id, `${name(id)} выбыл — ${OUT_WHY[String(m.why)] ?? ''}`);
+          // «Asleep» reads differently on the field and over the candy.
+          const why = m.why === 'idle' ? `idle-${s.phase}` : String(m.why);
+          s.out.set(id, why);
+          feed(id, `${name(id)} выбыл — ${OUT_WHY[why] ?? ''}`);
           if (id === s.me) {
             sfx.lose();
             haptic('error');
@@ -443,7 +469,11 @@ function SquidLive({ game, ticket, skew }: { game: SquidGameView; ticket: string
                 ? 'Игра окончена'
                 : `${STAGE_NO[s.phase as SquidStage]}. ${SQUID_STAGE[s.phase as SquidStage].name}`}
         </span>
-        {s.phase !== 'done' && Number.isFinite(s.ends) && <span className={cx('squid-top__time', left < 10_000 && 'is-hot')}>{clock(left)}</span>}
+        {s.phase !== 'done' && Number.isFinite(s.ends) ? (
+          <span className={cx('squid-top__time', left < 10_000 && 'is-hot')}>{clock(left)}</span>
+        ) : (
+          stageProgress(s) && <span className="squid-top__time is-progress">{stageProgress(s)}</span>
+        )}
         <span className="squid-top__alive">
           <Icon name="users" size={14} /> {[...s.players.values()].filter((p) => p.alive).length}
         </span>
@@ -456,7 +486,7 @@ function SquidLive({ game, ticket, skew }: { game: SquidGameView; ticket: string
       {s.phase === 'break' && s.next && <Break next={s.next} left={left} alive={[...s.players.values()].filter((p) => p.alive).length} />}
       {s.phase === 'light' && <LightStage g={s} me={s.me} alive={meAlive} myProg={myProg} send={send} now={now} />}
       {s.phase === 'night' && <NightStage g={s} alive={meAlive} myPos={myPos} send={send} />}
-      {s.phase === 'cookie' && <CookieStage g={s} alive={meAlive} send={send} stageStart={s.ends - SQUID_STAGE.cookie.ms} skew={skew} />}
+      {s.phase === 'cookie' && <CookieStage g={s} alive={meAlive} send={send} stageStart={s.start} skew={skew} />}
       {s.phase === 'bridge' && <BridgeStage g={s} send={send} now={now} />}
       {s.phase === 'done' && <Done g={s} prizes={game.prizes} />}
 

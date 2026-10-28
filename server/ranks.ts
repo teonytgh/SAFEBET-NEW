@@ -5,7 +5,7 @@ import { assertActive, type Viewer } from './auth';
 import { ensureSchema } from './autoMigrate';
 import { activeBrainrots } from './catalog';
 import { num, one, tx, type Queryable } from './db';
-import { payOut } from './economy';
+import { addWager, payOut } from './economy';
 import { bad } from './errors';
 import { int } from './validate';
 
@@ -73,6 +73,7 @@ export async function claimRankGift(v: Viewer, levelParam: unknown) {
     );
     if (!ins.rows.length) throw bad('claimed', 'Подарок этого ранга уже получен');
     const itemId = await payOut(c, v.id, payout, `rank:${level}`);
+    await addWager(c, v.id, payout.value, 'bonus');
     return { level, brainrotId: payout.brainrot?.id ?? null, coins: payout.coins, value: payout.value, itemId };
   });
 }

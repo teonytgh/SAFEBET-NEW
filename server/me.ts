@@ -124,12 +124,16 @@ export async function buildMe(v: Viewer) {
       balance: num(user.balance),
       /** The demo part of the balance (iteration 35): spent first, what it buys is «ДЕМО». */
       demoBalance: num(user.demo_balance ?? 0),
+      /** «Отыгрыш» (iteration 36): what is left to play before a withdrawal, and the whole of the current round. */
+      wager: { left: num(user.wager_left ?? 0), total: num(user.wager_total ?? 0) },
       isAdmin: v.isAdmin,
       isOwner: v.isOwner,
       media: user.media_platform,
       frozen: v.frozen,
       /** 18+ confirmed and the current documents accepted; the app shows the consent screen until then. */
       termsOk: v.termsOk,
+      /** Accepted an older version: the consent screen says what changed. */
+      termsUpdated: !v.termsOk && Number(user.terms_version ?? 0) > 0,
       /** The brainrot rank (shared/ranks.ts) from everything deposited. */
       rank: rankOf(num(row?.deposited)).level,
       /** Everything deposited (the rank's progress). */

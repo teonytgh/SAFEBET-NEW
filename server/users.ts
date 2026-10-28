@@ -30,6 +30,9 @@ export interface UserRow {
   ref_balance: string;
   /** Iteration 35 (absent until its migration ran): the demo part of `balance`. */
   demo_balance?: string;
+  /** «Отыгрыш» (iteration 36): left to play before a withdrawal, and the current round (undefined before its migration). */
+  wager_left?: string;
+  wager_total?: string;
   terms_version: number | null;
   ref_percent: string | null;
   /** Iteration 32 (absent until its migration ran): quest tickets and the Meowl tour (done or skipped). */

@@ -16,7 +16,7 @@ import { assertActive, type Viewer } from './auth';
 import { ensureSchema } from './autoMigrate';
 import { bumpCatalogVersion, publicName } from './catalog';
 import { ms, num, one, q, tx, type Queryable } from './db';
-import { addCoins } from './economy';
+import { addCoins, addWager } from './economy';
 import { bad } from './errors';
 import { afterResponse, broadcast } from './live';
 import { queueBroadcast } from './notifications';
@@ -151,6 +151,7 @@ export async function skyPick(v: Viewer, body: Body) {
       [run.runId, v.id, target!.x, target!.y, coin, egg],
     );
     await addCoins(c, v.id, value);
+    await addWager(c, v.id, value, 'bonus');
     const bal = (await c.query<{ balance: string }>('SELECT balance FROM users WHERE id = $1', [v.id])).rows[0];
     return { key, kind: target!.kind, value, coins: num(rows[0]?.coins), eggs: num(rows[0]?.eggs), balance: num(bal?.balance) };
   });

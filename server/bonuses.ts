@@ -17,7 +17,7 @@ import { round2 } from '../shared/money';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
-import { addCoins } from './economy';
+import { addCoins, addWager } from './economy';
 import { cashbackPercent } from './ranks';
 import { bad, notFound } from './errors';
 import { BotRefusal, botCall } from './telegram';
@@ -118,6 +118,7 @@ export async function claimCashback(v: Viewer) {
     }
     if (amount <= 0) throw bad('claimed', 'Кэшбэк уже получен');
     await addCoins(c, v.id, round2(amount));
+    await addWager(c, v.id, round2(amount), 'bonus');
     return { amount: round2(amount) };
   });
 }
@@ -149,6 +150,7 @@ export async function openConsolation(v: Viewer, idParam: string) {
     const { rows } = await c.query('UPDATE consolations SET opened_at = now(), coins = $3 WHERE id = $1 AND user_id = $2 AND opened_at IS NULL RETURNING id', [id, v.id, prize.coins]);
     if (!rows[0]) throw notFound('Утешительный кейс уже открыт');
     await addCoins(c, v.id, prize.coins);
+    await addWager(c, v.id, prize.coins, 'bonus');
     return { coins: prize.coins };
   });
 }

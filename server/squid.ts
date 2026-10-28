@@ -1,9 +1,9 @@
-import { SQUID_BREAK_MS, SQUID_LOBBY_MS, SQUID_MAX_PLACES, SQUID_STAGE, SQUID_STAGES, type SquidPrize } from '../shared/squid';
+import { SQUID_BREAK_MS, SQUID_LOBBY_MS, SQUID_MAX_PLACES, SQUID_STAGE, SQUID_STAGE_CAP_MS, SQUID_STAGES, type SquidPrize } from '../shared/squid';
 import type { Viewer } from './auth';
 import { ensureSchema } from './autoMigrate';
 import { bumpCatalogVersion, publicName } from './catalog';
 import { num, one, q, tx, type Queryable } from './db';
-import { addCoins, giveItems } from './economy';
+import { addCoins, addItemWager, addWager, giveItems } from './economy';
 import { bad } from './errors';
 import { afterResponse, broadcast } from './live';
 import { escapeHtml, notify } from './telegram';
@@ -24,7 +24,7 @@ import { bool, int, str, type Body } from './validate';
 export const squidRoom = (gameId: number) => `squid:${gameId}`;
 
 /** The longest a game can take (lobby, breaks, every stage at full length) plus slack: past it, it is abandoned. */
-const MAX_GAME_MS = SQUID_LOBBY_MS + SQUID_STAGES.length * SQUID_BREAK_MS + SQUID_STAGES.reduce((s, k) => s + SQUID_STAGE[k].ms, 0) + 10 * 60_000;
+const MAX_GAME_MS = SQUID_LOBBY_MS + SQUID_STAGES.length * SQUID_BREAK_MS + SQUID_STAGES.reduce((s, k) => s + (SQUID_STAGE[k].ms ?? SQUID_STAGE_CAP_MS), 0) + 10 * 60_000;
 
 async function hasDeposited(c: Queryable, userId: number) {
   const { rows } = await c.query(
@@ -104,8 +104,13 @@ export async function settleSquid(): Promise<{ settled: boolean; places?: number
         prize ? JSON.stringify(prize) : null,
       ]);
       if (!prize) continue;
-      if (prize.type === 'brainrot') await giveItems(c, id, prize.brainrotId, 'squid');
-      else await addCoins(c, id, prize.amount);
+      if (prize.type === 'brainrot') {
+        await giveItems(c, id, prize.brainrotId, 'squid');
+        await addItemWager(c, id, prize.brainrotId);
+      } else {
+        await addCoins(c, id, prize.amount);
+        await addWager(c, id, prize.amount, 'bonus');
+      }
       winners.push({ userId: id, place: prizeAt + 1, prize });
     }
     await c.query(`UPDATE squid_games SET status = 'done', settled_at = now(), results = $2::jsonb WHERE id = $1`, [game.gameId, JSON.stringify(results)]);
@@ -149,7 +154,7 @@ export async function adminSquid() {
   await ensureSchema();
   const game = (await getSettings()).squid;
   const [room, last] = await Promise.all([
-    game ? roomCall<{ phase: string; ends: number; players: number; alive: number }>(squidRoom(game.gameId), 'stats') : null,
+    game ? roomCall<{ phase: string; ends: number | null; players: number; alive: number }>(squidRoom(game.gameId), 'stats') : null,
     q<{ id: string; status: string; created_at: string; places: string; players: string }>(
       `SELECT g.id, g.status, g.created_at,
          (SELECT count(*) FROM squid_players p WHERE p.game_id = g.id AND p.place IS NOT NULL) AS places,

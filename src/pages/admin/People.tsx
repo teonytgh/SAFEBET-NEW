@@ -60,6 +60,9 @@ export function Give() {
       // Just not remembered.
     }
   };
+  // «Без отыгрыша» (iteration 36, owners only): never remembered — a gift is wagered unless said otherwise each time.
+  const [noWager, setNoWager] = useState(false);
+  const me = useMe();
   const [amount, setAmount] = useState('100');
   const [brainrotId, setBrainrotId] = useState<string | null>(null);
   const [caseId, setCaseId] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export function Give() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    give.mutate({ user, type, amount: Number(amount), brainrotId, caseId, demo });
+    give.mutate({ user, type, amount: Number(amount), brainrotId, caseId, demo, noWager: !demo && type !== 'case' && noWager });
   }
 
   return (
@@ -128,11 +131,24 @@ export function Give() {
             <p className="acard__text">
               {demo
                 ? 'Играть можно во всё, кроме батлов, но вывести, разменять или потратить на свой промокод — нет. Всё, что выиграно с этого, тоже демо. Игрок и зрители видят метку «ДЕМО».'
-                : 'Обычная выдача: как свои монеты и брейнроты — выводятся. Выключай только для настоящих компенсаций.'}
+                : 'Обычная выдача: как свои монеты и брейнроты — выводятся после отыгрыша. Выключай только для настоящих компенсаций.'}
             </p>
           </div>
           <Switch on={demo} onChange={setDemo} label="Для демо" />
         </div>
+        {!demo && type !== 'case' && (
+          <div className={cx('arow', noWager && 'is-on')}>
+            <div>
+              <p className="arow__title">Без отыгрыша</p>
+              <p className="acard__text">
+                {noWager
+                  ? 'Можно вывести сразу, не отыгрывая. Только для настоящих компенсаций и призов, выданных вручную.'
+                  : `Перед выводом игрок отыграет выданное ×${me.withdrawRules.wagerBonus.toLocaleString('ru-RU')} — как любой бонус.${me.user.isOwner ? '' : ' Выдать без отыгрыша может только владелец.'}`}
+              </p>
+            </div>
+            {me.user.isOwner && <Switch on={noWager} onChange={setNoWager} label="Без отыгрыша" />}
+          </div>
+        )}
         <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={give.isPending || !user || (type === 'brainrot' && !brainrotId) || (type === 'case' && !caseId)}>
           {demo ? 'Выдать демо' : 'Выдать'}
         </button>
@@ -323,6 +339,23 @@ function PartnerField({ userId, percent }: { userId: number; percent: number | n
   );
 }
 
+/** «Снять отыгрыш» (owners only): the player may withdraw at once; the server logs what was left. */
+function ClearWager({ userId, left }: { userId: number; left: number }) {
+  const clear = useAdminAction(() => adminApi<{ cleared: number }>(`/users/${userId}/wager/clear`, 'POST'), {
+    success: (r) => `Отыгрыш снят (было ${formatCoins(r.cleared)} B) — вывод открыт`,
+  });
+  return (
+    <Field label="Отыгрыш" hint="Снимать — только по делу (компенсация, ошибка). Иначе пополнение и бонусы уходят на вывод, не сыграв.">
+      <span className="ainput">
+        <span className="ainput__text">осталось {formatCoins(left)} B</span>
+        <ConfirmButton className="btn btn--ghost btn--sm" disabled={clear.isPending} onConfirm={() => clear.mutate(undefined)}>
+          Снять отыгрыш
+        </ConfirmButton>
+      </span>
+    </Field>
+  );
+}
+
 function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) {
   const catalog = useCatalog();
   const me = useMe();
@@ -389,6 +422,10 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
                 {formatCoins(d.user.deposited)} B · <RankBadge rank={RANKS[d.user.rank]!} size={20} /> {RANKS[d.user.rank]!.name}
               </dd>
             </div>
+            <div>
+              <dt>Отыгрыш</dt>
+              <dd>{d.user.wager.left > 0 ? `осталось ${formatCoins(d.user.wager.left)} из ${formatCoins(d.user.wager.total)} B` : 'отыгран — вывод открыт'}</dd>
+            </div>
             {d.user.source && (
               <div>
                 <dt>Пришёл по ссылке</dt>
@@ -398,6 +435,7 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
           </dl>
           {d.user.media && <MediaBadge platform={d.user.media} />}
           {me.user.isOwner && <PartnerField userId={d.user.id} percent={d.user.refPercent} />}
+          {me.user.isOwner && d.user.wager.left > 0 && <ClearWager userId={d.user.id} left={d.user.wager.left} />}
           <div className="abuttons">
             <button
               type="button"

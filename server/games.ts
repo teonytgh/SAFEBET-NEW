@@ -8,7 +8,7 @@ import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
 import { ms, num, one, q, tx } from './db';
-import { addCoins, deliverDrop, giveItems, payOut, recordDrop, spendCoins, stakeDemo, takeItem } from './economy';
+import { addCoins, addItemWager, addWager, deliverDrop, giveItems, payOut, recordDrop, spendCoins, stakeDemo, takeItem } from './economy';
 import { assertFreeGate } from './freeGate';
 import { grantConsolation, nickTagOk, takeNickCase } from './bonuses';
 import { bindReferral, notifyBound, referrerByCode } from './referrals';
@@ -210,6 +210,8 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
       throw bad('need_invite', 'Пригласи друга по своей ссылке — и вы оба получите этот кейс');
     } else if (table.bonus === 'nick') {
       await takeNickCase(c, v.id, nickTagged);
+      // Free: its drop is bonus value (the wagering adds it), never a played stake.
+      paid = 0;
     } else if (table.kind === 'free') {
       const { rows: u } = await c.query<{ free_case_at: string | null }>('SELECT free_case_at FROM users WHERE id = $1 FOR UPDATE', [v.id]);
       const last = ms(u[0]?.free_case_at);
@@ -219,6 +221,7 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
       // Recharged between the pre-check and here: the subscription and share were never asked for.
       if (!gateChecked) throw bad('cooldown', 'Бесплатный кейс только что перезарядился — нажми ещё раз', { nextAt: Date.now() });
       await c.query('UPDATE users SET free_case_at = now() WHERE id = $1', [v.id]);
+      paid = 0;
     } else {
       ({ demo } = await spendCoins(c, v.id, round2(table.price * count)));
     }
@@ -349,6 +352,7 @@ export async function activatePromo(v: Viewer, body: Body) {
     const amount = num(promo.reward_amount);
     if (promo.reward_type === 'coins') {
       await addCoins(c, v.id, amount);
+      await addWager(c, v.id, amount, 'bonus');
       return { reward: { type: 'coins' as const, amount }, referrer };
     }
     if (promo.reward_type === 'case') {
@@ -361,6 +365,7 @@ export async function activatePromo(v: Viewer, body: Body) {
       return { reward: { type: 'case' as const, amount, caseId: promo.reward_case_id }, referrer };
     }
     const itemIds = await giveItems(c, v.id, promo.reward_brainrot_id!, 'promo', amount);
+    await addItemWager(c, v.id, promo.reward_brainrot_id!, amount);
     return { reward: { type: 'brainrot' as const, amount, brainrotId: promo.reward_brainrot_id, itemIds }, referrer };
   });
   const referrer = result.referrer;

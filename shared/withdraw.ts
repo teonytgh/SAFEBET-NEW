@@ -7,10 +7,35 @@ export interface WithdrawRules {
   minItems: number;
   /** Brainrots cheaper than this («хлам») never go out. */
   minItemPrice: number;
+  /** «Отыгрыш» (iteration 36): deposits must be played through × this before a withdrawal (0 = off). */
+  wagerDeposit: number;
+  /** …and everything free (bonus cases, cashback, promo codes, prizes, admin gifts) × this. */
+  wagerBonus: number;
 }
 
-/** Defaults (the admin changes them in the panel): 100 B or 2 brainrots; cheaper than Garama And Madundung is junk. */
-export const DEFAULT_WITHDRAW_RULES: WithdrawRules = { minValue: 100, minItems: 2, minItemPrice: 45 };
+/**
+ * Defaults (the admin changes them in the panel): 100 B or 2 brainrots; cheaper than Garama And Madundung is junk;
+ * deposits and bonuses played through ×1.25 (the owner's «отыграть до 1.25»; the SQL `wager_rate` has the same default).
+ */
+export const DEFAULT_WITHDRAW_RULES: WithdrawRules = { minValue: 100, minItems: 2, minItemPrice: 45, wagerDeposit: 1.25, wagerBonus: 1.25 };
+export const MAX_WAGER_MULTIPLIER = 10;
+
+/** The player's wagering: what is left to play and the whole of the current round. */
+export interface Wager {
+  left: number;
+  total: number;
+}
+
+/** Why a withdrawal waits for the wagering, or null when it is played out. */
+export function wagerProblem(w: Wager | null | undefined): string | null {
+  if (!w || w.left <= 0) return null;
+  return `Сначала отыграй ещё ${fmtMoney(w.left)} B — ставь в любых играх, каждая ставка засчитывается`;
+}
+
+/** Share of the current round already played (0…1). */
+export const wagerProgress = (w: Wager) => (w.total > 0 ? Math.min(1, Math.max(0, (w.total - w.left) / w.total)) : 1);
+
+const fmtMoney = (n: number) => n.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export const MAX_WITHDRAW_ITEMS = 20;
 /** Time the player has to send the trade once it is their turn. */

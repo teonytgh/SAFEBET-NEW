@@ -1,7 +1,7 @@
 import { one, type Queryable } from './db';
 import { DEFAULT_STAR_RATE, STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
 import { DEFAULT_TACOS, type TacosEvent } from '../shared/tacos';
-import { DEFAULT_WITHDRAW_RULES, type WithdrawRules } from '../shared/withdraw';
+import { DEFAULT_WITHDRAW_RULES, MAX_WAGER_MULTIPLIER, type WithdrawRules } from '../shared/withdraw';
 import { DEFAULT_DEPOSIT_OPEN, DEPOSIT_SECTIONS, type DepositOpen } from '../shared/deposit';
 import { EVENT_IDS, eventOn, type EventId, type EventsState, type Snap } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
@@ -246,7 +246,13 @@ function withdrawRulesOf(v: Partial<Record<keyof WithdrawRules, unknown>> | null
     const n = Number(v?.[k]);
     return Number.isFinite(n) && n >= 0 ? n : DEFAULT_WITHDRAW_RULES[k];
   };
-  return { minValue: pick('minValue'), minItems: Math.round(pick('minItems')), minItemPrice: pick('minItemPrice') };
+  return {
+    minValue: pick('minValue'),
+    minItems: Math.round(pick('minItems')),
+    minItemPrice: pick('minItemPrice'),
+    wagerDeposit: Math.min(pick('wagerDeposit'), MAX_WAGER_MULTIPLIER),
+    wagerBonus: Math.min(pick('wagerBonus'), MAX_WAGER_MULTIPLIER),
+  };
 }
 
 /** The luck multiplier for case drops right now: the strongest running luck event (x8, x4, x2), else 1. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_MAX_SPANS, LIGHT_FIELD, bridgeSpans, NIGHT_HP, SQUID_BREAK_MS, SQUID_STAGE, cookieOutline, outlineSamples } from '../../shared/squid';
+import { BRIDGE_MAX_SPANS, COOKIE_IDLE_MS, LIGHT_FIELD, bridgeSpans, NIGHT_HP, SQUID_BREAK_MS, SQUID_GONE_MS, SQUID_STAGE, cookieOutline, outlineSamples } from '../../shared/squid';
 import { SquidRoom } from './squid';
 
 function setup(n: number, rngValues?: number[]) {
@@ -24,41 +24,80 @@ function setup(n: number, rngValues?: number[]) {
   };
   const send = (id: number, msg: unknown) => room.message(id, socks.get(id)!, JSON.stringify(msg));
   const got = (id: number, type: string) => (inbox.get(id) ?? []).filter((m) => m.t === type);
-  return { room, advance, send, got, now: () => t };
+  return { room, advance, send, got, socks, now: () => t };
 }
 
 /** From the lobby to the start of a stage (the earlier ones passed by everyone who is meant to). */
 const toStage = (s: ReturnType<typeof setup>) => s.advance(1000 + SQUID_BREAK_MS + 100);
 
 describe('«Игра Кальмара» room', () => {
-  it('red light: running on green is fine, moving on red (after the grace) is out, the finish line passes', () => {
+  it('red light: running on green is fine, moving on red (after the grace) is out, standing still is out; no clock', () => {
     const s = setup(3, [0.5]);
     toStage(s);
     expect(s.room.phase).toBe('light');
-    // Player 1 runs to the finish only while it's green.
+    // No countdown for this stage: it ends when everyone is through.
+    expect(s.got(1, 'ph').at(-1)).toMatchObject({ phase: 'light', ends: null });
+    expect(SQUID_STAGE.light.ms).toBeNull();
+    // Player 1 runs only while it's green; player 2 runs through red; player 3 never moves.
     let prog = 0;
-    for (let i = 0; i < 400 && s.room.phase === 'light' && prog < LIGHT_FIELD; i++) {
+    for (let i = 0; i < 1200 && s.room.phase === 'light'; i++) {
       const lights = s.got(1, 'li');
       const green = lights.length ? (lights.at(-1)!.green as boolean) : true;
-      if (green) {
+      if (green && prog < LIGHT_FIELD) {
         prog += 12;
         s.send(1, { t: 'mv', p: prog });
       }
+      if (!s.room.out.has(2)) s.send(2, { t: 'mv', p: (i + 1) * 12 });
       s.advance(100);
     }
     expect(s.got(2, 'ok').some((m) => m.id === 1)).toBe(true);
-    // Player 2 keeps running through red.
-    for (let i = 0; i < 300 && s.room.phase === 'light'; i++) {
-      s.send(2, { t: 'mv', p: (i + 1) * 12 });
-      s.advance(100);
-      if (s.room.out.has(2)) break;
-    }
-    expect(s.room.out.get(2)).toBe('light');
-    expect(s.got(3, 'out').find((m) => m.id === 2)?.why).toBe('moved');
-    // Player 3 never moved: out when the time is up.
-    s.advance(SQUID_STAGE.light.ms);
-    expect(s.room.out.get(3)).toBe('light');
     expect(s.room.out.has(1)).toBe(false);
+    expect(s.got(3, 'out').find((m) => m.id === 2)?.why).toBe('moved');
+    // Player 3 stood through 20 s of green: asleep, out — and with that everyone is through, so the stage is over.
+    expect(s.got(1, 'out').find((m) => m.id === 3)?.why).toBe('idle');
+    expect(s.room.phase).toBe('break');
+  });
+
+  it('a stage without a clock ends the moment the last one is through, not on a timer', () => {
+    const s = setup(2, [0.5]);
+    toStage(s);
+    // Both run to the finish on green; the stage ends right after, long before any 3-minute mark.
+    const started = s.now();
+    let prog = 0;
+    for (let i = 0; i < 1200 && s.room.phase === 'light'; i++) {
+      const lights = s.got(1, 'li');
+      const green = lights.length ? (lights.at(-1)!.green as boolean) : true;
+      if (green) {
+        prog = Math.min(LIGHT_FIELD, prog + 12);
+        for (const id of [1, 2]) s.send(id, { t: 'mv', p: prog });
+      }
+      s.advance(100);
+    }
+    expect(s.room.phase).toBe('break');
+    expect(s.room.out.size).toBe(0);
+    expect(s.now() - started).toBeLessThan(90_000);
+  });
+
+  it('a player who left during a stage without a clock is out after a while, so nobody waits for them', () => {
+    const s = setup(2, [0.5]);
+    toStage(s);
+    s.room.leave(2, s.socks.get(2)!);
+    s.advance(SQUID_GONE_MS - 1000);
+    expect(s.room.out.has(2)).toBe(false);
+    s.advance(1100);
+    expect(s.got(1, 'out').find((m) => m.id === 2)?.why).toBe('gone');
+  });
+
+  it('the candy without a clock: 40 s without tracing dries it out', () => {
+    const s = setup(1, [0.1]);
+    s.advance(1100);
+    (s.room as unknown as { startStage(stage: string): void }).startStage('cookie');
+    expect(s.got(1, 'ph').at(-1)).toMatchObject({ phase: 'cookie', ends: null });
+    s.advance(COOKIE_IDLE_MS - 1000);
+    expect(s.room.out.has(1)).toBe(false);
+    s.advance(1100);
+    expect(s.got(1, 'out').find((m) => m.id === 1)?.why).toBe('idle');
+    expect(s.room.phase).toBe('done');
   });
 
   it('a runner can not teleport: progress grows at most at the running speed', () => {

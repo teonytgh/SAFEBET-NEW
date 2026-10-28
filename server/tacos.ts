@@ -1,6 +1,6 @@
 import { assertActive, type Viewer } from './auth';
 import { ms, one, tx } from './db';
-import { addCoins } from './economy';
+import { addCoins, addWager } from './economy';
 import { bad } from './errors';
 import { getSettings } from './settings';
 import { secureRandom } from '../shared/random';
@@ -82,7 +82,10 @@ export async function catchTaco(v: Viewer): Promise<CaughtTaco> {
     const coins = secureRandom() < TACO_COIN_CHANCE ? TACO_COIN_AMOUNT : 0;
     const caught = caughtToday + 1;
     await c.query('UPDATE users SET taco_catch_at = now(), taco_catches = $2, taco_day = $3 WHERE id = $1', [v.id, caught, today]);
-    if (coins) await addCoins(c, v.id, coins);
+    if (coins) {
+      await addCoins(c, v.id, coins);
+      await addWager(c, v.id, coins, 'bonus');
+    }
     return { coins, caughtToday: caught, capPerDay: TACO_CATCHES_PER_DAY, nextAt: now + TACO_CATCH_COOLDOWN_MS };
   });
 }
