@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
+import { CaseWalkers, useOnscreen } from '../components/CaseWalkers';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
 import { Ticket } from '../components/Ticket';
@@ -28,6 +29,8 @@ export function Home() {
   /** The theme chip: 'all' shows every theme as its own block. */
   const [theme, setTheme] = useState('all');
   const promo = me.promo;
+  // The case cards' walkers move only while their card is on screen.
+  const casesRef = useRef<HTMLDivElement>(null);
   const drop = catalog.topDrop ? { ...catalog.topDrop, brainrot: catalog.byId.get(catalog.topDrop.brainrotId) } : null;
   const freeCase = catalog.cases.find((c) => c.kind === 'free');
   const freeAt = me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0;
@@ -63,6 +66,7 @@ export function Home() {
   const luck = me.luck;
   const luckLeft = luck ? luck.until - now : 0;
 
+  useOnscreen(casesRef, [shown.map((g) => g.key).join(), search]);
   return (
     <div className="home">
       {luck && luckLeft > 0 && (
@@ -227,8 +231,9 @@ export function Home() {
         </label>
       </div>
       {groups.length === 0 && <p className="hint">Ничего не нашли</p>}
-      {shown.map((g) => (
-        <section key={g.key} className="home__cases" aria-labelledby={`cases-${g.key}`}>
+      <div ref={casesRef} className="home__grids">
+        {shown.map((g) => (
+          <section key={g.key} className="home__cases" aria-labelledby={`cases-${g.key}`}>
           <h2 id={`cases-${g.key}`} className="section-title">
             {g.title}
           </h2>
@@ -246,6 +251,7 @@ export function Home() {
                 <span className="case-card__count">{c.items.length} предм.</span>
                 <span className="case-card__stage">
                   <CaseArt kase={c} className="case-card__art" lazy />
+                  <CaseWalkers kase={c} />
                   {c.priceHistory && c.priceHistory.length > 1 && <PriceChart prices={c.priceHistory} className="case-card__chart" />}
                 </span>
                 <span className="case-card__name">{c.name}</span>
@@ -262,8 +268,9 @@ export function Home() {
               </a>
             ))}
           </div>
-        </section>
-      ))}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

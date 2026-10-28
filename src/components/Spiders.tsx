@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { halloweenSkin } from './HalloweenArt';
+import { halloweenSeason, halloweenSkin } from './HalloweenArt';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 
 /**
- * Little spiders living on the screen while the Halloween skin is on: one drops on a thread from the top and
+ * Little spiders living on the screen while the Halloween skin (or the Halloween season) is on: one drops on a thread from the top and
  * dangles a while, two crawl along the screen edges with pauses. A tap scares one off (it bolts away and comes
  * back much later). Plain DOM + CSS transitions on a few tiny elements, so weak phones don't notice them.
  */
 export function Spiders() {
-  const [on] = useState(() => halloweenSkin() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const [on] = useState(() => (halloweenSkin() || halloweenSeason()) && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   if (!on) return null;
   return (
     <div className="spiders" aria-hidden="true">

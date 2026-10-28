@@ -139,6 +139,9 @@ export function NightSky() {
 /** Is the Halloween skin on (`<html data-palette="halloween">`)? */
 export const halloweenSkin = () => typeof document !== 'undefined' && document.documentElement.dataset.palette === 'halloween';
 
+/** The Halloween season over the Crash look (iteration 37, `<html data-season="halloween">` until 3 November). */
+export const halloweenSeason = () => typeof document !== 'undefined' && document.documentElement.dataset.season === 'halloween';
+
 /**
  * The whole-app night behind the pages while the Halloween skin is on: moon, stars, bats, drifting spirits,
  * a graveyard on the horizon and fog. Fixed, behind everything, never catches a tap.

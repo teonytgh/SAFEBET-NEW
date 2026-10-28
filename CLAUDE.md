@@ -6,6 +6,11 @@
   accent (buttons, switches, selected states, active nav), the B's red and the C's blue for red/blue. Gold is bright,
   so text on an accent fill uses `--accent-ink` (dark here, `--on-accent` white in the other palettes) — use it for any
   new accent-filled control. No Halloween decor with it (`halloweenSkin()` is false).
+- Halloween season (iteration 37): `index.html` sets `<html data-season="halloween">` until 3 November 2026 00:00 MSK
+  (2 November 21:00 UTC; the owner wrote «3 октября» — read as November, Halloween is 31 October) and the site goes back
+  to the Crash look by itself. `src/styles/season-halloween.css`: a pumpkin-orange accent (the owner's reference
+  #e98a2c) on a plum-tinted night, a witch hat on the logo; `Spiders` run too (`halloweenSeason()`). No background
+  pictures (the owner: «везде без фона»). A later season = another date in index.html and its own token block.
 - Other palettes stay in the repo: `data-palette="halloween"` (the friend's spooky skin: `palette-halloween.css` +
   `halloween-theme.css`, cobwebs, spiders, witch hat, dripping titles, `theme-color` #120b1b), no attribute = the
   soft red/blue/white «tricolor» of `tokens.css` (#070e1b), `"classic"` = `palette-classic.css` (#0b1020).
@@ -138,6 +143,11 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   could otherwise hand out coins that leave at once. Old players started at 0; the danger zone zeroes it. A new
   free credit must call `addWager(…, 'bonus')`; a new game only needs to record its drop.
 - Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`.
+- Upgrader look (iteration 37, the owner's reference, Crash skin): compact (`--size: min(66vw, 252px)`, «он гигант»), a
+  thin outer ring of ticks, a dark disc, the chance as a thick arc in the track (gold → accent → red), a small arrow
+  riding the track and pointing in, our BC mark in the middle with the chance under it; no stage light behind it.
+- Case cards (iteration 37): up to three brainrots of the case stroll along the bottom of the art (`CaseWalkers`,
+  transform only, paused off screen by `useOnscreen`, none with reduced motion, none for a mystery case).
 - Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`), chance = stake / target ×
   `UPGRADE_RTP` 0.88 (`upgradeChance` in `shared/upgrader.ts`: the house keeps 12 %, like cases), at most 75 %
   (`MAX_UPGRADE_CHANCE`, server refuses `too_easy`). The ring, the % on screen, the target list and the server roll all

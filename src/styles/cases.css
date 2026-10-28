@@ -1825,3 +1825,70 @@
 .case-page__key-demo {
   margin-left: 6px;
 }
+
+/* ---------- Iteration 37: brainrots of the case stroll along the bottom of its card ---------- */
+
+.case-card__stage {
+  overflow: hidden;
+}
+
+.case-walk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2%;
+  height: 30%;
+  pointer-events: none;
+}
+
+.case-walk__one {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 24%;
+  height: 100%;
+  transform: translateX(-110%);
+  animation: case-walk var(--dur, 10s) linear var(--delay, 0s) infinite;
+  animation-play-state: paused;
+}
+
+.case-walk__one img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 3px 3px oklch(0 0 0 / 0.45));
+  animation: case-step 0.42s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+/* Only cards on screen move (a grid of 30 cards would otherwise keep 90 layers busy). */
+.case-card.is-onscreen .case-walk__one,
+.case-card.is-onscreen .case-walk__one img {
+  animation-play-state: running;
+}
+
+@keyframes case-walk {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(430%);
+  }
+}
+
+@keyframes case-step {
+  from {
+    transform: translateY(0) rotate(-4deg);
+  }
+  to {
+    transform: translateY(-9%) rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case-walk {
+    display: none;
+  }
+}

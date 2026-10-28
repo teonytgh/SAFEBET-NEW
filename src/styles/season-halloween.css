@@ -1,0 +1,55 @@
+/*
+ * The Halloween season (iteration 37): on while <html data-season="halloween"> — index.html sets it until 3 November
+ * 00:00 Moscow time, then the Crash look comes back by itself. The owner's «приятный оранжевый, похожий на хеллоуин»:
+ * a warm pumpkin orange for every button, switch, selected state and the gauge, a plum-tinted night underneath; a witch
+ * hat on the logo and the spiders. No background pictures anywhere (the owner: «везде без фона»).
+ */
+:root[data-palette='crash'][data-season='halloween'] {
+  /* Night with a plum cast */
+  --bg: oklch(0.145 0.022 320);
+  --bg-deep: oklch(0.12 0.02 320);
+  --bg-glass: oklch(0.14 0.022 320 / 0.86);
+  --surface-1: oklch(0.185 0.026 318);
+  --surface-2: oklch(0.225 0.03 316);
+  --surface-3: oklch(0.27 0.034 314);
+  --line: oklch(0.9 0.03 330 / 0.11);
+  --line-strong: oklch(0.9 0.04 330 / 0.22);
+  --text-2: oklch(0.84 0.02 320);
+  --text-3: oklch(0.69 0.03 320);
+  --accent-ink: oklch(0.2 0.04 40);
+
+  /* Pumpkin orange (the reference chat button: #e98a2c) */
+  --accent: oklch(0.74 0.165 55);
+  --accent-top: oklch(0.8 0.15 66);
+  --accent-strong: oklch(0.66 0.18 45);
+  --accent-soft: oklch(0.74 0.165 55 / 0.15);
+  --accent-line: oklch(0.74 0.165 55 / 0.5);
+  --accent-glow: oklch(0.68 0.18 48 / 0.45);
+  --btn-primary-top: oklch(0.8 0.15 66);
+  --stage-glow: oklch(0.4 0.12 40 / 0.45);
+  --overlay-glow: oklch(0.32 0.1 40 / 0.7);
+  --brand-line: linear-gradient(90deg, transparent, oklch(0.62 0.2 300) 18%, var(--accent) 50%, oklch(0.62 0.2 300) 82%, transparent);
+  /* Telegram's header (hex only) = --bg */
+  --tg-color: #110b14;
+}
+
+/* ---------- A witch hat on the BC mark ---------- */
+
+:root[data-season='halloween'] .logo {
+  position: relative;
+}
+
+:root[data-season='halloween'] .logo::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -12px;
+  left: 2px;
+  width: 28px;
+  height: 18px;
+  background: linear-gradient(180deg, oklch(0.3 0.1 305) 0 62%, var(--accent) 62% 74%, oklch(0.2 0.07 305) 74%);
+  clip-path: polygon(0 100%, 100% 100%, 84% 82%, 66% 74%, 92% 6%, 36% 70%, 16% 80%);
+  filter: drop-shadow(0 2px 2px oklch(0 0 0 / 0.5));
+  transform: rotate(-12deg);
+  pointer-events: none;
+}

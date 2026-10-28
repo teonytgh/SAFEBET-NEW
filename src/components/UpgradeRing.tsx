@@ -114,7 +114,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
 
   return (
     <div className={cx('uring', chance === null && 'is-empty', result && `is-${result}`)} style={style} ref={root}>
-      {/* Halloween: a Blender stone circle and wand. Crash: no picture at all — a light gauge over the page itself. */}
+      {/* Halloween: a Blender stone circle and wand. Crash: no picture under it — a compact gauge drawn in CSS. */}
       {art === 'halloween' && <img className="uring__plate" src="/upgrader/plate.webp" alt="" aria-hidden="true" />}
       <span className="uring__halo" aria-hidden="true" />
       <span className="uring__track" aria-hidden="true" />
@@ -146,6 +146,8 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
         </span>
       )}
       <div className="uring__core">
+        {/* Crash: our BC mark in the middle (the owner's reference gauge), the chance under it. */}
+        {art === 'crash' && <img className="uring__logo" src="/logo-bc-256.webp" alt="" aria-hidden="true" />}
         <span className="uring__chance" aria-live="polite">
           {shownChance === null ? (art === 'crash' ? '?%' : '—') : formatChance(shownChance)}
         </span>

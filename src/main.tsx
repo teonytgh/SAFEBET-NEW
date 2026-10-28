@@ -24,6 +24,7 @@ import './styles/growth.css';
 import './styles/meowl.css';
 import './styles/streamer.css';
 import './styles/halloween-theme.css';
+import './styles/season-halloween.css';
 import './styles/crash-theme.css';
 import './styles/admin.css';
 import './styles/desktop.css';

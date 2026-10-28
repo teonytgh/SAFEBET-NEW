@@ -7,11 +7,16 @@
  * under it, green or red light on the result.
  */
 
+/*
+ * Iteration 37: the owner's reference — a compact round gauge: a thin outer ring of ticks, a dark disc, the chance as a
+ * thick arc in the track (yellow → orange → red), a small arrow riding the track and pointing in, our BC mark in the
+ * middle with the chance under it. No stage light any more: «везде без фона».
+ */
 :root[data-palette='crash'] .uring {
-  --size: min(84vw, 320px);
+  --size: min(66vw, 252px);
 }
 
-/* ---------- The stage: light instead of a box ---------- */
+/* ---------- The stage: nothing behind the gauge ---------- */
 
 :root[data-palette='crash'] .up-stage {
   isolation: isolate;
@@ -29,101 +34,43 @@
 }
 
 :root[data-palette='crash'] .up-stage__light {
-  display: block;
-  position: absolute;
-  z-index: -1;
-  inset: -24px -16px 0;
-  pointer-events: none;
-  background:
-    /* the cone from a lamp above the ring */
-    conic-gradient(from 156deg at 50% -4%, transparent 0deg, oklch(0.92 0.1 85 / 0.1) 22deg, oklch(0.95 0.08 90 / 0.16) 24deg, oklch(0.92 0.1 85 / 0.1) 26deg, transparent 48deg),
-    /* the lit air around the ring */
-    radial-gradient(48% 30% at 50% 34%, var(--accent-soft), transparent 72%),
-    /* the shadow pool under it */
-    radial-gradient(36% 6% at 50% 63%, oklch(0 0 0 / 0.55), transparent);
-  opacity: 0.8;
-  transition: opacity 0.5s;
-  animation: up-light 5s ease-in-out infinite;
-}
-
-/* Dust floating in the cone: two layers of specks drifting up at different speeds. */
-:root[data-palette='crash'] .up-stage__light::before,
-:root[data-palette='crash'] .up-stage__light::after {
-  content: '';
-  position: absolute;
-  top: 18%;
-  left: 50%;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: oklch(0.95 0.06 90 / 0.8);
-  box-shadow:
-    -40px 60px oklch(0.95 0.06 90 / 0.6),
-    30px 20px oklch(0.95 0.06 90 / 0.5),
-    -16px 130px oklch(0.95 0.06 90 / 0.45),
-    52px 100px oklch(0.95 0.06 90 / 0.55),
-    -62px 170px oklch(0.95 0.06 90 / 0.35),
-    12px 200px oklch(0.95 0.06 90 / 0.5),
-    70px 160px oklch(0.95 0.06 90 / 0.3);
-  animation: up-dust 9s linear infinite;
-}
-
-:root[data-palette='crash'] .up-stage__light::after {
-  top: 30%;
-  margin-left: 14px;
-  transform: scale(1.4);
-  animation-duration: 13s;
-  animation-delay: -5s;
-}
-
-:root[data-palette='crash'] .up-stage.is-spinning .up-stage__light {
-  opacity: 1;
-  animation-duration: 1.2s;
-}
-
-:root[data-palette='crash'] .up-stage.is-lose::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(40% 32% at 50% 34%, var(--red-glow), transparent 70%);
-  animation: up-burst 1s var(--ease-out) both;
+  display: none;
 }
 
 /* ---------- The gauge ---------- */
 
-/* The bezel and the Blender pictures are gone; the marks would sit on the arc. */
 :root[data-palette='crash'] .uring__bezel,
 :root[data-palette='crash'] .uring__marks,
 :root[data-palette='crash'] .uring__needle span {
   display: none;
 }
 
-/* A glassy track: the lose zone is the bare track, only the win zone lights up. */
+/* The dark disc, the track band for the arc, and a thin outer circle. */
 :root[data-palette='crash'] .uring__track {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 50%;
   background:
-    radial-gradient(closest-side, transparent 83%, oklch(1 0 0 / 0.16) 83.6%, transparent 84.6%),
-    radial-gradient(closest-side, transparent 93.4%, oklch(1 0 0 / 0.12) 94%, transparent 95%),
-    radial-gradient(closest-side, transparent 84%, oklch(0.2 0.02 260 / 0.55) 84.2%, oklch(0.2 0.02 260 / 0.55) 93.8%, transparent 94%);
+    radial-gradient(closest-side, transparent 96.6%, oklch(1 0 0 / 0.16) 97%, transparent 98%),
+    radial-gradient(closest-side, oklch(0.16 0.008 280) 0 66%, oklch(0.23 0.01 280) 66.5% 82%, oklch(0.16 0.008 280) 82.5% 86%, transparent 86.5%);
+  box-shadow: 0 18px 40px oklch(0 0 0 / 0.45);
 }
 
+/* The chance: a thick band, yellow at its start, orange, red at its end. */
 :root[data-palette='crash'] .uring__arc {
   width: 100%;
   height: 100%;
   background: conic-gradient(
     from 0deg,
-    oklch(0.88 0.16 150) 0,
-    var(--green) calc(var(--chance) * 0.5),
-    var(--green-strong) var(--chance),
+    var(--gold) 0,
+    var(--accent) calc(var(--chance) * 0.55),
+    var(--red) var(--chance),
     transparent var(--chance)
   );
-  -webkit-mask: radial-gradient(closest-side, transparent 84.6%, #000 85%, #000 93.2%, transparent 93.6%);
-  mask: radial-gradient(closest-side, transparent 84.6%, #000 85%, #000 93.2%, transparent 93.6%);
-  filter: drop-shadow(0 0 8px var(--green-glow)) drop-shadow(0 0 18px var(--green-glow));
+  -webkit-mask: radial-gradient(closest-side, transparent 67%, #000 67.5%, #000 81.5%, transparent 82%);
+  mask: radial-gradient(closest-side, transparent 67%, #000 67.5%, #000 81.5%, transparent 82%);
+  filter: drop-shadow(0 0 10px var(--accent-glow));
 }
 
 :root[data-palette='crash'] .uring.is-empty .uring__arc {
@@ -131,79 +78,93 @@
   filter: none;
 }
 
-/* Engraved ticks inside the track, the four quarters longer and brighter. */
+:root[data-palette='crash'] .uring.is-win .uring__arc {
+  filter: drop-shadow(0 0 16px var(--green-glow)) brightness(1.15);
+}
+
+/* Ticks on the outer ring, the quarters a little longer. */
 :root[data-palette='crash'] .uring__ticks {
   background:
-    repeating-conic-gradient(from -0.8deg, oklch(1 0 0 / 0.55) 0 1.6deg, transparent 1.6deg 90deg),
-    repeating-conic-gradient(from -0.4deg, oklch(1 0 0 / 0.22) 0 0.8deg, transparent 0.8deg 15deg);
-  -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 75%, #000 80%, transparent 80.6%);
-  mask: radial-gradient(closest-side, transparent 74%, #000 75%, #000 80%, transparent 80.6%);
+    repeating-conic-gradient(from -0.6deg, oklch(1 0 0 / 0.5) 0 1.2deg, transparent 1.2deg 90deg),
+    repeating-conic-gradient(from -0.35deg, oklch(1 0 0 / 0.26) 0 0.7deg, transparent 0.7deg 6deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 88.5%, #000 95%, transparent 95.5%);
+  mask: radial-gradient(closest-side, transparent 88%, #000 88.5%, #000 95%, transparent 95.5%);
   opacity: 1;
 }
 
-/* A soft light behind the ring that wakes up with the spin; green or red on the result. */
+/* A glow behind the gauge that wakes up with the spin; green or red on the result. */
 :root[data-palette='crash'] .uring__halo {
-  background: radial-gradient(closest-side, transparent 72%, var(--accent-glow) 89%, transparent);
-  opacity: 0.35;
+  background: radial-gradient(closest-side, transparent 70%, var(--accent-glow) 88%, transparent);
+  opacity: 0.25;
 }
 
 :root[data-palette='crash'] .up-stage.is-spinning .uring__halo {
-  opacity: 0.9;
+  opacity: 0.85;
 }
 
 :root[data-palette='crash'] .uring__trail {
   width: 100%;
   height: 100%;
-  -webkit-mask: radial-gradient(closest-side, transparent 84%, #000 85%, #000 94%, transparent 95%);
-  mask: radial-gradient(closest-side, transparent 84%, #000 85%, #000 94%, transparent 95%);
+  -webkit-mask: radial-gradient(closest-side, transparent 67%, #000 67.5%, #000 81.5%, transparent 82%);
+  mask: radial-gradient(closest-side, transparent 67%, #000 67.5%, #000 81.5%, transparent 82%);
 }
 
-/* The pointer: a gold blade on the ring, pointing in, with a light line into the track. */
+/* The pointer: a small flame-yellow arrow in the track, pointing to the middle. */
 :root[data-palette='crash'] .uring__tip {
   display: block;
   position: absolute;
-  top: -1.5%;
+  top: 9%;
   left: 50%;
-  width: 26px;
-  height: 34px;
-  margin-left: -13px;
-  background: linear-gradient(180deg, oklch(0.97 0.08 95), var(--gold) 45%, var(--gold-deep));
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  filter: drop-shadow(0 0 6px var(--accent-glow)) drop-shadow(0 4px 4px oklch(0 0 0 / 0.6));
+  width: 16px;
+  height: 22px;
+  margin-left: -8px;
+  background: linear-gradient(180deg, oklch(0.97 0.1 95), var(--gold) 50%, var(--accent));
+  clip-path: polygon(50% 100%, 100% 42%, 70% 42%, 70% 0, 30% 0, 30% 42%, 0 42%);
+  filter: drop-shadow(0 0 6px var(--accent-glow)) drop-shadow(0 2px 3px oklch(0 0 0 / 0.6));
 }
 
 :root[data-palette='crash'] .uring__spark {
-  top: 5%;
+  top: 12%;
 }
 
-/* The open middle: the chance large and lit, a faint «?%» while nothing is set. */
+/* The middle: our BC mark, the chance under it. */
 :root[data-palette='crash'] .uring__core {
-  width: 64%;
-  height: 64%;
-  gap: 6px;
+  width: 62%;
+  height: 62%;
+  gap: 2px;
   border: 0;
-  background: radial-gradient(closest-side, oklch(0.16 0.02 262 / 0.55), transparent);
+  background: none;
   box-shadow: none;
 }
 
+:root[data-palette='crash'] .uring__logo {
+  display: block;
+  width: 46%;
+  height: auto;
+  filter: drop-shadow(0 4px 10px oklch(0 0 0 / 0.5));
+}
+
 :root[data-palette='crash'] .uring__chance {
-  font-size: 46px;
-  letter-spacing: -0.02em;
-  text-shadow:
-    0 0 24px var(--accent-glow),
-    0 2px 0 oklch(0 0 0 / 0.4);
+  font-size: 24px;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 16px var(--accent-glow);
 }
 
 :root[data-palette='crash'] .uring.is-empty .uring__chance {
-  font-size: 64px;
+  font-size: 22px;
   color: var(--text-3);
-  opacity: 0.35;
+  opacity: 0.6;
   text-shadow: none;
 }
 
 :root[data-palette='crash'] .uring__label {
   font-family: var(--font-display);
-  letter-spacing: 0.24em;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+}
+
+:root[data-palette='crash'] .uring__mult {
+  font-size: 11px;
 }
 
 @keyframes up-light {
