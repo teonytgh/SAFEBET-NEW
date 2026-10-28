@@ -4,7 +4,7 @@ import { openTelegramLink } from '../lib/telegram';
 import { useRoute, type RouteName } from '../lib/router';
 
 /** Pages without a sticky action bar at the bottom: the chat button never covers a game's main button there. */
-const SHOWN_ON: readonly RouteName[] = ['home', 'profile', 'quests', 'bonuses', 'referrals', 'faq', 'ranks', 'giveaways'];
+const SHOWN_ON: readonly RouteName[] = ['home', 'profile', 'quests', 'bonuses', 'referrals', 'faq', 'ranks', 'giveaways', 'pass'];
 
 /** Tech support (iteration 37): a round chat button in the corner that opens the support bot. */
 export function SupportButton() {

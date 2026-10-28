@@ -27,6 +27,7 @@ import { getSettings } from './settings';
 import { botApi, escapeHtml, notify, safeEqual, webhookSecret } from './telegram';
 import { displayName, getUser, upsertTelegramUser } from './users';
 import { int, type Body } from './validate';
+import { PASS_PAYLOAD, passCheckout, passPaid } from './pass';
 
 /** An unpaid invoice stays payable for this long; older ones are refused at checkout. */
 const ORDER_TTL_MS = 60 * 60 * 1000;
@@ -180,6 +181,9 @@ async function preCheckout(pq: NonNullable<Update['pre_checkout_query']>): Promi
     ...(error ? { error_message: error } : {}),
   });
   try {
+    // «Батл пасс» BPlus (iteration 37) has its own orders.
+    const pass = PASS_PAYLOAD.exec(pq.invoice_payload);
+    if (pass && pq.currency === 'XTR') return answer((await passCheckout(pass[1]!, pq.from.id, pq.total_amount)) ?? undefined);
     const m = PAYLOAD.exec(pq.invoice_payload);
     if (!m || pq.currency !== 'XTR') return answer('Неизвестный счёт');
     const o = await one<OrderRow & { banned: boolean; promo_used: boolean }>(
@@ -204,6 +208,22 @@ async function preCheckout(pq: NonNullable<Update['pre_checkout_query']>): Promi
 }
 
 async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['message']>['successful_payment']>, origin: string): Promise<BotReply> {
+  const pass = PASS_PAYLOAD.exec(sp.invoice_payload);
+  if (pass && sp.currency === 'XTR') {
+    const r = await passPaid(pass[1]!, sp.telegram_payment_charge_id, sp.total_amount);
+    if ('unknown' in r) {
+      await alertOwners(`⚠️ Оплата BPlus по несуществующему счёту #${escapeHtml(pass[1]!)}: ${sp.total_amount} ⭐ от ID ${from.id}`);
+      return null;
+    }
+    if ('duplicate' in r) return null;
+    return {
+      method: 'sendMessage',
+      chat_id: r.userId,
+      parse_mode: 'HTML',
+      text: '✅ <b>BPlus</b> открыт! Награды BPlus за все пройденные уровни уже ждут в батл пассе.',
+      reply_markup: { inline_keyboard: [[{ text: '🎟 Открыть батл пасс', web_app: { url: `${origin}/?open=pass` } }]] },
+    };
+  }
   const m = PAYLOAD.exec(sp.invoice_payload);
   if (!m || sp.currency !== 'XTR') {
     console.error('payment without order', sp);

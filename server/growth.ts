@@ -4,6 +4,7 @@ import { REF_LEVELS } from '../shared/bonuses';
 import { HttpError, bad, forbidden, notFound } from './errors';
 import { type Viewer } from './auth';
 import { ensureSchema } from './autoMigrate';
+import { getSettings } from './settings';
 import { db, ms, num, one, q } from './db';
 import { promo, siteUrl } from './env';
 import { ensureRefCode, refLink } from './referrals';
@@ -179,6 +180,8 @@ export async function noteSource(userId: number, tag: string) {
 
 interface EconomyRow {
   stars: string;
+  pass_stars: string;
+  pass_rewards: string;
   star_coins: string;
   item_deposits: string;
   withdrawals: string;
@@ -201,6 +204,8 @@ const ECONOMY_SQL = (since: string) => `
   SELECT
     (SELECT coalesce(sum(stars), 0) FROM star_payments WHERE created_at >= ${since}) AS stars,
     (SELECT coalesce(sum(credited), 0) FROM star_payments WHERE created_at >= ${since}) AS star_coins,
+    (SELECT coalesce(sum(stars), 0) FROM pass_orders WHERE status = 'paid' AND paid_at >= ${since}) AS pass_stars,
+    (SELECT coalesce(sum(value), 0) FROM pass_claims WHERE reward->>'kind' = 'brainrot' AND created_at >= ${since} AND ${notStaff('user_id')}) AS pass_rewards,
     (SELECT coalesce(sum(credited), 0) FROM item_deposits WHERE status = 'credited' AND updated_at >= ${since}) AS item_deposits,
     (SELECT coalesce(sum(value), 0) FROM withdrawals WHERE status = 'done' AND processed_at >= ${since}) AS withdrawals,
     (SELECT coalesce(sum(amount), 0) FROM ref_payouts WHERE kind <> 'milestone' AND created_at >= ${since}) AS referral,
@@ -222,7 +227,7 @@ const ECONOMY_SQL = (since: string) => `
     (SELECT coalesce(sum(stake_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND NOT demo AND created_at >= ${since} AND ${notStaff('user_id')}) AS played,
     (SELECT coalesce(sum(stake_value - payout_value), 0) FROM drops WHERE stake_value > 0 AND payout_value IS NOT NULL AND NOT demo AND created_at >= ${since} AND ${notStaff('user_id')}) AS house`;
 
-function economyOf(r: EconomyRow) {
+function economyOf(r: EconomyRow, starRate: number) {
   const deposits = round2(num(r.star_coins) + num(r.item_deposits));
   const bonuses = {
     referral: num(r.referral),
@@ -237,9 +242,14 @@ function economyOf(r: EconomyRow) {
     giveaways: num(r.giveaways),
     /** Coins and brainrots (at catalog prices) admins gave by hand. */
     admin: num(r.admin),
+    /** Battle pass brainrots (iteration 37; its tickets cost what ticketCases shows). */
+    pass: num(r.pass_rewards),
   };
   return {
     stars: num(r.stars),
+    /** BPlus sold (iteration 37): Stars that bought no coins — income at today's rate. */
+    passStars: num(r.pass_stars),
+    passCoins: round2(num(r.pass_stars) * starRate),
     deposits,
     withdrawals: num(r.withdrawals),
     bonuses,
@@ -260,6 +270,7 @@ function economyOf(r: EconomyRow) {
 export async function economyReport(v: Viewer) {
   ownerOnly(v);
   await ensureSchema();
+  const { starRate } = await getSettings();
   const [week, month, all, held] = await Promise.all([
     one<EconomyRow>(ECONOMY_SQL(`now() - interval '7 days'`)),
     one<EconomyRow>(ECONOMY_SQL(`now() - interval '30 days'`)),
@@ -272,16 +283,16 @@ export async function economyReport(v: Viewer) {
          (SELECT count(*) FROM users u WHERE ${notStaff('u.id')}) AS players`,
     ),
   ]);
-  const total = economyOf(all!);
+  const total = economyOf(all!, starRate);
   const holdings = { coins: num(held?.coins), ref: num(held?.ref), items: num(held?.items) };
   const holdingsTotal = round2(holdings.coins + holdings.ref + holdings.items);
   return {
-    week: economyOf(week!),
-    month: economyOf(month!),
+    week: economyOf(week!, starRate),
+    month: economyOf(month!, starRate),
     all: total,
     holdings,
     holdingsTotal,
     players: num(held?.players),
-    result: round2(total.deposits - total.withdrawals - holdingsTotal),
+    result: round2(total.deposits + total.passCoins - total.withdrawals - holdingsTotal),
   };
 }

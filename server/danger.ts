@@ -93,6 +93,8 @@ async function wipe(c: Queryable, userId: number | null) {
     // «Небо Meowl» and «Игра Кальмара» (iteration 35): who flew / played and what they picked up.
     'sky_picks',
     'sky_players',
+    // Claimed battle pass rewards are game state; BPlus purchases (paid Stars) stay.
+    'pass_claims',
     'squid_players',
   ]) {
     await c.query(`DELETE FROM ${table} ${only('user_id')}`, p);

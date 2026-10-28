@@ -27,6 +27,7 @@ import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
 import { REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../shared/bonuses';
 import { TERMS_VERSION } from '../shared/legal';
+import { PASS_FREE, PASS_LEVELS, PASS_PLUS_STARS, passLevelOf } from '../shared/pass';
 import { RANKS, RANK_GIFT_TURNOVER } from '../shared/ranks';
 import { DEPOSIT_QUEST, FRIEND_QUEST_REWARD, type Quest } from '../shared/quests';
 import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, minesMultiplier, nextPickProblem } from '../shared/mines';
@@ -3260,5 +3261,69 @@ describe('iteration 37: «Анонс в игре», immortality for trailers', (
     expect(verifyRoomTicket(roomTicket({ userId: ALICE, name: 'alice', room: 'squid:1' }))).toMatchObject({ god: false });
     await ok(OWNER, 'POST', '/api/admin/immortal', { on: false });
     expect((await ok(OWNER, 'GET', '/api/admin/settings')).immortal).toEqual([]);
+  });
+});
+
+describe('iteration 37: «Батл пасс»', () => {
+  const P = 3701;
+  const plusHook = (n: number, user: number, orderId: number, amount: number, charge: string) =>
+    hook({
+      update_id: 37000 + n,
+      message: {
+        message_id: 37000 + n,
+        from: { id: user, first_name: `u${user}` },
+        chat: { id: user, type: 'private' },
+        successful_payment: { currency: 'XTR', total_amount: amount, invoice_payload: `pass:${orderId}`, telegram_payment_charge_id: charge, provider_payment_charge_id: '' },
+      },
+    });
+
+  it('levels come from real stakes; FREE rewards are claimed once; BPlus needs 299 ⭐ and then opens every level reached', { timeout: 60_000 }, async () => {
+    await ok(P, 'GET', '/api/me');
+    let s = await ok(P, 'GET', '/api/pass');
+    expect(s).toMatchObject({ xp: 0, level: 0, plus: false, plusStars: PASS_PLUS_STARS });
+    expect(s.free).toHaveLength(PASS_LEVELS);
+    expect(s.plusValue).toBeGreaterThan(s.plusPrice * 1.4);
+    expect(s.plusValue).toBeLessThanOrEqual(s.plusPrice * 1.5);
+    expect((await call(P, 'POST', '/api/pass/claim')).data.error).toBe('nothing');
+    // Coins to play with (an owner's gift without wagering) and three paid cases: XP = what was staked.
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(P), type: 'coins', amount: 5000, noWager: true });
+    const price = Number((await pool.query(`SELECT price FROM cases WHERE id = 'noobini'`)).rows[0].price);
+    for (let i = 0; i < 4; i++) await ok(P, 'POST', '/api/case/open', { caseId: 'noobini', count: 5 });
+    s = await ok(P, 'GET', '/api/pass');
+    expect(s.xp).toBe(Math.floor(price * 20));
+    expect(s.level).toBe(passLevelOf(s.xp).level);
+    expect(s.level).toBeGreaterThanOrEqual(1);
+    // Level 3 isn't reached yet (unless the cases were dear).
+    if (s.level < 3) expect((await call(P, 'POST', '/api/pass/claim', { level: 3, track: 'free' })).data.error).toBe('pass_locked');
+    expect((await call(P, 'POST', '/api/pass/claim', { level: 1, track: 'plus' })).data.error).toBe('pass_no_plus');
+    const ticketsBefore = (await ok(P, 'GET', '/api/me')).user.tickets as number;
+    const one1 = await ok(P, 'POST', '/api/pass/claim', { level: 1, track: 'free' });
+    expect(one1.result.rewards[0]).toMatchObject({ tickets: (PASS_FREE[0] as { amount: number }).amount });
+    expect((await ok(P, 'GET', '/api/me')).user.tickets).toBe(ticketsBefore + (PASS_FREE[0] as { amount: number }).amount);
+    expect((await call(P, 'POST', '/api/pass/claim', { level: 1, track: 'free' })).data.error).toBe('claimed');
+    // BPlus: an invoice, the checkout, the payment — then the plus rewards of every level reached.
+    const inv = await ok(P, 'POST', '/api/pass/buy');
+    expect(inv).toMatchObject({ stars: PASS_PLUS_STARS, link: expect.stringContaining('t.me') });
+    const checkout = (from: number, amount: number) =>
+      hook({ update_id: 37100, pre_checkout_query: { id: 'pp', from: { id: from, first_name: 'x' }, currency: 'XTR', total_amount: amount, invoice_payload: `pass:${inv.orderId}` } });
+    expect((await checkout(BOB, PASS_PLUS_STARS)).data).toMatchObject({ ok: false });
+    expect((await checkout(P, 5)).data).toMatchObject({ ok: false });
+    expect((await checkout(P, PASS_PLUS_STARS)).data).toMatchObject({ ok: true });
+    const paid = await plusHook(1, P, inv.orderId, PASS_PLUS_STARS, 'pass-charge-1');
+    expect(paid.data.text).toContain('BPlus');
+    expect((await plusHook(2, P, inv.orderId, PASS_PLUS_STARS, 'pass-charge-1')).data).toEqual({});
+    expect(await ok(P, 'GET', `/api/pass/orders/${inv.orderId}`)).toMatchObject({ status: 'paid' });
+    expect((await call(P, 'POST', '/api/pass/buy')).data.error).toBe('already_plus');
+    s = await ok(P, 'GET', '/api/pass');
+    expect(s.plus).toBe(true);
+    // Claim everything reached: the plus reward of level 1 is a brainrot (+ change) and it is bonus value to wager.
+    const wagerBefore = (await ok(P, 'GET', '/api/me')).user.wager.left as number;
+    const all = await ok(P, 'POST', '/api/pass/claim');
+    expect(all.result.rewards.length).toBeGreaterThanOrEqual(1);
+    expect(all.result.total).toBeGreaterThan(0);
+    expect((await ok(P, 'GET', '/api/me')).user.wager.left).toBeGreaterThan(wagerBefore);
+    s = await ok(P, 'GET', '/api/pass');
+    expect(s.claimed).toContain('plus:1');
+    expect((await call(P, 'POST', '/api/pass/claim')).data.error).toBe('nothing');
   });
 });

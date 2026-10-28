@@ -27,6 +27,7 @@ const BONUS_LABEL: Record<keyof Economy['all']['bonuses'], string> = {
   consolations: 'Утешительные спины',
   giveaways: 'Розыгрыши (по каталогу)',
   admin: 'Выдано админами',
+  pass: 'Батл пасс (брейнроты)',
 };
 
 const B = (n: number) => `${formatCoins(n)} B`;
@@ -51,7 +52,7 @@ export function Economy() {
           {B(Math.abs(d.result))}
         </p>
         <p className="acard__text">
-          {ok ? 'В плюсе: ' : 'В минусе: '}пополнения за всё время − выводы − то, что сейчас у игроков на руках (монеты, реферальные
+          {ok ? 'В плюсе: ' : 'В минусе: '}пополнения (и BPlus по курсу звёзд) за всё время − выводы − то, что сейчас у игроков на руках (монеты, реферальные
           балансы и брейнроты по ценам каталога). Пока число выше нуля, ни один бонус не стоил больше, чем принёс.
         </p>
         <dl className="adl">
@@ -59,6 +60,14 @@ export function Economy() {
             <dt>Пополнено всего</dt>
             <dd>{B(d.all.deposits)}</dd>
           </div>
+          {d.all.passStars > 0 && (
+            <div>
+              <dt>BPlus продано</dt>
+              <dd>
+                {formatCoins(d.all.passStars)} ⭐ ≈ {B(d.all.passCoins)}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Выведено всего</dt>
             <dd>{B(d.all.withdrawals)}</dd>

@@ -1,6 +1,7 @@
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
 import { ACTION_LIMIT, rateLimit } from './rateLimit';
 import { ensureSchema } from './autoMigrate';
+import * as pass from './pass';
 import { checkDepositPromo } from './depositPromo';
 import * as admin from './admin';
 import { authenticate, type Viewer } from './auth';
@@ -168,6 +169,10 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/users/:id', access: 'admin', handler: ({ params }) => admin.userDetail(params.id!) },
   { method: 'POST', path: '/api/admin/give', access: 'admin', handler: ({ v, body }) => admin.give(v, body) },
   { method: 'POST', path: '/api/admin/users/:id/partner', access: 'admin', handler: ({ v, params, body }) => setPartner(v, params.id!, body) },
+  { method: 'GET', path: '/api/pass', access: 'user', handler: ({ v }) => pass.passState(v) },
+  { method: 'POST', path: '/api/pass/claim', access: 'user', withMe: true, handler: ({ v, body }) => pass.claimPass(v, body) },
+  { method: 'POST', path: '/api/pass/buy', access: 'user', handler: ({ v }) => pass.buyPlus(v) },
+  { method: 'GET', path: '/api/pass/orders/:id', access: 'user', handler: ({ v, params }) => pass.passOrderStatus(v, params.id!) },
   { method: 'POST', path: '/api/admin/shout', access: 'admin', handler: ({ v, body }) => admin.shout(v, body) },
   { method: 'POST', path: '/api/admin/immortal', access: 'admin', handler: ({ v, body }) => admin.setImmortal(v, body) },
   { method: 'POST', path: '/api/admin/users/:id/wager/clear', access: 'admin', handler: ({ v, params }) => admin.clearWager(v, params.id!) },

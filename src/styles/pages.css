@@ -5457,3 +5457,25 @@ button.history-row {
   margin-top: 1px;
   color: var(--accent);
 }
+
+/* Iteration 37: the quests page's way to the battle pass. */
+.quests__pass {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.quests__pass span {
+  flex: 1;
+}
+
+.quests__pass svg {
+  color: var(--accent);
+}

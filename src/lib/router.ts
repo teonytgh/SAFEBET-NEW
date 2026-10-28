@@ -13,6 +13,7 @@ export const ROUTES = [
   'squid',
   'tacos',
   'quests',
+  'pass',
   'ranks',
   'terms',
   'privacy',

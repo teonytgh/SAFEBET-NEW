@@ -95,6 +95,13 @@ export function Quests() {
         Задания
       </h1>
       <p className="quests__lead">Каждый день — новые задания. Выполняй их, копи тикеты и открывай за них бесплатные кейсы.</p>
+      <a className="quests__pass" href={routeHref('pass')}>
+        <Icon name="trophy" size={18} />
+        <span>
+          <b>Батл пасс</b> — каждое задание даёт ещё и опыт пасса
+        </span>
+        <Icon name="chevronRight" size={16} />
+      </a>
 
       <div className="tk-wallet" data-tour="tickets">
         <div className="tk-wallet__balance">

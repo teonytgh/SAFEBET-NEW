@@ -92,7 +92,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -346,6 +346,17 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   by the API through `server/rooms/bridge.ts`; at most 150 players a room (free-plan request budget). Sprites:
   `scripts/blender/sky_sprites.py` (Meowl from above with six wing-beat frames, pine, oak, autumn oak, rock, two houses,
   mill) → `public/sky/*.webp` + `src/lib/sky/sprites.json` (anchor + units per pixel); the egg is the owner's picture.
+- «Батл пасс» (iteration 37, `#/pass`, menu item, rules `shared/pass.ts`, `server/pass.ts`, tables `pass_orders`,
+  `pass_plus`, `pass_claims`): a season = a Moscow calendar month, 30 levels (120 + 10·(k−1) XP each, 7 950 in all). XP is
+  read, never stored: real non-demo stakes of the season (1 per B; 0.5 in mines, road, crash) + claimed quests (+20 daily,
+  +60 weekly). FREE (top) = tickets and cheap brainrots ≈ 85 B a season; BPlus (bottom) = 299 ⭐ through its own Stars
+  invoice `pass:<order>` (pre-checkout/payment in `server/stars.ts` → `passCheckout`/`passPaid`, idempotent by charge
+  id; no coins, no deposit, no referral share), worth 1.5× its price at the star rate (`passPlus`: weights 1, 4 every
+  fifth, 10 at 30), open at once for every level reached. Rewards: tickets, or a brainrot ≤ the value + change in coins
+  (`payoutFor`), bonus value (wagered). One row per level+track = claimed once; unclaimed burns with the season.
+  «Не в минус»: the full pass ≈ 5 000+ B of stakes, whose edge (≈ 440 B after tickets) covers FREE + what BPlus gives
+  over its price (≈ 200 B). «Экономика» counts BPlus stars as income (`passCoins`) and pass brainrots as a bonus; the
+  danger zone wipes claims, never purchases.
 - «Анонс в игре» (iteration 37, like Sammy in Steal a Brainrot; admin «Ивенты» → «Анонс в игре», `shout` in
   `server/admin.ts`, rules `shared/shout.ts`): any admin, ≤ 200 chars, colour accent/red/green/gold, one per 20 s
   (advisory lock), logged; the `shout` setting rides with the catalog, `ShoutOverlay` drops it on top of every open app

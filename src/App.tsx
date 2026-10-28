@@ -51,6 +51,7 @@ const LOADERS = {
   giveaways: () => import('./pages/Giveaways'),
   fuse: () => import('./pages/Fuse'),
   quests: () => import('./pages/Quests'),
+  pass: () => import('./pages/Pass'),
   ranks: () => import('./pages/Ranks'),
   legal: () => import('./pages/Legal'),
 };
@@ -69,6 +70,7 @@ const Squid = lazy(() => LOADERS.squid().then((m) => ({ default: m.Squid })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
 const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
 const Quests = lazy(() => LOADERS.quests().then((m) => ({ default: m.Quests })));
+const Pass = lazy(() => LOADERS.pass().then((m) => ({ default: m.Pass })));
 const Ranks = lazy(() => LOADERS.ranks().then((m) => ({ default: m.Ranks })));
 const Legal = lazy(() => LOADERS.legal().then((m) => ({ default: m.Legal })));
 
@@ -113,6 +115,8 @@ function Page({ route }: { route: RouteState }) {
       return <Battles key={route.param ?? 'lobby'} id={route.param} />;
     case 'quests':
       return <Quests />;
+    case 'pass':
+      return <Pass />;
     case 'ranks':
       return <Ranks />;
     case 'terms':
