@@ -559,8 +559,8 @@ describe('telegram stars', () => {
     const me = await ok(DAVE, 'GET', '/api/me');
     expect(me.user.balance).toBe(before + 135 + bonus);
     expect(me.promo.bonus).toMatchObject({ status: 'used' });
-    // «Отыгрыш» (iteration 36): the deposit with its bonus is played through ×1.25 before a withdrawal.
-    expect(me.user.wager.left).toBeCloseTo(wagerBefore.left + Math.round((135 + bonus) * 125) / 100, 2);
+    // «Отыгрыш» (iteration 36; ×2 since iteration 38): the deposit with its bonus is played through before a withdrawal.
+    expect(me.user.wager.left).toBeCloseTo(wagerBefore.left + (135 + bonus) * 2, 2);
 
     expect((await paid(DAVE, payload, 100, 'charge-1')).data).toEqual({});
     expect((await ok(DAVE, 'GET', '/api/me')).user.balance).toBe(before + 135 + bonus);
@@ -3183,21 +3183,21 @@ describe('iteration 36: wagering («отыгрыш») before a withdrawal', () =
     await ok(OWNER, 'POST', '/api/admin/admins', { user: String(ADM) });
   });
 
-  it('a gift is played through ×1.25; a purchase is no stake; every paid case plays it down; then the withdrawal opens', async () => {
+  it('a gift is played through ×2; a purchase is no stake; every paid case plays it down; then the withdrawal opens', async () => {
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 400 });
-    expect(await wager()).toEqual({ left: 500, total: 500 });
+    expect(await wager()).toEqual({ left: 800, total: 800 });
     const a = await buy(W, 'garama-and-madundung');
     const b = await buy(W, 'garama-and-madundung');
-    expect((await wager()).left).toBe(500);
+    expect((await wager()).left).toBe(800);
     const refused = await call(W, 'POST', '/api/withdrawals', { itemIds: [a, b], ...nick });
-    expect(refused.data).toMatchObject({ error: 'wager', left: 500, total: 500 });
-    expect(refused.data.message).toContain('500');
+    expect(refused.data).toMatchObject({ error: 'wager', left: 800, total: 800 });
+    expect(refused.data.message).toContain('800');
     // Coins to play with that need no wagering of their own (an owner's «без отыгрыша»).
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 1000, noWager: true });
-    expect((await wager()).left).toBe(500);
+    expect((await wager()).left).toBe(800);
     const price = Number((await pool.query(`SELECT price FROM cases WHERE id = 'noobini'`)).rows[0].price);
     await ok(W, 'POST', '/api/case/open', { caseId: 'noobini' });
-    expect(await wager()).toEqual({ left: 500 - price, total: 500 });
+    expect(await wager()).toEqual({ left: 800 - price, total: 800 });
     for (let i = 0; i < 20 && (await wager()).left > 0; i++) await ok(W, 'POST', '/api/case/open', { caseId: 'noobini', count: 5 });
     expect((await wager()).left).toBe(0);
     const w = await ok(W, 'POST', '/api/withdrawals', { itemIds: [a, b], ...nick });
@@ -3226,9 +3226,9 @@ describe('iteration 36: wagering («отыгрыш») before a withdrawal', () =
       await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 70 });
       expect(await wager()).toEqual(before);
     } finally {
-      await rules(1.25, 1.25);
+      await rules(2, 2);
     }
-    expect((await ok(OWNER, 'GET', '/api/admin/settings')).withdrawRules).toMatchObject({ wagerDeposit: 1.25, wagerBonus: 1.25 });
+    expect((await ok(OWNER, 'GET', '/api/admin/settings')).withdrawRules).toMatchObject({ wagerDeposit: 2, wagerBonus: 2 });
   });
 
   it('only an owner gives without wagering or clears it (logged); the admin card shows it', async () => {

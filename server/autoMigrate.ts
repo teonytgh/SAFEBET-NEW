@@ -10,6 +10,7 @@ import wager from '../netlify/database/migrations/20261114100000_wager.sql';
 import skyPool from '../netlify/database/migrations/20261115100000_sky_pool.sql';
 import pass from '../netlify/database/migrations/20261116100000_pass.sql';
 import refOnce from '../netlify/database/migrations/20261117100000_ref_once.sql';
+import wagerX2 from '../netlify/database/migrations/20261118100000_wager_x2.sql';
 import { q, tx } from './db';
 
 /**
@@ -33,6 +34,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261115100000_sky_pool.sql', sql: skyPool },
   { name: '20261116100000_pass.sql', sql: pass },
   { name: '20261117100000_ref_once.sql', sql: refOnce },
+  { name: '20261118100000_wager_x2.sql', sql: wagerX2 },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

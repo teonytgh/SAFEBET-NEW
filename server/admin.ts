@@ -16,7 +16,7 @@ import { promoKey } from './games';
 import { touch } from './live';
 import { codeTaken } from './referrals';
 import { notStaff } from './staff';
-import { getSettings, setSetting } from './settings';
+import { getSettings, luckMultiplier, setSetting } from './settings';
 import { EVENT_IDS, MAX_EVENT_MINUTES, MAX_SNAP_MINUTES, SNAP_DEFAULT_EVENTS, type EventId } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
 import { MAX_WAGER_MULTIPLIER } from '../shared/withdraw';
@@ -260,6 +260,9 @@ export async function setOkupCut(admin: Viewer, body: Body) {
   const hours = body.hours === undefined || body.hours === null ? 0 : int(body.hours, 'часы', 0, 720);
   const value = factor >= 1 ? { factor: 1, until: null } : { factor, until: hours ? Date.now() + hours * 3_600_000 : null };
   await tx(async (c) => {
+    // «Без окупа» while a luck event promises a doubled окуп chance would make that promise false.
+    const s = await getSettings(c);
+    if (factor === 0 && luckMultiplier(s) > 1) throw bad('luck_running', 'Сейчас идёт удача — «Без окупа» можно включить после неё');
     await setSetting(c, 'okup_cut', value);
     await log(c, admin, 'okup_cut', null, value);
   });
@@ -554,6 +557,8 @@ export async function updateSettings(admin: Viewer, body: Body) {
       const minutes = luck.minutes === 0 || luck.minutes === null ? 0 : int(luck.minutes, 'длительность', 1, 7 * 24 * 60);
       const until = minutes ? Date.now() + minutes * 60_000 : null;
       const before = await getSettings(c);
+      // Luck multiplies the окуп chance: with «Без окупа» there is nothing to multiply — the banner would lie.
+      if (minutes && before.okupCut.factor === 0) throw bad('okup_zero', 'Включён «Без окупа» — удача ничего не даст. Сначала верни окуп в «Окуп в кейсах»');
       const wasOn = !!(x === 8 ? before.luck8Until : x === 4 ? before.luck4Until : before.luckUntil);
       await setSetting(c, key, { until });
       await log(c, admin, until ? `${key}_on` : `${key}_off`, null, until ? { minutes } : {});
@@ -581,6 +586,9 @@ export async function updateSettings(admin: Viewer, body: Body) {
       const now = Date.now();
       const endsAt = now + minutes * 60_000;
       const current = await getSettings(c);
+      if (current.okupCut.factor === 0 && events.some((e) => e === 'cases' || e === 'luck4' || e === 'luck8')) {
+        throw bad('okup_zero', 'Включён «Без окупа» — удача ничего не даст. Убери удачу из щелчка или верни окуп');
+      }
       const later = (until: number | null) => Math.max(until ?? 0, endsAt);
       if (events.includes('cases')) await setSetting(c, 'luck', { until: later(current.luckUntil) });
       if (events.includes('luck4')) await setSetting(c, 'luck4', { until: later(current.luck4Until) });

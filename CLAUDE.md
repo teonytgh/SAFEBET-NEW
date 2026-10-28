@@ -97,7 +97,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -148,6 +148,11 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   riding the track and pointing in, our BC mark in the middle with the chance under it; no stage light behind it.
 - Case cards (iteration 37): up to three brainrots of the case stroll along the bottom of the art (`CaseWalkers`,
   transform only, paused off screen by `useOnscreen`, none with reduced motion, none for a mystery case).
+- Upgrader minimum stake (iteration 38, the owner: «апгрейдить от 10»): `MIN_UPGRADE_STAKE` 10 B in total
+  (`stake_too_small`; the page says so instead of the spin button).
+- Wagering ×2 since iteration 38 (the owner: «отыгрыш до х2»): Worker migration `wager_x2` set `withdraw_rules`
+  wagerDeposit/wagerBonus to 2 and the SQL `wager_rate` default to 2 (`DEFAULT_WITHDRAW_RULES` too); requirements
+  counted before stay, new credits count ×2.
 - Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`), chance = stake / target ×
   `UPGRADE_RTP` 0.88 (`upgradeChance` in `shared/upgrader.ts`: the house keeps 12 %, like cases), at most 75 %
   (`MAX_UPGRADE_CHANCE`, server refuses `too_easy`). The ring, the % on screen, the target list and the server roll all
@@ -323,7 +328,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   leads to the event's game, the tacos square mutes / unmutes the music. While it shows on a phone,
   `<html data-hud="phone">` sets `--hud-h`, so pages and sticky `.action-bar`s make room (PC reserves nothing).
 - «Окуп в кейсах» (iteration 38, the owner: «укорочь шансы, в минус уйдём», temporary; owners only, admin «Ивенты»,
-  setting `okup_cut` {factor 1/0.75/0.5/0.25, until|null}, `POST /api/admin/okup-cut`, logged): every drop dearer than a
+  setting `okup_cut` {factor 1/0.75/0.5/0.25/0.1/0 «Без окупа», until|null; one tap in the card applies it; luck can't run with 0
+  — `luck_running` / `okup_zero` — or its «шанс окупа ×2» would lie; zero-chance drops vanish from the players' prize list}, `POST /api/admin/okup-cut`, logged): every drop dearer than a
   PAID case — hand-set chances too — × factor, the freed chance goes to the cheaper drops in their proportions, so cases
   and battles pay less on average (`cutOkup` → `solveCaseChances(…, cut)`, applied in `withChances` only: the healer and
   the case editor keep the usual model). Free, bonus and ticket cases (price 0) don't change; luck multiplies the cut

@@ -158,7 +158,7 @@ export function Luck() {
  * «Окуп в кейсах» (iteration 38, owners): for a while the drops dearer than a paid case come out ×0.75 / ×0.5 / ×0.25
  * as often — hand-set chances too; the freed chance goes to the cheaper drops.
  */
-const okupLabel = (f: number) => (f >= 1 ? 'Обычный' : `×${String(f).replace('.', ',')}`);
+const okupLabel = (f: number) => (f >= 1 ? 'Обычный' : f === 0 ? 'Без окупа' : `×${String(f).replace('.', ',')}`);
 
 function OkupCutCard() {
   const label = okupLabel;
@@ -183,7 +183,8 @@ function OkupCutCard() {
           </p>
           <p className="acard__text">
             Нажми вариант — он сразу включится. Во всех платных кейсах и батлах дропы дороже кейса выпадают реже во столько раз — и с ручными шансами тоже;
-            освободившийся шанс уходит дешёвым дропам. «Обычный» — выключить. Бесплатные, бонусные и тикетные кейсы не меняются.
+            освободившийся шанс уходит дешёвым дропам. «Без окупа» — дороже кейса не выпадает ничего (такие дропы пропадают из кейса у игроков; удачу
+            тогда включить нельзя). «Обычный» — выключить. Бесплатные, бонусные и тикетные кейсы не меняются.
           </p>
         </div>
       </div>

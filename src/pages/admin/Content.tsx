@@ -38,7 +38,7 @@ function useOkupCut(): number {
   return useAdminQuery<Data<typeof AdminApi.readSettings>>(['settings'], '/settings').data?.okupCut.factor ?? 1;
 }
 
-const okupText = (f: number) => `×${String(f).replace('.', ',')}`;
+const okupText = (f: number) => (f === 0 ? '«Без окупа»' : `×${String(f).replace('.', ',')}`);
 
 const STATUS_LABEL: Record<Exclude<BrainrotStatus, 'deleted'>, string> = { active: 'Активен', hidden: 'Скрыт', disabled: 'Отключён' };
 const STATUS_HINT: Record<Exclude<BrainrotStatus, 'deleted'>, string> = {
@@ -419,8 +419,8 @@ export function Cases() {
         {cut < 1 && (
           <div className="anote anote--warn" role="status">
             <p>
-              Включён «Окуп {okupText(cut)}» (Ивенты): во всех платных кейсах дропы дороже кейса выпадают в {Math.round(1 / cut)} раза реже. Ниже — реальные шансы и дроп с
-              учётом этого.
+              Включён окуп {okupText(cut)} (Ивенты): во всех платных кейсах дропы дороже кейса{' '}
+              {cut === 0 ? 'не выпадают совсем' : `выпадают в ${Math.round(1 / cut)} раза реже`}. Ниже — реальные шансы и дроп с учётом этого.
             </p>
           </div>
         )}

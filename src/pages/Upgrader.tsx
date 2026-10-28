@@ -11,7 +11,7 @@ import { UpgradeRing, type UpgradeRingHandle } from '../components/UpgradeRing';
 import { errorMessage } from '../api/client';
 import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { Brainrot } from '../../shared/types';
-import { MAX_UPGRADE_CHANCE, pointerAngle, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, pointerAngle, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
 import { useNow } from '../lib/useNow';
 import { cx, formatChance, formatCoins } from '../lib/format';
 import { SOUND_EVENT, isMuted, setMuted, sfx } from '../lib/sound';
@@ -257,6 +257,8 @@ export function Upgrader() {
     ? 'Аккаунт заморожен — играть нельзя'
     : !stake
       ? 'Выбери до 5 брейнротов в ставку'
+      : !locked && stakeValue < MIN_UPGRADE_STAKE
+        ? `Апгрейд — от ${MIN_UPGRADE_STAKE} B: добавь брейнротов в ставку`
       : !target
         ? 'Выбери, во что прокачать'
         : target.price <= stakeValue

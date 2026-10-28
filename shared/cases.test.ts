@@ -73,6 +73,8 @@ describe('«Окуп ×0.5» (iteration 38)', () => {
     expect(cutOkup([0.5, 0.5], [100, 200], 50, 0.5)).toEqual([0.5, 0.5]);
     expect(cutOkup([0.5, 0.5], [10, 20], 50, 0.5)).toEqual([0.5, 0.5]);
     expect(cutOkup([0.9, 0.1], [10, 100], 50, 1)).toEqual([0.9, 0.1]);
+    // «Без окупа»: nothing dearer than the case drops at all.
+    expect(cutOkup([0.9, 0.1], [10, 100], 50, 0)).toEqual([1, 0]);
     const half = cutOkup([0.9, 0.1], [10, 100], 50, 0.5);
     expect(half[1]).toBeCloseTo(0.05, 12);
     expect(half[0]).toBeCloseTo(0.95, 12);

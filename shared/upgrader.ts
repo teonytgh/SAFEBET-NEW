@@ -1,6 +1,9 @@
 import type { Brainrot } from './types';
 import { secureRandom, type Rng } from './random';
 
+/** The smallest stake an upgrade takes, in B (the owner: «апгрейдить от 10»). */
+export const MIN_UPGRADE_STAKE = 10;
+
 /** The best chance an upgrade may have: the target costs at least stake × UPGRADE_RTP / 0.75. */
 export const MAX_UPGRADE_CHANCE = 0.75;
 

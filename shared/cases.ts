@@ -153,8 +153,8 @@ export function solveCaseChances(prices: readonly number[], fixed: readonly (num
   return { ...s, probs, ev, rtp: ev / casePrice, profit: probs.reduce((sum, x, i) => sum + (ps[i]! > casePrice ? x : 0), 0) };
 }
 
-/** The choices of «Окуп в кейсах» (admin «Ивенты»): 1 = as usual. */
-export const OKUP_CUTS = [1, 0.75, 0.5, 0.25] as const;
+/** The choices of «Окуп в кейсах» (admin «Ивенты»): 1 = as usual, 0 = no drop dearer than the case at all. */
+export const OKUP_CUTS = [1, 0.75, 0.5, 0.25, 0.1, 0] as const;
 
 /**
  * «Окуп ×0.5» (iteration 38, the owner, for a while): every drop dearer than a paid case gets `factor` of its chance

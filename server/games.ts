@@ -3,7 +3,7 @@ import { DICE_COLORS, countMatches, diceMultiplier, rollDice, type DiceColorId }
 import { round2 } from '../shared/money';
 import { payoutFor } from '../shared/payout';
 import { currentPromo } from '../shared/promo';
-import { MAX_UPGRADE_CHANCE, rollUpgrade, upgradeChance } from '../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, rollUpgrade, upgradeChance } from '../shared/upgrader';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
@@ -32,6 +32,7 @@ export async function upgrade(v: Viewer, body: Body) {
     for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
     const demo = stakeDemo(stakes);
     const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0));
+    if (stakeValue < MIN_UPGRADE_STAKE) throw bad('stake_too_small', `Апгрейд — от ${MIN_UPGRADE_STAKE} B: добавь брейнротов в ставку`);
     const { rows } = await c.query<{ id: string; name: string; price: string; image: string; status: 'active'; withdrawable: boolean }>(
       `SELECT id, name, price, image, status, withdrawable, kind FROM brainrots WHERE id = $1 AND status = 'active' AND kind = 'brainrot'`,
       [targetId],

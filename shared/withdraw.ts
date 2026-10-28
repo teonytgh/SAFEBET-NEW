@@ -15,9 +15,9 @@ export interface WithdrawRules {
 
 /**
  * Defaults (the admin changes them in the panel): 100 B or 2 brainrots; cheaper than Garama And Madundung is junk;
- * deposits and bonuses played through ×1.25 (the owner's «отыграть до 1.25»; the SQL `wager_rate` has the same default).
+ * deposits and bonuses played through ×2 (iteration 38, the owner's «отыгрыш до х2»; the SQL `wager_rate` has the same default).
  */
-export const DEFAULT_WITHDRAW_RULES: WithdrawRules = { minValue: 100, minItems: 2, minItemPrice: 45, wagerDeposit: 1.25, wagerBonus: 1.25 };
+export const DEFAULT_WITHDRAW_RULES: WithdrawRules = { minValue: 100, minItems: 2, minItemPrice: 45, wagerDeposit: 2, wagerBonus: 2 };
 export const MAX_WAGER_MULTIPLIER = 10;
 
 /** The player's wagering: what is left to play and the whole of the current round. */
