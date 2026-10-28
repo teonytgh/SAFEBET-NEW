@@ -364,22 +364,28 @@ describe('economy and games', () => {
     await pool.query('DELETE FROM inventory WHERE user_id = $1 AND brainrot_id = $2', [ALICE, dearest]);
   });
 
-  it('upgrade takes up to 5 brainrots as one stake, brainrots only, at most a 75 % chance', async () => {
+  it('upgrade takes up to 5 brainrots as one stake, brainrots only, at most a 50 % chance', async () => {
     const a = await buy(ALICE, 'garama-and-madundung');
     const b = await buy(ALICE, 'garama-and-madundung');
     const before = (await ok(ALICE, 'GET', '/api/me')).user.balance;
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], coins: 10, targetId: 'capitano-moby' })).data.error).toBe('items_only');
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [], targetId: 'capitano-moby' })).data.error).toBe('invalid');
     expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [1, 2, 3, 4, 5, 6], targetId: 'capitano-moby' })).data.error).toBe('invalid');
-    // A chance above 75 % is no upgrade: a target just a bit dearer than 90 is refused, nothing is taken.
-    const easy = (await pool.query(`SELECT id FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND price > 90 AND price < $1 ORDER BY price LIMIT 1`, [(90 * UPGRADE_RTP) / MAX_UPGRADE_CHANCE])).rows[0];
-    if (easy) expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: easy.id })).data.error).toBe('too_easy');
+    // A chance above the cap is no upgrade: 90 against Capitano Moby (120.75) would be 74.5 % × 0.8 = 59.6 % — refused,
+    // nothing is taken.
+    expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: 'capitano-moby' })).data.error).toBe('too_easy');
     expect((await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { id: number }) => i.id === a || i.id === b)).toHaveLength(2);
-    // 45 + 45 = 90 against 120.75: 74.5 % × 0.88 = 65.6 %.
+    // The cheapest target the cap allows wins on a low roll, at exactly the chance shown.
+    const target = (
+      await pool.query(`SELECT id, price FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND price >= $1 ORDER BY price LIMIT 1`, [
+        (90 * UPGRADE_RTP) / MAX_UPGRADE_CHANCE,
+      ])
+    ).rows[0];
     fixRandom(0.1);
-    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: 'capitano-moby' });
+    const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: target.id });
     expect(r.result).toMatchObject({ win: true, stakeValue: 90 });
-    expect(r.result.chance).toBeCloseTo((90 / 120.75) * UPGRADE_RTP, 6);
+    expect(r.result.chance).toBeCloseTo((90 / Number(target.price)) * UPGRADE_RTP, 6);
+    expect(r.result.chance).toBeLessThanOrEqual(MAX_UPGRADE_CHANCE);
     expect(r.me.user.balance).toBeCloseTo(before, 2);
     expect(r.me.inventory.some((i: { id: number }) => i.id === a || i.id === b)).toBe(false);
   });

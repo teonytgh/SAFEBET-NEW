@@ -4,15 +4,18 @@ import { secureRandom, type Rng } from './random';
 /** The smallest stake an upgrade takes, in B (the owner: «апгрейдить от 10»). */
 export const MIN_UPGRADE_STAKE = 10;
 
-/** The best chance an upgrade may have: the target costs at least stake × UPGRADE_RTP / 0.75. */
-export const MAX_UPGRADE_CHANCE = 0.75;
+/**
+ * The best chance an upgrade may have: the target costs at least stake × UPGRADE_RTP / 0.5 (iteration 38, the owner:
+ * «почти всегда окуп падает», «зелёный большой — изи вин»; was 75 %).
+ */
+export const MAX_UPGRADE_CHANCE = 0.5;
 
 /**
  * What an upgrade pays back on average: its chance is the stake/target price ratio times this, so the house keeps
- * 12 % (like cases). The chance on the ring IS the chance the server rolls — the commission makes the green sector
- * smaller, it is never a hidden number.
+ * 20 % (iteration 38; 12 % before). The chance on the ring IS the chance the server rolls — the commission makes the
+ * green sector smaller, it is never a hidden number.
  */
-export const UPGRADE_RTP = 0.88;
+export const UPGRADE_RTP = 0.8;
 
 export function upgradeChance(inputPrice: number, targetPrice: number): number {
   if (targetPrice <= 0) return 0;

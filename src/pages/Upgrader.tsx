@@ -23,13 +23,13 @@ import { MIXED_DEMO, mixesDemo } from '../lib/demo';
 
 type Tab = 'mine' | 'targets';
 
-const QUICK = [1.5, 2, 3, 5, 10];
+const QUICK = [2, 3, 5, 10, 20];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
 
-/** The owner's spin: 5 s and 6 turns, slowing down all the way; «быстро» stays for those in a hurry. */
+/** The owner's spin: 4 s and 5 turns, slowing down all the way; «быстро» stays for those in a hurry. */
 const SPIN = {
-  normal: { ms: 5000, turns: 6 },
+  normal: { ms: 4000, turns: 5 },
   fast: { ms: 1600, turns: 3 },
 };
 
@@ -128,7 +128,7 @@ export function Upgrader() {
   const multiplier = stake && target && target.price > stakeValue ? target.price / stakeValue : null;
   const targets = stake ? upgradeTargets(stakeValue, catalog.active) : catalog.active.slice(1);
 
-  /** After the stake changes: keep a target that still makes sense (at most a 75 % chance), else take the x2 one. */
+  /** After the stake changes: keep a target that still makes sense (at most MAX_UPGRADE_CHANCE), else take the x2 one. */
   function retarget(value: number) {
     if (value > 0 && (!target || upgradeChance(value, target.price) > MAX_UPGRADE_CHANCE)) setTargetId(targetForMultiplier(value, 2, catalog.active)?.id ?? null);
   }

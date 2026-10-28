@@ -154,8 +154,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   wagerDeposit/wagerBonus to 2 and the SQL `wager_rate` default to 2 (`DEFAULT_WITHDRAW_RULES` too); requirements
   counted before stay, new credits count ×2.
 - Upgrader stake: up to 5 brainrots (`POST /api/upgrade { itemIds, targetId }`), chance = stake / target ×
-  `UPGRADE_RTP` 0.88 (`upgradeChance` in `shared/upgrader.ts`: the house keeps 12 %, like cases), at most 75 %
-  (`MAX_UPGRADE_CHANCE`, server refuses `too_easy`). The ring, the % on screen, the target list and the server roll all
+  `UPGRADE_RTP` 0.8 (`upgradeChance` in `shared/upgrader.ts`: the house keeps 20 % since iteration 38 — the owner: «почти
+  всегда окуп падает», «зелёный большой»; was 0.88), at most 50 % (`MAX_UPGRADE_CHANCE`, was 75 %; server refuses
+  `too_easy`); quick picks x2/x3/x5/x10/x20. The owner also asked for the needle to «не докрутить» (fake near-misses)
+  and for luck events that do nothing — refused, see the luck notes: only real, shown odds change. The ring, the % on screen, the target list and the server roll all
   use that one function — the shown chance is the rolled chance (the owner asked to show 75 % and roll 50 %; refused:
   that would be lying to players about real-money odds). No shop anywhere in the app: the owner removed it from the upgrader
   and then from every stake picker (`StakeSheet`, `InventoryPicker`); `/api/shop/buy` is left unused.
@@ -169,7 +171,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `.uring__tip` riding the ring, «?%» / the chance large in the open middle) and lights the stage instead of boxing it
   (a spotlight cone with drifting dust, a glow that wakes up while the needle turns, a shadow pool, green/red on the
   result). Above the ring the HUD `.up-hud`: sound (the app's switch), «быстро», and «x2.00 · 310 → 620» with a bar of the
-  chance against the 75 % cap. `UpgradeRing` loads only the current skin's pictures (Halloween's still). The spin takes 5 s and 6 turns (`SPIN` in `Upgrader.tsx`, the owner's choice; «быстро» 1.6 s) with
+  chance against the 75 % cap. `UpgradeRing` loads only the current skin's pictures (Halloween's still). The spin takes 4 s and 5 turns (`SPIN` in `Upgrader.tsx`, the owner's choice, iteration 38; «быстро» 1.6 s) with
   a cubic ease-out, so the needle keeps crawling to the very end; the result shows only when it stops.
 - The `Coin` icon is an `<img>` sized inline (`Coin.tsx`): card rules like `.slot img { width: 64% }` must never
   stretch it — style brainrot pictures with `img:not(.coin)` when a card also shows a price.
@@ -469,7 +471,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   way («Что-то пошло не так») is recovered with `GET /api/case/opened/:requestId` (the tick deletes them after a day).
   `me.rev` (the database's clock when the profile was read) — the app never replaces its profile with an older one, so a
   late poll can't bring a spent brainrot back («этого брейнрота нет в инвентаре»).
-- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader keeps 12 % (`UPGRADE_RTP`),
+- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader keeps 20 % (`UPGRADE_RTP`),
   dice already keeps ~23 % (1 match x2, 4 matches x3, else lose: 77 % RTP) and crash at high multipliers would turn a
   loss rebate into profit. Keep it that way.
 - «Raining Tacos» (`TacosRain.tsx`, `src/lib/tacosMusic.ts`, settings `tacos` {enabled, endsAt}, admin «Ивенты» or
