@@ -710,6 +710,15 @@ describe('public profiles', () => {
     expect((await call(BOB, 'GET', '/api/players/NOPE')).status).toBe(404);
     expect((await call(BOB, 'GET', '/api/players/ZZZZZZZZZZ')).status).toBe(404);
   });
+
+  it('iteration 41: an admin clears «Топ дроп дня»; the drops stay in the history', async () => {
+    expect((await ok(BOB, 'GET', '/api/catalog')).topDrop).not.toBeNull();
+    expect((await call(BOB, 'POST', '/api/admin/top-drop/reset')).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/top-drop/reset');
+    expect((await ok(BOB, 'GET', '/api/catalog')).topDrop).toBeNull();
+    expect(Number((await pool.query(`SELECT count(*) AS n FROM drops WHERE result = 'win'`)).rows[0].n)).toBeGreaterThan(0);
+    await pool.query(`DELETE FROM settings WHERE key = 'top_drop_since'`);
+  });
 });
 
 describe('kopecks', () => {

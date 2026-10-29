@@ -95,6 +95,7 @@ export interface FreeGate {
 export const DEFAULT_FREE_GATE: FreeGate = { channel: '@BrainrotCrash', share: true };
 
 export type SettingKey =
+  | 'top_drop_since'
   | 'maintenance'
   | 'stars'
   | 'luck'

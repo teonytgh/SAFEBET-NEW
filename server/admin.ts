@@ -238,6 +238,15 @@ export async function shout(admin: Viewer, body: Body) {
 }
 
 /** Immortality for trailers (iteration 37): this admin's own switch; the next room pass carries it. */
+/** «Очистить топ дроп дня» (iteration 41): the top drop of the day counts from now on; nothing is deleted. */
+export async function resetTopDrop(admin: Viewer) {
+  await tx(async (c) => {
+    await setSetting(c, 'top_drop_since', Date.now());
+    await log(c, admin, 'top_drop_reset', null, {});
+  });
+  return { ok: true };
+}
+
 export async function setImmortal(admin: Viewer, body: Body) {
   const on = bool(body.on);
   return tx(async (c) => {

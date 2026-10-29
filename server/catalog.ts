@@ -177,7 +177,10 @@ export async function topDrop24h() {
   const rows = await q<{ brainrot_id: string; first_name: string; last_name: string | null; public_id: string; photo_url: string | null; created_at: string }>(
     `SELECT d.brainrot_id, u.first_name, u.last_name, u.public_id, u.photo_url, d.created_at FROM drops d
      JOIN brainrots b ON b.id = d.brainrot_id JOIN users u ON u.id = d.user_id
-     WHERE d.result = 'win' AND NOT d.demo AND d.created_at > now() - interval '24 hours' AND ${notStaff('d.user_id')}
+     WHERE d.result = 'win' AND NOT d.demo AND d.created_at > now() - interval '24 hours'
+       -- «Очистить топ дроп дня» (iteration 41): only drops after the admin's reset count; the drops stay in the history.
+       AND d.created_at > coalesce((SELECT to_timestamp((value #>> '{}')::double precision / 1000) FROM settings WHERE key = 'top_drop_since'), '-infinity')
+       AND ${notStaff('d.user_id')}
      ORDER BY b.price DESC, d.created_at DESC LIMIT 1`,
   );
   const r = rows[0];

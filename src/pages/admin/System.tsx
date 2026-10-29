@@ -228,6 +228,7 @@ export function Luck() {
     <>
       {me.user.isOwner && <OkupCutCard />}
       <ShoutCard />
+      <TopDropCard />
       <ImmortalCard />
       <SquidCard />
       <SkyCard />
@@ -324,6 +325,26 @@ function ShoutCard() {
 }
 
 /** Immortality for trailers (iteration 37): this admin only; the next entry into Кальмар or «Небо» carries it. */
+/** «Очистить топ дроп дня» (iteration 41): the home page's top drop starts over; the drops stay in the history. */
+function TopDropCard() {
+  const reset = useAdminAction(() => adminApi<{ ok: boolean }>('/top-drop/reset', 'POST'), { success: 'Топ дроп дня очищен', catalog: true });
+  return (
+    <Card title="Топ дроп дня">
+      <p className="acard__text">Очищает «Топ дроп дня» на главной у всех: дальше считаются только новые дропы. История игроков не меняется.</p>
+      <button
+        type="button"
+        className="btn btn--danger btn--block"
+        disabled={reset.isPending}
+        onClick={() => {
+          if (confirm('Очистить «Топ дроп дня» для всех?')) reset.mutate(undefined);
+        }}
+      >
+        <Icon name="trash" size={16} /> Очистить топ дроп дня
+      </button>
+    </Card>
+  );
+}
+
 function ImmortalCard() {
   const me = useMe();
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
@@ -1160,6 +1181,7 @@ const ACTION: Record<string, string> = {
   withdraw_rules: 'изменил правила вывода',
   wager_clear: 'снял отыгрыш',
   okup_cut: 'изменил шанс окупа в кейсах',
+  top_drop_reset: 'очистил топ дроп дня',
   admin_add: 'выдал админку',
   admin_remove: 'снял админку',
   section_create: 'создал тему',
