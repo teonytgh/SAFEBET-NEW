@@ -258,6 +258,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   drops — never fake activity.
   «Очистить топ дроп дня» (iteration 41, admin «Ивенты», `POST /api/admin/top-drop/reset`, logged `top_drop_reset`):
   setting `top_drop_since` (ms) — `topDrop24h` counts only later drops; nothing is deleted. Menu: «Бонусы» right after FUSE.
+- New promo code → ready-to-post text (iteration 42, the owner's template «🎉ПРОМОКОД СОЗДАН … ⚡️УСПЕЙ АКТИВИРОВАТЬ»):
+  `PromoAnnounce.tsx` (`promoAnnouncement`, `promoRewardText`) under the admin «Промокоды» form and a player's own code form
+  in «Рефералы», with «Скопировать текст».
 - Several cases at once (`count` 1/3/5 = `OPEN_COUNTS` in `shared/cases.ts`; the owner wants x1/x3/x5, no x2; paid non-bonus cases only, never with a
   gift key): one payment of price × N, every drop rolled and recorded on its own; the client spins N compact reels
   (`CaseReel` in `CaseOpening.tsx`) and ends on one card with all drops. Short of coins → «Не хватает X» on the button.

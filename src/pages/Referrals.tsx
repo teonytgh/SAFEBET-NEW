@@ -5,6 +5,7 @@ import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
 import { Tabs } from '../components/Tabs';
+import { PromoAnnounce, promoAnnouncement, promoRewardText } from '../components/PromoAnnounce';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { referralFriends, referralSummary, userPromos } from '../../server/referrals';
@@ -350,6 +351,7 @@ function Promos() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
+  const [made, setMade] = useState<string | null>(null);
   const paid = catalog.cases.filter((c) => c.kind === 'paid');
   const usesN = Math.max(0, Math.floor(Number(uses) || 0));
   const unit = type === 'coins' ? Math.floor(Number(amount) || 0) : (catalog.caseById.get(caseId ?? '')?.price ?? 0);
@@ -366,6 +368,7 @@ function Promos() {
       sfx.coin();
       toast(`Промокод ${r.result.code} создан — списано ${formatCoins(r.result.cost)} B`, 'success');
       setCode('');
+      setMade(promoAnnouncement(r.result.code, usesN, promoRewardText({ type, amount: type === 'coins' ? Math.floor(Number(amount) || 0) : 1, name: catalog.caseById.get(caseId ?? '')?.name })));
       await queryClient.invalidateQueries({ queryKey: ['referrals'] });
     } catch (err) {
       sfx.error();
@@ -448,6 +451,7 @@ function Promos() {
           {cost > own ? 'Не хватает монет' : 'Создать промокод'}
         </button>
       </form>
+      {made && <PromoAnnounce text={made} onClose={() => setMade(null)} />}
       {!!list.data?.length && (
         <ul className="refs-mypromos">
           {list.data.map((p) => (

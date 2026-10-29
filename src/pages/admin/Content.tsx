@@ -1,5 +1,6 @@
 import type * as ConfigApi from '../../../server/caseConfigs';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { PromoAnnounce, promoAnnouncement, promoRewardText } from '../../components/PromoAnnounce';
 import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
 import { Ticket } from '../../components/Ticket';
@@ -1095,6 +1096,7 @@ function TitleForm({ current, onDone }: { current: TitleRow | null; onDone: () =
 type PromoData = Data<typeof AdminApi.promos>;
 
 export function Promos() {
+  const [made, setMade] = useState<string | null>(null);
   const now = useNow(1000);
   const catalog = useCatalog();
   const list = useAdminQuery<PromoData>(['promos'], '/promos');
@@ -1109,7 +1111,9 @@ export function Promos() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    create.mutate({ code, maxUses: Number(maxUses), rewardType, amount: Number(amount), brainrotId }, { onSuccess: () => setCode('') });
+    const reward = promoRewardText({ type: rewardType, amount: Number(amount), name: brainrotId ? catalog.byId.get(brainrotId)?.name : undefined });
+    const text = promoAnnouncement(code.trim(), Number(maxUses), reward);
+    create.mutate({ code, maxUses: Number(maxUses), rewardType, amount: Number(amount), brainrotId }, { onSuccess: () => (setCode(''), setMade(text)) });
   }
 
   return (
@@ -1160,6 +1164,7 @@ export function Promos() {
             Создать промокод
           </button>
         </form>
+        {made && <PromoAnnounce text={made} onClose={() => setMade(null)} />}
       </Card>
       <Card title={`История промокодов · ${list.data?.codes.length ?? 0}`}>
         {list.data?.codes.length === 0 && <Empty>Промокодов пока нет.</Empty>}

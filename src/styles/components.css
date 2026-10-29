@@ -2267,3 +2267,29 @@ button.nav__link {
   font: 800 18px/1 var(--font-display);
   color: var(--text-3);
 }
+
+/* ---------- Iteration 42: a new promo code's ready-to-post text ---------- */
+
+.promo-announce {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.promo-announce__text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 600 14px/1.5 var(--font-body, inherit);
+  color: var(--text);
+  user-select: text;
+}
+
+.promo-announce__actions {
+  display: flex;
+  gap: 8px;
+}
