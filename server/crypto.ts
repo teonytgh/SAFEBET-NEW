@@ -59,6 +59,8 @@ async function cryptoApi<T>(method: string, params: Record<string, string>): Pro
   const body = (await res.json().catch(() => null)) as { ok?: boolean; result?: T; error?: { name?: string } } | null;
   if (!body?.ok) {
     console.error('crypto pay', method, res.status, body?.error);
+    // CryptoBot's own floor for the coin the invoice is priced in (it may be above our 10 ₽).
+    if (/AMOUNT_TOO_SMALL/i.test(body?.error?.name ?? '')) throw new HttpError(400, 'crypto_too_small', 'CryptoBot не принимает такую маленькую сумму — попробуй чуть больше');
     throw new HttpError(502, 'crypto_error', 'CryptoBot не ответил — попробуй ещё раз через минуту');
   }
   return body.result as T;

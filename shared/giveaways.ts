@@ -1,7 +1,7 @@
 /**
  * «Розыгрыши» made by admins. Prizes are catalog brainrots chosen per place, landing in the winners' inventories; the
  * house pays exactly what the admin put up.
- *  - deposit_race: score = net deposits in the period (Stars + brainrot deposits − finished withdrawals), so
+ *  - deposit_race: score = net deposits in the period (Stars, crypto + brainrot deposits − finished withdrawals), so
  *    depositing and withdrawing again doesn't score;
  *  - referral_race: score = friends bound in the period whose own net deposits in the period reach `minDeposit`
  *    (at least MIN_REFERRAL_RACE_DEPOSIT: empty accounts never count);
@@ -58,8 +58,11 @@ export interface GiveawayDetail extends GiveawayCard {
   description: string;
   conditions: string;
   minDeposit: number;
-  /** «Пополни брейнрота X ×N» in the period (iteration 35): what is asked and how many the player brought. */
-  needBrainrot: { brainrotId: string; count: number; have: number } | null;
+  /**
+   * «Пополни брейнрота X ×N» in the period (iteration 35): what is asked and how many the player brought; since
+   * iteration 39 Stars/crypto deposits of `paidNeed` B in the period meet it too (`paid` = what the player paid so).
+   */
+  needBrainrot: { brainrotId: string; count: number; have: number; paid: number; paidNeed: number } | null;
   /** The channel a draw needs a subscription to (the free case channel), when it does. */
   channel: { username: string; url: string } | null;
   /** Races: the top GIVEAWAY_TOP; draws: empty (winners come at the end). */

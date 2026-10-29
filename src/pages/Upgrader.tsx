@@ -28,9 +28,12 @@ const QUICK = [0.75, 0.5, 0.3, 0.1];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
 
-/** The owner's spin: 4 s and 5 turns, slowing down all the way; «быстро» stays for those in a hurry. */
+/**
+ * The owner's spin: done within 4 s of the tap (iteration 39: 3.5 s of turning + the server's answer), 5 turns, slowing
+ * down all the way; «быстро» stays for those in a hurry.
+ */
 const SPIN = {
-  normal: { ms: 4000, turns: 5 },
+  normal: { ms: 3500, turns: 5 },
   fast: { ms: 1600, turns: 3 },
 };
 

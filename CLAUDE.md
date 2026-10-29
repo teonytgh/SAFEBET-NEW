@@ -172,7 +172,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `.uring__tip` riding the ring, «?%» / the chance large in the open middle) and lights the stage instead of boxing it
   (a spotlight cone with drifting dust, a glow that wakes up while the needle turns, a shadow pool, green/red on the
   result). Above the ring the HUD `.up-hud`: sound (the app's switch), «быстро», and «x2.00 · 310 → 620» with a bar of the
-  chance against the 75 % cap. `UpgradeRing` loads only the current skin's pictures (Halloween's still). The spin takes 4 s and 5 turns (`SPIN` in `Upgrader.tsx`, the owner's choice, iteration 38; «быстро» 1.6 s) with
+  chance against the 75 % cap. `UpgradeRing` loads only the current skin's pictures (Halloween's still). The spin takes 3.5 s and 5 turns (`SPIN` in `Upgrader.tsx`; the owner: «до 4 секунд» from the tap, iteration 39 — the
+  server's answer comes first; «быстро» 1.6 s); the chance band in the track is thin (73–82 % of the radius, iteration 39) with
   a cubic ease-out, so the needle keeps crawling to the very end; the result shows only when it stops.
 - The `Coin` icon is an `<img>` sized inline (`Coin.tsx`): card rules like `.slot img { width: 64% }` must never
   stretch it — style brainrot pictures with `img:not(.coin)` when a card also shows a price.
@@ -331,7 +332,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   leads to the event's game, the tacos square mutes / unmutes the music. While it shows on a phone,
   `<html data-hud="phone">` sets `--hud-h`, so pages and sticky `.action-bar`s make room (PC reserves nothing).
 - Crypto deposits (iteration 38, `server/crypto.ts`, rules `shared/crypto.ts`, migration `crypto`): Crypto Pay
-  (@CryptoBot) — the deposit sheet's «Крипта» tab: RUB packs 100…5 000 ₽ or any 50…200 000 ₽ at `cryptoRate` B per ₽
+  (@CryptoBot) — the deposit sheet's «Крипта» tab: RUB packs 10…5 000 ₽ or any 10…200 000 ₽ (iteration 39, the owner: «от 0,1 $»; CryptoBot's own floor for a
+  coin answers `crypto_too_small`) at `cryptoRate` B per ₽
   (setting `crypto` {rate}, default 1.4 = the owner's «100 ₽ — 140 монет»; owners change it in «Платежи»), a fiat
   invoice (`currency_type=fiat`, RUB) payable in USDT/TON/BTC/ETH/LTC/TRX/USDC/SOL, opened in Telegram
   (`mini_app_invoice_url`). Credited once (row lock + `crypto:<invoice_id>` in star_payments) by the signed webhook
@@ -392,13 +394,19 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - «Батл пасс» (iteration 37, `#/pass`, menu item, rules `shared/pass.ts`, `server/pass.ts`, tables `pass_orders`,
   `pass_plus`, `pass_claims`): a season = a Moscow calendar month, 30 levels (120 + 10·(k−1) XP each, 7 950 in all). XP is
   read, never stored: real non-demo stakes of the season (1 per B; 0.5 in mines, road, crash) + claimed quests (+20 daily,
-  +60 weekly). FREE (top) = tickets and cheap brainrots ≈ 85 B a season; BPlus (bottom) = 299 ⭐ through its own Stars
+  +60 weekly). FREE (top, iteration 39 — the owner: «на фри дохуя фармят») = a reward on 14 of 30 levels only: 5 tickets
+  every third level, 15 on 5/15/25, brainrots 6/10/15 B on 10/20/30 ≈ 40 B a season (null = no reward, `no_reward`);
+  BPlus (bottom) = 299 ⭐ through its own Stars
   invoice `pass:<order>` (pre-checkout/payment in `server/stars.ts` → `passCheckout`/`passPaid`, idempotent by charge
   id; no coins, no deposit, no referral share), worth 1.5× its price at the star rate (`passPlus`: weights 1, 4 every
-  fifth, 10 at 30), open at once for every level reached. Rewards: tickets, or a brainrot ≤ the value + change in coins
-  (`payoutFor`), bonus value (wagered). One row per level+track = claimed once; unclaimed burns with the season.
+  fifth (5 on 10/20), 10 at 30), open at once for every level reached. BPlus has no brainrots since iteration 39 (the
+  owner: «всякое кроме брейнротов, а то никто не купит»): coins on most levels, tickets every third, a free opening of the
+  dearest paid case ≤ the value on every fifth (`passCaseFor`: paid, on, no bonus, no floating price; the rest in coins
+  → `case_keys`). Coins are wagered at once (bonus); openings and tickets through the drops trigger like any free drop;
+  FREE brainrots ≤ the value + change (`payoutFor`). One row per level+track = claimed once; unclaimed burns with the season.
   «Не в минус»: the full pass ≈ 5 000+ B of stakes, whose edge (≈ 440 B after tickets) covers FREE + what BPlus gives
-  over its price (≈ 200 B). «Экономика» counts BPlus stars as income (`passCoins`) and pass brainrots as a bonus; the
+  over its price (≈ 200 B). «Экономика» counts BPlus stars as income (`passCoins`) and pass brainrots, coins and case
+  openings (at the case price) as a bonus; the
   danger zone wipes claims, never purchases.
 - «Анонс в игре» (iteration 37, like Sammy in Steal a Brainrot; admin «Ивенты» → «Анонс в игре», `shout` in
   `server/admin.ts`, rules `shared/shout.ts`): any admin, ≤ 200 chars, colour accent/red/green/gold, one per 20 s
@@ -462,7 +470,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (owners, admins) and banned/frozen players never place — an admin credits deposits himself. The minute tick
   settles giveaways at their end (row lock: once), bot message to the winners, `giveaways` live topic. A giveaway can
   also ask for a brainrot deposit of a given brainrot (`need_brainrot`, `need_brainrot_count`; must be in the deposit
-  list): credited brainrot deposits in the period, checked on join, in the races and again at the draw.
+  list): credited brainrot deposits in the period, checked on join, in the races and again at the draw — or (iteration 39,
+  the owner: «чтоб пополнившие через крипту и звёзды тоже входили») Stars/crypto deposits in the period worth count × the
+  brainrot's deposit price (`brainrotOk`, `broughtEnough`). Race scores and draw thresholds always counted Stars and
+  crypto (`star_payments.credited`).
 - Partner code at deposit (iteration 35): the deposit sheet's «Промокод или код партнёра» takes the 2-hour auto code OR
   a player's referral code (`resolveDepositPromo` in `server/depositPromo.ts`, live check `GET /api/deposit-promo`).
   A partner code binds the payer to that partner (`bindReferral`, same rules: once, forever, no self/loop; another

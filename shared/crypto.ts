@@ -7,8 +7,9 @@
 export const CRYPTO_FIAT = 'RUB';
 /** Coins a player can pay with (Crypto Pay asset codes). */
 export const CRYPTO_ASSETS = ['USDT', 'TON', 'BTC', 'ETH', 'LTC', 'TRX', 'USDC', 'SOL'] as const;
-export const CRYPTO_RUB_PRESETS = [100, 250, 500, 1000, 2500, 5000];
-export const CRYPTO_RUB_MIN = 50;
+/** Iteration 39 (the owner: «от 0,1 $ — то есть от 10 ₽»): small packs first. */
+export const CRYPTO_RUB_PRESETS = [10, 50, 100, 500, 1000, 5000];
+export const CRYPTO_RUB_MIN = 10;
 export const CRYPTO_RUB_MAX = 200_000;
 /** Coins per rouble by default (the owner's «100 ₽ — 140 монет»); owners change it in «Платежи». */
 export const DEFAULT_CRYPTO_RATE = 1.4;

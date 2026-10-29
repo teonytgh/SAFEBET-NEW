@@ -12,6 +12,7 @@ import {
   type GiveawayPlayer,
   type GiveawayPrize,
 } from '../shared/giveaways';
+import { round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { publicName } from './catalog';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
@@ -68,11 +69,18 @@ const eligible = (staff: string) =>
 
 /**
  * «Пополни брейнрота X» (iteration 35): how many of brainrot `$nb` the player brought in credited brainrot deposits
- * from $1 to $2 must reach `$nc`. With no brainrot asked ($nb NULL) it always holds.
+ * from $1 to $2 must reach `$nc`. With no brainrot asked ($nb NULL) it always holds. Iteration 39 (the owner: «чтоб
+ * пополнившие через крипту и звёзды тоже входили»): Stars and crypto deposits in the period worth `$nc` × the brainrot's
+ * deposit price meet it too.
  */
 const brainrotOk = (nb: string, nc: string) =>
   `(${nb}::text IS NULL OR (SELECT coalesce(sum((it->>'count')::int), 0) FROM item_deposits d, jsonb_array_elements(d.items) it
-     WHERE d.user_id = u.id AND d.status = 'credited' AND d.updated_at >= $1 AND d.updated_at < $2 AND it->>'brainrotId' = ${nb}) >= ${nc})`;
+     WHERE d.user_id = u.id AND d.status = 'credited' AND d.updated_at >= $1 AND d.updated_at < $2 AND it->>'brainrotId' = ${nb}) >= ${nc}
+   OR (SELECT coalesce(sum(sp.credited), 0) FROM star_payments sp WHERE sp.user_id = u.id AND sp.created_at >= $1 AND sp.created_at < $2)
+     >= ${nc} * (${NEED_PRICE(nb)}))`;
+
+/** The coins that stand for one asked brainrot: its deposit-list price, else its catalog price. */
+const NEED_PRICE = (nb: string) => `SELECT coalesce(di.price, b.price) FROM brainrots b LEFT JOIN deposit_items di ON di.brainrot_id = b.id WHERE b.id = ${nb}`;
 
 const needOf = (g: GiveawayRow) => [g.need_brainrot ?? null, g.need_brainrot_count ?? 1] as const;
 
@@ -128,16 +136,25 @@ async function raceStandings(c: Queryable, g: GiveawayRow, top: number, me = 0):
   return rows;
 }
 
-/** How many of the asked brainrot the player brought in the period (null when none is asked). */
-async function myBrainrots(c: Queryable, g: GiveawayRow, userId: number): Promise<number | null> {
+/**
+ * How many of the asked brainrot the player brought in the period, and the Stars/crypto alternative: what they paid
+ * and what it takes (null when no brainrot is asked).
+ */
+async function myBrainrots(c: Queryable, g: GiveawayRow, userId: number): Promise<{ have: number; paid: number; paidNeed: number } | null> {
   if (!g.need_brainrot) return null;
-  const { rows } = await c.query<{ n: string }>(
-    `SELECT coalesce(sum((it->>'count')::int), 0) AS n FROM item_deposits d, jsonb_array_elements(d.items) it
-     WHERE d.user_id = $3 AND d.status = 'credited' AND d.updated_at >= $1 AND d.updated_at < $2 AND it->>'brainrotId' = $4`,
+  const { rows } = await c.query<{ n: string; paid: string; price: string | null }>(
+    `SELECT (SELECT coalesce(sum((it->>'count')::int), 0) FROM item_deposits d, jsonb_array_elements(d.items) it
+             WHERE d.user_id = $3 AND d.status = 'credited' AND d.updated_at >= $1 AND d.updated_at < $2 AND it->>'brainrotId' = $4) AS n,
+       (SELECT coalesce(sum(credited), 0) FROM star_payments WHERE user_id = $3 AND created_at >= $1 AND created_at < $2) AS paid,
+       (${NEED_PRICE('$4')}) AS price`,
     [new Date(g.starts_at), periodEnd(g), userId, g.need_brainrot],
   );
-  return num(rows[0]?.n);
+  const r = rows[0];
+  return { have: num(r?.n), paid: num(r?.paid), paidNeed: round2(num(r?.price) * (g.need_brainrot_count ?? 1)) };
 }
+
+/** The brainrot condition is met: enough of the brainrot brought, or Stars/crypto deposits worth as much. */
+const broughtEnough = (b: { have: number; paid: number; paidNeed: number }, count: number) => b.have >= count || (b.paidNeed > 0 && b.paid >= b.paidNeed);
 
 /** A player's own net deposits in the giveaway's period (draw requirements). */
 async function myNet(c: Queryable, g: GiveawayRow, userId: number) {
@@ -245,8 +262,11 @@ export async function giveawayDetail(v: Viewer, idParam: string): Promise<Giveaw
     one<{ place: number; score: string | null }>('SELECT place, score FROM giveaway_winners WHERE giveaway_id = $1 AND user_id = $2', [id, v.id]),
     myBrainrots(db, g, v.id),
   ]);
-  const needBrainrot = g.need_brainrot ? { brainrotId: g.need_brainrot, count: g.need_brainrot_count ?? 1, have: brought ?? 0 } : null;
-  const brainrotDone = !needBrainrot || needBrainrot.have >= needBrainrot.count;
+  const needBrainrot =
+    g.need_brainrot && brought
+      ? { brainrotId: g.need_brainrot, count: g.need_brainrot_count ?? 1, have: brought.have, paid: brought.paid, paidNeed: brought.paidNeed }
+      : null;
+  const brainrotDone = !needBrainrot || broughtEnough(needBrainrot, needBrainrot.count);
   const won = winners.get(id) ?? [];
   const mine = standings.find((r) => num(r.user_id) === v.id);
   const channel = g.need_channel && freeGate.channel ? { username: freeGate.channel, url: channelUrl(freeGate.channel) } : null;
@@ -284,11 +304,15 @@ export async function joinGiveaway(v: Viewer, idParam: string) {
     if (net < need) throw bad('need_deposit', `Нужно пополнить на ${need.toLocaleString('ru-RU')} B за время розыгрыша`, { need, have: net });
   }
   if (g.need_brainrot) {
-    const have = (await myBrainrots(db, g, v.id)) ?? 0;
+    const brought = (await myBrainrots(db, g, v.id))!;
     const want = g.need_brainrot_count ?? 1;
-    if (have < want) {
+    if (!broughtEnough(brought, want)) {
       const b = await one<{ name: string }>('SELECT name FROM brainrots WHERE id = $1', [g.need_brainrot]);
-      throw bad('need_brainrot', `Пополни ${b?.name ?? 'брейнрота'}${want > 1 ? ` ×${want}` : ''} за время розыгрыша (сейчас ${have})`, { have, want });
+      throw bad(
+        'need_brainrot',
+        `Пополни ${b?.name ?? 'брейнрота'}${want > 1 ? ` ×${want}` : ''} или звёздами/криптой на ${brought.paidNeed.toLocaleString('ru-RU')} B за время розыгрыша (сейчас ${brought.have} шт. и ${brought.paid.toLocaleString('ru-RU')} B)`,
+        { have: brought.have, want, paid: brought.paid, paidNeed: brought.paidNeed },
+      );
     }
   }
   if (g.need_channel) {

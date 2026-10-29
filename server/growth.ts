@@ -207,7 +207,7 @@ const ECONOMY_SQL = (since: string) => `
     (SELECT coalesce(sum(credited), 0) FROM star_payments WHERE created_at >= ${since}) AS star_coins,
     (SELECT coalesce(sum(rub), 0) FROM crypto_orders WHERE status = 'paid' AND paid_at >= ${since}) AS crypto_rub,
     (SELECT coalesce(sum(stars), 0) FROM pass_orders WHERE status = 'paid' AND paid_at >= ${since}) AS pass_stars,
-    (SELECT coalesce(sum(value), 0) FROM pass_claims WHERE reward->>'kind' = 'brainrot' AND created_at >= ${since} AND ${notStaff('user_id')}) AS pass_rewards,
+    (SELECT coalesce(sum(value), 0) FROM pass_claims WHERE reward->>'kind' IN ('brainrot', 'coins', 'case') AND created_at >= ${since} AND ${notStaff('user_id')}) AS pass_rewards,
     (SELECT coalesce(sum(credited), 0) FROM item_deposits WHERE status = 'credited' AND updated_at >= ${since}) AS item_deposits,
     (SELECT coalesce(sum(value), 0) FROM withdrawals WHERE status = 'done' AND processed_at >= ${since}) AS withdrawals,
     (SELECT coalesce(sum(amount), 0) FROM ref_payouts WHERE kind <> 'milestone' AND created_at >= ${since}) AS referral,

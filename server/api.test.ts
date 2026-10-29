@@ -2826,8 +2826,35 @@ describe('iteration 35: fresh profile, safe openings, partner codes, x4/x8 luck,
        VALUES ($1, $2::jsonb, 10, 'Test_Nick', 'credited', 10, now(), now())`,
       [U, JSON.stringify([{ brainrotId: asked, name: 'x', count: 2, price: 5 }])],
     );
-    expect((await ok(U, 'GET', `/api/giveaways/${gid}`)).needBrainrot).toEqual({ brainrotId: asked, count: 2, have: 2 });
+    expect((await ok(U, 'GET', `/api/giveaways/${gid}`)).needBrainrot).toMatchObject({ brainrotId: asked, count: 2, have: 2, paid: 0 });
     await ok(U, 'POST', `/api/giveaways/${gid}/join`);
+    // Iteration 39: a Stars / crypto deposit worth the brainrots meets the condition too.
+    const V = 3931;
+    await ok(V, 'GET', '/api/me');
+    const price = Number((await pool.query('SELECT coalesce(di.price, b.price) AS p FROM brainrots b LEFT JOIN deposit_items di ON di.brainrot_id = b.id WHERE b.id = $1', [asked])).rows[0].p);
+    const need = (await call(V, 'POST', `/api/giveaways/${gid}/join`)).data;
+    expect(need).toMatchObject({ error: 'need_brainrot', have: 0, paid: 0, paidNeed: price * 2 });
+    await pool.query(`INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited) VALUES ('crypto:gw-1', NULL, $1, 0, $2)`, [V, price * 2 - 1]);
+    expect((await call(V, 'POST', `/api/giveaways/${gid}/join`)).data.error).toBe('need_brainrot');
+    await pool.query(`INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited) VALUES ('crypto:gw-2', NULL, $1, 0, 1)`, [V]);
+    expect((await ok(V, 'GET', `/api/giveaways/${gid}`)).needBrainrot).toMatchObject({ have: 0, paid: price * 2, paidNeed: price * 2 });
+    await ok(V, 'POST', `/api/giveaways/${gid}/join`);
+    await ok(OWNER, 'POST', `/api/admin/giveaways/${gid}/cancel`);
+  });
+
+  it('iteration 39: a deposit race counts Stars and crypto, with a brainrot asked too', async () => {
+    const W = 3932;
+    await ok(W, 'GET', '/api/me');
+    const prize = (await ok(OWNER, 'GET', '/api/admin/brainrots')).find((b: { kind?: string; status: string }) => b.status === 'active' && b.kind !== 'coins').id;
+    const asked = (await pool.query('SELECT brainrot_id FROM deposit_items LIMIT 1')).rows[0].brainrot_id as string;
+    const g = await ok(OWNER, 'POST', '/api/admin/giveaways', {
+      kind: 'deposit_race', title: 'Гонка', endsAt: Date.now() + 3600_000, prizes: [prize], needBrainrot: asked, needBrainrotCount: 1,
+    });
+    const gid = g.id ?? g.result?.id;
+    await pool.query(`INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited) VALUES ('crypto:race-1', NULL, $1, 0, 1000000)`, [W]);
+    const d = await ok(W, 'GET', `/api/giveaways/${gid}`);
+    expect(d.me.place).not.toBeNull();
+    expect(d.me.score).toBe(1000000);
     await ok(OWNER, 'POST', `/api/admin/giveaways/${gid}/cancel`);
   });
 });
@@ -3303,11 +3330,10 @@ describe('iteration 37: «Батл пасс»', () => {
     // Level 3 isn't reached yet (unless the cases were dear).
     if (s.level < 3) expect((await call(P, 'POST', '/api/pass/claim', { level: 3, track: 'free' })).data.error).toBe('pass_locked');
     expect((await call(P, 'POST', '/api/pass/claim', { level: 1, track: 'plus' })).data.error).toBe('pass_no_plus');
-    const ticketsBefore = (await ok(P, 'GET', '/api/me')).user.tickets as number;
-    const one1 = await ok(P, 'POST', '/api/pass/claim', { level: 1, track: 'free' });
-    expect(one1.result.rewards[0]).toMatchObject({ tickets: (PASS_FREE[0] as { amount: number }).amount });
-    expect((await ok(P, 'GET', '/api/me')).user.tickets).toBe(ticketsBefore + (PASS_FREE[0] as { amount: number }).amount);
-    expect((await call(P, 'POST', '/api/pass/claim', { level: 1, track: 'free' })).data.error).toBe('claimed');
+    // Iteration 39: FREE is sparse — nothing on level 1, the first tickets on level 3.
+    expect(PASS_FREE[0]).toBeNull();
+    expect((await call(P, 'POST', '/api/pass/claim', { level: 1, track: 'free' })).data.error).toBe('no_reward');
+    expect((await call(P, 'POST', '/api/pass/claim')).data.error).toBe(s.level >= 3 ? undefined : 'nothing');
     // BPlus: an invoice, the checkout, the payment — then the plus rewards of every level reached.
     const inv = await ok(P, 'POST', '/api/pass/buy');
     expect(inv).toMatchObject({ stars: PASS_PLUS_STARS, link: expect.stringContaining('t.me') });
@@ -3323,15 +3349,58 @@ describe('iteration 37: «Батл пасс»', () => {
     expect((await call(P, 'POST', '/api/pass/buy')).data.error).toBe('already_plus');
     s = await ok(P, 'GET', '/api/pass');
     expect(s.plus).toBe(true);
-    // Claim everything reached: the plus reward of level 1 is a brainrot (+ change) and it is bonus value to wager.
+    // Claim everything reached: the plus reward of level 1 is coins, bonus value to wager.
     const wagerBefore = (await ok(P, 'GET', '/api/me')).user.wager.left as number;
+    const balanceBefore = (await ok(P, 'GET', '/api/me')).user.balance as number;
     const all = await ok(P, 'POST', '/api/pass/claim');
     expect(all.result.rewards.length).toBeGreaterThanOrEqual(1);
+    expect(all.result.rewards[0]).toMatchObject({ brainrotId: null, caseId: null, coins: s.plusTrack[0].amount });
     expect(all.result.total).toBeGreaterThan(0);
+    expect((await ok(P, 'GET', '/api/me')).user.balance).toBeGreaterThanOrEqual(balanceBefore + s.plusTrack[0].amount);
     expect((await ok(P, 'GET', '/api/me')).user.wager.left).toBeGreaterThan(wagerBefore);
     s = await ok(P, 'GET', '/api/pass');
     expect(s.claimed).toContain('plus:1');
     expect((await call(P, 'POST', '/api/pass/claim')).data.error).toBe('nothing');
+  });
+
+  it('iteration 39: BPlus gives coins, tickets and paid case openings — no brainrots — worth 1.5× its price; FREE is lean', async () => {
+    const s0 = await ok(P, 'GET', '/api/pass');
+    const kinds = new Set((s0.plusTrack as { kind: string }[]).map((r) => r.kind));
+    expect([...kinds].sort()).toEqual(['case', 'coins', 'tickets']);
+    expect(s0.plusValue).toBeGreaterThan(s0.plusPrice * 1.45);
+    expect(s0.plusValue).toBeLessThanOrEqual(s0.plusPrice * 1.5);
+    // FREE: about half of what it was (≈ 85 B), a reward on fewer than every level.
+    const freeValue = (PASS_FREE as ({ kind: string; amount?: number; value?: number } | null)[]).reduce(
+      (sum, r) => sum + (!r ? 0 : r.kind === 'tickets' ? r.amount! * s0.ticketValue : r.value!),
+      0,
+    );
+    expect(freeValue).toBeLessThan(45);
+    expect(PASS_FREE.filter(Boolean).length).toBeLessThan(PASS_LEVELS / 2);
+    // A new BPlus holder at level 5 (stakes played this season): its BPlus reward is a free opening of the dearest paid
+    // case that fits, the rest in coins.
+    const Q = 3702;
+    await ok(Q, 'GET', '/api/me');
+    await pool.query(`INSERT INTO pass_plus (user_id, season) VALUES ($1, $2)`, [Q, s0.season.id]);
+    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value) VALUES ($1, 'case', 'lose', 1000, 0)`, [Q]);
+    const keysBefore = (await ok(Q, 'GET', '/api/me')).caseKeys as Record<string, number>;
+    const r5 = await ok(Q, 'POST', '/api/pass/claim', { level: 5, track: 'plus' });
+    const got = r5.result.rewards[0];
+    const value = s0.plusTrack[4].value as number;
+    const fit = await pool.query(
+      `SELECT id, price FROM cases WHERE kind = 'paid' AND status = 'active' AND bonus IS NULL AND price > 0 AND price <= $1
+       AND (price_cycle IS NULL OR cardinality(price_cycle) = 0) ORDER BY price DESC LIMIT 1`,
+      [value],
+    );
+    expect(got.caseId).toBe(fit.rows[0]?.id ?? null);
+    expect(got.coins).toBeCloseTo(value - Number(fit.rows[0]?.price ?? 0), 2);
+    if (got.caseId) expect((await ok(Q, 'GET', '/api/me')).caseKeys[got.caseId]).toBe((keysBefore[got.caseId] ?? 0) + 1);
+    expect((await call(Q, 'POST', '/api/pass/claim', { level: 5, track: 'plus' })).data.error).toBe('claimed');
+    // The opening works like any gift key: free, and its drop is bonus value to wager.
+    if (got.caseId) {
+      const opened = await ok(Q, 'POST', '/api/case/open', { caseId: got.caseId, useKey: true });
+      expect(opened.result.brainrotId).toBeTruthy();
+      expect((await ok(Q, 'GET', '/api/me')).caseKeys[got.caseId] ?? 0).toBe(keysBefore[got.caseId] ?? 0);
+    }
   });
 });
 
@@ -3539,9 +3608,9 @@ describe('iteration 38: crypto deposits (@CryptoBot)', () => {
 
   it('roubles become coins at 1.4 B per ₽; the signed webhook credits once — a deposit like Stars', async () => {
     const info = await ok(C, 'GET', '/api/crypto');
-    expect(info).toMatchObject({ enabled: true, rate: 1.4, min: 50 });
-    expect(info.packs[0]).toEqual({ rub: 100, coins: 140 });
-    expect((await call(C, 'POST', '/api/crypto/invoice', { rub: 10 })).status).toBe(400);
+    expect(info).toMatchObject({ enabled: true, rate: 1.4, min: 10 });
+    expect(info.packs[0]).toEqual({ rub: 10, coins: 14 });
+    expect((await call(C, 'POST', '/api/crypto/invoice', { rub: 9 })).status).toBe(400);
     const inv = await ok(C, 'POST', '/api/crypto/invoice', { rub: 100 });
     expect(inv).toMatchObject({ rub: 100, coins: 140, url: expect.stringContaining('t.me/CryptoBot') });
     const created = [...invoices.values()].at(-1)!;

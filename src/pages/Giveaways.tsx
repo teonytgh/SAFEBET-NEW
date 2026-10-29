@@ -232,12 +232,13 @@ function GiveawayPage({ id }: { id: string }) {
 
   const reqs: { text: string; done: boolean | null }[] = [];
   // «Пополни брейнрота X ×N» counts in every format (iteration 35).
+  // Iteration 39: Stars or crypto worth as much count too.
   const brainrotReq = (n: NonNullable<typeof g.needBrainrot>) => ({
-    text: `Пополнить ${catalog.byId.get(n.brainrotId)?.name ?? 'брейнрота'}${n.count > 1 ? ` ×${n.count}` : ''} за время розыгрыша (внесено ${Math.min(n.have, n.count)} из ${n.count})`,
-    done: n.have >= n.count,
+    text: `Пополнить ${catalog.byId.get(n.brainrotId)?.name ?? 'брейнрота'}${n.count > 1 ? ` ×${n.count}` : ''} (внесено ${Math.min(n.have, n.count)} из ${n.count}) или звёздами / криптой на ${formatCoins(n.paidNeed)} B (у тебя ${formatCoins(Math.min(n.paid, n.paidNeed))} B) за время розыгрыша`,
+    done: n.have >= n.count || (n.paidNeed > 0 && n.paid >= n.paidNeed),
   });
   if (g.kind === 'deposit_race') {
-    reqs.push({ text: 'Очки — чистые пополнения за время гонки: Stars и брейнроты минус выводы', done: null });
+    reqs.push({ text: 'Очки — чистые пополнения за время гонки: звёзды, крипта и брейнроты минус выводы', done: null });
     if (g.needBrainrot) reqs.push(brainrotReq(g.needBrainrot));
     if (g.minDeposit > 0) reqs.push({ text: `В таблицу — от ${formatCoins(g.minDeposit)} B`, done: g.me.place !== null });
   } else if (g.kind === 'referral_race') {

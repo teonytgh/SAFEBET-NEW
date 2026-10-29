@@ -1,12 +1,16 @@
 /**
- * Батл пасс (iteration 37): a season is a calendar month (Moscow time), 30 levels. Experience comes from real stakes
- * (1 per 1 B in the 12 % games, 0.5 in mines, road and crash — they keep 6 %) and from claimed quests. Two tracks:
- * FREE on top for everybody (tickets and cheap brainrots — about 90 B over the whole season) and BPlus below, bought
- * for 299 ⭐: about 1.5× its price in brainrots over the 30 levels, open at once for every level already reached.
+ * Батл пасс (iteration 37, reworked in iteration 39): a season is a calendar month (Moscow time), 30 levels. Experience
+ * comes from real stakes (1 per 1 B in the 12 % games, 0.5 in mines, road and crash — they keep 6 %) and from claimed
+ * quests. Two tracks: FREE on top for everybody (iteration 39, the owner: «на фри дохуя фармят» — a reward on about
+ * every other level only: a few tickets and three cheap brainrots, ≈ 40 B over the season) and BPlus below, bought for
+ * 299 ⭐: coins, tickets and free openings of paid cases (no brainrots — the owner: «всякое кроме брейнротов, а то никто
+ * не купит»), 1.5× its price over the 30 levels, open at once for every level already reached.
  *
  * «Не в минус»: the whole pass is ≈ 8 000 XP ≈ 5 000+ B of stakes; the house's edge on them (≈ 440 B after the quest
- * tickets) pays for FREE (≈ 90 B) and for what BPlus gives over its price (≈ 200 B). Rewards are bonus value: their
- * brainrots are played through before a withdrawal like any bonus. What is not claimed burns with the season.
+ * tickets) pays for FREE (≈ 40 B) and for what BPlus gives over its price (≈ 200 B; a case opening is counted at the
+ * case's price, while it costs the house only what the case pays back). Rewards are bonus value: coins and what the
+ * openings and tickets drop are played through before a withdrawal like any bonus. What is not claimed burns with the
+ * season.
  */
 
 export const PASS_LEVELS = 30;
@@ -33,30 +37,72 @@ export function passLevelOf(xp: number): { level: number; into: number; need: nu
   return { level: PASS_LEVELS, into: 0, need: 0 };
 }
 
-export type PassReward = { kind: 'tickets'; amount: number } | { kind: 'brainrot'; value: number };
+/**
+ * tickets / coins: that many; brainrot: the dearest brainrot not above the value + change in coins (FREE); case: a free
+ * opening of the dearest paid case not above the value + change in coins (BPlus).
+ */
+export type PassReward = { kind: 'tickets'; amount: number } | { kind: 'brainrot'; value: number } | { kind: 'coins'; amount: number } | { kind: 'case'; value: number };
 export type PassTrack = 'free' | 'plus';
 
-/** FREE: tickets on most levels, a cheap brainrot every fifth, a slightly better one at the top. */
-export const PASS_FREE: PassReward[] = Array.from({ length: PASS_LEVELS }, (_, i) => {
+/**
+ * FREE (null = nothing on that level): a cheap brainrot on levels 10 / 20 / 30, 15 tickets on 5 / 15 / 25, 5 tickets on
+ * every third level — ≈ 30 B in brainrots + 85 tickets.
+ */
+export const PASS_FREE: (PassReward | null)[] = Array.from({ length: PASS_LEVELS }, (_, i) => {
   const level = i + 1;
-  if (level === PASS_LEVELS) return { kind: 'brainrot', value: 15 };
-  if (level % 5 === 0) return { kind: 'brainrot', value: 5 + level / 5 };
-  if (level % 2 === 1) return { kind: 'tickets', amount: level < 10 ? 10 : level < 20 ? 15 : 20 };
-  return { kind: 'tickets', amount: 5 };
+  if (level % 10 === 0) return { kind: 'brainrot', value: level === PASS_LEVELS ? 15 : level === 20 ? 10 : 6 };
+  if (level % 5 === 0) return { kind: 'tickets', amount: 15 };
+  if (level % 3 === 0) return { kind: 'tickets', amount: 5 };
+  return null;
 });
 
-/** BPlus weights: every level 1, every fifth 4, the last 10 — the value is spread by them. */
-const PLUS_WEIGHT = Array.from({ length: PASS_LEVELS }, (_, i) => (i + 1 === PASS_LEVELS ? 10 : (i + 1) % 5 === 0 ? 4 : 1));
-const PLUS_WEIGHT_SUM = PLUS_WEIGHT.reduce((a, b) => a + b, 0);
+/** BPlus: a case opening every fifth level (bigger on 10, 20 and the top), tickets every third, coins on the rest. */
+const PLUS_SLOTS = Array.from({ length: PASS_LEVELS }, (_, i) => {
+  const level = i + 1;
+  if (level === PASS_LEVELS) return { kind: 'case' as const, weight: 10 };
+  if (level % 10 === 0) return { kind: 'case' as const, weight: 5 };
+  if (level % 5 === 0) return { kind: 'case' as const, weight: 4 };
+  if (level % 3 === 0) return { kind: 'tickets' as const, weight: 1 };
+  return { kind: 'coins' as const, weight: 1 };
+});
+const PLUS_WEIGHT_SUM = PLUS_SLOTS.reduce((a, b) => a + b.weight, 0);
 
-/** The BPlus track at a star rate: brainrots worth 1.5× the price in coins, spread by the weights. */
-export function passPlus(starRate: number): PassReward[] {
+/** The BPlus track at a star rate: worth 1.5× the price in coins (tickets at their cost to the house), spread by the weights. */
+export function passPlus(starRate: number, ticketValue: number): PassReward[] {
   const total = PASS_PLUS_STARS * starRate * PASS_PLUS_RETURN;
-  return PLUS_WEIGHT.map((w) => ({ kind: 'brainrot', value: Math.floor((total * w) / PLUS_WEIGHT_SUM) }));
+  return PLUS_SLOTS.map(({ kind, weight }) => {
+    const value = (total * weight) / PLUS_WEIGHT_SUM;
+    if (kind === 'tickets') return { kind, amount: Math.floor(value / ticketValue) };
+    if (kind === 'coins') return { kind, amount: Math.floor(value) };
+    return { kind, value: Math.floor(value) };
+  });
 }
 
-/** What a reward is worth in B (a ticket ≈ its cost to the house). */
-export const rewardValue = (r: PassReward, ticketValue: number) => (r.kind === 'tickets' ? r.amount * ticketValue : r.value);
+/** Cases a BPlus opening can be: paid, on, with a fixed price (a floating one moves under the reward). */
+export interface PassCaseOption {
+  id: string;
+  name: string;
+  image: string;
+  price: number;
+  kind: string;
+  status: string;
+  bonus: string | null;
+  priceCycle: readonly number[] | null;
+}
+
+/** The case of a `case` reward: the dearest one not above the value; the rest comes as coins (all of it when none fits). */
+export function passCaseFor<T extends PassCaseOption>(value: number, cases: readonly T[]): { case: T | null; coins: number } {
+  let best: T | null = null;
+  for (const c of cases) {
+    if (c.kind !== 'paid' || c.status !== 'active' || c.bonus || c.priceCycle?.length || !(c.price > 0)) continue;
+    if (c.price <= value && (!best || c.price > best.price)) best = c;
+  }
+  return { case: best, coins: Math.max(0, Math.round((value - (best?.price ?? 0)) * 100) / 100) };
+}
+
+/** What a reward is worth in B (a ticket ≈ its cost to the house, a case opening its price). */
+export const rewardValue = (r: PassReward | null, ticketValue: number) =>
+  !r ? 0 : r.kind === 'tickets' ? r.amount * ticketValue : r.kind === 'coins' ? r.amount : r.value;
 
 // ---------- Seasons ----------
 

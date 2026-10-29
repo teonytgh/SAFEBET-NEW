@@ -1,4 +1,4 @@
-import { PASS_FREE, PASS_LEVELS, PASS_PLUS_STARS, PASS_QUEST_XP, PASS_XP_PER_B, passLevelOf, passPlus, passSeason, type PassReward, type PassTrack } from '../shared/pass';
+import { PASS_FREE, PASS_LEVELS, PASS_PLUS_STARS, PASS_QUEST_XP, PASS_XP_PER_B, passCaseFor, passLevelOf, passPlus, passSeason, rewardValue, type PassReward, type PassTrack } from '../shared/pass';
 import { TICKET_VALUE } from '../shared/quests';
 import { payoutFor } from '../shared/payout';
 import { round2 } from '../shared/money';
@@ -6,7 +6,7 @@ import { assertActive, type Viewer } from './auth';
 import { ensureSchema } from './autoMigrate';
 import { activeBrainrots } from './catalog';
 import { ms, num, one, q, tx, type Queryable } from './db';
-import { addWager, payOut } from './economy';
+import { addCoins, addWager, payOut } from './economy';
 import { HttpError, bad, notFound } from './errors';
 import { touch } from './live';
 import { getSettings } from './settings';
@@ -44,7 +44,15 @@ async function progress(c: Queryable, userId: number, season: ReturnType<typeof 
   return { xp, fromPlay, fromQuests, plus: row.plus, ...passLevelOf(xp) };
 }
 
-const tracks = (starRate: number): Record<PassTrack, PassReward[]> => ({ free: PASS_FREE, plus: passPlus(starRate) });
+const tracks = (starRate: number): Record<PassTrack, (PassReward | null)[]> => ({ free: PASS_FREE, plus: passPlus(starRate, TICKET_VALUE) });
+
+/** The paid cases a BPlus opening can be (shared/pass.ts#passCaseFor picks one by value). */
+async function passCases(c: Queryable) {
+  const { rows } = await c.query<{ id: string; name: string; image: string; price: string; kind: string; status: string; bonus: string | null; price_cycle: string[] | null }>(
+    `SELECT id, name, image, price, kind, status, bonus, price_cycle FROM cases WHERE kind = 'paid' AND status = 'active' AND bonus IS NULL AND price > 0`,
+  );
+  return rows.map((r) => ({ ...r, price: num(r.price), priceCycle: r.price_cycle?.length ? r.price_cycle.map(num) : null }));
+}
 
 export async function passState(v: Viewer) {
   await ensureSchema();
@@ -67,7 +75,7 @@ export async function passState(v: Viewer) {
     plus: p.plus,
     plusStars: PASS_PLUS_STARS,
     /** What the whole BPlus track is worth now (B) — shown next to its price. */
-    plusValue: round2(t.plus.reduce((s, r) => s + (r.kind === 'brainrot' ? r.value : 0), 0)),
+    plusValue: round2(t.plus.reduce((s, r) => s + rewardValue(r, TICKET_VALUE), 0)),
     plusPrice: round2(PASS_PLUS_STARS * starRate),
     free: t.free,
     plusTrack: t.plus,
@@ -79,18 +87,51 @@ export async function passState(v: Viewer) {
 
 export type PassState = Awaited<ReturnType<typeof passState>>;
 
-/** Gives one reward inside the claim's transaction: tickets, or a brainrot (+ change in coins) that is bonus value. */
-async function grant(c: Queryable, userId: number, reward: PassReward, source: string): Promise<{ reward: PassReward; brainrotId: string | null; coins: number; tickets: number; value: number }> {
+interface Granted {
+  reward: PassReward;
+  brainrotId: string | null;
+  caseId: string | null;
+  coins: number;
+  tickets: number;
+  value: number;
+}
+
+/**
+ * Gives one reward inside the claim's transaction: tickets, coins, a free case opening (+ change in coins) or a brainrot
+ * (+ change). Coins and brainrots are bonus value (wagered here); what an opening or the tickets drop is wagered by the
+ * drops trigger, like every free drop.
+ */
+async function grant(c: Queryable, userId: number, reward: PassReward, source: string, cases: () => Promise<Awaited<ReturnType<typeof passCases>>>): Promise<Granted> {
+  const none = { reward, brainrotId: null, caseId: null, coins: 0, tickets: 0 };
   if (reward.kind === 'tickets') {
     await c.query('UPDATE users SET tickets = tickets + $2 WHERE id = $1', [userId, reward.amount]);
     touch(userId, 'me');
-    return { reward, brainrotId: null, coins: 0, tickets: reward.amount, value: round2(reward.amount * TICKET_VALUE) };
+    return { ...none, tickets: reward.amount, value: round2(reward.amount * TICKET_VALUE) };
+  }
+  if (reward.kind === 'coins') {
+    await addCoins(c, userId, reward.amount);
+    await addWager(c, userId, reward.amount, 'bonus');
+    return { ...none, coins: reward.amount, value: reward.amount };
+  }
+  if (reward.kind === 'case') {
+    const pick = passCaseFor(reward.value, await cases());
+    if (pick.case) {
+      await c.query(
+        `INSERT INTO case_keys (user_id, case_id, count) VALUES ($1, $2, 1)
+         ON CONFLICT (user_id, case_id) DO UPDATE SET count = case_keys.count + 1`,
+        [userId, pick.case.id],
+      );
+    }
+    await addCoins(c, userId, pick.coins);
+    await addWager(c, userId, pick.coins, 'bonus');
+    touch(userId, 'me');
+    return { ...none, caseId: pick.case?.id ?? null, coins: pick.coins, value: reward.value };
   }
   const payout = payoutFor(reward.value, await activeBrainrots(c));
   await payOut(c, userId, payout, source);
   // Free value: played through before a withdrawal, like every bonus.
   await addWager(c, userId, payout.value, 'bonus');
-  return { reward, brainrotId: payout.brainrot?.id ?? null, coins: payout.coins, tickets: 0, value: payout.value };
+  return { ...none, brainrotId: payout.brainrot?.id ?? null, coins: payout.coins, value: payout.value };
 }
 
 /** Claims every reward reached and not yet taken (`level`/`track` narrow it to one). */
@@ -108,19 +149,23 @@ export async function claimPass(v: Viewer, body: Body) {
     if (only) {
       if (only.level > p.level) throw bad('pass_locked', `Уровень ${only.level} ещё не открыт`);
       if (only.track === 'plus' && !p.plus) throw bad('pass_no_plus', 'Эта награда — для BPlus');
+      if (!t[only.track][only.level - 1]) throw bad('no_reward', 'На этом уровне награды нет');
     }
-    const out: Awaited<ReturnType<typeof grant>>[] = [];
+    const out: Granted[] = [];
+    let caseList: Awaited<ReturnType<typeof passCases>> | null = null;
+    const cases = async () => (caseList ??= await passCases(c));
     for (let level = 1; level <= p.level; level++) {
       for (const track of ['free', 'plus'] as const) {
         if (only && (only.level !== level || only.track !== track)) continue;
         if (track === 'plus' && !p.plus) continue;
-        const reward = t[track][level - 1]!;
+        const reward = t[track][level - 1];
+        if (!reward) continue;
         const ins = await c.query(
           `INSERT INTO pass_claims (user_id, season, level, track, reward) VALUES ($1, $2, $3, $4, $5::jsonb) ON CONFLICT DO NOTHING RETURNING 1`,
           [v.id, season.id, level, track, JSON.stringify(reward)],
         );
         if (!ins.rows.length) continue;
-        const g = await grant(c, v.id, reward, `pass:${season.id}:${track}:${level}`);
+        const g = await grant(c, v.id, reward, `pass:${season.id}:${track}:${level}`, cases);
         await c.query('UPDATE pass_claims SET value = $5 WHERE user_id = $1 AND season = $2 AND level = $3 AND track = $4', [v.id, season.id, level, track, g.value]);
         out.push(g);
       }
@@ -131,7 +176,7 @@ export async function claimPass(v: Viewer, body: Body) {
   });
   touch(v.id, 'me');
   return {
-    rewards: given.map((g) => ({ brainrotId: g.brainrotId, coins: g.coins, tickets: g.tickets, value: g.value })),
+    rewards: given.map((g) => ({ brainrotId: g.brainrotId, caseId: g.caseId, coins: g.coins, tickets: g.tickets, value: g.value })),
     total: round2(given.reduce((s, g) => s + g.value, 0)),
   };
 }
@@ -152,7 +197,7 @@ export async function buyPlus(v: Viewer) {
   const orderId = num(order!.id);
   const link = await botApi<string>('createInvoiceLink', {
     title: `BPlus — батл пасс (${season.name})`.slice(0, 32),
-    description: `BPlus на сезон «${season.name}»: награды BPlus на всех 30 уровнях батл пасса, сразу за все пройденные.`,
+    description: `BPlus на сезон «${season.name}»: монеты, тикеты и открытия кейсов на всех 30 уровнях батл пасса — в 1,5 раза больше цены, сразу за все пройденные.`,
     payload: `pass:${orderId}`,
     provider_token: '',
     currency: 'XTR',

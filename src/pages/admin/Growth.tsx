@@ -27,7 +27,7 @@ const BONUS_LABEL: Record<keyof Economy['all']['bonuses'], string> = {
   consolations: 'Утешительные спины',
   giveaways: 'Розыгрыши (по каталогу)',
   admin: 'Выдано админами',
-  pass: 'Батл пасс (брейнроты)',
+  pass: 'Батл пасс (брейнроты, монеты, кейсы)',
 };
 
 const B = (n: number) => `${formatCoins(n)} B`;

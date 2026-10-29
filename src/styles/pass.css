@@ -262,6 +262,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Iteration 39: a FREE level without a reward — a quiet dashed slot. */
+.pass-cell--empty {
+  border-style: dashed;
+  border-color: var(--line);
+  background: none;
+  opacity: 0.35;
+}
+
+/* A BPlus case opening: the case art a little bigger, a small «кейс» tag. */
+.pass-cell--case .pass-cell__art {
+  width: 58px;
+  height: 58px;
+}
+
+.pass-cell__tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  border-radius: var(--r-pill);
+  background: color-mix(in oklch, var(--gold) 22%, var(--surface-2));
+  color: var(--gold);
+  font: 800 9px/1.2 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .pass-cell.is-locked,
 .pass-cell.is-plus {
   opacity: 0.55;
