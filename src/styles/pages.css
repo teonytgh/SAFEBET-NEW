@@ -1444,10 +1444,10 @@
   animation-delay: 0.3s;
 }
 
+/* Opacity only (iteration 40): an animated drop-shadow repainted the page every frame while the upgrader sat idle. */
 @keyframes up-chevron {
   40% {
     opacity: 1;
-    filter: drop-shadow(0 0 6px var(--accent-glow));
   }
 }
 

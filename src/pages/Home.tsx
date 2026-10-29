@@ -12,19 +12,22 @@ import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { timeLeft } from '../lib/halloween';
-import { useNow } from '../lib/useNow';
+import { Countdown, useNow, useReached } from '../lib/useNow';
 import { luckIcon } from '../lib/luck';
 import { PriceChart, PriceTrend } from '../components/PriceChart';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
 import { LiveDrops, PlayerDot } from '../components/LiveDrops';
+import { AutumnMeowl } from '../components/AutumnMeowl';
+import { autumnSeason } from '../lib/season';
 import { tierOf } from '../lib/tier';
 
 
 export function Home() {
   const me = useMe();
   const catalog = useCatalog();
-  const now = useNow(1000);
+  // Coarse: which cards show. The countdowns tick on their own (Countdown), the free case flips once (useReached).
+  const now = useNow(15_000);
   const [search, setSearch] = useState('');
   /** The theme chip: 'all' shows every theme as its own block. */
   const [theme, setTheme] = useState('all');
@@ -34,7 +37,7 @@ export function Home() {
   const drop = catalog.topDrop ? { ...catalog.topDrop, brainrot: catalog.byId.get(catalog.topDrop.brainrotId) } : null;
   const freeCase = catalog.cases.find((c) => c.kind === 'free');
   const freeAt = me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0;
-  const freeReady = freeAt <= now;
+  const freeReady = useReached(freeAt);
   const query = search.trim().toLowerCase();
   // Ticket cases sit in their own theme («Бесплатные») next to the paid ones.
   const paid = catalog.cases.filter((c) => (c.kind === 'paid' || c.kind === 'tickets') && (!query || c.name.toLowerCase().includes(query)));
@@ -64,19 +67,22 @@ export function Home() {
   const giveawayPrize = giveaway?.prizes[0] ? catalog.byId.get(giveaway.prizes[0].brainrotId) : null;
 
   const luck = me.luck;
-  const luckLeft = luck ? luck.until - now : 0;
+  const luckOn = !useReached(luck?.until ?? 0);
+  const squidLobby = !useReached(catalog.squid?.lobbyUntil ?? 0);
 
   useOnscreen(casesRef, [shown.map((g) => g.key).join(), search]);
   return (
     <div className="home">
-      {luck && luckLeft > 0 && (
+      {luck && luckOn && (
         <div className={cx('luck-banner', `luck-banner--x${luck.x}`)} role="status">
           <img src={luckIcon(luck.x)} alt="" />
           <span>
             <span className="luck-banner__title">x{luck.x} УДАЧА</span>
             <span className="luck-banner__text">Шанс окупа в кейсах и батлах {luck.x === 2 ? 'удвоен' : `×${luck.x}`}</span>
           </span>
-          <span className="luck-banner__time">{formatCountdown(luckLeft)}</span>
+          <span className="luck-banner__time">
+            <Countdown to={luck.until} format={formatCountdown} />
+          </span>
         </div>
       )}
       {catalog.squid && (
@@ -85,11 +91,15 @@ export function Home() {
           <span className="sky-card__body">
             <span className="sky-card__live">LIVE · ивент</span>
             <span className="sky-card__title">Игра Кальмара</span>
-            <span className="sky-card__text">{catalog.squid.lobbyUntil > now ? '4 испытания, призы за первые места — успей войти' : 'Игра идёт — можно посмотреть'}</span>
+            <span className="sky-card__text">{squidLobby ? '4 испытания, призы за первые места — успей войти' : 'Игра идёт — можно посмотреть'}</span>
           </span>
           <span className="sky-card__go">
-            {catalog.squid.lobbyUntil > now && <span className="sky-card__time">{formatCountdown(catalog.squid.lobbyUntil - now)}</span>}
-            {catalog.squid.lobbyUntil > now ? 'Войти' : 'Смотреть'} <Icon name="arrowRight" size={16} />
+            {squidLobby && (
+              <span className="sky-card__time">
+                <Countdown to={catalog.squid.lobbyUntil} format={formatCountdown} />
+              </span>
+            )}
+            {squidLobby ? 'Войти' : 'Смотреть'} <Icon name="arrowRight" size={16} />
           </span>
         </a>
       )}
@@ -104,7 +114,9 @@ export function Home() {
             </span>
           </span>
           <span className="sky-card__go">
-            <span className="sky-card__time">{formatCountdown(catalog.sky.endsAt - now)}</span>
+            <span className="sky-card__time">
+              <Countdown to={catalog.sky.endsAt} format={formatCountdown} />
+            </span>
             Взлететь <Icon name="arrowRight" size={16} />
           </span>
         </a>
@@ -118,7 +130,11 @@ export function Home() {
                 <Icon name="gift" size={14} /> Бесплатный кейс
               </span>
               <span className="free-hero__title">{freeReady ? 'Готов — забирай!' : 'Следующий через'}</span>
-              {!freeReady && <span className="free-hero__time">{formatCountdown(freeAt - now)}</span>}
+              {!freeReady && (
+                <span className="free-hero__time">
+                  <Countdown to={freeAt} format={formatCountdown} />
+                </span>
+              )}
               <span className="free-hero__cta">
                 {freeReady ? 'Открыть' : 'Что внутри'} <Icon name="arrowRight" size={16} />
               </span>
@@ -138,7 +154,7 @@ export function Home() {
                 <Icon name="copy" size={14} />
               </button>
               <time className="promo-strip__time" dateTime={new Date(promo.endsAt).toISOString()} aria-label="До смены кода">
-                <Icon name="clock" size={13} /> {formatCountdown(promo.endsAt - now)}
+                <Icon name="clock" size={13} /> <Countdown to={promo.endsAt} format={formatCountdown} />
               </time>
               {promo.bonus?.status === 'active' && <span className="pill pill--green">Активирован</span>}
               {promo.bonus?.status === 'used' && <span className="pill">Использован</span>}
@@ -156,7 +172,7 @@ export function Home() {
               <small>{GIVEAWAY_KIND_NAMES[giveaway.kind]}</small>
               <b>{giveaway.title}</b>
               <span className="gw-strip__time">
-                <Icon name="clock" size={12} /> до итогов {timeLeft(giveaway.endsAt - now)}
+                <Icon name="clock" size={12} /> до итогов <Countdown to={giveaway.endsAt} format={timeLeft} />
               </span>
             </span>
             <Icon name="chevronRight" size={18} />
@@ -216,6 +232,8 @@ export function Home() {
           <LiveDrops />
         </section>
       </div>
+
+      {autumnSeason() && <AutumnMeowl />}
 
       <div className="case-tools">
         <div className="chips" role="tablist" aria-label="Темы кейсов">

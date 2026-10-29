@@ -949,21 +949,6 @@
   color: var(--text-3);
 }
 
-.pill--red {
-  color: var(--red);
-  background: var(--red-soft);
-}
-
-.pill--blue {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-
-.pill--gold {
-  color: var(--gold);
-  background: var(--gold-soft);
-}
-
 .acase-pick {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));

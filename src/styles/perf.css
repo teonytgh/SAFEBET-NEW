@@ -1,0 +1,28 @@
+/*
+ * Iteration 40 — smooth on weak phones (the owner: «чтоб не лагало, всё плавно»).
+ * A blurred backdrop (backdrop-filter) under the header, the bottom bar, the action bars and the HUD is re-blurred on
+ * every scrolled frame — the biggest scroll cost in Telegram's Android WebView. Touch screens get a near-solid glass
+ * instead; a PC with a mouse keeps the blur.
+ */
+@media (pointer: coarse) {
+  .topbar,
+  .tabbar,
+  .action-bar,
+  .up-hud__tools,
+  .up-hud__info,
+  .ev-hud__chip {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .topbar,
+  .tabbar,
+  .action-bar {
+    background: color-mix(in oklch, var(--bg) 96%, transparent);
+  }
+
+  .sheet::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

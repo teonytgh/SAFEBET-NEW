@@ -134,6 +134,22 @@
   background: var(--green-soft);
 }
 
+/* Moved from admin.css (iteration 40: the admin stylesheet loads with the admin chunk only). */
+.pill--red {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.pill--blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.pill--gold {
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+
 .chip {
   display: inline-flex;
   align-items: center;

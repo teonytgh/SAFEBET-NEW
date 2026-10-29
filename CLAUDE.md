@@ -8,9 +8,25 @@
   new accent-filled control. No Halloween decor with it (`halloweenSkin()` is false).
 - Halloween season (iteration 37): `index.html` sets `<html data-season="halloween">` until 3 November 2026 00:00 MSK
   (2 November 21:00 UTC; the owner wrote «3 октября» — read as November, Halloween is 31 October) and the site goes back
-  to the Crash look by itself. `src/styles/season-halloween.css`: a pumpkin-orange accent (the owner's reference
+  to the Crash look by itself. Replaced by the autumn season on 29 October (iteration 40); its CSS stays for later years. `src/styles/season-halloween.css`: a pumpkin-orange accent (the owner's reference
   #e98a2c) on a plum-tinted night, a witch hat on the logo; `Spiders` run too (`halloweenSeason()`). No background
   pictures (the owner: «везде без фона»). A later season = another date in index.html and its own token block.
+- Autumn season (iteration 40, the owner: «весь проект в осеннем стиле, падали листья, интеракт с мявлом»): `index.html`
+  sets `<html data-season="autumn">` from 29 October (it replaced the Halloween season) until 1 December 2026 00:00 MSK
+  (30 November 21:00 UTC), `theme-color` #130804. `src/styles/season-autumn.css`: a walnut night, a maple-amber accent,
+  leaf tokens `--leaf-*`, the gauge tokens `--gauge-disc|track`, a maple leaf on the logo (`--maple-mask`). Falling
+  leaves over every page (`AutumnLeaves.tsx`, `src/styles/autumn.css`: 9 on a phone / 14 on a PC, transform/opacity,
+  long cycles, never a tap; Настройки → «Листопад», device-local `brainrotcrash:leaves`) and «Осень с Meowl» on the home
+  page under LIVE (`AutumnMeowl.tsx`: tap → he hops, meows, tosses leaves and types a new line; chatter only — no prizes,
+  no odds). `autumnSeason()` in `src/lib/season.ts`. Spiders and the witch hat are off (they belong to the Halloween season).
+- Smoothness (iteration 40, the owner: «полностью оптимизируй, чтоб не лагало»), measured with Chrome at 4× CPU
+  throttling: the Halloween spiders (SVG `<g>` animations repaint on the main thread every frame) were 5–10× the idle
+  work of every page; the upgrader's chevrons animated `filter`; the case walkers' 0.42 s step woke the style engine on
+  every repeat; the home page re-rendered its whole case grid every second for its countdowns. Rules from it: animate
+  only transform/opacity, never `filter`/`box-shadow`/SVG attributes in an infinite loop; keep infinite cycles long (put
+  several beats in one keyframe cycle); tick countdowns in `Countdown` / flip at a moment with `useReached`
+  (`src/lib/useNow.ts`), never a page-wide `useNow(1000)`; no `backdrop-filter` on touch screens (`src/styles/perf.css`,
+  loaded last); `admin.css` loads with the admin chunk only.
 - Other palettes stay in the repo: `data-palette="halloween"` (the friend's spooky skin: `palette-halloween.css` +
   `halloween-theme.css`, cobwebs, spiders, witch hat, dripping titles, `theme-color` #120b1b), no attribute = the
   soft red/blue/white «tricolor» of `tokens.css` (#070e1b), `"classic"` = `palette-classic.css` (#0b1020).
@@ -145,7 +161,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   free credit must call `addWager(…, 'bonus')`; a new game only needs to record its drop.
 - Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`.
 - Upgrader look (iteration 37, the owner's reference, Crash skin): compact (`--size: min(66vw, 252px)`, «он гигант»), a
-  thin outer ring of ticks, a dark disc, the chance as a thick arc in the track (gold → accent → red), a small arrow
+  thin outer ring of ticks, a dark disc (`--gauge-disc`), the chance as an arc in the track (`--gauge-track`; gold → accent → red), a small arrow
   riding the track and pointing in, our BC mark in the middle with the chance under it; no stage light behind it.
 - Case cards (iteration 37): up to three brainrots of the case stroll along the bottom of the art (`CaseWalkers`,
   transform only, paused off screen by `useOnscreen`, none with reduced motion, none for a mystery case).

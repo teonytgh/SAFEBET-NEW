@@ -1,0 +1,321 @@
+/*
+ * Autumn (iteration 40): the falling leaves over every page (src/components/AutumnLeaves.tsx) and Meowl in a leaf pile on
+ * the home page (src/components/AutumnMeowl.tsx). CSS/DOM only (Telegram webviews on weak phones): only transform and
+ * opacity animate, every infinite cycle is long, nothing here takes a tap except Meowl himself.
+ */
+
+.leaf {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--leaf-amber);
+}
+
+.leaf--rust {
+  fill: var(--leaf-rust);
+}
+
+.leaf--amber {
+  fill: var(--leaf-amber);
+}
+
+.leaf--gold {
+  fill: var(--leaf-gold);
+}
+
+.leaf--red {
+  fill: var(--leaf-red);
+}
+
+.leaf--brown {
+  fill: var(--leaf-brown);
+}
+
+.leaf__vein {
+  fill: none;
+  stroke: var(--leaf-vein);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* ---------- Листопад ---------- */
+
+.leaves {
+  position: fixed;
+  inset: 0;
+  /* Over the page, under the header (20), the bottom bar, the events row and every sheet — like Raining Tacos. */
+  z-index: 15;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.leaves__fall {
+  position: absolute;
+  top: 0;
+  opacity: 0;
+  animation: leaf-fall 14s linear infinite;
+  will-change: transform, opacity;
+}
+
+.leaves__sway {
+  display: block;
+  animation: leaf-sway-1 14s ease-in-out infinite;
+}
+
+.leaves__sway--2 {
+  animation-name: leaf-sway-2;
+}
+
+.leaves__sway--3 {
+  animation-name: leaf-sway-3;
+}
+
+.leaves__size {
+  display: block;
+  opacity: 0.85;
+}
+
+@keyframes leaf-fall {
+  0% {
+    transform: translateY(-8vh);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(108vh);
+    opacity: 0;
+  }
+}
+
+/* Three swings back and forth in one long cycle, each leaf tumbling its own way. */
+@keyframes leaf-sway-1 {
+  0%,
+  100% {
+    transform: translateX(0) rotate(-20deg);
+  }
+  16% {
+    transform: translateX(34px) rotate(30deg);
+  }
+  33% {
+    transform: translateX(-6px) rotate(-25deg);
+  }
+  50% {
+    transform: translateX(30px) rotate(40deg) rotateY(60deg);
+  }
+  66% {
+    transform: translateX(-10px) rotate(-15deg);
+  }
+  83% {
+    transform: translateX(26px) rotate(25deg);
+  }
+}
+
+@keyframes leaf-sway-2 {
+  0%,
+  100% {
+    transform: translateX(0) rotate(15deg);
+  }
+  20% {
+    transform: translateX(-30px) rotate(-35deg) rotateX(50deg);
+  }
+  40% {
+    transform: translateX(10px) rotate(20deg);
+  }
+  60% {
+    transform: translateX(-26px) rotate(-30deg);
+  }
+  80% {
+    transform: translateX(8px) rotate(30deg) rotateY(50deg);
+  }
+}
+
+@keyframes leaf-sway-3 {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(22px) rotate(90deg);
+  }
+  50% {
+    transform: translateX(-14px) rotate(180deg) rotateY(70deg);
+  }
+  75% {
+    transform: translateX(18px) rotate(270deg);
+  }
+  100% {
+    transform: translateX(0) rotate(360deg);
+  }
+}
+
+/* ---------- «Осень с Meowl» on the home page ---------- */
+
+.ameowl {
+  position: relative;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 10px 14px 10px 6px;
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in oklch, var(--leaf-amber) 32%, var(--line));
+  background:
+    radial-gradient(120% 140% at 0% 100%, color-mix(in oklch, var(--leaf-rust) 22%, transparent), transparent 60%),
+    linear-gradient(135deg, color-mix(in oklch, var(--leaf-amber) 9%, var(--surface-1)), var(--surface-1));
+}
+
+.ameowl__pet {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 112px;
+  height: 112px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ameowl__pet:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-md);
+}
+
+.ameowl__hop {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.ameowl__hop.is-hopping {
+  animation: ameowl-hop 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ameowl-hop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  25% {
+    transform: translateY(2px) scale(1.06, 0.92);
+  }
+  55% {
+    transform: translateY(-16px) scale(0.96, 1.05);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* A maple leaf stuck on his head. */
+.ameowl__hat {
+  position: absolute;
+  top: 1%;
+  left: 36%;
+  width: 22px;
+  transform: rotate(-18deg);
+}
+
+/* The pile he sits in. */
+.ameowl__pile {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 34px;
+  pointer-events: none;
+}
+
+.ameowl__heap {
+  position: absolute;
+  bottom: 0;
+  width: 26px;
+}
+
+.ameowl__heap--0 { left: 4%; bottom: 2px; transform: rotate(-30deg); }
+.ameowl__heap--1 { left: 16%; bottom: 10px; transform: rotate(40deg); width: 22px; }
+.ameowl__heap--2 { left: 26%; bottom: 0; transform: rotate(-80deg); }
+.ameowl__heap--3 { left: 38%; bottom: 8px; transform: rotate(15deg); width: 28px; }
+.ameowl__heap--4 { left: 50%; bottom: -2px; transform: rotate(120deg); }
+.ameowl__heap--5 { left: 60%; bottom: 9px; transform: rotate(-20deg); width: 22px; }
+.ameowl__heap--6 { left: 70%; bottom: 1px; transform: rotate(70deg); }
+.ameowl__heap--7 { left: 80%; bottom: 7px; transform: rotate(-60deg); width: 20px; }
+.ameowl__heap--8 { left: 30%; bottom: 16px; transform: rotate(160deg); width: 18px; }
+
+/* A handful of leaves tossed on each tap. */
+.ameowl__burst {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.ameowl__flying {
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  opacity: 0;
+  animation: ameowl-toss 1.1s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+
+@keyframes ameowl-toss {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.6);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r) * 0.6)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) + 70px)) rotate(var(--r)) scale(0.9);
+    opacity: 0;
+  }
+}
+
+.ameowl__bubble {
+  min-width: 0;
+}
+
+.ameowl__kicker {
+  margin: 0 0 4px;
+  font: 800 11px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--leaf-amber);
+}
+
+.ameowl__text {
+  margin: 0;
+  min-height: 3.9em;
+  font-size: 14px;
+  line-height: 1.38;
+  color: var(--text);
+}
+
+/* The untyped rest keeps its room, so the card never jumps while Meowl talks. */
+.ameowl__rest {
+  visibility: hidden;
+}
+
+.ameowl__hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ameowl__hop.is-hopping,
+  .ameowl__flying {
+    animation: none;
+  }
+}

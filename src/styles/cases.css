@@ -1859,7 +1859,9 @@
   object-fit: contain;
   object-position: bottom;
   filter: drop-shadow(0 3px 3px oklch(0 0 0 / 0.45));
-  animation: case-step 0.42s ease-in-out infinite alternate;
+  /* Four steps in one 3.36 s cycle (iteration 40): a 0.42 s infinite animation woke the page's style engine on every
+     repeat of every walker. */
+  animation: case-step 3.36s linear infinite;
   animation-play-state: paused;
 }
 
@@ -1879,11 +1881,20 @@
 }
 
 @keyframes case-step {
-  from {
+  0%,
+  25%,
+  50%,
+  75%,
+  100% {
     transform: translateY(0) rotate(-4deg);
+    animation-timing-function: ease-in-out;
   }
-  to {
+  12.5%,
+  37.5%,
+  62.5%,
+  87.5% {
     transform: translateY(-9%) rotate(4deg);
+    animation-timing-function: ease-in-out;
   }
 }
 

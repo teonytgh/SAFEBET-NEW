@@ -19,6 +19,7 @@ import { ConsentScreen } from './components/Consent';
 import { useTour } from './store/tour';
 import { bgMusic } from './lib/bgMusic';
 import { TacosRain } from './components/TacosRain';
+import { AutumnLeaves } from './components/AutumnLeaves';
 import { SquidInvite } from './components/SquidInvite';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
@@ -170,6 +171,7 @@ function Shell() {
           </Suspense>
         </main>
       </div>
+      <AutumnLeaves />
       <TacosRain />
       <EventsHud phone={mode === 'phone'} />
       {mode === 'phone' && <BottomNav />}

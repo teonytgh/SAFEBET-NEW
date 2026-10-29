@@ -11,6 +11,8 @@ import { routeHref } from '../lib/router';
 import { startTour } from '../store/tour';
 import { STREAMER_PARTS, setStreamer, useStreamer, type BlurLevel } from '../store/streamer';
 import { bgMusic, useBgMusic } from '../lib/bgMusic';
+import { autumnSeason } from '../lib/season';
+import { setLeaves, useLeaves } from '../store/leaves';
 
 const VIEWS: { value: LayoutPref; label: string }[] = [
   { value: 'auto', label: 'Авто' },
@@ -23,6 +25,20 @@ const BLURS: { value: BlurLevel; label: string }[] = [
   { value: 'mid', label: 'Средне' },
   { value: 'high', label: 'Сильно' },
 ];
+
+/** «Листопад» (iteration 40): the autumn leaves can be switched off on a weak phone. */
+function LeavesSetting() {
+  const leaves = useLeaves();
+  return (
+    <div className="settings__row">
+      <div>
+        <p className="settings__title">Листопад</p>
+        <p className="settings__text">Осенние листья падают поверх страниц. Если телефон слабый и что-то подтормаживает — выключи.</p>
+      </div>
+      <Switch on={leaves} label="Листопад" onChange={setLeaves} />
+    </div>
+  );
+}
 
 /** Режим стримера: the streamer's own private things blurred on screen (src/store/streamer.ts). */
 function StreamerSettings() {
@@ -158,6 +174,7 @@ export function SettingsSheet() {
           </div>
           <Switch on={music} label="Фоновая музыка" onChange={(on) => bgMusic.set(on)} />
         </div>
+        {autumnSeason() && <LeavesSetting />}
         <button
           type="button"
           className="settings__tour"

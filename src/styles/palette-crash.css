@@ -67,4 +67,8 @@
   --gold-deep: oklch(0.76 0.16 70);
   --gold-soft: oklch(0.82 0.15 82 / 0.14);
   --gold-line: oklch(0.82 0.15 82 / 0.5);
+
+  /* The upgrader gauge: the dark disc and the track band of the chance arc */
+  --gauge-disc: oklch(0.16 0.008 280);
+  --gauge-track: oklch(0.23 0.01 280);
 }

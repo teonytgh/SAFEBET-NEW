@@ -1,3 +1,4 @@
+import '../../styles/admin.css';
 import { Icon, type IconName } from '../../components/Icon';
 import { useMe } from '../../api/queries';
 import { cx, formatCoins } from '../../lib/format';

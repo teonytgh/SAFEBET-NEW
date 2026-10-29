@@ -14,13 +14,14 @@
     <link rel="preload" as="image" href="/logo-bc.webp" type="image/webp" />
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
-      // The Halloween season (iteration 37): the orange skin over the Crash look until 3 November 00:00 Moscow time
-      // (2 November 21:00 UTC), then the site goes back by itself. Tokens: src/styles/season-halloween.css.
+      // Seasons over the Crash look, tokens in src/styles/season-*.css. Autumn (iteration 40, the owner: «весь проект в
+      // осеннем стиле») until 1 December 00:00 Moscow time (30 November 21:00 UTC), then the site goes back by itself.
+      // The Halloween season (iteration 37) gave way to it on 29 October.
       (function () {
-        if (Date.now() < Date.UTC(2026, 10, 2, 21)) {
-          document.documentElement.dataset.season = 'halloween';
+        if (Date.now() < Date.UTC(2026, 10, 30, 21)) {
+          document.documentElement.dataset.season = 'autumn';
           var m = document.querySelector('meta[name="theme-color"]');
-          if (m) m.setAttribute('content', '#110b14');
+          if (m) m.setAttribute('content', '#130804');
         }
       })();
     </script>
