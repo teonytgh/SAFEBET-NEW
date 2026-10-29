@@ -21,7 +21,7 @@ export const siteUrl = () => (env('URL') ?? 'https://safebet.teonytofficial.work
  * Telegram caches a sent photo by its URL, so a changed picture in public/promo keeps showing the old one until its
  * URL changes: bump this whenever a promo picture is replaced.
  */
-export const PROMO_VERSION = 2;
+export const PROMO_VERSION = 3;
 export const promo = (file: string) => `/promo/${file}?v=${PROMO_VERSION}`;
 
 /** Owners always have admin access and can never be removed, banned or frozen. */
