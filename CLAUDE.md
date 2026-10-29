@@ -90,7 +90,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (`HYPERDRIVE` binding; a fresh pg pool per request via `runWithPool`). Uploads: KV namespace `UPLOADS`.
   Deploy: Cloudflare Workers Builds is connected to the GitHub repo (dashboard → safebet → Settings → Build): a push
   to its production branch builds (`npm run build`) and deploys (`npx wrangler deploy`) by itself — no token needed
-  here; `npm run deploy` still works with CLOUDFLARE_API_TOKEN/ACCOUNT_ID. Migrations stay in
+  here; `npm run deploy` still works with CLOUDFLARE_API_TOKEN/ACCOUNT_ID. The production branch is `ccr-dd80fddd-jvf4d9`;
+  the owner said «всегда автодеплой» (2026-10-29): push finished, tested work there yourself, then check the live site. Migrations stay in
   `netlify/database/migrations` (local dev applies them too); production gets them with
   `node scripts/migrate-supabase.mjs` (SUPABASE_TOKEN + SUPABASE_REF) — run it BEFORE deploying code that needs
   them. Without a Supabase token here, new migrations (from iteration 30) are applied by the Worker itself:
