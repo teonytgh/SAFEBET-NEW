@@ -6,6 +6,24 @@ import { haptic } from '../lib/telegram';
 
 /** Skins with their own Blender art for the ring: only the current one's pictures are loaded. */
 const skin = () => (typeof document === 'undefined' ? '' : document.documentElement.dataset.palette ?? '');
+/** The draft «Сталь» skin: the chance fills the disc from the bottom, marks 0 / 50 / 100, the chance said in words. */
+const steelOn = () => typeof document !== 'undefined' && document.documentElement.dataset.skin === 'steel';
+
+/** The chance in words under the number («Сталь»). */
+export function chanceWord(chance: number): string {
+  if (chance < 0.15) return 'очень низкий шанс';
+  if (chance < 0.35) return 'низкий шанс';
+  if (chance < 0.6) return 'средний шанс';
+  return 'высокий шанс';
+}
+
+/** «Сталь»: where the marks sit (degrees from the top, clockwise) — the fill level read from the bottom up. */
+const STEEL_MARKS = [
+  { label: '100%', at: 0 },
+  { label: '50%', at: 90 },
+  { label: '0%', at: 180 },
+  { label: '50%', at: 270 },
+];
 
 export interface UpgradeRingHandle {
   /** Spins the needle forward to `angle` (0° = top, clockwise) over `ms`, several full turns first. */
@@ -63,6 +81,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
   const frame = useRef(0);
   const spinning = useRef(false);
   const [art] = useState(skin);
+  const [steel] = useState(steelOn);
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
@@ -113,7 +132,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
   const style = { '--chance': `${(chance ?? 0) * 360}deg` } as CSSProperties;
 
   return (
-    <div className={cx('uring', chance === null && 'is-empty', result && `is-${result}`)} style={style} ref={root}>
+    <div className={cx('uring', steel && 'uring--steel', chance === null && 'is-empty', result && `is-${result}`)} style={style} ref={root}>
       {/* Halloween: a Blender stone circle and wand. Crash: no picture under it — a compact gauge drawn in CSS. */}
       {art === 'halloween' && <img className="uring__plate" src="/upgrader/plate.webp" alt="" aria-hidden="true" />}
       <span className="uring__halo" aria-hidden="true" />
@@ -122,6 +141,18 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       <span className="uring__arc" aria-hidden="true" />
       <span className="uring__trail" aria-hidden="true" />
       <span className="uring__ticks" aria-hidden="true" />
+      {steel ? (
+        <span className="uring__marks uring__marks--steel" aria-hidden="true">
+          {STEEL_MARKS.map((m) => {
+            const a = (m.at / 180) * Math.PI;
+            return (
+              <span key={m.at} style={{ left: `${50 + 41 * Math.sin(a)}%`, top: `${50 - 41 * Math.cos(a)}%` }}>
+                {m.label}
+              </span>
+            );
+          })}
+        </span>
+      ) : (
       <span className="uring__marks" aria-hidden="true">
         {[0, 25, 50, 75].map((p) => {
           const a = (p / 100) * 2 * Math.PI;
@@ -132,6 +163,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           );
         })}
       </span>
+      )}
       <div className="uring__needle" ref={needle} aria-hidden="true">
         <span />
         {art === 'halloween' && <img className="uring__wand" src="/upgrader/wand.webp" alt="" />}
@@ -152,7 +184,15 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           {shownChance === null ? (art === 'crash' ? '?%' : '—') : formatChance(shownChance)}
         </span>
         <span className="uring__label">
-          {result === 'win' ? 'выигрыш!' : result === 'lose' ? 'не повезло' : shownChance === null && art === 'crash' ? 'ожидание ставки' : 'шанс'}
+          {result === 'win'
+            ? steel ? 'удачно' : 'выигрыш!'
+            : result === 'lose'
+              ? steel ? 'проигрыш' : 'не повезло'
+              : shownChance === null && art === 'crash'
+                ? 'ожидание ставки'
+                : steel && shownChance !== null
+                  ? chanceWord(shownChance)
+                  : 'шанс'}
         </span>
         {multiplier !== null && <span className="uring__mult">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</span>}
       </div>

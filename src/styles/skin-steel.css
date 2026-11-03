@@ -62,13 +62,25 @@
   --r-lg: 8px;
 }
 
-/* A smoky, dim backdrop instead of the coloured glows */
+/*
+ * The backdrop: our own dusk yard rendered in Blender (scripts/blender/steel_backdrop.py → _post.py), blurred and dimmed
+ * into a 5 KB WebP, on a fixed layer of its own (no background-attachment: fixed — that repaints on every scroll on
+ * phones); a darker veil at the bottom where the lists run long.
+ */
 :root[data-skin='steel'] body {
+  background: var(--bg-deep);
+}
+
+:root[data-skin='steel'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   background:
-    radial-gradient(90% 45% at 50% 100%, oklch(0.45 0.12 50 / 0.18), transparent 70%),
-    radial-gradient(80% 50% at 15% 0%, oklch(0.5 0.02 230 / 0.16), transparent 65%),
-    linear-gradient(180deg, oklch(0.24 0.01 240), var(--bg) 45%, var(--bg-deep));
-  background-attachment: fixed;
+    linear-gradient(180deg, oklch(0.16 0.007 250 / 0.15), oklch(0.16 0.007 250 / 0.55) 70%, oklch(0.14 0.006 250 / 0.85)),
+    url('/skin/steel-bg.webp') center / cover no-repeat,
+    var(--bg-deep);
+  pointer-events: none;
 }
 
 /* ---------- Header and bottom bar: brushed metal ---------- */
@@ -300,5 +312,175 @@
 
 /* ---------- Sheets, panels, inputs: same metal ---------- */
 :root[data-skin='steel'] input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+  border-radius: var(--r-sm);
+}
+
+/* ---------- Upgrader gauge: a dark disc, the chance fills it from the bottom up ---------- */
+/*
+ * The win zone is still [0, chance) clockwise from the needle's zero (pointerAngle, the server's roll); «Сталь» turns
+ * the arc, the trail and the needle together by the same `rotate`, so the zone sits centred at the bottom and reads
+ * like a fill level: 0 % at the bottom, 50 % at the sides, 100 % at the top.
+ */
+:root[data-skin='steel'] .uring--steel {
+  --size: min(74vw, 290px);
+  --dial-turn: calc(180deg - var(--chance) / 2);
+}
+
+:root[data-skin='steel'] .uring--steel .uring__arc,
+:root[data-skin='steel'] .uring--steel .uring__trail,
+:root[data-skin='steel'] .uring--steel .uring__needle {
+  rotate: var(--dial-turn);
+}
+
+/* Disc: an outer rim with ticks, a deep groove, the band the fill lives in, the core. */
+:root[data-skin='steel'] .uring--steel .uring__track {
+  background:
+    radial-gradient(closest-side, transparent 97%, oklch(1 0 0 / 0.12) 97.5%, transparent 98.5%),
+    radial-gradient(
+      closest-side,
+      var(--gauge-disc) 0 56%,
+      oklch(0.13 0.006 250) 56.5% 58%,
+      var(--gauge-track) 58.5% 89%,
+      oklch(0.13 0.006 250) 89.5% 91%,
+      oklch(0.24 0.008 250) 91.5% 96.5%,
+      transparent 97%
+    );
+  box-shadow: 0 22px 44px oklch(0 0 0 / 0.55), inset 0 0 0 1px oklch(0 0 0 / 0.4);
+}
+
+:root[data-skin='steel'] .uring--steel .uring__arc {
+  background:
+    radial-gradient(closest-side, oklch(1 0.05 70 / 0.22) 58%, transparent 74%),
+    conic-gradient(from 0deg, var(--ember-strong) 0, var(--ember) calc(var(--chance) / 2), var(--ember-strong) var(--chance), transparent var(--chance));
+  -webkit-mask: radial-gradient(closest-side, transparent 58.5%, #000 59%, #000 88.5%, transparent 89%);
+  mask: radial-gradient(closest-side, transparent 58.5%, #000 59%, #000 88.5%, transparent 89%);
+  filter: none;
+}
+
+:root[data-skin='steel'] .uring--steel.is-empty .uring__arc {
+  background: none;
+}
+
+:root[data-skin='steel'] .uring--steel.is-win .uring__arc {
+  background: conic-gradient(from 0deg, var(--green-strong) 0, var(--green) calc(var(--chance) / 2), var(--green-strong) var(--chance), transparent var(--chance));
+  filter: none;
+}
+
+/* A loss turns the whole band red. */
+:root[data-skin='steel'] .uring--steel.is-lose .uring__arc {
+  background: conic-gradient(oklch(0.52 0.19 25) 0 360deg);
+  filter: none;
+}
+
+:root[data-skin='steel'] .uring--steel .uring__trail {
+  background: conic-gradient(
+    from calc(var(--needle, 0deg) - var(--trail, 0deg)),
+    transparent 0deg,
+    oklch(0.95 0.06 70 / 0.1) calc(var(--trail, 0deg) * 0.6),
+    oklch(0.98 0.04 80 / 0.4) var(--trail, 0deg),
+    transparent calc(var(--trail, 0deg) + 0.5deg)
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent 58.5%, #000 59%, #000 88.5%, transparent 89%);
+  mask: radial-gradient(closest-side, transparent 58.5%, #000 59%, #000 88.5%, transparent 89%);
+}
+
+:root[data-skin='steel'] .uring--steel .uring__ticks {
+  background:
+    repeating-conic-gradient(from -0.6deg, oklch(1 0 0 / 0.55) 0 1.2deg, transparent 1.2deg 45deg),
+    repeating-conic-gradient(from -0.3deg, oklch(1 0 0 / 0.22) 0 0.6deg, transparent 0.6deg 5deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 92%, #000 92.5%, #000 96%, transparent 96.5%);
+  mask: radial-gradient(closest-side, transparent 92%, #000 92.5%, #000 96%, transparent 96.5%);
+}
+
+/* 0 / 50 / 100 printed on the band, no chips behind them. */
+:root[data-skin='steel'] .uring__marks--steel {
+  display: block;
+  z-index: 2;
+}
+
+:root[data-skin='steel'] .uring__marks--steel span {
+  background: none;
+  padding: 0;
+  font: 700 9px/1 var(--font-body);
+  color: oklch(1 0 0 / 0.55);
+  text-shadow: 0 1px 2px oklch(0 0 0 / 0.7);
+}
+
+/* The pointer: an ember arrowhead on the rim, pointing in. */
+:root[data-skin='steel'] .uring--steel .uring__tip {
+  top: 1.5%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  background: linear-gradient(180deg, oklch(0.9 0.12 80), var(--ember) 55%, var(--ember-strong));
+  clip-path: polygon(50% 100%, 100% 0, 50% 28%, 0 0);
+  filter: drop-shadow(0 2px 3px oklch(0 0 0 / 0.7));
+}
+
+:root[data-skin='steel'] .uring--steel .uring__halo {
+  opacity: 0;
+}
+
+:root[data-skin='steel'] .uring--steel .uring__core {
+  width: 54%;
+  height: 54%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, oklch(0.24 0.008 250), oklch(0.15 0.006 250) 80%);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 0 0 1px oklch(0 0 0 / 0.5);
+}
+
+:root[data-skin='steel'] .uring--steel .uring__logo {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 70%;
+  opacity: 0.1;
+  filter: grayscale(1) brightness(1.6);
+  z-index: -1;
+}
+
+:root[data-skin='steel'] .uring--steel .uring__chance {
+  font: 700 28px/1 var(--font-display);
+  color: var(--text);
+  text-shadow: 0 2px 8px oklch(0 0 0 / 0.7);
+}
+
+:root[data-skin='steel'] .uring--steel .uring__label {
+  font: 600 10px/1.1 var(--font-body);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--text-2);
+}
+
+:root[data-skin='steel'] .uring--steel.is-win .uring__chance {
+  color: var(--green);
+}
+
+:root[data-skin='steel'] .uring--steel.is-lose .uring__chance {
+  color: oklch(0.75 0.17 25);
+}
+
+/* Quick picks: multipliers in green outline, chances plain, all one steel row. */
+:root[data-skin='steel'] .up-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+:root[data-skin='steel'] .up-quick .chip {
+  flex: 1 1 0;
+  min-width: 42px;
+  min-height: 38px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  font: 700 12px/1 var(--font-display);
+}
+
+:root[data-skin='steel'] .up-quick .chip--x {
+  color: var(--green);
+  border-color: oklch(0.72 0.17 148 / 0.35);
+}
+
+:root[data-skin='steel'] .up-go {
   border-radius: var(--r-sm);
 }

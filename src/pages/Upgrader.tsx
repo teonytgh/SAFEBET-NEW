@@ -20,11 +20,14 @@ import { TIER_LABEL, tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 import { ShareWinButton } from '../components/ShareWin';
 import { MIXED_DEMO, mixesDemo } from '../lib/demo';
+import { steelSkin } from '../lib/season';
 
 type Tab = 'mine' | 'targets';
 
 /** Quick picks by chance (the owner's 75 / 50 / 30 / 10 %): the target whose real chance is closest. */
 const QUICK = [0.75, 0.5, 0.3, 0.1];
+/** «Сталь» also offers the target by multiplier, next to the chances (the real chance still shows on the ring). */
+const QUICK_X = [2, 5, 10];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
 
@@ -77,6 +80,7 @@ export function Upgrader() {
   const me = useMe();
   const catalog = useCatalog();
   const upgradeEvent = useEvents(useNow(5000)).some((e) => e.id === 'upgrade');
+  const [steel] = useState(steelSkin);
   const [picked, setPicked] = useState<number[]>([]);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [fast, setFast] = useState(false);
@@ -168,14 +172,14 @@ export function Upgrader() {
     setResult(null);
   }
 
-  function quickPick(chance: number) {
+  function quickPick(chance: number, multiplier?: number) {
     if (busy) return;
     if (!stake) {
       toast('Сначала выбери брейнротов в ставку');
       setTab('mine');
       return;
     }
-    const found = targetForChance(stakeValue, chance, catalog.active);
+    const found = multiplier ? targetForMultiplier(stakeValue, multiplier, catalog.active) : targetForChance(stakeValue, chance, catalog.active);
     if (!found) {
       toast('Дороже брейнрота пока нет');
       return;
@@ -393,6 +397,15 @@ export function Upgrader() {
       </div>
 
       <div className="up-quick" role="group" aria-label="Шанс апгрейда">
+        {steel &&
+          QUICK_X.map((x) => {
+            const on = multiplier !== null && Math.abs(Math.log(multiplier / x)) < 0.12;
+            return (
+              <button key={`x${x}`} type="button" className={cx('chip', 'chip--x', on && 'is-active')} onClick={() => quickPick(0, x)} disabled={busy}>
+                x{x}
+              </button>
+            );
+          })}
         {QUICK.map((c) => {
           const on = liveChance !== null && Math.abs(Math.log(liveChance / c)) < 0.15;
           return (
