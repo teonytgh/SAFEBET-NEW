@@ -6,7 +6,7 @@
   bevelled CTA, ember-orange highlights, hard edges, plain capitals) and the season script steps aside while a skin is
   set. Our own logo, art, names and every feature stay — a look in that language, not a copy of caser.gg's brand or
   art. Bringing the saved Crash look (with the autumn season) back = delete `data-skin="steel"`; the Crash state before
-  the draft is commit 9bbdec3.
+  the draft is commit 9bbdec3. What caser.gg has, screen by screen, and what we take or refuse: `docs/caser-review.md`.
 - Current skin: **Crash** — BrainrotCrash's own look (`<html data-palette="crash">` in `index.html`, `theme-color`
   #070b15, tokens in `src/styles/palette-crash.css`): graphite-blue night, the gold of the logo's crash arrow as the
   accent (buttons, switches, selected states, active nav), the B's red and the C's blue for red/blue. Gold is bright,
