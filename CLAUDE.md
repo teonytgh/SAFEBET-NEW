@@ -6,7 +6,12 @@
   bevelled CTA, ember-orange highlights, hard edges, plain capitals) and the season script steps aside while a skin is
   set. Our own logo, art, names and every feature stay — a look in that language, not a copy of caser.gg's brand or
   art. Bringing the saved Crash look (with the autumn season) back = delete `data-skin="steel"`; the Crash state before
-  the draft is commit 9bbdec3. What caser.gg has, screen by screen, and what we take or refuse: `docs/caser-review.md`.
+  the draft is commit 9bbdec3. Live on production since 2026-11-03 (the owner: «как доделаешь — автодеплой»). In it: a Blender
+  dusk backdrop on a fixed layer (`public/skin/steel-bg.webp`, `scripts/blender/steel_backdrop*.py`); the upgrader gauge
+  fills from the bottom (`.uring--steel`: arc, trail and needle turned together by `rotate`, so the win zone and the
+  server roll are unchanged; 0/50/100 marks, the chance in words `chanceWord`, a red disc on a loss) and x2/x5/x10 picks;
+  the case lifts off its shadow and one reel runs under a magnifying lens (`lens` in `useReelSpin`: a 1.2× copy of the
+  track moved by the same frame). The broken-glass cracks on an upgrade loss are gone in every skin (the owner). What caser.gg has, screen by screen, and what we take or refuse: `docs/caser-review.md`.
 - Current skin: **Crash** — BrainrotCrash's own look (`<html data-palette="crash">` in `index.html`, `theme-color`
   #070b15, tokens in `src/styles/palette-crash.css`): graphite-blue night, the gold of the logo's crash arrow as the
   accent (buttons, switches, selected states, active nav), the B's red and the C's blue for red/blue. Gold is bright,
