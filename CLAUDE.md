@@ -285,11 +285,14 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   admin promo codes can't take a player's partner code (`codeTaken`). Danger-zone tries are serialised per owner.
 - Case items of switched-off brainrots stay in the case: the healer only INSERTs, the editor's save deletes only rows
   of brainrots that are on (or that it sent).
-- Timings like caser.gg's (measured on the owner's videos, 2026-11-03): a case opening lifts ~2 s and spins 6.5 s
-  (`TIMING.slow` in CaseOpening.tsx), the upgrader spins 4.5 s / 6 turns (`SPIN.normal`). The reel's overshoot never
-  leaves the winning card (it used to stop on the next, often dearer, card and slide back — a fake near-miss the owner
-  reported). Ticks are a dry same-pitch click (`sfx.reelTick`), haptics `tick` (rigid) per card / mark near the end and
-  `land` (heavy) on the stop. The bot's /start has «💳 Пополнить» (`?open=deposit` → the deposit sheet,
+- Openings (2026-11-03, the owner: «быстрее, сразу дроп, без отката»): intro 0.6 s, spin 6.5 s, reveal 0.3 s
+  (`TIMING` in CaseOpening.tsx); the reel is ONE ease-out flight that stops exactly on the drop (`reelX`: no pull back,
+  no overshoot, no settle-back — it used to slide onto the next, often dearer, card and back: a fake near-miss); the
+  «Сталь» single reel is twice as tall (cards 148 × 220, `BIG_STEP`, the lens 330 × 290). The upgrader spins 4.5 s /
+  6 turns (`SPIN.normal`, caser.gg's pace). Sounds are cold metal (`sfx.reelTick` a steel pawl tick, `land` a clack
+  with a ring, `win` a glassy bell, `lose` a dull thud); haptics `tick` (medium) per card near the end, `land` (heavy).
+  A case opening no longer looks up its requestId first: a retry rolls back on the stored key (or any error) and gets
+  the stored result. Admin player card «Обнулить демо» (`POST /api/admin/users/:id/demo/clear`, logged `demo_clear`). The bot's /start has «💳 Пополнить» (`?open=deposit` → the deposit sheet,
   `takePendingSheet`); before the first deposit the header «+» reads «Пополнить» with a slow pulse. Admin «Обзор» shows
   «Онлайн сейчас» (players with an open app: `LiveHub.online()` via `useOnline` in server/live.ts).
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);

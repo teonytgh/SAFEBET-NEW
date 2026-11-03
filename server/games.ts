@@ -129,16 +129,15 @@ export async function openedCase(v: Viewer, requestIdParam: string) {
 export async function openCase(v: Viewer, body: Body) {
   assertActive(v);
   const requestId = requestIdOf(body.requestId);
-  // The same press again (a retry after a lost answer): its result, never a second opening.
-  if (requestId) {
-    const done = await storedOpen(v.id, requestId);
-    if (done) return done;
-  }
+  // No look-up before opening (2026-11-03, speed: one database round trip less on every press). A retry of a press
+  // that already opened runs its transaction, hits the stored result's unique key at the end and rolls back whole —
+  // no coins spent, nothing rolled — and gets that result instead: never a second opening.
   try {
     return await openCaseOnce(v, body, requestId);
   } catch (e) {
-    // Two copies of one press at the same moment: the second one's transaction hit the stored result.
-    if (requestId && (e as { code?: string }).code === '23505') {
+    // The same press again (a retry after a lost answer, or two copies at once): its stored result — whatever the
+    // retry tripped over (the stored key, or coins already spent by the first press).
+    if (requestId) {
       const done = await storedOpen(v.id, requestId);
       if (done) return done;
     }

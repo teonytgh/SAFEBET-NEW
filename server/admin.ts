@@ -302,6 +302,30 @@ export async function clearWager(admin: Viewer, idParam: string) {
   return { cleared: left };
 }
 
+/**
+ * «Обнулить демо-монеты» (2026-11-03, the owner): takes a player's demo coins off the balance — own coins stay. Same
+ * protection as «Забрать»: owners untouchable, admins only by an owner. Logged with the amount.
+ */
+export async function clearDemoCoins(admin: Viewer, idParam: string) {
+  const id = int(idParam, 'игрок');
+  if (isOwnerId(id) && id !== admin.id) throw forbidden('У владельца забирать нельзя');
+  if (!admin.isOwner && id !== admin.id && (await isAdminId(id))) throw forbidden('У админа забирает только владелец');
+  await ensureSchema();
+  const cleared = await tx(async (c) => {
+    const { rows } = await c.query<{ demo: string }>(
+      `UPDATE users u SET balance = u.balance - o.demo_balance, demo_balance = 0
+       FROM (SELECT demo_balance FROM users WHERE id = $1 FOR UPDATE) o
+       WHERE u.id = $1 RETURNING o.demo_balance AS demo`,
+      [id],
+    );
+    if (!rows[0]) throw notFound('Игрок не найден');
+    await log(c, admin, 'demo_clear', id, { coins: num(rows[0].demo) });
+    return num(rows[0].demo);
+  });
+  touch(id, 'me');
+  return { cleared };
+}
+
 export async function take(admin: Viewer, body: Body) {
   const uid = int(body.userId, 'пользователь');
   const coins = body.coins === undefined || body.coins === null || body.coins === '' ? 0 : money(body.coins, 'монеты');

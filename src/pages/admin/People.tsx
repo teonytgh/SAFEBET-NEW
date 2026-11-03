@@ -360,6 +360,23 @@ function RefCodeField({ userId }: { userId: number }) {
   );
 }
 
+/** «Обнулить демо-монеты»: takes the player's demo coins off the balance; own coins stay. */
+function ClearDemo({ userId, demo }: { userId: number; demo: number }) {
+  const clear = useAdminAction(() => adminApi<{ cleared: number }>(`/users/${userId}/demo/clear`, 'POST'), {
+    success: (r) => `Демо-монеты обнулены: −${formatCoins(r.cleared)} B`,
+  });
+  return (
+    <Field label="Демо-монеты" hint="Снимаются только демо-монеты, свои монеты игрока остаются.">
+      <span className="ainput">
+        <span className="ainput__text">{formatCoins(demo)} B</span>
+        <ConfirmButton className="btn btn--ghost btn--sm" disabled={clear.isPending || demo <= 0} onConfirm={() => clear.mutate(undefined)}>
+          Обнулить демо
+        </ConfirmButton>
+      </span>
+    </Field>
+  );
+}
+
 /** «Снять отыгрыш» (owners only): the player may withdraw at once; the server logs what was left. */
 function ClearWager({ userId, left }: { userId: number; left: number }) {
   const clear = useAdminAction(() => adminApi<{ cleared: number }>(`/users/${userId}/wager/clear`, 'POST'), {
@@ -457,6 +474,7 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
           {d.user.media && <MediaBadge platform={d.user.media} />}
           {me.user.isOwner && <PartnerField userId={d.user.id} percent={d.user.refPercent} />}
           <RefCodeField userId={d.user.id} />
+          <ClearDemo userId={d.user.id} demo={d.user.demoBalance ?? 0} />
           {me.user.isOwner && d.user.wager.left > 0 && <ClearWager userId={d.user.id} left={d.user.wager.left} />}
           {me.user.isOwner && <AuditBlock key={d.user.id} userId={d.user.id} />}
           <div className="abuttons">

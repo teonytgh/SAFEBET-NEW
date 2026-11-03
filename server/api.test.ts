@@ -3223,6 +3223,20 @@ describe('iteration 36: wagering («отыгрыш») before a withdrawal', () =
     const logged = await pool.query(`SELECT details FROM admin_log WHERE action = 'wager_clear' AND target_user = $1`, [W]);
     expect(logged.rows[0].details).toEqual({ left });
   });
+
+  it('an admin clears a player’s demo coins; own coins stay; logged; never an owner’s', async () => {
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 40, demo: true });
+    const before = (await ok(W, 'GET', '/api/me')).user;
+    expect(before.demoBalance).toBeGreaterThanOrEqual(40);
+    expect((await call(W, 'POST', `/api/admin/users/${W}/demo/clear`)).status).toBe(403);
+    expect((await call(ADM, 'POST', `/api/admin/users/${OWNER}/demo/clear`)).status).toBe(403);
+    expect(await ok(ADM, 'POST', `/api/admin/users/${W}/demo/clear`)).toEqual({ cleared: before.demoBalance });
+    const after = (await ok(W, 'GET', '/api/me')).user;
+    expect(after.demoBalance).toBe(0);
+    expect(after.balance).toBeCloseTo(before.balance - before.demoBalance, 2);
+    const logged = await pool.query(`SELECT details FROM admin_log WHERE action = 'demo_clear' AND target_user = $1`, [W]);
+    expect(logged.rows[0].details).toEqual({ coins: before.demoBalance });
+  });
 });
 
 describe('iteration 37: «Анонс в игре», immortality for trailers', () => {

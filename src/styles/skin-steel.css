@@ -724,8 +724,8 @@
   top: 50%;
   left: 50%;
   z-index: 1;
-  width: 236px;
-  height: 160px;
+  width: 330px;
+  height: 290px;
   transform: translate(-50%, -50%);
   overflow: hidden;
   border-radius: 34px / 50%;
@@ -751,7 +751,7 @@
   position: absolute;
   top: 50%;
   left: 0;
-  margin-top: -58px;
+  margin-top: -110px;
   transform-origin: 0 50%;
   will-change: transform;
 }
@@ -759,9 +759,9 @@
 /* The marker sits over the lens. */
 :root[data-skin='steel'] .reel--lens .reel__marker {
   z-index: 3;
-  top: calc(50% - 66px);
+  top: calc(50% - 130px);
   bottom: auto;
-  height: 132px;
+  height: 260px;
 }
 
 /* Landed: the winning card lifts, the rest fade back. */
@@ -807,4 +807,25 @@
 /* The upgrader keeps off the screen edges a little (the owner: «чуть отдали от экрана»). */
 :root[data-skin='steel'] .up-stage {
   padding: 14px 12px 18px;
+}
+
+/* The big one-reel opening: cards 148 × 220, the brainrot large. */
+:root[data-skin='steel'] .reel--lens .reel__card {
+  width: 148px;
+  height: 220px;
+  gap: 10px;
+}
+
+:root[data-skin='steel'] .reel--lens .reel__card img {
+  width: 124px;
+  height: 124px;
+}
+
+:root[data-skin='steel'] .reel--lens .reel__card span {
+  font-size: 13px;
+}
+
+:root[data-skin='steel'] .reel--lens .reel__window {
+  padding: 40px 0;
+  margin: -40px 0;
 }

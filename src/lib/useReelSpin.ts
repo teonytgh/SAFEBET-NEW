@@ -27,19 +27,15 @@ interface Options {
 }
 
 const easeOutQuart = (k: number) => 1 - (1 - k) ** 4;
-const easeOutCubic = (k: number) => 1 - (1 - k) ** 3;
-const easeInOutCubic = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 
-/** A short pull back, the long flight with a slow, tense finish, a little overshoot and the settle. */
-function reelX(t: number, end: number, overshoot: number, wind: number) {
-  const pre = 0.045;
-  const settle = 0.1;
-  if (t < pre) return wind * easeOutCubic(t / pre);
-  if (t < 1 - settle) return wind + (end - overshoot - wind) * easeOutQuart((t - pre) / (1 - pre - settle));
-  return end - overshoot + overshoot * easeInOutCubic((t - (1 - settle)) / settle);
+/**
+ * One long flight that brakes into the exact stop: no pull back, no overshoot, no settle-back — the reel is still only
+ * at its last frame, where the drop is (the owner, 2026-11-03: «остановился — и сразу дроп, без отката»).
+ */
+function reelX(t: number, end: number) {
+  return end * easeOutQuart(t);
 }
 
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The light and the lifted card follow the marker only once the reel slows down: at full speed they would repaint
  * the reel's glow and a card's shadow a dozen times a second for nothing anyone can see. */
@@ -63,13 +59,7 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     const width = view.clientWidth;
     const end = -(winIndex * step + step / 2 - width / 2 + jitter.current);
     const cards = Array.from(el.children) as HTMLElement[];
-    const calm = reducedMotion();
-    // The overshoot never carries the marker onto the next card: it stopped on the next (often dearer) card and slid back
-    // to the real drop — a fake near-miss (the owner's bug report). It stays inside the winning card, 10 px from its edge.
-    const card = (cards[winIndex]?.offsetWidth || step - 8);
-    const room = Math.max(0, card - (step / 2 + jitter.current) - 10);
-    const overshoot = calm || instant ? 0 : Math.min(step * (0.16 + Math.random() * 0.12), room);
-    const wind = calm || instant ? 0 : step * 0.22;
+    // It stops exactly where it lands (2026-11-03, the owner: «стопает без отката назад»): no overshoot and settle-back.
     let center = -1;
     let frame = 0;
     let finished = false;
@@ -89,7 +79,7 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
         if (sound && center !== -1) {
           if (ticks) sfx.reelTick(speed);
           marker?.current?.animate([{ transform: 'translateX(-50%) scaleY(1.12)' }, { transform: 'translateX(-50%) scaleY(1)' }], { duration: 140 });
-          if (ticks && speed < 0.3) haptic('tick');
+          if (ticks && speed < 0.45) haptic('tick');
         }
         center = index;
       }
@@ -100,7 +90,10 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
       finished = true;
       cancelAnimationFrame(frame);
       place(end, 0, false);
-      if (!instant && ticks) haptic('land');
+      if (!instant && ticks) {
+        haptic('land');
+        sfx.land();
+      }
       landed.current();
     };
 
@@ -110,14 +103,13 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     }
 
     // Top speed is at the start of the flight: normalise against it.
-    const flight = durationMs * (1 - 0.045 - 0.1);
-    const topSpeed = (4 * Math.abs(end - overshoot - wind)) / flight;
+    const topSpeed = (4 * Math.abs(end)) / durationMs;
     const started = performance.now();
     let lastX = 0;
     let lastT = started;
     const loop = (now: number) => {
       const t = Math.min(1, (now - started) / durationMs);
-      const x = reelX(t, end, overshoot, wind);
+      const x = reelX(t, end);
       const speed = Math.abs(x - lastX) / Math.max(1, now - lastT) / topSpeed;
       lastX = x;
       lastT = now;

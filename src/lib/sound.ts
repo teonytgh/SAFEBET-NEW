@@ -217,10 +217,11 @@ export const sfx = {
     tone({ freq: 1320, type: 'triangle', dur: 0.08, vol: 0.08 });
     tone({ freq: 1980, type: 'triangle', dur: 0.14, vol: 0.07, delay: 0.07 });
   },
+  /** A win: a cold, clear bell — a shimmer, a low thump and a glassy chord that rings out. */
   win: () => {
-    burst({ dur: 0.35, vol: 0.05, from: 6000, to: 9000, type: 'highpass' });
-    [784, 1175, 1568].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.32, vol: 0.085, delay: i * 0.07 }));
-    tone({ freq: 2349, type: 'sine', dur: 0.45, vol: 0.035, delay: 0.2 });
+    burst({ dur: 0.5, vol: 0.07, from: 7000, to: 11000, type: 'highpass' });
+    tone({ freq: 110, to: 70, type: 'sine', dur: 0.25, vol: 0.16 });
+    [988, 1480, 1976, 2960].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.9 - i * 0.15, vol: 0.075 - i * 0.012, delay: i * 0.05 }));
   },
   /** «Небо Meowl»: an admin dropped a rare egg — a shimmer and a rising horn call. */
   eggAlert: () => {
@@ -244,19 +245,22 @@ export const sfx = {
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.3, vol: 0.09, delay: i * 0.07 }));
     [1568, 2093].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.5, vol: 0.05, delay: 0.4 + i * 0.1 }));
   },
+  /** A loss: a dull steel thud with a low, cold drop. */
   lose: () => {
-    burst({ dur: 0.08, vol: 0.12, from: 1200, to: 300, type: 'lowpass' });
-    tone({ freq: 196, to: 98, type: 'triangle', dur: 0.38, vol: 0.09 });
-    tone({ freq: 147, to: 73, type: 'sine', dur: 0.45, vol: 0.09, delay: 0.04 });
+    burst({ dur: 0.12, vol: 0.2, from: 1400, to: 200, type: 'lowpass' });
+    tone({ freq: 174, to: 82, type: 'sine', dur: 0.5, vol: 0.14 });
+    tone({ freq: 1320, to: 900, type: 'sine', dur: 0.25, vol: 0.025, delay: 0.03 });
   },
   whoosh: () => burst({ dur: 0.45, vol: 0.12, from: 400, to: 3200, type: 'bandpass' }),
   open: () => {
     burst({ dur: 0.35, vol: 0.12, from: 600, to: 4000, type: 'bandpass' });
     tone({ freq: 880, to: 1760, type: 'sine', dur: 0.35, vol: 0.05, delay: 0.1 });
   },
+  /** The stop: a heavy steel clack and a short cold ring. */
   land: () => {
-    burst({ dur: 0.06, vol: 0.14, from: 3500, to: 900, type: 'bandpass' });
-    tone({ freq: 160, to: 70, type: 'sine', dur: 0.18, vol: 0.16 });
+    burst({ dur: 0.05, vol: 0.28, from: 6000, to: 1500, type: 'bandpass' });
+    tone({ freq: 140, to: 60, type: 'sine', dur: 0.2, vol: 0.2 });
+    [1980, 2970, 4190].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.5 - i * 0.12, vol: 0.035 }));
   },
   /** Fingers snapping: a dry, bright click with a little room. */
   snap: () => {
@@ -334,19 +338,20 @@ export const sfx = {
    * lets it get heavier as it slows down.
    */
   reelTick: (speed: number) => {
-    // 2026-11-03 (the owner: «звуки как у кейсера»): our own synthesised tick in that character — a dry, short
-    // mechanical click of the same pitch on every card (a tight high noise snap + a woody «tok»), a little louder as the
-    // reel slows, instead of the pitch sliding with the speed.
+    // 2026-11-03 (the owner: «серьёзнее, громко, холодно звучащий и приятный»): a cold metal tick — a bright, tight
+    // snap with two inharmonic partials ringing for a few ms (like a steel pawl over a ratchet), same pitch every card,
+    // fuller as the reel slows.
     const now = performance.now();
-    if (now - lastTick < 30) return;
+    if (now - lastTick < 28) return;
     lastTick = now;
     const ac = audio();
     if (!ac) return;
     const v = Math.max(0, Math.min(1, speed));
-    const loud = 0.75 + (1 - v) * 0.35;
-    burst({ dur: 0.012, vol: 0.16 * loud, from: 9000, to: 5000, type: 'highpass' });
-    tone({ freq: 1750, to: 1150, type: 'sine', dur: 0.022, vol: 0.06 * loud });
-    tone({ freq: 420, to: 300, type: 'triangle', dur: 0.03, vol: 0.035 * loud });
+    const loud = 0.9 + (1 - v) * 0.5;
+    burst({ dur: 0.01, vol: 0.22 * loud, from: 11000, to: 7000, type: 'highpass' });
+    tone({ freq: 3150, to: 3050, type: 'sine', dur: 0.045, vol: 0.05 * loud });
+    tone({ freq: 4720, to: 4600, type: 'sine', dur: 0.03, vol: 0.03 * loud });
+    tone({ freq: 610, to: 520, type: 'triangle', dur: 0.025, vol: 0.05 * loud });
   },
   /** The drop is revealed: the dearer, the grander. */
   reveal: (tier: 'common' | 'rare' | 'epic' | 'legendary' | 'secret') => {

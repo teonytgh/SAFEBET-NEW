@@ -206,7 +206,7 @@ export function haptic(kind: 'success' | 'error' | 'tap' | 'select' | 'tick' | '
   if (!tg) return;
   if (kind === 'tap') tg.HapticFeedback.impactOccurred('light');
   // A reel or the upgrader needle passing a card / a mark: a short hard knock (like the tick sound); the stop: heavy.
-  else if (kind === 'tick') tg.HapticFeedback.impactOccurred('rigid');
+  else if (kind === 'tick') tg.HapticFeedback.impactOccurred('medium');
   else if (kind === 'land') tg.HapticFeedback.impactOccurred('heavy');
   else if (kind === 'select') tg.HapticFeedback.selectionChanged();
   else tg.HapticFeedback.notificationOccurred(kind);
