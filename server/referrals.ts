@@ -1,3 +1,4 @@
+import { isOwnerId } from './env';
 import { randomInt } from 'node:crypto';
 import { HOUSE_GAMES, REF_CODE_COOLDOWN_MS, REF_DEPOSIT_MIN, REF_MILESTONE_TURNOVER, REF_MILESTONES, nextMilestone, refLevel } from '../shared/bonuses';
 import { floor2, round2 } from '../shared/money';
@@ -85,7 +86,7 @@ async function giveReferralCase(c: Queryable, userId: number) {
   );
 }
 
-export type BindResult = 'bound' | 'self' | 'already' | 'cycle' | 'missing';
+export type BindResult = 'bound' | 'self' | 'already' | 'cycle' | 'missing' | 'staff';
 
 /**
  * The referral case comes ONCE per account (the owner: «хоть миллион позовет — один раз»): at the account's first
@@ -103,8 +104,17 @@ async function hadReferralCase(c: Queryable, userId: number, referredBy: string 
  * right away (the owner's call) unless their account has had one already (hadReferralCase). Runs inside the
  * caller's transaction; the referrer is told in the bot afterwards (see notifyBound).
  */
+/** An owner or an admin (staff are not players). */
+async function isStaffId(c: Queryable, userId: number): Promise<boolean> {
+  if (isOwnerId(userId)) return true;
+  const { rows } = await c.query('SELECT 1 FROM admins WHERE user_id = $1', [userId]);
+  return rows.length > 0;
+}
+
 export async function bindReferral(c: Queryable, userId: number, referrerId: number): Promise<BindResult> {
   if (userId === referrerId) return 'self';
+  // Admins and owners are nobody's referral (2026-11-03, the owner): no percent of their deposits goes to anyone.
+  if (await isStaffId(c, userId)) return 'staff';
   // Both rows locked in id order: two players binding to each other at once can't deadlock or both succeed.
   const { rows } = await c.query<{ id: string; referred_by: string | null }>('SELECT id, referred_by FROM users WHERE id = ANY($1::bigint[]) ORDER BY id FOR UPDATE', [[userId, referrerId]]);
   const me = rows.find((r) => num(r.id) === userId);
@@ -174,6 +184,8 @@ export async function payDepositShare(c: Queryable, userId: number, paid: number
     [userId],
   );
   if (!rows[0]?.referrer) return null;
+  // A staff member bound before the rule pays nobody a share either.
+  if (await isStaffId(c, userId)) return null;
   const referrer = num(rows[0].referrer);
   // A partner (a creator an owner signed up) gets their own percent from the first friend on.
   const percent = rows[0].partner !== null ? num(rows[0].partner) : refLevel(num(rows[0].active)).percent;

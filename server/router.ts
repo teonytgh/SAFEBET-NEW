@@ -167,6 +167,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/battles/:id/cancel', access: 'user', withMe: true, handler: ({ v, params }) => battles.cancelBattle(v, params.id!) },
 
   { method: 'GET', path: '/api/admin/stats', access: 'admin', handler: () => admin.stats() },
+  { method: 'GET', path: '/api/admin/whois', access: 'admin', handler: ({ url }) => admin.whois(url.searchParams.get('ids')) },
   { method: 'GET', path: '/api/admin/users', access: 'admin', handler: ({ url }) => admin.searchUsers(url.searchParams.get('q')) },
   { method: 'GET', path: '/api/admin/users/:id', access: 'admin', handler: ({ params }) => admin.userDetail(params.id!) },
   { method: 'GET', path: '/api/admin/users/:id/audit', access: 'admin', handler: ({ v, params }) => audit.playerAudit(v, params.id!) },

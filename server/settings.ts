@@ -304,7 +304,7 @@ function announcementOf(v: { text?: unknown; authorName?: unknown; authorPhoto?:
 }
 
 function withdrawRulesOf(v: Partial<Record<keyof WithdrawRules, unknown>> | null): WithdrawRules {
-  const pick = (k: keyof WithdrawRules) => {
+  const pick = (k: 'minValue' | 'minItems' | 'minItemPrice' | 'wagerDeposit' | 'wagerBonus') => {
     const n = Number(v?.[k]);
     return Number.isFinite(n) && n >= 0 ? n : DEFAULT_WITHDRAW_RULES[k];
   };
@@ -314,6 +314,8 @@ function withdrawRulesOf(v: Partial<Record<keyof WithdrawRules, unknown>> | null
     minItemPrice: pick('minItemPrice'),
     wagerDeposit: Math.min(pick('wagerDeposit'), MAX_WAGER_MULTIPLIER),
     wagerBonus: Math.min(pick('wagerBonus'), MAX_WAGER_MULTIPLIER),
+    antiFreebie: v?.antiFreebie === true,
+    antiFreebieBrainrot: typeof v?.antiFreebieBrainrot === 'string' && v.antiFreebieBrainrot ? v.antiFreebieBrainrot : null,
   };
 }
 

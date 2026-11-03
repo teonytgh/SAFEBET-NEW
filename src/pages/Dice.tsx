@@ -266,74 +266,47 @@ function PayoutPreview({ price, catalog }: { price: number; catalog: Brainrot[] 
   );
 }
 
-/** Which way the cube turns to show each colour in front (faces: front, right, back, left, top, bottom). */
-const FACE_TURN: Record<DiceColorId, readonly [number, number]> = {
-  red: [0, 0],
-  orange: [0, -90],
-  yellow: [0, 180],
-  green: [0, 90],
-  blue: [-90, 0],
-  purple: [90, 0],
-};
-const FACE_SIDE: Record<DiceColorId, string> = { red: 'front', orange: 'right', yellow: 'back', green: 'left', blue: 'top', purple: 'bottom' };
-/** A resting cube shows three faces at an angle. */
-const IDLE_TURN: readonly [number, number] = [-24, 34];
-
 /**
- * A 3D cube with the six colours on its faces. While it rolls it hops and spins several full turns, easing
- * out exactly onto the server's colour; an empty slot rests pale at an angle.
+ * A flat colour tile (the 3D cubes are gone — 2026-11-03, the owner: «дайсы без 3D»). While it rolls it flicks through
+ * the colours, slowing down, and stops on the server's colour; an empty slot shows «?».
  */
 function DiceTile({ face, target, rolling, match, index, duration }: { face: DiceColorId | null; target: DiceColorId | null; rolling: boolean; match: boolean; index: number; duration: number }) {
-  const spins = useRef(0);
-  const [turn, setTurn] = useState<readonly [number, number]>(IDLE_TURN);
+  const [shown, setShown] = useState<DiceColorId | null>(face);
 
   useEffect(() => {
-    if (!rolling || !target) return;
-    // Every roll keeps spinning forward (no rewinding) and the dice don't all turn alike.
-    spins.current += 2 + (index % 2);
-    const [x, y] = FACE_TURN[target];
-    setTurn([x + 360 * spins.current, y + 360 * (spins.current + (index % 3))]);
-    const tick = setInterval(() => sfx.tick(), 85);
-    const stop = setTimeout(() => clearInterval(tick), duration * 0.7);
-    return () => {
-      clearInterval(tick);
-      clearTimeout(stop);
-    };
-  }, [rolling, target, index, duration]);
-
-  // Cleared for the next roll (no face, not yet spinning): rest at the idle angle instead of freezing on the
-  // previous roll's colour. A landed cube keeps the angle that shows its colour.
-  useEffect(() => {
-    if (!rolling && !face) {
-      spins.current = 0;
-      setTurn(IDLE_TURN);
+    if (!rolling || !target) {
+      setShown(face);
+      return;
     }
-  }, [rolling, face]);
+    // Ever slower flicks through the colours, the last one on the drawn colour.
+    const order = DICE_COLORS.map((c) => c.id);
+    let i = index;
+    let t = 0;
+    let gap = 55;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    while (t + gap < duration * 0.92) {
+      const pick = order[i++ % order.length]!;
+      timers.push(
+        setTimeout(() => {
+          setShown(pick);
+          sfx.tick();
+        }, t),
+      );
+      t += gap;
+      gap *= 1.12;
+    }
+    timers.push(setTimeout(() => setShown(target), duration * 0.92));
+    return () => timers.forEach(clearTimeout);
+  }, [rolling, target, index, duration, face]);
 
   const label = `Кубик ${index + 1}: ${face ? COLOR_LABEL[face] : rolling ? 'крутится' : 'пусто'}`;
-  // The CSS vars live on the outer `.die` so the hop, the shadow and the match glow (all siblings/ancestors of
-  // the cube) can read them; only the live rotation stays on the cube itself.
-  const dieStyle = {
-    '--die-ms': `${duration}ms`,
-    '--glow': face ? `var(--dice-${face})` : 'transparent',
-  } as CSSProperties;
-  const cubeStyle = { transform: `rotateX(${turn[0]}deg) rotateY(${turn[1]}deg)` } as CSSProperties;
-
+  const style = { '--die-ms': `${duration}ms`, '--c': shown ? `var(--dice-${shown})` : 'transparent' } as CSSProperties;
   return (
-    <div
-      className={cx('die', rolling && 'is-rolling', !face && !rolling && 'is-idle', face && !rolling && 'is-landed', match && 'is-match')}
-      style={dieStyle}
-      role="img"
-      aria-label={label}
-    >
-      <span className="die__shadow" aria-hidden="true" />
-      <span className="die__hop" aria-hidden="true">
-        <span className="die__cube" style={cubeStyle}>
-          {DICE_COLORS.map((c) => (
-            <span key={c.id} className={`die__face die__face--${FACE_SIDE[c.id]}`} style={{ '--c': `var(--dice-${c.id})` } as CSSProperties} />
-          ))}
-        </span>
+    <div className={cx('fdie', rolling && 'is-rolling', !shown && 'is-idle', face && !rolling && 'is-landed', match && 'is-match')} style={style} role="img" aria-label={label}>
+      <span className="fdie__face" key={rolling ? shown ?? 'x' : 'still'}>
+        {!shown && '?'}
       </span>
     </div>
   );
 }
+

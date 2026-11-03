@@ -1,5 +1,4 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties } from 'react';
-import { Burst } from './Fx';
 import { cx, formatChance } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -170,12 +169,8 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
         <i className="uring__tip" />
         <i className="uring__spark" />
       </div>
-      {result && (
-        <span key={result} className={cx('uring__fx', `uring__fx--${result}`)} aria-hidden="true">
-          <span className="uring__flash" />
-          <Burst count={result === 'win' ? 34 : 18} spread={result === 'win' ? 1.3 : 0.9} className={result === 'lose' ? 'fx-burst--shards' : undefined} />
-        </span>
-      )}
+      {/* No bursts, flashes or floating «+N» on the result (2026-11-03, the owner: «просто вин»): the ring turns green
+          or red and says so. */}
       <div className="uring__core">
         {/* Crash: our BC mark in the middle (the owner's reference gauge), the chance under it. */}
         {art === 'crash' && <img className="uring__logo" src="/logo-bc-256.webp" alt="" aria-hidden="true" />}

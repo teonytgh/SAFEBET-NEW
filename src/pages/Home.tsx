@@ -18,6 +18,7 @@ import { PriceChart, PriceTrend } from '../components/PriceChart';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
 import { LiveDrops, PlayerDot } from '../components/LiveDrops';
+import { atName, useWhois } from '../lib/whois';
 import { AutumnMeowl } from '../components/AutumnMeowl';
 import { autumnSeason } from '../lib/season';
 import { tierOf } from '../lib/tier';
@@ -35,6 +36,7 @@ export function Home() {
   // The case cards' walkers move only while their card is on screen.
   const casesRef = useRef<HTMLDivElement>(null);
   const drop = catalog.topDrop ? { ...catalog.topDrop, brainrot: catalog.byId.get(catalog.topDrop.brainrotId) } : null;
+  const who = useWhois(drop ? [drop.playerId] : []);
   const freeCase = catalog.cases.find((c) => c.kind === 'free');
   const freeAt = me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0;
   const freeReady = useReached(freeAt);
@@ -207,7 +209,10 @@ export function Home() {
                   </span>
                   <span className="topdrop__who">
                     <PlayerDot player={{ publicId: drop.playerId, name: drop.player, photo: drop.photo ?? null }} className="topdrop__dot" />
-                    <span>{drop.player}</span>
+                    <span>
+                      {drop.player}
+                      {atName(who[drop.playerId]) && <small className="topdrop__nick"> {atName(who[drop.playerId])}</small>}
+                    </span>
                   </span>
                 </span>
               </span>

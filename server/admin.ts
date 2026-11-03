@@ -1,4 +1,4 @@
-import { onlineNow } from './live';
+import { afterResponse, onlineNow } from './live';
 import { AUTO_PROMO_WORDS, currentPromo } from '../shared/promo';
 import { MIN_FIXED_CHANCE, OKUP_CUTS } from '../shared/cases';
 import { STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
@@ -9,7 +9,7 @@ import { allBrainrots, allCases, caseSections } from './catalog';
 import { ensureSchema } from './autoMigrate';
 import { caseReport, healCases, SYSTEM_ADMIN_ID } from './caseHealth';
 import { priceCycleOf, setPriceCycle } from './floatingPrice';
-import { ANNOUNCE_OPEN, CAPTION_MAX, MESSAGE_MAX, announceHtml, deliver, luckBroadcast, queueBroadcast, recentBroadcasts, stopBroadcast, type Outgoing } from './notifications';
+import { kickBroadcast, ANNOUNCE_OPEN, CAPTION_MAX, MESSAGE_MAX, announceHtml, deliver, luckBroadcast, queueBroadcast, recentBroadcasts, stopBroadcast, type Outgoing } from './notifications';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins, addWager, giveItems } from './economy';
 import { OWNER_IDS, isOwnerId } from './env';
@@ -87,6 +87,17 @@ export async function stats() {
   const counts: Record<string, number | null> = Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, num(v)]));
   counts.online = online?.players ?? null;
   return counts;
+}
+
+/**
+ * Admins see who is behind a drop (2026-11-03, the owner: «админы видят юзы при дропе»): public ids → @username.
+ * Players never get usernames (the privacy policy); this answers staff only.
+ */
+export async function whois(query: string | null) {
+  const ids = (query ?? '').split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z0-9]{4,16}$/.test(s)).slice(0, 60);
+  if (!ids.length) return {};
+  const rows = await q<{ public_id: string; username: string | null }>('SELECT public_id, username FROM users WHERE public_id = ANY($1::text[])', [ids]);
+  return Object.fromEntries(rows.map((r) => [r.public_id, r.username]));
 }
 
 // ---------- Users ----------
@@ -560,6 +571,7 @@ export async function announce(admin: Viewer, body: Body) {
     await queueBroadcast(c, admin.id, 'announce', message, false);
     await log(c, admin, 'announce', null, { text: text.slice(0, 200), photo: !!photo, button: button?.text ?? null });
   });
+  await afterResponse(() => kickBroadcast());
   return recentBroadcasts();
 }
 
@@ -674,7 +686,11 @@ export async function updateSettings(admin: Viewer, body: Body) {
         // Older admin pages send only the first three: the multipliers stay as they were.
         wagerDeposit: r.wagerDeposit === undefined ? was.wagerDeposit : money(r.wagerDeposit, 'отыгрыш пополнений', 0, MAX_WAGER_MULTIPLIER),
         wagerBonus: r.wagerBonus === undefined ? was.wagerBonus : money(r.wagerBonus, 'отыгрыш бонусов', 0, MAX_WAGER_MULTIPLIER),
+        antiFreebie: r.antiFreebie === undefined ? was.antiFreebie : r.antiFreebie === true,
+        antiFreebieBrainrot:
+          r.antiFreebieBrainrot === undefined ? was.antiFreebieBrainrot : r.antiFreebieBrainrot ? str(r.antiFreebieBrainrot, 'брейнрот', 1, 80) : null,
       };
+      if (value.antiFreebie && !value.antiFreebieBrainrot) throw bad('invalid', 'Для «Антихалявы» выбери брейнрота, которого нужно пополнить');
       await setSetting(c, 'withdraw_rules', value);
       await log(c, admin, 'withdraw_rules', null, value);
     }

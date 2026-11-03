@@ -338,20 +338,19 @@ export const sfx = {
    * lets it get heavier as it slows down.
    */
   reelTick: (speed: number) => {
-    // 2026-11-03 (the owner: «серьёзнее, громко, холодно звучащий и приятный»): a cold metal tick — a bright, tight
-    // snap with two inharmonic partials ringing for a few ms (like a steel pawl over a ratchet), same pitch every card,
-    // fuller as the reel slows.
+    // Easy on the ears (2026-11-03, the owner: «прям для ушей приятный»): a soft rounded «tock» — a short sine knock with a
+    // gentle glassy top and a hint of click, no harsh noise; a touch warmer and fuller as the reel slows.
     const now = performance.now();
-    if (now - lastTick < 28) return;
+    if (now - lastTick < 30) return;
     lastTick = now;
     const ac = audio();
     if (!ac) return;
     const v = Math.max(0, Math.min(1, speed));
-    const loud = 0.9 + (1 - v) * 0.5;
-    burst({ dur: 0.01, vol: 0.22 * loud, from: 11000, to: 7000, type: 'highpass' });
-    tone({ freq: 3150, to: 3050, type: 'sine', dur: 0.045, vol: 0.05 * loud });
-    tone({ freq: 4720, to: 4600, type: 'sine', dur: 0.03, vol: 0.03 * loud });
-    tone({ freq: 610, to: 520, type: 'triangle', dur: 0.025, vol: 0.05 * loud });
+    const loud = 0.8 + (1 - v) * 0.35;
+    tone({ freq: 1180, to: 980, type: 'sine', dur: 0.05, vol: 0.06 * loud });
+    tone({ freq: 2360, to: 2200, type: 'sine', dur: 0.03, vol: 0.018 * loud });
+    tone({ freq: 330, to: 260, type: 'sine', dur: 0.04, vol: 0.05 * loud });
+    burst({ dur: 0.006, vol: 0.05 * loud, from: 6000, to: 4000, type: 'bandpass' });
   },
   /** The drop is revealed: the dearer, the grander. */
   reveal: (tier: 'common' | 'rare' | 'epic' | 'legendary' | 'secret') => {

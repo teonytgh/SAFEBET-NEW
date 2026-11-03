@@ -55,11 +55,12 @@ export interface QuestCase {
 /** What one ticket costs the house on average (the ticket cases' average drop ÷ their price in tickets). */
 export const TICKET_VALUE = 0.12;
 /** Tickets per 1 B of turnover: 30 % of the house's 12 % (or 6 %) edge, in tickets. */
-export const TICKETS_PER_B: Record<QuestGame, number> = { case: 0.3, battle: 0.3, upgrade: 0.3, fuse: 0.3, dice: 0.3, mines: 0.15, road: 0.15 };
+/** Halved on 2026-11-03 (the owner: «за задания — мало тикетов»): 15 % of the house edge on the turnover asked for. */
+export const TICKETS_PER_B: Record<QuestGame, number> = { case: 0.15, battle: 0.15, upgrade: 0.15, fuse: 0.15, dice: 0.15, mines: 0.075, road: 0.075 };
 export const FRIEND_QUEST_TURNOVER = 300;
-export const DEPOSIT_QUEST = { target: 1_000, reward: 70 };
-export const FRIEND_QUEST_REWARD = 60;
-export const DAYS_QUEST = { target: 5, reward: 40 };
+export const DEPOSIT_QUEST = { target: 1_000, reward: 35 };
+export const FRIEND_QUEST_REWARD = 30;
+export const DAYS_QUEST = { target: 5, reward: 20 };
 export const DAILY_COUNT = 3;
 export const WEEKLY_COUNT = 4;
 
@@ -91,7 +92,7 @@ function shuffle<T>(items: readonly T[], next: () => number): T[] {
   return out;
 }
 
-const tickets = (game: QuestGame, turnover: number) => Math.max(3, Math.round(TICKETS_PER_B[game] * turnover));
+const tickets = (game: QuestGame, turnover: number) => Math.max(2, Math.round(TICKETS_PER_B[game] * turnover));
 
 const opens = (n: number) => (n === 1 ? 'один раз' : n === 2 ? 'два раза' : n === 3 ? 'три раза' : `${n} раз`);
 

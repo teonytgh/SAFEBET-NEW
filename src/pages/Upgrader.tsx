@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { ConsolationSheet } from '../components/ConsolationSheet';
-import { Confetti } from '../components/Fx';
 import { Icon } from '../components/Icon';
 import { EventBanner, useEvents } from '../components/Events';
 import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
@@ -36,7 +35,7 @@ const MAX_ITEMS = 5;
  * down all the way; «быстро» stays for those in a hurry.
  */
 const SPIN = {
-  normal: { ms: 8500, turns: 10 },
+  normal: { ms: 6500, turns: 8 },
   fast: { ms: 1600, turns: 3 },
 };
 
@@ -263,7 +262,6 @@ export function Upgrader() {
   }
 
   const won = result?.win ? result : null;
-  const big = !!won && (tierOf(won.target.price) === 'secret' || tierOf(won.target.price) === 'legendary' || won.target.price / won.stake.value >= 5);
   const hint = frozen
     ? 'Аккаунт заморожен — играть нельзя'
     : !stake
@@ -327,11 +325,6 @@ export function Upgrader() {
           </div>
         </div>
         <UpgradeRing ref={ring} chance={ringChance} multiplier={multiplier} result={result ? (result.win ? 'win' : 'lose') : null} />
-        {won && (
-          <span key={won.key} className="up-float" aria-hidden="true">
-            +{formatCoins(cents(won.target.price - won.stake.value))} <Coin size={18} />
-          </span>
-        )}
         {fly && (
           <span
             key={fly.key}
@@ -509,7 +502,6 @@ export function Upgrader() {
           <p className="hint">Дороже твоей ставки брейнротов нет — апгрейдить некуда.</p>
         ))}
       <ConsolationSheet id={consolation} onClose={() => setConsolation(null)} />
-      {big && won && <Confetti key={won.key} count={56} />}
     </section>
   );
 }

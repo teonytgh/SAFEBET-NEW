@@ -7,13 +7,14 @@ export type LayoutMode = 'phone' | 'pc';
 const KEY = 'brainrotcrash:layout';
 const PC_MIN_WIDTH = 900;
 
+/** Always automatic since 2026-11-03 (the owner: «ПК — пкшерам, телефон — телефонщикам»): an old manual choice is dropped. */
 function readPref(): LayoutPref {
   try {
-    const v = localStorage.getItem(KEY);
-    return v === 'phone' || v === 'pc' ? v : 'auto';
+    localStorage.removeItem(KEY);
   } catch {
-    return 'auto';
+    // Nothing stored, or storage blocked.
   }
+  return 'auto';
 }
 
 function modeFor(pref: LayoutPref): LayoutMode {

@@ -5479,3 +5479,66 @@ button.history-row {
 .quests__pass svg {
   color: var(--accent);
 }
+
+/* ---------- Dice, flat (2026-11-03: no 3D) ---------- */
+.fdie {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06);
+}
+
+.fdie__face {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: calc(var(--r-md) - 4px);
+  background:
+    linear-gradient(160deg, oklch(1 0 0 / 0.28), transparent 45%),
+    var(--c);
+  box-shadow: inset 0 -4px 0 oklch(0 0 0 / 0.25), 0 6px 14px -8px var(--c);
+  font: 800 26px/1 var(--font-display);
+  color: var(--text-3);
+}
+
+.fdie.is-idle .fdie__face {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+/* Each flick pops in (transform/opacity only). */
+.fdie.is-rolling .fdie__face {
+  animation: fdie-flick 0.12s var(--ease-out);
+}
+
+.fdie.is-landed .fdie__face {
+  animation: fdie-land 0.35s var(--ease-out);
+}
+
+.fdie.is-match {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--green-line), inset 0 1px 0 oklch(1 0 0 / 0.06);
+}
+
+@keyframes fdie-flick {
+  from {
+    transform: scale(0.86);
+    opacity: 0.6;
+  }
+}
+
+@keyframes fdie-land {
+  40% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fdie .fdie__face {
+    animation: none;
+  }
+}

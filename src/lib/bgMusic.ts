@@ -9,8 +9,9 @@ import { tacosMusic } from './tacosMusic';
  * Raining Tacos track has the stage. Browsers refuse sound before the first touch, so it starts on the first tap.
  */
 const KEY = 'brainrotcrash:music';
-const PLAYLIST = ['/music/arplands.mp3', '/music/champloo-loop.mp3', '/music/champloo-loop.mp3', '/music/champloo-loop.mp3'];
-const VOLUME = 0.28;
+/** Our own calm loop (scripts/music/ambient.py, 2026-11-03 — the owner: «тихая, нормальная»). */
+const PLAYLIST = ['/music/calm.mp3'];
+const VOLUME = 0.14;
 
 function readOn(): boolean {
   try {

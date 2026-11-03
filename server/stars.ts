@@ -385,8 +385,12 @@ async function command(from: TgUser, text: string, origin: string): Promise<BotR
  * point them to «Бонусы», where the referral case waits for both.
  */
 async function referralStart(from: TgUser, code: string, origin: string): Promise<BotReply> {
+  // A link counts only for a brand-new account (2026-11-03, the owner: «человек уже есть в боте и зашёл по чужой
+  // ссылке — не засчитывать»): a player who already existed is nobody's referral by link — no case, not even a click.
+  // «New» = the account appeared in the last 2 minutes (the webhook may have created it a moment before this handler).
   await upsertTelegramUser(db, { id: from.id, first_name: from.first_name ?? '', last_name: from.last_name, username: from.username });
-  const referrer = await referrerByCode(db, code);
+  const fresh = await one<{ fresh: boolean }>(`SELECT created_at > now() - interval '2 minutes' AS fresh FROM users WHERE id = $1`, [from.id]);
+  const referrer = fresh?.fresh ? await referrerByCode(db, code) : null;
   let bound: BindResult | null = null;
   if (referrer !== null) {
     await recordClick(referrer, from.id);

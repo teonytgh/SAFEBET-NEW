@@ -13,13 +13,12 @@ import { Header } from './components/Header';
 import { PlayerSheet } from './components/PlayerSheet';
 import { PromoSheet } from './components/PromoSheet';
 import { SettingsSheet } from './components/SettingsSheet';
-import { SideMenu, Sidebar } from './components/SideMenu';
+import { NAV, SideMenu, Sidebar } from './components/SideMenu';
 import { LiveRail } from './components/LiveRail';
 import { steelSkin } from './lib/season';
 import { Toaster } from './components/Toaster';
 import { EventsHud, SnapOverlay } from './components/Events';
 import { ConsentScreen } from './components/Consent';
-import { useTour } from './store/tour';
 import { bgMusic } from './lib/bgMusic';
 import { TacosRain } from './components/TacosRain';
 import { AutumnLeaves } from './components/AutumnLeaves';
@@ -64,7 +63,6 @@ const Bonuses = lazy(() => LOADERS.bonuses().then((m) => ({ default: m.Bonuses }
 const Faq = lazy(() => LOADERS.faq().then((m) => ({ default: m.Faq })));
 const Referrals = lazy(() => LOADERS.referrals().then((m) => ({ default: m.Referrals })));
 /** The Meowl tour: only new players (and replays from Настройки) load it. */
-const TourHost = lazy(() => import('./components/Tour'));
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
 const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
@@ -145,12 +143,24 @@ function backTarget(route: RouteState): (() => void) | null {
 function Shell() {
   const route = useRoute();
   const { mode } = useLayout();
-  const me = useMe();
-  const tourState = useTour();
   const steel = steelSkin();
 
   useEffect(prefetchPages, []);
   useEffect(() => bgMusic.start(), []);
+  // PC: digits 1–9 open the menu's sections in order (1 — home, 2 — upgrader…), 0 — the profile; never while typing.
+  useEffect(() => {
+    if (mode !== 'pc') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || !/^[0-9]$/.test(e.key)) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (document.querySelector('dialog[open]')) return;
+      const item = e.key === '0' ? { route: 'profile' as const } : NAV[Number(e.key) - 1];
+      if (item) navigate(item.route);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode]);
   // The bot's «💳 Пополнить» opens the app straight on the deposit sheet.
   useEffect(() => {
     if (takePendingSheet() === 'deposit') openSheet('deposit');
@@ -192,11 +202,7 @@ function Shell() {
       <WithdrawalWatcher />
       <SnapOverlay />
       <SquidInvite />
-      {(!me.user.onboarded || tourState.active) && (
-        <Suspense fallback={null}>
-          <TourHost />
-        </Suspense>
-      )}
+      {/* The Meowl tour was removed (2026-11-03, the owner: «кота-обучальщика удали»). */}
       <Toaster />
     </>
   );

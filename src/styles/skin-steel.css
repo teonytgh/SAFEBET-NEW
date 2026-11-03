@@ -1090,3 +1090,85 @@
   font: 800 10px/1 var(--font-display);
   color: oklch(1 0 0 / 0.7);
 }
+
+/* Settings by the avatar (the owner: «настройки возле профиля»). */
+.topbar__settings {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+/* A case under the cursor lifts and grows a little (PC hover only; touch screens keep the press). */
+@media (hover: hover) and (pointer: fine) {
+  .case-card {
+    transition: transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out);
+  }
+
+  .case-card:hover {
+    z-index: 2;
+    transform: translateY(-4px) scale(1.06);
+    box-shadow: 0 18px 34px -14px oklch(0 0 0 / 0.85), 0 0 0 1px var(--accent-line);
+  }
+
+  .case-card:hover .case-card__art {
+    transform: translateY(-4px) scale(1.06);
+  }
+}
+
+/* ---------- Menu: pixel planks (our own CSS — stepped corners, a pixel bevel), compact enough to fit without scrolling ---------- */
+:root[data-skin='steel'] .nav {
+  gap: 6px;
+}
+
+:root[data-skin='steel'] .nav__link {
+  position: relative;
+  min-height: 44px;
+  padding: 0 12px;
+  gap: 12px;
+  border-radius: 0;
+  font: 800 13px/1 var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--text);
+  background:
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 0.025) 0 4px, transparent 4px 8px),
+    linear-gradient(180deg, oklch(0.34 0.012 250), oklch(0.27 0.01 250));
+  /* A 4 px pixel bevel: light top-left, dark bottom-right. */
+  box-shadow:
+    inset 4px 4px 0 -2px oklch(1 0 0 / 0.1),
+    inset -4px -4px 0 -2px oklch(0 0 0 / 0.35);
+  clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
+  image-rendering: pixelated;
+}
+
+:root[data-skin='steel'] .nav__link:hover {
+  background:
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 0.035) 0 4px, transparent 4px 8px),
+    linear-gradient(180deg, oklch(0.38 0.012 250), oklch(0.3 0.01 250));
+}
+
+/* The page you're on: an ember plank. */
+:root[data-skin='steel'] .nav__link[aria-current='page'] {
+  color: oklch(0.16 0.03 50);
+  background:
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 0.08) 0 4px, transparent 4px 8px),
+    linear-gradient(180deg, oklch(0.8 0.16 62), oklch(0.68 0.18 48));
+  box-shadow:
+    inset 4px 4px 0 -2px oklch(1 0.05 80 / 0.5),
+    inset -4px -4px 0 -2px oklch(0.4 0.12 40 / 0.6);
+}
+
+:root[data-skin='steel'] .nav__link[aria-current='page'] .nav__icon {
+  color: oklch(0.2 0.04 45);
+  filter: none;
+}
+
+:root[data-skin='steel'] .nav__icon {
+  color: var(--ember);
+}
+
+:root[data-skin='steel'] .nav__tag {
+  border-radius: 0;
+  border-color: var(--ember-line);
+  color: var(--ember);
+  text-transform: uppercase;
+}

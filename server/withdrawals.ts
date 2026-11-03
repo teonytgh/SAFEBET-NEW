@@ -116,6 +116,21 @@ export async function createWithdrawal(v: Viewer, body: Body) {
     const wager = { left: num(me[0]?.wager_left), total: num(me[0]?.wager_total) };
     const unplayed = wagerProblem(wager);
     if (unplayed) throw bad('wager', unplayed, wager);
+    // «Антихалява»: never deposited anything → first a brainrot deposit of the admin's pick.
+    if (withdrawRules.antiFreebie && withdrawRules.antiFreebieBrainrot) {
+      const { rows: dep } = await c.query<{ any: boolean; name: string | null }>(
+        `SELECT EXISTS (SELECT 1 FROM star_payments p WHERE p.user_id = $1 AND p.credited > 0)
+             OR EXISTS (SELECT 1 FROM item_deposits d WHERE d.user_id = $1 AND d.status = 'credited') AS any,
+           (SELECT name FROM brainrots WHERE id = $2) AS name`,
+        [v.id, withdrawRules.antiFreebieBrainrot],
+      );
+      if (!dep[0]?.any) {
+        const name = dep[0]?.name ?? 'брейнрота из списка';
+        throw bad('need_item_deposit', `Вывод открывается после первого пополнения: пополни ${name} через «Пополнить» → «Брейнроты»`, {
+          brainrotId: withdrawRules.antiFreebieBrainrot,
+        });
+      }
+    }
     const grouped = new Map<string, Item>();
     for (const it of items) {
       const g = grouped.get(it.brainrotId);

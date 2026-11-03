@@ -297,6 +297,20 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   triangle on the rim and a machined rim + glossy band; phones get a sticky «ставка — шанс — цель — ▶» bar
   (`.up-mini`) above the lists. PC «Сталь»: the live drops column on the left of every page (`LiveRail`, real online
   from `GET /api/online` → `publicOnline`, cached 20 s per isolate), then the menu, then the page.
+  2026-11-03 evening batch: upgrader 6.5 s / 8 turns, a plain win (no bursts, floating «+N» or confetti — the owner:
+  «просто вин»); case openings spin 10 s; a case card under a PC cursor lifts and grows; settings gear in the header by
+  the avatar (no fullscreen row, no «Вид»: the layout is always automatic); the Meowl tour is gone (Tour.tsx stays
+  unused); no «NEW» badges or «Поддержка» in the menu, «Дайсы» tagged «Редизайн» — flat colour tiles that flick to the
+  drawn colour (`.fdie`, no 3D); menu items are pixel planks in «Сталь» (own CSS: stepped clip-path corners, a pixel
+  bevel); PC hotkeys 1–9 = menu items in order, 0 = profile; background music is our own calm loop
+  (`scripts/music/ambient.py` → `public/music/calm.mp3`, volume 0.14); a soft «tock» reel tick. Admins see @usernames on
+  drops (`GET /api/admin/whois?ids=` + `useWhois`; players never). An announcement's first batch goes out at once
+  (`kickBroadcast`). «Антихалява» (withdraw rules `antiFreebie` + `antiFreebieBrainrot`): a player who never deposited
+  withdraws only after depositing the admin's brainrot (`need_item_deposit`). Staff are nobody's referral
+  (`bindReferral` → 'staff'; `payDepositShare` skips staff); a /start link binds only an account created in the last
+  2 minutes. Quest tickets halved (0.15 per B, 0.075 in mines; deposit 35, days 20, friend 30). Admin punishments are
+  «Книга приговоров» — our own black-notebook design (`.nbook` in admin.css: a cover that swings open onto a ruled page;
+  no anime art or names).
   Admin player card «Обнулить демо» (`POST /api/admin/users/:id/demo/clear`, logged `demo_clear`). The bot's /start has «💳 Пополнить» (`?open=deposit` → the deposit sheet,
   `takePendingSheet`); before the first deposit the header «+» reads «Пополнить» with a slow pulse. Admin «Обзор» shows
   «Онлайн сейчас» (players with an open app: `LiveHub.online()` via `useOnline` in server/live.ts).

@@ -7,14 +7,12 @@ import { useCatalog, useMe } from '../api/queries';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
-import { openTelegramLink } from '../lib/telegram';
-import { SUPPORT_URL } from '../../shared/links';
 
-export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; fresh?: boolean }[] = [
+export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; fresh?: boolean; tag?: string }[] = [
   { route: 'home', label: 'Главная', icon: 'home' },
   { route: 'upgrader', label: 'Апгрейдер', icon: 'gauge' },
   { route: 'battle', label: 'Батлы', icon: 'shield' },
-  { route: 'dice', label: 'Дайсы', icon: 'dice' },
+  { route: 'dice', label: 'Дайсы', icon: 'dice', tag: 'Редизайн' },
   { route: 'crash', label: 'Краш', icon: 'rocket' },
   { route: 'mines', label: 'Мины', icon: 'bomb', fresh: true },
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
@@ -104,23 +102,10 @@ function MenuContent() {
                 <Icon name={item.icon} className="nav__icon" />
                 <span>{item.label}</span>
                 {item.soon && <span className="nav__soon">скоро</span>}
-                {item.fresh && <span className="nav__soon nav__event">new</span>}
+                {item.tag && <span className="nav__soon nav__tag">{item.tag}</span>}
               </a>
             </li>
           ))}
-          <li>
-            <button
-              type="button"
-              className="nav__link"
-              onClick={() => {
-                closeMenu();
-                openTelegramLink(SUPPORT_URL);
-              }}
-            >
-              <Icon name="chat" className="nav__icon" />
-              <span>Поддержка</span>
-            </button>
-          </li>
           {user.isAdmin && (
             <li>
               <a href={routeHref('admin')} className="nav__link nav__link--admin" aria-current={route.name === 'admin' ? 'page' : undefined} onClick={closeMenu}>

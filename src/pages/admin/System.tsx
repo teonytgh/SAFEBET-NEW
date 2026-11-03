@@ -1071,6 +1071,9 @@ function WithdrawRulesCard({ rules }: { rules: SettingsData['withdrawRules'] }) 
   const [minItemPrice, setMinItemPrice] = useState(String(rules.minItemPrice));
   const [wagerDeposit, setWagerDeposit] = useState(String(rules.wagerDeposit));
   const [wagerBonus, setWagerBonus] = useState(String(rules.wagerBonus));
+  const [antiFreebie, setAntiFreebie] = useState(rules.antiFreebie);
+  const [antiBrainrot, setAntiBrainrot] = useState(rules.antiFreebieBrainrot ?? '');
+  const catalog = useCatalog();
   const save = useAdminAction((body: object) => adminApi('/settings', 'POST', body), { success: 'Правила вывода сохранены' });
   return (
     <Card title="Правила вывода">
@@ -1111,13 +1114,40 @@ function WithdrawRulesCard({ rules }: { rules: SettingsData['withdrawRules'] }) 
           </span>
         </Field>
       </div>
+      <p className="acard__text">
+        <b>Антихалява.</b> Когда включено, игрок, который ни разу ничего не пополнял, выводит только после пополнения выбранного брейнрота. Игрок
+        видит это сообщением при попытке вывода.
+      </p>
+      <div className="agrid2">
+        <Field label="Антихалява">
+          <span className="ainput">
+            <label className="ainput__text">
+              <input type="checkbox" checked={antiFreebie} onChange={(e) => setAntiFreebie(e.target.checked)} /> Включить для всех
+            </label>
+          </span>
+        </Field>
+        <Field label="Какого брейнрота пополнить">
+          <span className="ainput">
+            <select value={antiBrainrot} onChange={(e) => setAntiBrainrot(e.target.value)} aria-label="Брейнрот для пополнения">
+              <option value="">— выбери —</option>
+              {catalog.active.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} · {b.price} B
+                </option>
+              ))}
+            </select>
+          </span>
+        </Field>
+      </div>
       <button
         type="button"
         className="btn btn--primary btn--block"
-        disabled={save.isPending}
+        disabled={save.isPending || (antiFreebie && !antiBrainrot)}
         onClick={() =>
           save.mutate({
             withdrawRules: {
+              antiFreebie,
+              antiFreebieBrainrot: antiBrainrot || null,
               minValue: minValue.replace(',', '.'),
               minItems: Number(minItems),
               minItemPrice: minItemPrice.replace(',', '.'),

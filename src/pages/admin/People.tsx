@@ -166,6 +166,9 @@ export function Punish() {
   const [unit, setUnit] = useState<'day' | 'month' | 'year' | 'forever'>('day');
   const [amount, setAmount] = useState('1');
   const [reason, setReason] = useState('');
+  // «Книга приговоров» (2026-11-03, the owner: оформить наказания тетрадью): a black notebook that opens; our own
+  // design — no anime art, names or lettering.
+  const [open, setOpen] = useState(!!user);
   const punish = useAdminAction(
     (body: object) => adminApi<Data<typeof AdminApi.punish>>('/punish', 'POST', body),
     { success: (r) => `${r.user.display}: ${kind === 'ban' ? 'бан' : 'заморозка'} ${untilText(r.until)} — ${notifiedText(r.notified)}` },
@@ -177,8 +180,15 @@ export function Punish() {
   }
 
   return (
-    <Card title="Наказания">
-      <form className="aform" onSubmit={submit}>
+    <div className={cx('nbook', open && 'is-open')}>
+      <button type="button" className="nbook__cover" onClick={() => setOpen(true)} aria-label="Открыть книгу приговоров" tabIndex={open ? -1 : 0}>
+        <span className="nbook__title">Книга приговоров</span>
+        <span className="nbook__rule" aria-hidden="true" />
+        <span className="nbook__hint">впиши имя — и приговор вступит в силу</span>
+      </button>
+      <div className="nbook__page" aria-hidden={!open}>
+      <p className="nbook__heading">Чьё имя вписать</p>
+      <form className="aform nbook__form" onSubmit={submit}>
         <UserField value={user} onChange={setUser} />
         <Segmented
           label="Наказание"
@@ -217,11 +227,15 @@ export function Punish() {
             <input value={reason} maxLength={200} placeholder="Необязательно" onChange={(e) => setReason(e.target.value)} />
           </span>
         </Field>
-        <button type="submit" className="btn btn--danger btn--lg btn--block" disabled={punish.isPending || !user}>
-          {kind === 'ban' ? 'Выдать бан' : 'Заморозить аккаунт'}
+        <button type="submit" className="btn btn--danger btn--lg btn--block nbook__sign" disabled={punish.isPending || !user}>
+          {kind === 'ban' ? 'Вписать — бан' : 'Вписать — заморозка'}
         </button>
       </form>
-    </Card>
+      <button type="button" className="nbook__close" onClick={() => setOpen(false)}>
+        Закрыть книгу
+      </button>
+      </div>
+    </div>
   );
 }
 

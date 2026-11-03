@@ -7,6 +7,7 @@ import { cx, formatCoins } from '../lib/format';
 import { TIER_LABEL, tierOf } from '../lib/tier';
 import { openPlayer } from '../store/ui';
 import { Coin } from './Coin';
+import { atName, useWhois } from '../lib/whois';
 
 /** Dearer than this tier counts as «🔥». */
 const HOT = new Set(['epic', 'legendary', 'secret']);
@@ -21,6 +22,7 @@ export function LiveRail() {
   const { data } = useQuery(liveDropsQuery);
   const online = useQuery({ queryKey: ['online'], queryFn: () => api<{ players: number | null }>('/api/online'), staleTime: 30_000, refetchInterval: 60_000 });
   const [hot, setHot] = useState(false);
+  const who = useWhois((data ?? []).map((d) => d.player.publicId));
   const rows = (data ?? []).flatMap((d) => {
     const b = catalog.byId.get(d.brainrotId);
     return b && (!hot || HOT.has(tierOf(b.price))) ? [{ d, b }] : [];
@@ -50,7 +52,7 @@ export function LiveRail() {
               <span className="lrail__text">
                 <span className="lrail__name">{b.name}</span>
                 <span className="lrail__meta">
-                  {TIER_LABEL[tierOf(b.price)]} · <Coin size={11} /> {formatCoins(b.price)}
+                  {atName(who[d.player.publicId]) ?? TIER_LABEL[tierOf(b.price)]} · <Coin size={11} /> {formatCoins(b.price)}
                 </span>
               </span>
             </button>

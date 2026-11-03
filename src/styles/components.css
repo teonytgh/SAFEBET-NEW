@@ -2341,3 +2341,23 @@ button.nav__link {
     display: none;
   }
 }
+
+/* Admins only: the @username under a drop (LIVE tiles, «Топ дроп дня»). */
+.ld__nick {
+  position: absolute;
+  inset: auto 2px 2px;
+  overflow: hidden;
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: oklch(0 0 0 / 0.7);
+  font: 600 8px/1.2 var(--font-body);
+  color: var(--gold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.topdrop__nick {
+  font-size: 0.8em;
+  color: var(--gold);
+}

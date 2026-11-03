@@ -36,6 +36,9 @@ export function Header() {
             {!user.deposited && <span className="balance-chip__cta">Пополнить</span>}
           </span>
         </button>
+        <button type="button" className="icon-btn topbar__settings" aria-label="Настройки" onClick={() => openSheet('settings')}>
+          <Icon name="settings" size={20} />
+        </button>
         <a href={routeHref('profile')} className="topbar__me" aria-label="Профиль и инвентарь">
           <Avatar user={user} size={36} />
         </a>

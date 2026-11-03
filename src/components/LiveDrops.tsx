@@ -5,6 +5,7 @@ import { LIVE_KEEP, liveDropsQuery, type LiveDrop } from '../lib/liveDrops';
 import { cx } from '../lib/format';
 import { tierOf } from '../lib/tier';
 import { openPlayer } from '../store/ui';
+import { atName, useWhois } from '../lib/whois';
 
 /** New drops slide in no faster than this, so the strip reads as a steady stream. */
 const STEP_MS = 1000;
@@ -48,6 +49,7 @@ export function LiveDrops() {
     return () => clearInterval(t);
   }, []);
 
+  const who = useWhois(shown.map((d) => d.player.publicId));
   const tiles = shown.flatMap((d) => {
     const b = catalog.byId.get(d.brainrotId);
     return b ? [{ d, b }] : [];
@@ -68,6 +70,7 @@ export function LiveDrops() {
         >
           <PlayerDot player={d.player} />
           <img className="ld__art" src={b.image} alt="" loading="lazy" decoding="async" draggable={false} />
+          {atName(who[d.player.publicId]) && <span className="ld__nick">{atName(who[d.player.publicId])}</span>}
         </button>
       ))}
     </div>

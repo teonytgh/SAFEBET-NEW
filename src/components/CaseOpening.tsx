@@ -35,7 +35,7 @@ const BIG_STEP = 156;
 /** Several reels at once: shorter strips of smaller cards (72 + 8), so up to five fit on a phone. */
 const COMPACT = { length: 48, winIndex: 40, step: 80 };
 const TIMING: Record<Exclude<OpenMode, 'skip'>, { intro: number; spin: number; reveal: number }> = {
-  slow: { intro: 600, spin: 6500, reveal: 300 },
+  slow: { intro: 600, spin: 10000, reveal: 300 },
   fast: { intro: 300, spin: 2400, reveal: 200 },
 };
 

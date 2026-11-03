@@ -35,20 +35,20 @@ describe('rotating quests', () => {
     }
   });
 
-  it('rewards are 30 % of the house edge on the turnover asked for (in tickets)', () => {
+  it('rewards are 15 % of the house edge on the turnover asked for (in tickets; halved 2026-11-03)', () => {
     for (let i = 0; i < 30; i++) {
       for (const q of [...buildQuestSet('daily', 21_000 + i, CASES), ...buildQuestSet('weekly', 3_000 + i, CASES)]) {
         if (q.type === 'case_open') {
           const price = CASES.find((c) => c.id === q.caseId)!.price;
-          expect(q.reward).toBe(Math.max(3, Math.round(0.3 * price * q.target)));
+          expect(q.reward).toBe(Math.max(2, Math.round(0.15 * price * q.target)));
         }
-        if (q.type === 'turnover') expect(q.reward).toBe(Math.max(3, Math.round(TICKETS_PER_B[q.game!] * q.target)));
-        if (q.type === 'plays') expect(q.reward).toBe(Math.max(3, Math.round(TICKETS_PER_B[q.game!] * q.target * q.minStake!)));
+        if (q.type === 'turnover') expect(q.reward).toBe(Math.max(2, Math.round(TICKETS_PER_B[q.game!] * q.target)));
+        if (q.type === 'plays') expect(q.reward).toBe(Math.max(2, Math.round(TICKETS_PER_B[q.game!] * q.target * q.minStake!)));
       }
     }
-    // The owner's example: opening a ~77 B case pays 23 tickets.
+    // A ~77 B case once: 12 tickets now (23 before the halving).
     const one = buildQuestSet('daily', 1, [{ id: 'x', name: 'Сикс Севен', price: 77, image: '' }]);
-    expect(one[0]!.reward).toBe(23);
+    expect(one[0]!.reward).toBe(12);
   });
 
   it('no paid cases at all: the case quests are left out instead of breaking', () => {

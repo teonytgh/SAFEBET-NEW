@@ -139,6 +139,14 @@ async function runBroadcast(budget: number, deadline: number): Promise<number> {
   return used;
 }
 
+/**
+ * The first batch of a new broadcast goes out right after the admin's request (2026-11-03, the owner: «рассылка
+ * моментальная»), not at the next minute tick; the tick goes on with the rest at the Worker's subrequest budget.
+ */
+export async function kickBroadcast() {
+  await runBroadcast(TICK_BUDGET, Date.now() + 20_000).catch((e) => console.error('broadcast kick failed', e));
+}
+
 export async function recentBroadcasts() {
   const [rows, total] = await Promise.all([
     q<BroadcastRow>('SELECT * FROM broadcasts ORDER BY id DESC LIMIT 8'),

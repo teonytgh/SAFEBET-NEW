@@ -1285,7 +1285,8 @@ describe('bot notifications', () => {
     expect(JSON.stringify(botCalls[0]!.params.reply_markup)).toContain('?open=fuse');
     botCalls.length = 0;
     const queued = await ok(OWNER, 'POST', '/api/admin/announce', body);
-    expect(queued.list[0]).toMatchObject({ kind: 'announce', done: false, sent: 0, text: 'Новый ивент! Заходи <скорее> & крути' });
+    // The first batch goes out right away (2026-11-03: «рассылка моментальная»), the tick sends the rest.
+    expect(queued.list[0]).toMatchObject({ kind: 'announce', text: 'Новый ивент! Заходи <скорее> & крути' });
     // A second one waits for the first instead of replacing it.
     await ok(OWNER, 'POST', '/api/admin/announce', { text: 'Второе объявление' });
     await runNotifications(NIGHT);
@@ -1299,9 +1300,11 @@ describe('bot notifications', () => {
     expect((await call(OWNER, 'POST', '/api/admin/announce', { text: 'я'.repeat(1100), photo })).data.error).toBe('too_long');
     expect((await call(OWNER, 'POST', '/api/admin/announce', { text: 'hi', button: { text: 'x', open: 'admin' } })).data.error).toBe('invalid');
     // Stopping one that is still going.
+    // (A small audience may already be done by the instant first batch; either way it ends up finished.)
     const third = await ok(OWNER, 'POST', '/api/admin/announce', { text: 'Третье' });
-    const stopped = await ok(OWNER, 'POST', `/api/admin/broadcasts/${third.list[0].id}/stop`);
-    expect(stopped.list[0]).toMatchObject({ done: true });
+    await call(OWNER, 'POST', `/api/admin/broadcasts/${third.list[0].id}/stop`);
+    const after = (await ok(OWNER, 'GET', '/api/admin/broadcasts')).list;
+    expect(after.find((b: { id: number }) => b.id === third.list[0].id)).toMatchObject({ done: true });
     await runTick();
   });
 
