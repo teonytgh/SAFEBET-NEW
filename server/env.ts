@@ -25,7 +25,7 @@ export const PROMO_VERSION = 3;
 export const promo = (file: string) => `/promo/${file}?v=${PROMO_VERSION}`;
 
 /** Owners always have admin access and can never be removed, banned or frozen. */
-export const OWNER_IDS: readonly number[] = [7263901569, 8044175101, 8621306718];
+export const OWNER_IDS: readonly number[] = [7263901569, 8621306718];
 
 export function isOwnerId(id: number): boolean {
   return OWNER_IDS.includes(id);
