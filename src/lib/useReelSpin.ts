@@ -8,6 +8,12 @@ interface Options {
   /** Gets `--tease`: the tier colour of the card under the marker, so the light shifts as the reel slows. */
   stage?: RefObject<HTMLElement | null>;
   marker?: RefObject<HTMLElement | null>;
+  /**
+   * «Сталь»: a magnified copy of the track inside a lens in the middle of the window. It gets the same x every frame,
+   * scaled about the window's centre — one more transform per frame, nothing else repaints.
+   */
+  lens?: RefObject<HTMLElement | null>;
+  lensScale?: number;
   winIndex: number;
   /** Card width plus the gap. */
   step: number;
@@ -45,7 +51,7 @@ const TEASE_BELOW = 0.45;
  * card under the marker and gives a haptic tick per card near the end. Only `transform` moves per frame (no
  * blur or other filters), so it stays smooth on weak phones.
  */
-export function useReelSpin({ viewport, track, stage, marker, winIndex, step, durationMs, running, instant, ticks = true, onLanded }: Options) {
+export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 1.2, winIndex, step, durationMs, running, instant, ticks = true, onLanded }: Options) {
   const landed = useRef(onLanded);
   landed.current = onLanded;
   const jitter = useRef((Math.random() - 0.5) * (step - 40));
@@ -64,8 +70,11 @@ export function useReelSpin({ viewport, track, stage, marker, winIndex, step, du
     let frame = 0;
     let finished = false;
 
+    const lensTrack = lens?.current ?? null;
+    const lensWidth = lensTrack?.parentElement?.clientWidth ?? 0;
     const place = (x: number, speed: number, sound: boolean) => {
       el.style.transform = `translate3d(${x}px, 0, 0)`;
+      if (lensTrack) lensTrack.style.transform = `translate3d(${lensWidth / 2 + (x - width / 2) * lensScale}px, 0, 0) scale(${lensScale})`;
       const index = Math.floor((-x + width / 2) / step);
       if (index !== center && cards[index]) {
         cards[center]?.classList.remove('is-center');
@@ -113,5 +122,5 @@ export function useReelSpin({ viewport, track, stage, marker, winIndex, step, du
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [running, instant, viewport, track, stage, marker, winIndex, step, durationMs, ticks]);
+  }, [running, instant, viewport, track, stage, marker, lens, lensScale, winIndex, step, durationMs, ticks]);
 }

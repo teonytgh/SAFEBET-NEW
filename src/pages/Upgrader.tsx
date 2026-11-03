@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { ConsolationSheet } from '../components/ConsolationSheet';
-import { Confetti, Crack } from '../components/Fx';
+import { Confetti } from '../components/Fx';
 import { Icon } from '../components/Icon';
 import { EventBanner, useEvents } from '../components/Events';
 import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
@@ -493,7 +493,6 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
         className={cx('slot', stake && 'slot--filled', top && `tier-${tierOf(top.price)}`, active && 'is-active', burnt && 'is-burnt', hidden && 'is-launched')}
         onClick={onClick}
       >
-        {burnt && <Crack className="slot__crack" seed={Math.round((stake?.value ?? 1) * 7)} />}
         {stake && top ? (
           <>
             {!many && <span className="slot__tier">{TIER_LABEL[tierOf(top.price)]}</span>}

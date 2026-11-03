@@ -1,3 +1,4 @@
+import { steelSkin } from '../lib/season';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { CaseArt } from './CaseArt';
 import { Coin } from './Coin';
@@ -386,6 +387,9 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
+  const lensTrack = useRef<HTMLDivElement>(null);
+  // «Сталь»: one reel gets the magnifying lens in the middle (several compact reels stay plain).
+  const [lens] = useState(() => !compact && steelSkin());
   const [done, setDone] = useState(false);
   const { length, winIndex, step } = compact ? COMPACT : { length: REEL_LENGTH, winIndex: WIN_INDEX, step: STEP };
   const items = useMemo(() => buildReel(pool, length, winIndex, won), [pool, length, winIndex, won]);
@@ -395,6 +399,7 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
     track,
     stage: stage ?? root,
     marker,
+    lens: lens ? lensTrack : undefined,
     winIndex,
     step,
     durationMs,
@@ -407,31 +412,40 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
     },
   });
 
+  const cards = items.map((b, i) => {
+    const reveal = done && i === winIndex;
+    // Mystery cases show only glowing «?» until the winning card flips over on landing.
+    if (mystery && !reveal) {
+      return (
+        <div key={i} className="reel__card reel__card--mystery" aria-hidden="true">
+          <span className="reel__q">?</span>
+        </div>
+      );
+    }
+    return (
+      <div key={i} data-tier={tierOf(b.price)} className={cx('reel__card', `tier-${tierOf(b.price)}`, reveal && 'is-won', reveal && mystery && 'is-flipped')}>
+        <img src={b.image} alt="" />
+        <span>{b.name}</span>
+      </div>
+    );
+  });
+
   return (
-    <div className={cx('reel reel--case', compact && 'reel--compact', compact && done && 'is-done')} ref={root}>
+    <div className={cx('reel reel--case', compact && 'reel--compact', compact && done && 'is-done', lens && 'reel--lens', done && 'is-landed')} ref={root}>
       <span className="reel__glow" aria-hidden="true" />
       <span className="reel__marker" ref={marker} aria-hidden="true" />
       {/* A fixed window with faded edges; the track moves inside it. */}
       <div className="reel__window" ref={viewport}>
         <div className="reel__track" ref={track}>
-          {items.map((b, i) => {
-            const reveal = done && i === winIndex;
-            // Mystery cases show only glowing «?» until the winning card flips over on landing.
-            if (mystery && !reveal) {
-              return (
-                <div key={i} className="reel__card reel__card--mystery" aria-hidden="true">
-                  <span className="reel__q">?</span>
-                </div>
-              );
-            }
-            return (
-              <div key={i} data-tier={tierOf(b.price)} className={cx('reel__card', `tier-${tierOf(b.price)}`, reveal && 'is-won', reveal && mystery && 'is-flipped')}>
-                <img src={b.image} alt="" />
-                <span>{b.name}</span>
-              </div>
-            );
-          })}
+          {cards}
         </div>
+        {lens && (
+          <div className="reel__lens" aria-hidden="true">
+            <div className="reel__track reel__track--lens" ref={lensTrack}>
+              {cards}
+            </div>
+          </div>
+        )}
       </div>
       {burst && (
         <span className="reel__burst">

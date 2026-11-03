@@ -18,7 +18,7 @@ import { sfx } from '../lib/sound';
 import { tierOf } from '../lib/tier';
 import { luckIcon } from '../lib/luck';
 import { PriceChart, PriceTrend } from '../components/PriceChart';
-import { useNow } from '../lib/useNow';
+import { Countdown, useReached } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openSheet } from '../store/ui';
 import { copyText } from '../lib/copy';
@@ -89,13 +89,17 @@ async function findOpening(requestId: string): Promise<{ result: CaseDrop & { dr
 export function CasePage({ id }: { id: string }) {
   const me = useMe();
   const catalog = useCatalog();
-  const now = useNow(1000);
+  // No page-wide clock (it re-rendered the page and its 128-card reel every second): the cool-downs flip once, at their
+  // moment (useReached), and the countdowns tick inside <Countdown> only.
+  const freeCooled = useReached(me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0);
+  const nickCooled = useReached(me.user.nickCaseAt ? me.user.nickCaseAt + NICK_CASE_COOLDOWN_MS : 0);
+  const luckOn = !useReached(me.luck?.until ?? 0);
   const [mode, setMode] = useState<OpenMode>(readMode);
   const [count, setCount] = useState(readCount);
   const [opening, setOpening] = useState<Opening | null>(null);
   const [busy, setBusy] = useState(false);
   const kase = catalog.caseById.get(id);
-  const freeReady = kase?.kind === 'free' && !(me.user.freeCaseAt && me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS > now);
+  const freeReady = kase?.kind === 'free' && freeCooled;
   const gate = useFreeGate(freeReady);
   const shareLeft = freeReady && onlyShareLeft(gate.data);
   const freeShare = useFreeShare(shareLeft);
@@ -128,7 +132,7 @@ export function CasePage({ id }: { id: string }) {
   const ticketPrice = kase.kind === 'tickets' ? (kase.ticketPrice ?? 0) : 0;
   const ticketShort = ticketPrice ? Math.max(0, ticketPrice - me.user.tickets) : 0;
   const readyAt = free && me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : nick && me.user.nickCaseAt ? me.user.nickCaseAt + NICK_CASE_COOLDOWN_MS : 0;
-  const cooling = (free || nick) && readyAt > now;
+  const cooling = free ? !freeCooled : nick ? !nickCooled : false;
   // Several at once only for paid cases; gift, free and bonus openings go one by one.
   const n = costless ? 1 : count;
   const total = round2(kase.price * n);
@@ -219,7 +223,11 @@ export function CasePage({ id }: { id: string }) {
     ? `Открыть за ${formatCoins(ticketPrice)}`
     : costless
     ? cooling
-      ? `Через ${formatCountdown(readyAt - now)}`
+      ? (
+          <>
+            Через <Countdown to={readyAt} format={formatCountdown} />
+          </>
+        )
       : 'Открыть бесплатно'
     : n > 1
       ? `Открыть ${n} ${plural(n, 'кейс', 'кейса', 'кейсов')} за ${formatCoins(total)}`
@@ -239,9 +247,9 @@ export function CasePage({ id }: { id: string }) {
         {kase.name}
       </h1>
 
-      {me.luck && me.luck.until > now && !costless && (
+      {me.luck && luckOn && !costless && (
         <p className="luck-pill">
-          <img src={luckIcon(me.luck.x)} alt="" /> x{me.luck.x} удача · ещё {formatCountdown(me.luck.until - now)}
+          <img src={luckIcon(me.luck.x)} alt="" /> x{me.luck.x} удача · ещё <Countdown to={me.luck.until} format={formatCountdown} />
         </p>
       )}
       <div className="case-hero">

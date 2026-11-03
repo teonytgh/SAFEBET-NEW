@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties } from 'react';
-import { Burst, Crack } from './Fx';
+import { Burst } from './Fx';
 import { cx, formatChance } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -173,7 +173,6 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       {result && (
         <span key={result} className={cx('uring__fx', `uring__fx--${result}`)} aria-hidden="true">
           <span className="uring__flash" />
-          {result === 'lose' && <Crack className="uring__crack" seed={Math.round((chance ?? 0.5) * 1000)} />}
           <Burst count={result === 'win' ? 34 : 18} spread={result === 'win' ? 1.3 : 0.9} className={result === 'lose' ? 'fx-burst--shards' : undefined} />
         </span>
       )}

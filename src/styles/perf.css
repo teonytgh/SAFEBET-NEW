@@ -26,3 +26,20 @@
     backdrop-filter: none;
   }
 }
+
+/*
+ * 2026-11-03 (the owner: «90–120 fps, ни капельки лага»). Long grids skip layout and paint for whatever is off screen:
+ * the home page's case cards and every prize / inventory grid render only the rows in view (content-visibility),
+ * with a remembered size so the scrollbar never jumps. Reels and the upgrader gauge are isolated (contain: paint), so
+ * a frame of the spin repaints only their own box.
+ */
+.cases > .case-card,
+.grid > .bcard {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 210px;
+}
+
+.reel,
+.uring {
+  contain: layout paint;
+}
