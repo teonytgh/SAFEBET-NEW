@@ -1,0 +1,304 @@
+/*
+ * «Сталь» — a DRAFT skin (2026-11-03, the owner: «сделай как caser.gg, текущий сохрани как черновик — обязательно
+ * верну»). Layered over the Crash palette while <html data-skin="steel"> (index.html). Turning it off = delete that one
+ * attribute: the Crash look (palette-crash.css, crash-theme.css) and the autumn season come back untouched.
+ *
+ * The language, not a copy: gunmetal tiles with hard edges on a dim smoky night, a green bevelled call to action, an
+ * ember-orange highlight for what is hot or limited, condensed uppercase headings. Our own logo, art and names stay.
+ * Every rule here only restyles — no markup or feature depends on this file.
+ */
+:root[data-skin='steel'] {
+  /* Gunmetal: neutral grey with a faint cold cast */
+  --bg: oklch(0.2 0.008 250);
+  --bg-deep: oklch(0.165 0.007 250);
+  --bg-glass: oklch(0.21 0.008 250 / 0.94);
+  --surface-1: oklch(0.255 0.009 250);
+  --surface-2: oklch(0.295 0.01 250);
+  --surface-3: oklch(0.335 0.011 250);
+  --line: oklch(0.95 0.01 250 / 0.08);
+  --line-strong: oklch(0.95 0.01 250 / 0.18);
+  --scrim: oklch(0.1 0.006 250 / 0.78);
+  --text: oklch(0.96 0.004 250);
+  --text-2: oklch(0.82 0.01 250);
+  --text-3: oklch(0.66 0.012 250);
+
+  /* The call to action: a saturated green with light ink-dark text */
+  --accent: oklch(0.72 0.17 148);
+  --accent-top: oklch(0.66 0.16 148);
+  --accent-strong: oklch(0.5 0.14 150);
+  --accent-soft: oklch(0.72 0.17 148 / 0.14);
+  --accent-line: oklch(0.72 0.17 148 / 0.55);
+  --accent-glow: oklch(0.62 0.17 148 / 0.4);
+  --accent-ink: oklch(0.98 0.01 148);
+  --on-accent: oklch(0.98 0.01 148);
+  --btn-primary-top: oklch(0.66 0.16 148);
+
+  /* Ember orange for hot / limited / selected tabs */
+  --ember: oklch(0.74 0.17 55);
+  --ember-strong: oklch(0.64 0.18 45);
+  --ember-soft: oklch(0.74 0.17 55 / 0.16);
+  --ember-line: oklch(0.74 0.17 55 / 0.6);
+  --gold: oklch(0.8 0.16 70);
+  --gold-deep: oklch(0.7 0.17 55);
+  --gold-soft: oklch(0.8 0.16 70 / 0.14);
+  --gold-line: oklch(0.8 0.16 70 / 0.5);
+
+  /* A cyan for selected tabs (the «all cases» switch) */
+  --steel-cyan: oklch(0.72 0.11 205);
+  --steel-cyan-soft: oklch(0.72 0.11 205 / 0.22);
+
+  --brand-line: linear-gradient(90deg, transparent, var(--ember) 30%, var(--ember) 70%, transparent);
+  --stage-top: oklch(0.3 0.01 250);
+  --stage-bottom: oklch(0.2 0.008 250);
+  --panel-deep: oklch(0.17 0.007 250 / 0.95);
+  --gauge-disc: oklch(0.17 0.006 250);
+  --gauge-track: oklch(0.26 0.01 250);
+  --tg-color: #1d2026;
+
+  /* Hard edges */
+  --r-xs: 3px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+}
+
+/* A smoky, dim backdrop instead of the coloured glows */
+:root[data-skin='steel'] body {
+  background:
+    radial-gradient(90% 45% at 50% 100%, oklch(0.45 0.12 50 / 0.18), transparent 70%),
+    radial-gradient(80% 50% at 15% 0%, oklch(0.5 0.02 230 / 0.16), transparent 65%),
+    linear-gradient(180deg, oklch(0.24 0.01 240), var(--bg) 45%, var(--bg-deep));
+  background-attachment: fixed;
+}
+
+/* ---------- Header and bottom bar: brushed metal ---------- */
+:root[data-skin='steel'] .topbar,
+:root[data-skin='steel'] .tabbar {
+  background:
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 0.015) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, oklch(0.27 0.009 250), oklch(0.22 0.008 250));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-skin='steel'] .topbar {
+  border-bottom: 1px solid oklch(0 0 0 / 0.45);
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.05);
+}
+
+:root[data-skin='steel'] .topbar::after {
+  opacity: 0.35;
+}
+
+:root[data-skin='steel'] .tabbar {
+  border-top: 1px solid oklch(0 0 0 / 0.45);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06);
+}
+
+:root[data-skin='steel'] .tabbar__item[aria-current='page'],
+:root[data-skin='steel'] .tabbar__item[aria-expanded='true'] {
+  color: var(--ember);
+}
+
+:root[data-skin='steel'] .tabbar__item[aria-current='page'] svg {
+  filter: none;
+}
+
+:root[data-skin='steel'] .tabbar__disc {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 6px;
+  border-radius: var(--r-md);
+  transform: rotate(45deg);
+  background: linear-gradient(160deg, var(--ember), var(--ember-strong));
+  color: oklch(0.18 0.03 50);
+  box-shadow: 0 0 0 5px var(--bg), 0 10px 22px -8px oklch(0.64 0.18 45 / 0.5);
+}
+
+:root[data-skin='steel'] .tabbar__disc > * {
+  transform: rotate(-45deg);
+}
+
+/* The balance: a dark slot with a green «+» */
+:root[data-skin='steel'] .balance-chip {
+  border-radius: var(--r-sm);
+  background: oklch(0.17 0.007 250);
+  border-color: oklch(0 0 0 / 0.5);
+  box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.5);
+}
+
+:root[data-skin='steel'] .balance-chip__plus {
+  border-radius: var(--r-xs);
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.25);
+}
+
+/* ---------- Buttons: bevelled green plates ---------- */
+:root[data-skin='steel'] .btn--primary,
+:root[data-skin='steel'] .btn--green {
+  color: var(--accent-ink);
+  background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
+  border-color: oklch(0.45 0.13 150);
+  text-shadow: 0 1px 0 oklch(0 0 0 / 0.25);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.28),
+    inset 0 -2px 0 oklch(0 0 0 / 0.22),
+    0 6px 16px -10px var(--accent-glow);
+}
+
+:root[data-skin='steel'] .btn--ghost {
+  background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
+  border-color: oklch(0 0 0 / 0.4);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06);
+}
+
+:root[data-skin='steel'] .btn--danger {
+  color: var(--ember);
+  background: var(--ember-soft);
+  border-color: var(--ember-line);
+}
+
+/* ---------- Tabs and chips: a segmented steel switch, the chosen one lit cyan ---------- */
+:root[data-skin='steel'] .tabs {
+  gap: 0;
+  padding: 3px;
+  border-radius: var(--r-md);
+  background: oklch(0.17 0.007 250);
+  box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.5);
+}
+
+:root[data-skin='steel'] .tabs__tab {
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+}
+
+:root[data-skin='steel'] .tabs__tab.is-active {
+  color: var(--text);
+  background: linear-gradient(180deg, oklch(0.5 0.08 205), oklch(0.4 0.07 210));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.15);
+}
+
+:root[data-skin='steel'] .chip {
+  background: var(--surface-1);
+  border-color: oklch(0 0 0 / 0.35);
+}
+
+:root[data-skin='steel'] .chips .chip {
+  border-radius: var(--r-sm);
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:root[data-skin='steel'] .chip.is-active {
+  color: var(--text);
+  border-color: var(--steel-cyan);
+  background: var(--steel-cyan-soft);
+}
+
+/* ---------- Section headings: big plain capitals, no rule ---------- */
+:root[data-skin='steel'] .section-title {
+  margin: 30px 0 12px;
+  font: 600 19px/1 var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+:root[data-skin='steel'] .section-title::after {
+  display: none;
+}
+
+/* ---------- Case cards: a grey tile, the art on top, name and price bottom-left ---------- */
+:root[data-skin='steel'] .cases {
+  gap: 6px;
+}
+
+:root[data-skin='steel'] .case-card {
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: 0;
+  background: linear-gradient(180deg, oklch(0.36 0.01 250), oklch(0.28 0.009 250) 70%);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.07), 0 6px 14px -10px oklch(0 0 0 / 0.7);
+  overflow: hidden;
+}
+
+:root[data-skin='steel'] .case-card:active {
+  border-color: transparent;
+}
+
+:root[data-skin='steel'] .case-card__stage {
+  aspect-ratio: 1 / 0.78;
+  border-radius: 0;
+  background: radial-gradient(70% 60% at 50% 55%, oklch(1 0 0 / 0.07), transparent 72%);
+}
+
+:root[data-skin='steel'] .case-card__art {
+  width: 86%;
+}
+
+:root[data-skin='steel'] .case-card__name {
+  padding: 8px 10px 2px;
+  text-align: left;
+  font: 600 12px/1.15 var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+:root[data-skin='steel'] .case-card__price {
+  justify-content: flex-start;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 10px 10px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: 700 14px/1 var(--font-display);
+}
+
+:root[data-skin='steel'] .case-card__count {
+  top: 6px;
+  right: 6px;
+  border-radius: var(--r-xs);
+}
+
+/* Ribbons: «НОВЫЙ» as a hard red tag, top-left, like a LIMITED label */
+:root[data-skin='steel'] .case-card__badge {
+  top: 6px;
+  left: 6px;
+  right: auto;
+  border-radius: var(--r-xs);
+  background: oklch(0.58 0.2 25);
+  color: oklch(0.98 0 0);
+  font: 800 10px/1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: none;
+}
+
+/* ---------- LIVE: a flat strip with an ember underline instead of a glowing frame ---------- */
+:root[data-skin='steel'] .live-panel {
+  border: 0;
+  border-bottom: 3px solid var(--ember);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, oklch(0.27 0.009 250), oklch(0.22 0.008 250));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06);
+}
+
+:root[data-skin='steel'] .live-panel__badge {
+  border: 0;
+  border-radius: var(--r-xs);
+  background: var(--ember-strong);
+  color: oklch(0.98 0 0);
+}
+
+/* ---------- Sheets, panels, inputs: same metal ---------- */
+:root[data-skin='steel'] input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+  border-radius: var(--r-sm);
+}

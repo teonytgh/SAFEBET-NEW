@@ -2,12 +2,14 @@
 <!--
   Palette: data-palette="crash" is BrainrotCrash's own look (src/styles/palette-crash.css, theme-color #070b15);
   "halloween" is the spooky skin, no attribute the soft red/blue/white palette, "classic" the original colours.
+  DRAFT (2026-11-03): data-skin="steel" lays the «Сталь» skin over Crash (src/styles/skin-steel.css) and holds the
+  season back. To bring the saved Crash look (with the autumn season) back, delete data-skin="steel" — nothing else.
 -->
-<html lang="ru" data-palette="crash">
+<html lang="ru" data-palette="crash" data-skin="steel">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#070b15" />
+    <meta name="theme-color" content="#1d2026" />
     <title>BrainrotCrash</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preload" as="image" href="/coin.webp" type="image/webp" />
@@ -18,6 +20,7 @@
       // осеннем стиле») until 1 December 00:00 Moscow time (30 November 21:00 UTC), then the site goes back by itself.
       // The Halloween season (iteration 37) gave way to it on 29 October.
       (function () {
+        if (document.documentElement.dataset.skin) return; // the draft skin has no season
         if (Date.now() < Date.UTC(2026, 10, 30, 21)) {
           document.documentElement.dataset.season = 'autumn';
           var m = document.querySelector('meta[name="theme-color"]');

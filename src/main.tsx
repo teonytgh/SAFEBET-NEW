@@ -28,6 +28,7 @@ import './styles/season-halloween.css';
 import './styles/season-autumn.css';
 import './styles/autumn.css';
 import './styles/crash-theme.css';
+import './styles/skin-steel.css';
 import './styles/desktop.css';
 import './styles/motion.css';
 import './styles/perf.css';
