@@ -26,7 +26,7 @@ import { SquidRoom } from './rooms/squid';
 import { roomTicket, useRooms, verifyRoomTicket } from './rooms/bridge';
 import { SKY_CHUNK, chunkCoins, type SkyCoin } from '../shared/sky';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
-import { ROAD_LEVELS, ROAD_RTP, laneCrashes, laneMultiplier, nextLaneProblem, roadLanes, roadMessage, type RoadLevel } from '../shared/road';
+import { ROAD_LEVELS, ROAD_RTP, laneMultiplier, nextLaneProblem, roadLanes } from '../shared/road';
 import { REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../shared/bonuses';
 import { TERMS_VERSION } from '../shared/legal';
 import { PASS_FREE, PASS_LEVELS, PASS_PLUS_STARS, passLevelOf } from '../shared/pass';
@@ -592,6 +592,7 @@ describe('telegram stars', () => {
     expect(hello.reply_markup.inline_keyboard).toEqual([
       [{ text: '📢 Новости', url: 'https://t.me/BrainrotCrash' }, ...(SUPPORT_URL ? [{ text: '💬 Поддержка', url: SUPPORT_URL }] : [])],
       [{ text: '🎮 Играть', web_app: { url: expect.stringMatching(/^https?:\/\/[^/]+\/$/) } }],
+      [{ text: '💳 Пополнить', web_app: { url: expect.stringMatching(/^https?:\/\/[^/]+\/\?open=deposit$/) } }],
       [{ text: '🎟 Ввести код', callback_data: 'code' }],
     ]);
     expect((await say(DAVE, '/terms@braincrashbot')).data.text).toContain('Условия');
@@ -1448,11 +1449,17 @@ describe('referrals and bonuses', () => {
     // No loops: Frank can't become the referral of the friend he brought.
     const friendCode = (await ok(NEW1, 'GET', '/api/referrals')).code;
     expect((await call(FRANK, 'POST', '/api/promo', { code: friendCode })).data.error).toBe('ref_cycle');
-    expect((await ok(FRANK, 'POST', '/api/referrals/code', { code: 'FrankBest' })).link).toContain('start=r-FrankBest');
-    expect((await call(EVE, 'POST', '/api/referrals/code', { code: 'frankbest' })).data.error).toBe('taken');
-    expect((await call(FRANK, 'POST', '/api/referrals/code', { code: 'FrankBest2' })).data.error).toBe('cooldown');
-    // The old code stays Frank's: nobody can take it, and links shared before still bring friends to him.
-    expect((await call(EVE, 'POST', '/api/referrals/code', { code: firstCode })).data.error).toBe('taken');
+    // Players get random codes only (2026-11-03): a chosen name is ignored, a new random code once a day.
+    const renewed = await ok(FRANK, 'POST', '/api/referrals/code', { code: 'FrankBest' });
+    expect(renewed.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    expect(renewed.code).not.toBe(firstCode);
+    expect((await call(FRANK, 'POST', '/api/referrals/code', {})).data.error).toBe('cooldown');
+    // A chosen code is an admin's gift to a partner; a player can't give themselves one.
+    expect((await call(EVE, 'POST', `/api/admin/users/${FRANK}/ref-code`, { code: 'FrankBest' })).status).toBe(403);
+    expect((await ok(OWNER, 'POST', `/api/admin/users/${FRANK}/ref-code`, { code: 'FrankBest' })).link).toContain('start=r-FrankBest');
+    expect((await call(OWNER, 'POST', `/api/admin/users/${EVE}/ref-code`, { code: 'frankbest' })).data.error).toBe('taken');
+    // The old codes stay Frank's: nobody can take them, and links shared before still bring friends to him.
+    expect((await call(OWNER, 'POST', `/api/admin/users/${EVE}/ref-code`, { code: firstCode })).data.error).toBe('taken');
     await start(NEW4, `/start r-${firstCode}`);
     expect((await ok(FRANK, 'GET', '/api/referrals')).invited).toBe(3);
     const friends = await ok(FRANK, 'GET', '/api/referrals/friends');
@@ -1570,12 +1577,14 @@ describe('referrals and bonuses', () => {
     await ok(OWNER, 'POST', `/api/admin/item-deposits/${dep.id}`, { action: 'credit' });
     const bal = (await ok(EVE, 'GET', '/api/me')).user.balance;
     expect((await call(EVE, 'POST', '/api/referrals/promos', { type: 'coins', amount: 10.5, uses: 3 })).data.error).toBe('invalid');
+    // A player's own code is always random (2026-11-03): a chosen name is ignored.
     const coins = await ok(EVE, 'POST', '/api/referrals/promos', { type: 'coins', amount: 10, uses: 3, code: 'EVE_GIFT' });
+    expect(coins.result.code).not.toBe('EVE_GIFT');
+    expect(coins.result.code).toMatch(/^GG[A-HJ-NP-Z2-9]{6}$/);
+    const EVE_GIFT = coins.result.code as string;
     expect(coins.me.user.balance).toBeCloseTo(bal - 30, 2);
-    expect((await call(EVE, 'POST', '/api/promo', { code: 'EVE_GIFT' })).data.error).toBe('own_promo');
-    expect((await call(EVE, 'POST', '/api/referrals/promos', { type: 'coins', amount: 10, uses: 1, code: 'FrankBest' })).data.error).toBe('taken');
-    expect((await call(EVE, 'POST', '/api/referrals/promos', { type: 'coins', amount: 10, uses: 1, code: firstCode })).data.error).toBe('taken');
-    const got = await ok(NEW3, 'POST', '/api/promo', { code: 'eve_gift' });
+    expect((await call(EVE, 'POST', '/api/promo', { code: EVE_GIFT })).data.error).toBe('own_promo');
+    const got = await ok(NEW3, 'POST', '/api/promo', { code: EVE_GIFT.toLowerCase() });
     expect(got.result).toMatchObject({ type: 'coins', amount: 10 });
     expect((await ok(EVE, 'GET', '/api/referrals')).invited).toBe(1);
     const kase = await ok(EVE, 'POST', '/api/referrals/promos', { type: 'case', caseId: 'lavaka', uses: 1 });
@@ -1583,7 +1592,7 @@ describe('referrals and bonuses', () => {
     expect((await ok(NEW3, 'POST', '/api/promo', { code: kase.result.code })).result).toMatchObject({ type: 'case', caseId: 'lavaka' });
     expect((await ok(NEW3, 'GET', '/api/me')).caseKeys.lavaka).toBe(1);
     const list = await ok(EVE, 'GET', '/api/referrals/promos');
-    const coinPromo = list.find((p: { code: string }) => p.code === 'EVE_GIFT');
+    const coinPromo = list.find((p: { code: string }) => p.code === EVE_GIFT);
     expect(coinPromo).toMatchObject({ uses: 1, maxUses: 3 });
     const del = await ok(EVE, 'DELETE', `/api/referrals/promos/${coinPromo.id}`);
     expect(del.result.refund).toBe(20);
@@ -1850,17 +1859,6 @@ describe('pre-launch audit fixes', () => {
 });
 
 describe('iteration 27: road, giveaways, big invites', () => {
-  const sha = (x: string) => createHash('sha256').update(x).digest('hex');
-  /** A key whose first `safe` lanes are clear (and whose next lane crashes or not, when asked). */
-  const roadSeedFor = (level: RoadLevel, safe: number, crashNext?: boolean) => {
-    for (let i = 0; ; i++) {
-      const seed = `road-test-${level}-${safe}-${crashNext}-${i}`;
-      const crashes = Array.from({ length: safe + 1 }, (_, k) => laneCrashes(level, sha(roadMessage(seed, k + 1))));
-      if (crashes.slice(0, safe).every((c) => !c) && (crashNext === undefined || crashes[safe] === crashNext)) return seed;
-    }
-  };
-  const plantRoadSeed = (user: number, seed: string) =>
-    pool.query('INSERT INTO road_seeds (user_id, seed, hash) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET seed = EXCLUDED.seed, hash = EXCLUDED.hash', [user, seed, sha(seed)]);
   const ROADY = 3001;
 
   it('road rules: lanes as long as Chicken Road\'s, never above x50, the house keeps 6 % wherever you leave', () => {
@@ -1876,81 +1874,27 @@ describe('iteration 27: road, giveaways, big invites', () => {
     expect(nextLaneProblem('easy', 0, 45)).toBe(null);
   });
 
-  it('Дорога: lanes follow the pre-committed key; a crash burns the stake, «Забрать» pays the lane multiplier', async () => {
+  it('«Дорога» is gone (2026-11-03): no routes; the tick closes every open run at once — the win after a step, the stake back before one', async () => {
     await ok(ROADY, 'GET', '/api/me');
-    await pool.query('UPDATE users SET balance = balance + 1000 WHERE id = $1', [ROADY]);
-    const s = await ok(ROADY, 'GET', '/api/road');
-    expect(s.nextHash).toMatch(/^[0-9a-f]{64}$/);
-    expect(s.run).toBeNull();
-    expect((await call(ROADY, 'POST', '/api/road/start', { level: 'easy', coins: 10 })).data.error).toBe('items_only');
-    expect((await call(ROADY, 'POST', '/api/road/start', { level: 'easy', itemIds: [] })).data.error).toBe('invalid');
-    expect((await call(ROADY, 'POST', '/api/road/start', { level: 'insane', itemIds: [1] })).data.error).toBe('invalid');
-    expect((await call(ROADY, 'POST', '/api/road/step')).data.error).toBe('no_run');
-
-    // Two clear lanes, a crash on the third: the player leaves after two.
-    const seed1 = roadSeedFor('medium', 2, true);
-    await plantRoadSeed(ROADY, seed1);
-    const a = await buy(ROADY, 'garama-and-madundung');
-    const started = await ok(ROADY, 'POST', '/api/road/start', { level: 'medium', itemIds: [a] });
-    expect(started.result.run).toMatchObject({ level: 'medium', step: 0, status: 'active', stakeValue: 45, seed: null, hash: sha(seed1) });
-    expect(started.result.nextHash).not.toBe(sha(seed1));
-    expect(started.me.inventory.some((i: { id: number }) => i.id === a)).toBe(false);
-    expect((await call(ROADY, 'POST', '/api/road/start', { level: 'easy', itemIds: [await buy(ROADY, 'garama-and-madundung')] })).data.error).toBe('run_active');
-    expect((await call(ROADY, 'POST', '/api/road/cashout')).data.error).toBe('no_step');
-    const st1 = await ok(ROADY, 'POST', '/api/road/step');
-    expect(st1.result).toMatchObject({ crashed: false, run: { step: 1, status: 'active', multiplier: laneMultiplier('medium', 1), seed: null } });
-    await ok(ROADY, 'POST', '/api/road/step');
-    const before = (await ok(ROADY, 'GET', '/api/me')).user.balance;
-    const out = await ok(ROADY, 'POST', '/api/road/cashout');
-    expect(out.result.run).toMatchObject({ status: 'cashed', step: 2, multiplier: 1.21, seed: seed1 });
-    expect(out.result.run.payout.value).toBeCloseTo(45 * 1.21, 2);
-    expect(out.me.user.balance).toBeCloseTo(before + out.result.run.payout.coins, 2);
-    if (out.result.run.payout.itemId) expect(out.me.inventory.some((i: { id: number }) => i.id === out.result.run.payout.itemId)).toBe(true);
-    expect((await call(ROADY, 'POST', '/api/road/cashout')).data.error).toBe('no_run');
-
-    // A crash on the first lane: the stake is gone and the key is shown.
-    const seed2 = roadSeedFor('hardcore', 0, true);
-    await plantRoadSeed(ROADY, seed2);
-    await ok(ROADY, 'POST', '/api/road/start', { level: 'hardcore', itemIds: [await buy(ROADY, 'garama-and-madundung')] });
-    const crash = await ok(ROADY, 'POST', '/api/road/step');
-    expect(crash.result).toMatchObject({ crashed: true, run: { status: 'crashed', step: 0, seed: seed2 } });
-    const s2 = await ok(ROADY, 'GET', '/api/road');
-    expect(s2.run).toBeNull();
-    expect(s2.mine.slice(0, 2)).toMatchObject([
-      { level: 'hardcore', won: false, value: 0 },
-      { level: 'medium', step: 2, won: true, multiplier: 1.21 },
-    ]);
-    expect(s2.top[0]).toMatchObject({ name: `u${ROADY}`, level: 'medium', step: 2, multiplier: 1.21 });
-
-    // The last lane takes the win by itself.
-    const seed3 = roadSeedFor('hardcore', 11);
-    await plantRoadSeed(ROADY, seed3);
-    await ok(ROADY, 'POST', '/api/road/start', { level: 'hardcore', itemIds: [await buy(ROADY, 'garama-and-madundung')] });
-    let last;
-    for (let k = 0; k < 11; k++) last = await ok(ROADY, 'POST', '/api/road/step');
-    expect(last.result.run).toMatchObject({ status: 'cashed', step: 11, multiplier: laneMultiplier('hardcore', 11) });
-    expect(last.result.run.payout.value).toBeCloseTo(45 * laneMultiplier('hardcore', 11), 2);
-  }, 30_000);
-
-  it('the tick closes a road run left alone for 30 minutes: the win after a step, the stake back before one', async () => {
-    await plantRoadSeed(ROADY, roadSeedFor('easy', 1));
-    await ok(ROADY, 'POST', '/api/road/start', { level: 'easy', itemIds: [await buy(ROADY, 'garama-and-madundung')] });
-    await ok(ROADY, 'POST', '/api/road/step');
-    const idle = () => pool.query(`UPDATE road_runs SET updated_at = now() - interval '31 minutes' WHERE user_id = $1 AND status = 'active'`, [ROADY]);
-    await idle();
+    expect((await call(ROADY, 'GET', '/api/road')).status).toBe(404);
+    expect((await call(ROADY, 'POST', '/api/road/start', { level: 'easy' })).status).toBe(404);
+    const open = (step: number) =>
+      pool.query(
+        `INSERT INTO road_runs (user_id, level, stake_value, stake, seed, hash, step) VALUES ($1, 'easy', 45, '["garama-and-madundung"]', 'seed', 'hash', $2)`,
+        [ROADY, step],
+      );
+    await open(1);
     sent.length = 0;
     await runTick();
     const r1 = (await pool.query(`SELECT status, payout FROM road_runs WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, [ROADY])).rows[0];
     expect(r1.status).toBe('cashed');
     expect(Number(r1.payout.value)).toBeCloseTo(45 * laneMultiplier('easy', 1), 2);
-    expect(sent.some((m) => m.chatId === ROADY && m.html.includes('полосе 1'))).toBe(true);
+    expect(sent.some((m) => m.chatId === ROADY && m.html.includes('убрали из игры') && m.html.includes('полосе 1'))).toBe(true);
 
-    await ok(ROADY, 'POST', '/api/road/start', { level: 'easy', itemIds: [await buy(ROADY, 'garama-and-madundung')] });
-    await idle();
+    await open(0);
     await runTick();
     expect((await pool.query(`SELECT status FROM road_runs WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, [ROADY])).rows[0].status).toBe('refunded');
     expect((await pool.query(`SELECT count(*)::int AS n FROM inventory WHERE user_id = $1 AND source = 'road_refund' AND brainrot_id = 'garama-and-madundung'`, [ROADY])).rows[0].n).toBe(1);
-    expect((await ok(ROADY, 'GET', '/api/road')).run).toBeNull();
   }, 20_000);
 
   const G = [3101, 3102, 3103, 3104, 3105, 3106, 3107];

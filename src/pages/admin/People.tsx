@@ -340,6 +340,26 @@ function PartnerField({ userId, percent }: { userId: number; percent: number | n
   );
 }
 
+/** A partner's chosen referral code (players themselves only get random ones). Old codes keep working. */
+function RefCodeField({ userId }: { userId: number }) {
+  const [value, setValue] = useState('');
+  useEffect(() => setValue(''), [userId]);
+  const save = useAdminAction((body: { code: string }) => adminApi<{ code: string }>(`/users/${userId}/ref-code`, 'POST', body), {
+    success: (r) => `Код партнёра: ${r.code} — старые ссылки игрока тоже работают`,
+  });
+  const valid = /^[A-Za-z0-9_]{4,16}$/.test(value);
+  return (
+    <Field label="Свой реф-код (для партнёров)" hint="4–16 символов: латиница, цифры, _. Игроки сами ставят только случайный код.">
+      <span className="ainput">
+        <input value={value} maxLength={16} autoCapitalize="characters" spellCheck={false} onChange={(e) => setValue(e.target.value.replace(/[^A-Za-z0-9_]/g, ''))} placeholder="BLOGGER" aria-label="Реф-код партнёра" />
+        <button type="button" className="btn btn--primary btn--sm" disabled={!valid || save.isPending} onClick={() => save.mutate({ code: value })}>
+          Поставить
+        </button>
+      </span>
+    </Field>
+  );
+}
+
 /** «Снять отыгрыш» (owners only): the player may withdraw at once; the server logs what was left. */
 function ClearWager({ userId, left }: { userId: number; left: number }) {
   const clear = useAdminAction(() => adminApi<{ cleared: number }>(`/users/${userId}/wager/clear`, 'POST'), {
@@ -436,6 +456,7 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
           </dl>
           {d.user.media && <MediaBadge platform={d.user.media} />}
           {me.user.isOwner && <PartnerField userId={d.user.id} percent={d.user.refPercent} />}
+          <RefCodeField userId={d.user.id} />
           {me.user.isOwner && d.user.wager.left > 0 && <ClearWager userId={d.user.id} left={d.user.wager.left} />}
           {me.user.isOwner && <AuditBlock key={d.user.id} userId={d.user.id} />}
           <div className="abuttons">

@@ -109,18 +109,15 @@ function Level({ s }: { s: Summary }) {
 }
 
 function LinkCard({ s }: { s: Summary }) {
-  const [editing, setEditing] = useState(false);
-  const [code, setCode] = useState(s.code);
   const [busy, setBusy] = useState(false);
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  // Players get random codes only (the owner, 2026-11-03); a chosen one is the admin's gift to partners.
+  async function renew() {
     setBusy(true);
     try {
-      await api('/api/referrals/code', { body: { code } });
+      await api('/api/referrals/code', { body: {} });
       sfx.coin();
-      toast('Код сохранён — ссылка обновилась', 'success');
-      setEditing(false);
+      toast('Новый код — ссылка обновилась, старая тоже работает', 'success');
       await queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
     } catch (err) {
       sfx.error();
@@ -139,27 +136,16 @@ function LinkCard({ s }: { s: Summary }) {
           <Icon name="copy" size={18} />
         </button>
       </div>
-      <span className="refs-link__label">Партнёрский код — друг вводит его в «Бонус-код». Менять можно раз в сутки, старые ссылки продолжают работать</span>
-      {editing ? (
-        <form className="refs-link__row" onSubmit={save}>
-          <span className="field__control refs-link__input">
-            <input value={code} maxLength={16} autoFocus autoCapitalize="characters" spellCheck={false} aria-label="Новый код" onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9_]/g, ''))} />
-          </span>
-          <button type="submit" className="btn btn--primary btn--sm" disabled={busy || code.length < 4}>
-            Сохранить
-          </button>
-        </form>
-      ) : (
-        <div className="refs-link__row">
+      <span className="refs-link__label">Партнёрский код — друг вводит его в «Бонус-код». Новый случайный код — раз в сутки, старые ссылки продолжают работать</span>
+      <div className="refs-link__row">
           <code className="refs-link__code">{s.code}</code>
-          <button type="button" className="icon-btn" aria-label="Изменить код" onClick={() => setEditing(true)}>
-            <Icon name="tag" size={18} />
+          <button type="button" className="icon-btn" aria-label="Новый случайный код" title="Новый случайный код" onClick={() => void renew()} disabled={busy}>
+            <Icon name="reset" size={18} />
           </button>
           <button type="button" className="icon-btn" aria-label="Скопировать код" onClick={() => copy(s.code, 'Код')}>
             <Icon name="copy" size={18} />
           </button>
-        </div>
-      )}
+      </div>
       <p className="refs-link__hint">
         Это и код партнёра: друг вводит его при пополнении звёздами — получает <b>+{PARTNER_DEPOSIT_PERCENT}%</b> к депозиту, а ты свой процент.
       </p>
@@ -348,7 +334,6 @@ function Promos() {
   const [amount, setAmount] = useState('10');
   const [uses, setUses] = useState('10');
   const [caseId, setCaseId] = useState<string | null>(null);
-  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
   const [made, setMade] = useState<string | null>(null);
@@ -363,11 +348,10 @@ function Promos() {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await act<{ code: string; cost: number }>('/api/referrals/promos', { type, amount: Number(amount) || 0, uses: usesN, caseId, code: code || undefined });
+      const r = await act<{ code: string; cost: number }>('/api/referrals/promos', { type, amount: Number(amount) || 0, uses: usesN, caseId });
       setMe(r.me);
       sfx.coin();
       toast(`Промокод ${r.result.code} создан — списано ${formatCoins(r.result.cost)} B`, 'success');
-      setCode('');
       setMade(promoAnnouncement(r.result.code, usesN, promoRewardText({ type, amount: type === 'coins' ? Math.floor(Number(amount) || 0) : 1, name: catalog.caseById.get(caseId ?? '')?.name })));
       await queryClient.invalidateQueries({ queryKey: ['referrals'] });
     } catch (err) {
@@ -432,14 +416,6 @@ function Promos() {
             <span className="field__label">Активаций</span>
             <span className="field__control">
               <input inputMode="numeric" value={uses} onChange={(e) => setUses(e.target.value.replace(/\D/g, '').slice(0, 3))} />
-            </span>
-          </label>
-          <label className="field">
-            <span className="field__label">
-              Код <span className="field__optional">(пусто — придумаем)</span>
-            </span>
-            <span className="field__control">
-              <input value={code} maxLength={24} autoCapitalize="characters" spellCheck={false} placeholder="MYCODE" onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9_]/g, ''))} />
             </span>
           </label>
         </div>

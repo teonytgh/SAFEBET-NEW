@@ -126,3 +126,28 @@ export function verifyLiveTicket(ticket: string, now = Date.now()): number | nul
   if (!timingSafeEqual(Buffer.from(sig), Buffer.from(m[3]!)) || Number(m[2]) < now) return null;
   return Number(m[1]);
 }
+
+// ---------- Who is online ----------
+
+/** Open apps right now: players with a live socket (staff included) and the sockets themselves. */
+export interface OnlineCount {
+  players: number;
+  sockets: number;
+}
+
+let onlineSource: (() => Promise<OnlineCount>) | null = null;
+
+/** The Worker plugs in the LiveHub's count; tests and the local server leave it empty (null = unknown). */
+export function useOnline(source: (() => Promise<OnlineCount>) | null) {
+  onlineSource = source;
+}
+
+export async function onlineNow(): Promise<OnlineCount | null> {
+  if (!onlineSource) return null;
+  try {
+    return await onlineSource();
+  } catch (e) {
+    console.error('online count failed', e);
+    return null;
+  }
+}

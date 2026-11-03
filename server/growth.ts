@@ -5,9 +5,9 @@ import { HttpError, bad, forbidden, notFound } from './errors';
 import { type Viewer } from './auth';
 import { ensureSchema } from './autoMigrate';
 import { getSettings } from './settings';
-import { db, ms, num, one, q } from './db';
+import { db, ms, num, one, q, tx } from './db';
 import { promo, siteUrl } from './env';
-import { ensureRefCode, refLink } from './referrals';
+import { assignRefCode, ensureRefCode, refLink } from './referrals';
 import { BotRefusal, botCall, escapeHtml } from './telegram';
 import { int, str, type Body } from './validate';
 import { notStaff } from './staff';
@@ -107,6 +107,15 @@ export async function setPartner(v: Viewer, idParam: string, body: Body) {
   const rows = await q('UPDATE users SET ref_percent = $2 WHERE id = $1 RETURNING id', [id, percent === null ? null : round2(percent)]);
   if (!rows.length) throw notFound('Игрок не найден');
   return { percent };
+}
+
+/** An admin gives a player (a partner, a blogger) a chosen referral code; players themselves only get random ones. */
+export async function setPartnerCode(v: Viewer, idParam: string, body: Body) {
+  if (!v.isAdmin) throw forbidden('Только для админов');
+  const id = int(idParam, 'игрок');
+  const code = str(body.code, 'код', 4, 16).trim();
+  const saved = await tx((c) => assignRefCode(c, id, code));
+  return { code: saved, link: refLink(saved) };
 }
 
 const TAG_RE = /^[a-z0-9_]{3,32}$/;

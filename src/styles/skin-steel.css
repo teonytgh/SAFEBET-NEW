@@ -322,7 +322,7 @@
  * like a fill level: 0 % at the bottom, 50 % at the sides, 100 % at the top.
  */
 :root[data-skin='steel'] .uring--steel {
-  --size: min(74vw, 290px);
+  --size: min(68vw, 270px);
   --dial-turn: calc(180deg - var(--chance) / 2);
 }
 
@@ -430,13 +430,11 @@
 }
 
 :root[data-skin='steel'] .uring--steel .uring__logo {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 70%;
-  opacity: 0.1;
-  filter: grayscale(1) brightness(1.6);
-  z-index: -1;
+  position: static;
+  width: 30%;
+  margin-bottom: 2px;
+  opacity: 0.9;
+  filter: drop-shadow(0 3px 6px oklch(0 0 0 / 0.5));
 }
 
 :root[data-skin='steel'] .uring--steel .uring__chance {
@@ -804,4 +802,9 @@
 
 :root[data-skin='steel'] .uring--steel.is-lose .uring__core {
   background: radial-gradient(circle at 50% 35%, oklch(0.34 0.12 27), oklch(0.2 0.07 25) 80%);
+}
+
+/* The upgrader keeps off the screen edges a little (the owner: «чуть отдали от экрана»). */
+:root[data-skin='steel'] .up-stage {
+  padding: 14px 12px 18px;
 }

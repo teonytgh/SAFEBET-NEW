@@ -176,8 +176,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   riding the track and pointing in, our BC mark in the middle with the chance under it; no stage light behind it.
 - Case cards (iteration 37): up to three brainrots of the case stroll along the bottom of the art (`CaseWalkers`,
   transform only, paused off screen by `useOnscreen`, none with reduced motion, none for a mystery case).
-- Upgrader minimum stake (iteration 38, the owner: «апгрейдить от 10»): `MIN_UPGRADE_STAKE` 10 B in total
-  (`stake_too_small`; the page says so instead of the spin button).
+- Upgrader minimum stake: none since 2026-11-03 (the owner: «хоть от 1 монетного брейнрота»; it was 10 B since iteration
+  38): `MIN_UPGRADE_STAKE` 0.01 B — any brainrot.
 - Wagering ×2 since iteration 38 (the owner: «отыгрыш до х2»): Worker migration `wager_x2` set `withdraw_rules`
   wagerDeposit/wagerBonus to 2 and the SQL `wager_rate` default to 2 (`DEFAULT_WITHDRAW_RULES` too); requirements
   counted before stay, new credits count ×2.
@@ -285,6 +285,13 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   admin promo codes can't take a player's partner code (`codeTaken`). Danger-zone tries are serialised per owner.
 - Case items of switched-off brainrots stay in the case: the healer only INSERTs, the editor's save deletes only rows
   of brainrots that are on (or that it sent).
+- Timings like caser.gg's (measured on the owner's videos, 2026-11-03): a case opening lifts ~2 s and spins 6.5 s
+  (`TIMING.slow` in CaseOpening.tsx), the upgrader spins 4.5 s / 6 turns (`SPIN.normal`). The reel's overshoot never
+  leaves the winning card (it used to stop on the next, often dearer, card and slide back — a fake near-miss the owner
+  reported). Ticks are a dry same-pitch click (`sfx.reelTick`), haptics `tick` (rigid) per card / mark near the end and
+  `land` (heavy) on the stop. The bot's /start has «💳 Пополнить» (`?open=deposit` → the deposit sheet,
+  `takePendingSheet`); before the first deposit the header «+» reads «Пополнить» with a slow pulse. Admin «Обзор» shows
+  «Онлайн сейчас» (players with an open app: `LiveHub.online()` via `useOnline` in server/live.ts).
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones). No motion blur and no
   animated `filter` (the owner disliked the blur at the start, and it cost frames): only transform/opacity animate; the
@@ -314,7 +321,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   The code button (and `/code`) asks by force-reply and activates through `activatePromo` with the app's gates
   (`viewerOf` in `auth.ts`: ban, maintenance, freeze). A friend's link / `friend` payload adds a line on top.
 - Referrals (`server/referrals.ts`, rules in `shared/bonuses.ts`): code + link `t.me/braincrashbot?start=r-<code>`
-  (code changeable once a day; old codes stay the owner's in `ref_code_history`), partner code in «Бонус-код»,
+  (since 2026-11-03 a player's code is RANDOM only — «Новый код» swaps it for a fresh random one once a day; a chosen
+  code is an admin's gift to a partner: admin player card → «Свой реф-код», `POST /api/admin/users/:id/ref-code`,
+  `assignRefCode`; players' own promo codes are random `GG……` too; Worker migration `random_ref_codes` moved every
+  non-partner's custom code to a random one; old codes stay the owner's in `ref_code_history`, so shared links work), partner code in «Бонус-код»,
   players' own promo codes (paid up front, only after a real deposit). One referrer per account, forever
   (`bindReferral`: row locks, self/loop refused); a player already bound who follows someone else's link counts for
   nobody — no case, no invite, not even a click (`recordClick`). The referrer gets 5 / 7 / 10 / 12 / 15 % (levels at
@@ -335,7 +345,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   deposit share — never drop it or lower it below ~2.5. Net deposits, so depositing and withdrawing again never pays
   twice. The «Рефералы» page shows the ladder (reward first), the rule, each friend's progress on both conditions and
   running invite races.
-- «Дорога» (`#/road`, menu item, `server/road.ts`, rules in `shared/road.ts`, tables `road_seeds`, `road_runs`): our
+- «Дорога» was REMOVED on 2026-11-03 (the owner: «дорогу удали»): no page, menu item, routes or quest template; the
+  tick's `closeIdleRoads` now closes every open run at once (a crossed lane cashed out, an untouched stake back) with
+  «Дорогу убрали из игры»; `server/road.ts`, `shared/road.ts`, the tables and `road.css` stay (mines reuse its classes).
+  What it was: «Дорога» (`#/road`, menu item, `server/road.ts`, rules in `shared/road.ts`, tables `road_seeds`, `road_runs`): our
   take on Chicken Road on brainrot stakes (1–5, coins → `items_only`). Levels Лёгкий / Средний / Сложный / Хардкор =
   4 / 12 / 20 / 30 % crash per lane over 24 / 22 / 17 / 11 lanes; lane k pays floor2(0.94 / (1 − p)^k) (the house
   keeps 6 % wherever the player leaves), lanes above x50 are cut, a step whose win would pass 25 000 B is refused

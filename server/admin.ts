@@ -1,3 +1,4 @@
+import { onlineNow } from './live';
 import { AUTO_PROMO_WORDS, currentPromo } from '../shared/promo';
 import { MIN_FIXED_CHANCE, OKUP_CUTS } from '../shared/cases';
 import { STAR_RATE_MAX, STAR_RATE_MIN } from '../shared/stars';
@@ -82,7 +83,10 @@ export async function stats() {
        (SELECT coalesce(sum(stars), 0) FROM star_payments) AS stars,
        (SELECT coalesce(sum(stars), 0) FROM star_payments WHERE created_at > now() - interval '24 hours') AS stars24`,
   );
-  return Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, num(v)]));
+  const online = await onlineNow();
+  const counts: Record<string, number | null> = Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, num(v)]));
+  counts.online = online?.players ?? null;
+  return counts;
 }
 
 // ---------- Users ----------

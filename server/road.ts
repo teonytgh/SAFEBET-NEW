@@ -225,6 +225,9 @@ export async function cashoutRoad(v: Viewer): Promise<{ run: RoadRun }> {
  * the lane is already crossed), before one the same brainrots go back.
  */
 export async function closeIdleRoads(now = Date.now()) {
+  // «Дорога» was removed (2026-11-03, the owner: «дорогу удали»): every run still open is closed now, not after 30 min
+  // idle — a crossed lane is cashed out for the player, an untouched stake goes back as the same brainrots.
+  now += ROAD_IDLE_MS;
   const stale = await q<{ id: string }>(
     `SELECT id FROM road_runs WHERE status = 'active' AND updated_at < $1 ORDER BY updated_at LIMIT 20`,
     [new Date(now - ROAD_IDLE_MS)],
@@ -247,8 +250,8 @@ export async function closeIdleRoads(now = Date.now()) {
       notify(
         num(done.user_id),
         done.status === 'refunded'
-          ? '🛣 Забег в «Дороге» простоял 30 минут без шага — ставка вернулась в инвентарь.'
-          : `🛣 Ты оставил забег в «Дороге» на полосе ${done.step} — выигрыш <b>${value.toLocaleString('ru-RU')} B</b> уже в инвентаре.`,
+          ? '🛣 «Дорогу» убрали из игры — твоя ставка вернулась в инвентарь.'
+          : `🛣 «Дорогу» убрали из игры — твой забег закрыт на полосе ${done.step}, выигрыш <b>${value.toLocaleString('ru-RU')} B</b> уже в инвентаре.`,
       ),
     );
   }

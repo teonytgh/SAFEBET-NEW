@@ -2293,3 +2293,51 @@ button.nav__link {
   display: flex;
   gap: 8px;
 }
+
+/* Before the first deposit the «+» is a labelled button with a slow pulse (transform/opacity only, one long cycle). */
+.balance-chip--cta .balance-chip__plus {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  gap: 4px;
+  padding: 0 10px 0 8px;
+  font: 800 11px/1 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.balance-chip--cta .balance-chip__plus::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  animation: cta-pulse 2.4s var(--ease-out) infinite;
+  pointer-events: none;
+}
+
+@keyframes cta-pulse {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25, 1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balance-chip--cta .balance-chip__plus::after {
+    animation: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .balance-chip__cta {
+    display: none;
+  }
+}

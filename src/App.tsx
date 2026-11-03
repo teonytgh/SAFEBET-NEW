@@ -1,3 +1,4 @@
+import { openSheet } from './store/ui';
 import { useQuery } from '@tanstack/react-query';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
@@ -26,7 +27,7 @@ import { ApiError, useGate } from './api/client';
 import { catalogQuery, meQuery, useMe } from './api/queries';
 import { useLiveUpdates } from './lib/live';
 import { navigate, useRoute, type RouteState } from './lib/router';
-import { bindBackButton, getInitData } from './lib/telegram';
+import { bindBackButton, getInitData, takePendingSheet } from './lib/telegram';
 import { useLayout } from './store/layout';
 import { CasePage } from './pages/CasePage';
 import { Dice } from './pages/Dice';
@@ -45,7 +46,6 @@ const LOADERS = {
   faq: () => import('./pages/Faq'),
   referrals: () => import('./pages/Referrals'),
   crash: () => import('./pages/Crash'),
-  road: () => import('./pages/Road'),
   mines: () => import('./pages/Mines'),
   sky: () => import('./pages/Sky'),
   squid: () => import('./pages/Squid'),
@@ -64,7 +64,6 @@ const Referrals = lazy(() => LOADERS.referrals().then((m) => ({ default: m.Refer
 /** The Meowl tour: only new players (and replays from Настройки) load it. */
 const TourHost = lazy(() => import('./components/Tour'));
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
-const Road = lazy(() => LOADERS.road().then((m) => ({ default: m.Road })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
 const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
 const Squid = lazy(() => LOADERS.squid().then((m) => ({ default: m.Squid })));
@@ -95,8 +94,6 @@ function Page({ route }: { route: RouteState }) {
       return <Crash />;
     case 'fuse':
       return <Fuse />;
-    case 'road':
-      return <Road />;
     case 'mines':
       return <Mines />;
     case 'sky':
@@ -151,6 +148,10 @@ function Shell() {
 
   useEffect(prefetchPages, []);
   useEffect(() => bgMusic.start(), []);
+  // The bot's «💳 Пополнить» opens the app straight on the deposit sheet.
+  useEffect(() => {
+    if (takePendingSheet() === 'deposit') openSheet('deposit');
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);

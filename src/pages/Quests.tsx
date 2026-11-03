@@ -25,7 +25,8 @@ const GAME_ROUTE: Record<QuestGame, RouteName> = {
   fuse: 'fuse',
   dice: 'dice',
   mines: 'mines',
-  road: 'road',
+  // «Дорога» is gone; a road quest still in a stored set leads home.
+  road: 'home',
 };
 
 const ticketsWord = (n: number) => {

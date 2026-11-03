@@ -394,29 +394,50 @@ export async function transferRefBalance(v: Viewer) {
 const CODE_RE = /^[A-Za-z0-9_]{4,16}$/;
 
 /** A personal code, once a day; the old one is kept in the history and still brings friends to you. */
-export async function setRefCode(v: Viewer, body: Body) {
+/**
+ * A player's code is random (2026-11-03, the owner: «кастом название ставить нельзя — только рандом; кастом ставит
+ * только админ партнёрам»): «Новый код» swaps it for a fresh random one, once a day. An admin gives a partner a
+ * chosen code with `assignRefCode` (admin player card). Old codes stay the owner's in ref_code_history, so links
+ * already shared keep working.
+ */
+export async function setRefCode(v: Viewer, _body: Body) {
   assertActive(v);
-  const code = str(body.code, 'код', 4, 16).trim();
-  if (!CODE_RE.test(code)) throw bad('invalid', 'Код: 4–16 символов, латиница, цифры и _');
   await ensureRefCode(db, v.id);
   return tx(async (c) => {
-    const { rows } = await c.query<{ ref_code: string; ref_code_changed_at: string | null }>('SELECT ref_code, ref_code_changed_at FROM users WHERE id = $1 FOR UPDATE', [v.id]);
-    const old = rows[0]!.ref_code;
-    if (old === code) return { code, link: refLink(code) };
+    const { rows } = await c.query<{ ref_code_changed_at: string | null }>('SELECT ref_code_changed_at FROM users WHERE id = $1 FOR UPDATE', [v.id]);
     const changed = ms(rows[0]!.ref_code_changed_at);
     if (changed && Date.now() - changed < REF_CODE_COOLDOWN_MS) throw bad('cooldown', 'Код можно менять раз в сутки', { nextAt: changed + REF_CODE_COOLDOWN_MS });
-    if (await codeTaken(c, code, v.id)) throw bad('taken', 'Такой код уже занят');
-    try {
-      await c.query('INSERT INTO ref_code_history (code_lc, user_id) VALUES ($1, $2) ON CONFLICT (code_lc) DO NOTHING', [old.toLowerCase(), v.id]);
-      // Taking back one of your own old codes moves it out of the history.
-      await c.query('DELETE FROM ref_code_history WHERE code_lc = $1 AND user_id = $2', [code.toLowerCase(), v.id]);
-      await c.query('UPDATE users SET ref_code = $2, ref_code_changed_at = now() WHERE id = $1', [v.id, code]);
-    } catch (e) {
-      if ((e as { code?: string }).code === '23505') throw bad('taken', 'Такой код уже занят');
-      throw e;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const code = newCode(8);
+      if (await codeTaken(c, code)) continue;
+      return { code: await swapRefCode(c, v.id, code), link: refLink(code) };
     }
-    return { code, link: refLink(code) };
+    throw new Error('could not allocate a referral code');
   });
+}
+
+/** Admins only: a partner's chosen code (4–16 characters). */
+export async function assignRefCode(c: Queryable, userId: number, code: string) {
+  if (!CODE_RE.test(code)) throw bad('invalid', 'Код: 4–16 символов, латиница, цифры и _');
+  await ensureRefCode(c, userId);
+  if (await codeTaken(c, code, userId)) throw bad('taken', 'Такой код уже занят');
+  return swapRefCode(c, userId, code);
+}
+
+async function swapRefCode(c: Queryable, userId: number, code: string): Promise<string> {
+  const { rows } = await c.query<{ ref_code: string }>('SELECT ref_code FROM users WHERE id = $1 FOR UPDATE', [userId]);
+  const old = rows[0]!.ref_code;
+  if (old === code) return code;
+  try {
+    await c.query('INSERT INTO ref_code_history (code_lc, user_id) VALUES ($1, $2) ON CONFLICT (code_lc) DO NOTHING', [old.toLowerCase(), userId]);
+    // Taking back one of your own old codes moves it out of the history.
+    await c.query('DELETE FROM ref_code_history WHERE code_lc = $1 AND user_id = $2', [code.toLowerCase(), userId]);
+    await c.query('UPDATE users SET ref_code = $2, ref_code_changed_at = now() WHERE id = $1', [userId, code]);
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') throw bad('taken', 'Такой код уже занят');
+    throw e;
+  }
+  return code;
 }
 
 // ---------- Players' own promo codes ----------
@@ -438,7 +459,8 @@ export async function createUserPromo(v: Viewer, body: Body) {
   assertActive(v);
   const type = body.type === 'case' ? 'case' : 'coins';
   const uses = int(body.uses, 'активаций', 1, MAX_USES);
-  const custom = typeof body.code === 'string' && body.code.trim() ? body.code.trim() : null;
+  // Players' codes are random; only an admin picks the name (the owner, 2026-11-03).
+  const custom = v.isAdmin && typeof body.code === 'string' && body.code.trim() ? body.code.trim() : null;
   if (custom && !/^[A-Za-z0-9_]{4,24}$/.test(custom)) throw bad('invalid', 'Код: 4–24 символа, латиница, цифры и _');
   return tx(async (c) => {
     if (!(await hasDeposited(c, v.id))) throw bad('need_deposit', 'Свои промокоды открываются после первого пополнения');

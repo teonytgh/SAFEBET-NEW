@@ -36,7 +36,7 @@ const MAX_ITEMS = 5;
  * down all the way; «быстро» stays for those in a hurry.
  */
 const SPIN = {
-  normal: { ms: 3500, turns: 5 },
+  normal: { ms: 4500, turns: 6 },
   fast: { ms: 1600, turns: 3 },
 };
 

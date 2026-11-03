@@ -11,9 +11,8 @@ import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections
 import { cashOutCrash, startCrash, waitCrash } from './crash';
 import { fuseState, runFuse } from './fuse';
 import * as tacos from './tacos';
-import { cashoutRoad, roadState, startRoad, stepRoad } from './road';
 import { cashoutMines, minesState, pickMines, startMines } from './mines';
-import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, setPartner, shareWin } from './growth';
+import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, setPartner, setPartnerCode, shareWin } from './growth';
 import { claimQuest, questsState } from './quests';
 import { claimRankGift, rankState } from './ranks';
 import * as giveaways from './giveaways';
@@ -113,10 +112,6 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/sky/pick', access: 'user', handler: ({ v, body }) => sky.skyPick(v, body) },
   { method: 'GET', path: '/api/fuse', access: 'user', handler: ({ v }) => fuseState(v) },
   { method: 'POST', path: '/api/fuse', access: 'user', withMe: true, handler: ({ v, body }) => runFuse(v, body) },
-  { method: 'GET', path: '/api/road', access: 'user', handler: ({ v }) => roadState(v) },
-  { method: 'POST', path: '/api/road/start', access: 'user', withMe: true, handler: ({ v, body }) => startRoad(v, body) },
-  { method: 'POST', path: '/api/road/step', access: 'user', withMe: true, handler: ({ v }) => stepRoad(v) },
-  { method: 'POST', path: '/api/road/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutRoad(v) },
   { method: 'POST', path: '/api/legal/accept', access: 'user', withMe: true, handler: ({ v, body }) => acceptTerms(v, body) },
   { method: 'POST', path: '/api/onboarding', access: 'user', withMe: true, handler: ({ v }) => finishOnboarding(v) },
   { method: 'GET', path: '/api/ranks', access: 'user', handler: ({ v }) => rankState(v) },
@@ -176,6 +171,7 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/users/:id/audit', access: 'admin', handler: ({ v, params }) => audit.playerAudit(v, params.id!) },
   { method: 'POST', path: '/api/admin/give', access: 'admin', handler: ({ v, body }) => admin.give(v, body) },
   { method: 'POST', path: '/api/admin/users/:id/partner', access: 'admin', handler: ({ v, params, body }) => setPartner(v, params.id!, body) },
+  { method: 'POST', path: '/api/admin/users/:id/ref-code', access: 'admin', handler: ({ v, params, body }) => setPartnerCode(v, params.id!, body) },
   { method: 'GET', path: '/api/pass', access: 'user', handler: ({ v }) => pass.passState(v) },
   { method: 'POST', path: '/api/pass/claim', access: 'user', withMe: true, handler: ({ v, body }) => pass.claimPass(v, body) },
   { method: 'POST', path: '/api/pass/buy', access: 'user', handler: ({ v }) => pass.buyPlus(v) },

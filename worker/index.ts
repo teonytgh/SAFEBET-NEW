@@ -7,7 +7,7 @@ import pg from 'pg';
 import pgCrypto from 'pg/lib/crypto/utils';
 import { runWithPool, type PoolLike } from '../server/db';
 import { useEnv } from '../server/env';
-import { verifyLiveTicket, withLiveScope, type LivePush, type LiveTopic } from '../server/live';
+import { useOnline, verifyLiveTicket, withLiveScope, type LivePush, type LiveTopic } from '../server/live';
 import { dropsByIds, type LiveDrop } from '../server/liveDrops';
 import { handle } from '../server/router';
 import { useRooms, verifyRoomTicket } from '../server/rooms/bridge';
@@ -43,6 +43,7 @@ const room = (env: Env, name: string) => env.ROOMS.get(env.ROOMS.idFromName(name
 
 function setup(env: Env) {
   useEnv(env);
+  useOnline(() => hub(env).online());
   useRooms({
     send: (name, msg) => room(env, name).send(name, msg),
     call: (name, op, arg) => room(env, name).call(name, op, arg),
@@ -236,6 +237,17 @@ export class LiveHub extends DurableObject<Env> {
         // Closing socket.
       }
     }
+  }
+
+  /** The admin's «Онлайн сейчас»: distinct players with an open app, and the open sockets. */
+  async online(): Promise<{ players: number; sockets: number }> {
+    const players = new Set<string>();
+    let sockets = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      sockets++;
+      for (const tag of this.ctx.getTags(ws)) if (tag.startsWith('u:') && tag !== 'u:0') players.add(tag);
+    }
+    return { players: players.size, sockets };
   }
 
   async webSocketClose(ws: WebSocket, code: number): Promise<void> {

@@ -66,7 +66,22 @@ function supports(version: string): TelegramWebApp | null {
  */
 function applyDeepLink() {
   const open = new URLSearchParams(window.location.search).get('open');
+  // `?open=deposit` (the bot's «💳 Пополнить»): the home page with the deposit sheet open (App picks it up).
+  if (open === 'deposit') {
+    pendingSheet = 'deposit';
+    window.history.replaceState(null, '', `${window.location.pathname}#/`);
+    return;
+  }
   if (open && /^[a-z]+(\/[a-z0-9-]+)?$/.test(open)) window.history.replaceState(null, '', `${window.location.pathname}#/${open}`);
+}
+
+let pendingSheet: 'deposit' | null = null;
+
+/** A sheet a bot button asked for (once). */
+export function takePendingSheet(): 'deposit' | null {
+  const s = pendingSheet;
+  pendingSheet = null;
+  return s;
 }
 
 export function initTelegram() {
@@ -186,10 +201,13 @@ export function getInitData(): string {
   return webApp()?.initData ?? '';
 }
 
-export function haptic(kind: 'success' | 'error' | 'tap' | 'select') {
+export function haptic(kind: 'success' | 'error' | 'tap' | 'select' | 'tick' | 'land') {
   const tg = supports('6.1');
   if (!tg) return;
   if (kind === 'tap') tg.HapticFeedback.impactOccurred('light');
+  // A reel or the upgrader needle passing a card / a mark: a short hard knock (like the tick sound); the stop: heavy.
+  else if (kind === 'tick') tg.HapticFeedback.impactOccurred('rigid');
+  else if (kind === 'land') tg.HapticFeedback.impactOccurred('heavy');
   else if (kind === 'select') tg.HapticFeedback.selectionChanged();
   else tg.HapticFeedback.notificationOccurred(kind);
 }

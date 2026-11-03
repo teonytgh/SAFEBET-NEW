@@ -88,6 +88,7 @@ export function Admin({ section }: { section: string | null }) {
 }
 
 const TILES: { key: string; label: string; coins?: boolean }[] = [
+  { key: 'online', label: 'Онлайн сейчас' },
   { key: 'users', label: 'Игроков' },
   { key: 'active24', label: 'Активны за 24 ч' },
   { key: 'games24', label: 'Игр за 24 ч' },
@@ -113,7 +114,7 @@ function Overview() {
       <div className="atiles">
         {TILES.map((t) => (
           <div key={t.key} className={cx('atile', t.key === 'withdrawals' && (stats.data?.withdrawals ?? 0) > 0 && 'is-alert')}>
-            <span className="atile__value">{stats.data ? formatCoins(stats.data[t.key] ?? 0) : '…'}</span>
+            <span className="atile__value">{!stats.data ? '…' : stats.data[t.key] == null ? '—' : formatCoins(stats.data[t.key] ?? 0)}</span>
             <span className="atile__label">{t.label}</span>
           </div>
         ))}

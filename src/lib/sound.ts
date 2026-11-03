@@ -217,7 +217,11 @@ export const sfx = {
     tone({ freq: 1320, type: 'triangle', dur: 0.08, vol: 0.08 });
     tone({ freq: 1980, type: 'triangle', dur: 0.14, vol: 0.07, delay: 0.07 });
   },
-  win: () => [523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.22, vol: 0.09, delay: i * 0.08 })),
+  win: () => {
+    burst({ dur: 0.35, vol: 0.05, from: 6000, to: 9000, type: 'highpass' });
+    [784, 1175, 1568].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.32, vol: 0.085, delay: i * 0.07 }));
+    tone({ freq: 2349, type: 'sine', dur: 0.45, vol: 0.035, delay: 0.2 });
+  },
   /** «Небо Meowl»: an admin dropped a rare egg — a shimmer and a rising horn call. */
   eggAlert: () => {
     burst({ dur: 0.7, vol: 0.06, from: 6000, to: 9000, type: 'highpass' });
@@ -241,15 +245,19 @@ export const sfx = {
     [1568, 2093].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.5, vol: 0.05, delay: 0.4 + i * 0.1 }));
   },
   lose: () => {
-    tone({ freq: 330, to: 140, type: 'sawtooth', dur: 0.45, vol: 0.05 });
-    tone({ freq: 220, to: 90, type: 'sine', dur: 0.5, vol: 0.08, delay: 0.05 });
+    burst({ dur: 0.08, vol: 0.12, from: 1200, to: 300, type: 'lowpass' });
+    tone({ freq: 196, to: 98, type: 'triangle', dur: 0.38, vol: 0.09 });
+    tone({ freq: 147, to: 73, type: 'sine', dur: 0.45, vol: 0.09, delay: 0.04 });
   },
   whoosh: () => burst({ dur: 0.45, vol: 0.12, from: 400, to: 3200, type: 'bandpass' }),
   open: () => {
     burst({ dur: 0.35, vol: 0.12, from: 600, to: 4000, type: 'bandpass' });
     tone({ freq: 880, to: 1760, type: 'sine', dur: 0.35, vol: 0.05, delay: 0.1 });
   },
-  land: () => tone({ freq: 190, to: 80, type: 'sine', dur: 0.16, vol: 0.14 }),
+  land: () => {
+    burst({ dur: 0.06, vol: 0.14, from: 3500, to: 900, type: 'bandpass' });
+    tone({ freq: 160, to: 70, type: 'sine', dur: 0.18, vol: 0.16 });
+  },
   /** Fingers snapping: a dry, bright click with a little room. */
   snap: () => {
     burst({ dur: 0.05, vol: 0.55, from: 9000, to: 2500, type: 'bandpass' });
@@ -326,14 +334,19 @@ export const sfx = {
    * lets it get heavier as it slows down.
    */
   reelTick: (speed: number) => {
+    // 2026-11-03 (the owner: «звуки как у кейсера»): our own synthesised tick in that character — a dry, short
+    // mechanical click of the same pitch on every card (a tight high noise snap + a woody «tok»), a little louder as the
+    // reel slows, instead of the pitch sliding with the speed.
     const now = performance.now();
-    if (now - lastTick < 34) return;
+    if (now - lastTick < 30) return;
     lastTick = now;
     const ac = audio();
     if (!ac) return;
     const v = Math.max(0, Math.min(1, speed));
-    tone({ freq: 900 + v * 900, to: 500 + v * 400, type: 'triangle', dur: 0.03, vol: 0.05 - v * 0.02 });
-    burst({ dur: 0.025, vol: 0.05, from: 4000, to: 1500, type: 'highpass' });
+    const loud = 0.75 + (1 - v) * 0.35;
+    burst({ dur: 0.012, vol: 0.16 * loud, from: 9000, to: 5000, type: 'highpass' });
+    tone({ freq: 1750, to: 1150, type: 'sine', dur: 0.022, vol: 0.06 * loud });
+    tone({ freq: 420, to: 300, type: 'triangle', dur: 0.03, vol: 0.035 * loud });
   },
   /** The drop is revealed: the dearer, the grander. */
   reveal: (tier: 'common' | 'rare' | 'epic' | 'legendary' | 'secret') => {

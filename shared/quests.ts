@@ -159,7 +159,6 @@ const DAILY: readonly Template[] = [
   turnover('battle', 100, 'Батл Лос Хакерс', `Сыграй в батлах на ${B(100)} B.`, '/brainrots/los-hackers.webp'),
   turnover('case', 150, 'Разминка Гарамы', `Открой любые платные кейсы на ${B(150)} B.`, '/brainrots/garama-and-madundung.webp'),
   turnover('mines', 100, 'Сапёр', `Сыграй в «Мины» на ${B(100)} B.`, '/brainrots/los-tictacs.webp'),
-  turnover('road', 100, 'Перейди дорогу', `Сыграй в «Дорогу» на ${B(100)} B.`, '/brainrots/wave-rider.webp'),
   plays('fuse', 1, 50, 'Покорми дом', 'Сделай FUSE со ставкой от 50 B.', '/brainrots/la-grande-combinasion.webp'),
   plays('dice', 3, 10, 'Брось кубики', 'Сыграй в колор-дайс 3 раза со ставкой от 10 B.', '/brainrots/money-money-puggy.webp'),
 ];

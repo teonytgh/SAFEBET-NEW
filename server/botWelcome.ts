@@ -53,6 +53,8 @@ export function welcome(chatId: number, origin: string, opts: { intro?: string; 
       inline_keyboard: [
         ...links(),
         [{ text: '🎮 Играть', web_app: { url: `${origin}/${opts.open ? `?open=${opts.open}` : ''}` } }],
+        // Straight to the deposit sheet (the owner: «кнопка в боте — пополнить, перекидывает в раздел пополнений»).
+        [{ text: '💳 Пополнить', web_app: { url: `${origin}/?open=deposit` } }],
         [{ text: '🎟 Ввести код', callback_data: CODE_BUTTON }],
       ],
     },

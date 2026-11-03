@@ -64,7 +64,11 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     const end = -(winIndex * step + step / 2 - width / 2 + jitter.current);
     const cards = Array.from(el.children) as HTMLElement[];
     const calm = reducedMotion();
-    const overshoot = calm || instant ? 0 : step * (0.16 + Math.random() * 0.12);
+    // The overshoot never carries the marker onto the next card: it stopped on the next (often dearer) card and slid back
+    // to the real drop — a fake near-miss (the owner's bug report). It stays inside the winning card, 10 px from its edge.
+    const card = (cards[winIndex]?.offsetWidth || step - 8);
+    const room = Math.max(0, card - (step / 2 + jitter.current) - 10);
+    const overshoot = calm || instant ? 0 : Math.min(step * (0.16 + Math.random() * 0.12), room);
     const wind = calm || instant ? 0 : step * 0.22;
     let center = -1;
     let frame = 0;
@@ -85,7 +89,7 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
         if (sound && center !== -1) {
           if (ticks) sfx.reelTick(speed);
           marker?.current?.animate([{ transform: 'translateX(-50%) scaleY(1.12)' }, { transform: 'translateX(-50%) scaleY(1)' }], { duration: 140 });
-          if (ticks && speed < 0.18) haptic('select');
+          if (ticks && speed < 0.3) haptic('tick');
         }
         center = index;
       }
@@ -96,6 +100,7 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
       finished = true;
       cancelAnimationFrame(frame);
       place(end, 0, false);
+      if (!instant && ticks) haptic('land');
       landed.current();
     };
 

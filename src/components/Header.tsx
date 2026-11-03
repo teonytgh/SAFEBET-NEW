@@ -3,7 +3,7 @@ import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { useMe } from '../api/queries';
-import { formatCoins, formatCompactCoins } from '../lib/format';
+import { cx, formatCoins, formatCompactCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { openMenu, openSheet } from '../store/ui';
 
@@ -21,7 +21,7 @@ export function Header() {
         </a>
         <button
           type="button"
-          className="balance-chip"
+          className={cx('balance-chip', !user.deposited && 'balance-chip--cta')}
           data-tour="balance"
           aria-label={`Баланс ${formatCoins(user.balance)} монет. Пополнить`}
           onClick={() => openSheet('deposit')}
@@ -32,6 +32,8 @@ export function Header() {
           </span>
           <span className="balance-chip__plus">
             <Icon name="plus" size={14} />
+            {/* Until the first deposit the «+» says what it does and glows a little (the owner: «заметнее с первого запуска»). */}
+            {!user.deposited && <span className="balance-chip__cta">Пополнить</span>}
           </span>
         </button>
         <a href={routeHref('profile')} className="topbar__me" aria-label="Профиль и инвентарь">
