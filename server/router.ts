@@ -22,7 +22,7 @@ import { HttpError, forbidden } from './errors';
 import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
 import * as games from './games';
-import { broadcast, liveTicket, markViewer } from './live';
+import { broadcast, liveTicket, markViewer, publicOnline } from './live';
 import { buildMe } from './me';
 import { recentDrops } from './liveDrops';
 import { publicProfile, searchPlayers } from './players';
@@ -96,6 +96,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/upgrade', access: 'user', withMe: true, handler: ({ v, body }) => games.upgrade(v, body) },
   { method: 'POST', path: '/api/dice', access: 'user', withMe: true, handler: ({ v, body }) => games.dice(v, body) },
   { method: 'GET', path: '/api/drops/live', access: 'user', handler: () => recentDrops() },
+  { method: 'GET', path: '/api/online', access: 'user', handler: () => publicOnline() },
   { method: 'POST', path: '/api/case/open', access: 'user', withMe: true, handler: ({ v, body }) => games.openCase(v, body) },
   { method: 'GET', path: '/api/case/opened/:requestId', access: 'user', withMe: true, handler: ({ v, params }) => games.openedCase(v, params.requestId!) },
   { method: 'POST', path: '/api/crash/start', access: 'user', withMe: true, handler: ({ v, body }) => startCrash(v, body) },

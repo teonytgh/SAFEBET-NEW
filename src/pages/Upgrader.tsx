@@ -36,7 +36,7 @@ const MAX_ITEMS = 5;
  * down all the way; «быстро» stays for those in a hurry.
  */
 const SPIN = {
-  normal: { ms: 4500, turns: 6 },
+  normal: { ms: 8500, turns: 10 },
   fast: { ms: 1600, turns: 3 },
 };
 
@@ -136,9 +136,12 @@ export function Upgrader() {
   const multiplier = stake && target && target.price > stakeValue ? target.price / stakeValue : null;
   const targets = stake ? upgradeTargets(stakeValue, catalog.active) : catalog.active.slice(1);
 
-  /** After the stake changes: keep a target that still makes sense (at most MAX_UPGRADE_CHANCE), else take the x2 one. */
+  /**
+   * After the stake changes: keep a target that still makes sense, else drop it — the player picks the target
+   * themselves (2026-11-03, the owner: «не выбирай цель автоматически»; it used to jump to the x2 one).
+   */
   function retarget(value: number) {
-    if (value > 0 && (!target || upgradeChance(value, target.price) > MAX_UPGRADE_CHANCE)) setTargetId(targetForMultiplier(value, 2, catalog.active)?.id ?? null);
+    if (target && value > 0 && (target.price <= value || upgradeChance(value, target.price) > MAX_UPGRADE_CHANCE)) setTargetId(null);
   }
 
   function togglePick(item: InventoryItem) {
@@ -423,6 +426,47 @@ export function Upgrader() {
           </>
         )}
       </button>
+
+      {/* Phones («Сталь»): a slim bar that stays under the header while the lists below scroll — what you stake, what you
+          aim at, the chance and the spin button, without scrolling back up (the owner: «на телефоне удобно, не листая»). */}
+      {steel && (
+        <div className="up-mini" role="group" aria-label="Ставка и цель">
+          <button type="button" className={cx('up-mini__side', tab === 'mine' && 'is-on')} onClick={() => setTab('mine')}>
+            {stake ? (
+              <>
+                <span className="up-mini__imgs">
+                  {stake.items.slice(0, 3).map((b, i) => (
+                    <img key={i} src={b.image} alt="" />
+                  ))}
+                </span>
+                <span className="up-mini__val">
+                  <Coin size={11} /> {formatCoins(stakeValue)}
+                </span>
+              </>
+            ) : (
+              <span className="up-mini__hint">Ставка</span>
+            )}
+          </button>
+          <span className="up-mini__chance">{liveChance !== null ? formatChance(liveChance) : '—'}</span>
+          <button type="button" className={cx('up-mini__side', tab === 'targets' && 'is-on')} onClick={() => setTab('targets')}>
+            {target ? (
+              <>
+                <span className="up-mini__imgs">
+                  <img src={target.image} alt="" />
+                </span>
+                <span className="up-mini__val">
+                  <Coin size={11} /> {formatCoins(target.price)}
+                </span>
+              </>
+            ) : (
+              <span className="up-mini__hint">Цель</span>
+            )}
+          </button>
+          <button type="button" className="btn btn--primary btn--sm up-mini__go" disabled={!!hint || busy} onClick={start} aria-label="Апгрейд">
+            <Icon name="gauge" size={16} />
+          </button>
+        </div>
+      )}
 
       <Tabs
         label="Предметы"

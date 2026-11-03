@@ -14,6 +14,8 @@ import { PlayerSheet } from './components/PlayerSheet';
 import { PromoSheet } from './components/PromoSheet';
 import { SettingsSheet } from './components/SettingsSheet';
 import { SideMenu, Sidebar } from './components/SideMenu';
+import { LiveRail } from './components/LiveRail';
+import { steelSkin } from './lib/season';
 import { Toaster } from './components/Toaster';
 import { EventsHud, SnapOverlay } from './components/Events';
 import { ConsentScreen } from './components/Consent';
@@ -145,6 +147,7 @@ function Shell() {
   const { mode } = useLayout();
   const me = useMe();
   const tourState = useTour();
+  const steel = steelSkin();
 
   useEffect(prefetchPages, []);
   useEffect(() => bgMusic.start(), []);
@@ -165,6 +168,7 @@ function Shell() {
       <Header />
       <AnnouncementBanner />
       <div className="shell">
+        {mode === 'pc' && steel && <LiveRail />}
         {mode === 'pc' && <Sidebar />}
         <main className="page">
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>

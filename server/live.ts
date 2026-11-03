@@ -151,3 +151,12 @@ export async function onlineNow(): Promise<OnlineCount | null> {
     return null;
   }
 }
+
+/** «N онлайн» for every player (the PC live rail): players with an open app, cached per isolate for 20 s. */
+let cachedOnline: { at: number; players: number | null } | null = null;
+export async function publicOnline(): Promise<{ players: number | null }> {
+  if (cachedOnline && Date.now() - cachedOnline.at < 20_000) return { players: cachedOnline.players };
+  const n = await onlineNow();
+  cachedOnline = { at: Date.now(), players: n?.players ?? null };
+  return { players: cachedOnline.players };
+}

@@ -292,7 +292,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   6 turns (`SPIN.normal`, caser.gg's pace). Sounds are cold metal (`sfx.reelTick` a steel pawl tick, `land` a clack
   with a ring, `win` a glassy bell, `lose` a dull thud); haptics `tick` (medium) per card near the end, `land` (heavy).
   A case opening no longer looks up its requestId first: a retry rolls back on the stored key (or any error) and gets
-  the stored result. Admin player card «Обнулить демо» (`POST /api/admin/users/:id/demo/clear`, logged `demo_clear`). The bot's /start has «💳 Пополнить» (`?open=deposit` → the deposit sheet,
+  the stored result. Upgrader (later the same day): the target is never picked by itself — a stake change only drops a
+  target that no longer fits (`retarget`); the spin is 8.5 s / 10 turns; «Сталь» draws the pointer as a bold ember
+  triangle on the rim and a machined rim + glossy band; phones get a sticky «ставка — шанс — цель — ▶» bar
+  (`.up-mini`) above the lists. PC «Сталь»: the live drops column on the left of every page (`LiveRail`, real online
+  from `GET /api/online` → `publicOnline`, cached 20 s per isolate), then the menu, then the page.
+  Admin player card «Обнулить демо» (`POST /api/admin/users/:id/demo/clear`, logged `demo_clear`). The bot's /start has «💳 Пополнить» (`?open=deposit` → the deposit sheet,
   `takePendingSheet`); before the first deposit the header «+» reads «Пополнить» with a slow pulse. Admin «Обзор» shows
   «Онлайн сейчас» (players with an open app: `LiveHub.online()` via `useOnline` in server/live.ts).
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
