@@ -402,6 +402,8 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
     stage: stage ?? root,
     marker,
     lens: lens ? lensTrack : undefined,
+    // A gentle lens over one card (1.2× over the tall cards was a giant zoom).
+    lensScale: 1.08,
     winIndex,
     step,
     durationMs,
