@@ -4,7 +4,9 @@ import { ensureSchema } from './autoMigrate';
 import { num, one, q, tx } from './db';
 import { addCoins, addWager, giveItems } from './economy';
 import { bad, forbidden, notFound } from './errors';
+import { maxSubscribers, myChannels } from './mediaChannels';
 import { referralSummary } from './referrals';
+import { levelBySubs } from '../shared/mediaChannels';
 import { getUser } from './users';
 import { int, money, str } from './validate';
 import {
@@ -58,7 +60,9 @@ export async function mediaReport(v: Viewer) {
   ]);
   // The level: what the audience earned, raised in the database (never lowered by it — an admin may lower it).
   let level = user?.media_level ?? (user?.media_platform ? 1 : 0);
-  const earned = earnedMediaLevel(refs.active, round2(refs.deposits - refs.withdrawals));
+  // The audience in the project, or the size of a verified channel (shared/mediaChannels.ts SUBS_LEVELS).
+  const [subs, channels] = await Promise.all([maxSubscribers(v.id), myChannels(v.id).catch(() => ({ channels: [], videos: [] }))]);
+  const earned = Math.max(earnedMediaLevel(refs.active, round2(refs.deposits - refs.withdrawals)), levelBySubs(subs)) as 1 | 2 | 3 | 4;
   if (user?.media_platform && earned > level) {
     await q('UPDATE users SET media_level = $2 WHERE id = $1 AND coalesce(media_level, 0) < $2', [v.id, earned]);
     level = earned;
@@ -79,6 +83,7 @@ export async function mediaReport(v: Viewer) {
       demoBalance: audit.money.demoBalance,
       demoCoinsMax: MEDIA_DEMO_COINS_MAX,
       demoBrainrotMax: cap,
+      subscribers: subs,
       demoBrainrotsLeft: Math.max(0, MEDIA_DEMO_BRAINROTS_PER_DAY - num(grantsToday?.n)),
     },
     refs,
@@ -94,6 +99,8 @@ export async function mediaReport(v: Viewer) {
       empty: audit.friends.empty,
       list: audit.friends.list.slice(0, 30).map(({ name, at, deposited, staked }) => ({ name, at, deposited, staked })),
     },
+    channels: channels.channels,
+    videos: channels.videos,
     days: days.map((d) => ({ day: d.day, joined: d.joined, deposits: num(d.deposits), earned: num(d.earned) })),
   };
 }

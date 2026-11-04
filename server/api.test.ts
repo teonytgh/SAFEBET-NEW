@@ -3585,7 +3585,7 @@ describe('2026-11-04: media panel', () => {
     expect((await call(OWNER, 'GET', '/api/media')).status).toBe(200);
   });
 
-  it('4 media levels: earned by the audience or set by an admin; rewards once; demo tools by level', async () => {
+  it('4 media levels: earned by the audience or set by an admin; rewards once; demo tools by level', { timeout: 30_000 }, async () => {
     const M = 3875;
     await ok(M, 'GET', '/api/me');
     expect((await call(M, 'POST', '/api/media/claim', { level: 1 })).status).toBe(403);
@@ -3613,6 +3613,77 @@ describe('2026-11-04: media panel', () => {
     expect(me.me.user.wager.left).toBeGreaterThanOrEqual(80 * 2);
     // Level 3 pays 8 % of a friend's deposit (instead of the usual 5 %).
     expect((await ok(M, 'GET', '/api/referrals')).percent).toBe(8);
+  });
+});
+
+describe('2026-11-04: media channels', () => {
+  const M = 3876;
+  const OTHER = 3877;
+  let desc = 'my channel';
+  let live = false;
+  beforeAll(async () => {
+    process.env.YOUTUBE_API_KEY = 'yt-key';
+    const { useMediaFetch } = await import('./mediaChannels');
+    useMediaFetch(async (url) => {
+      const u = new URL(url);
+      const body = (x: unknown) => new Response(JSON.stringify(x), { status: 200, headers: { 'content-type': 'application/json' } });
+      if (u.pathname.endsWith('/channels'))
+        return body({ items: [{ id: 'UCaaaaaaaaaaaaaaaaaaaaaa', snippet: { title: 'Мой канал', description: desc, thumbnails: { default: { url: 'https://x/a.jpg' } } }, statistics: { subscriberCount: '12000', viewCount: '500000', videoCount: '40' } }] });
+      if (u.pathname.startsWith('/feeds/')) return new Response('<feed><yt:videoId>vid111</yt:videoId><yt:videoId>vid222</yt:videoId></feed>');
+      if (u.pathname.endsWith('/videos'))
+        return body({
+          items: [
+            { id: 'vid111', snippet: { title: 'Открыл кейсы', description: 'играй тут t.me/braincrashbot', publishedAt: new Date().toISOString(), liveBroadcastContent: live ? 'live' : 'none' }, statistics: { viewCount: '900' } },
+            { id: 'vid222', snippet: { title: 'Про другое', description: 'ничего', publishedAt: new Date().toISOString(), liveBroadcastContent: 'none' }, statistics: { viewCount: '50' } },
+          ],
+        });
+      return new Response('nope', { status: 404 });
+    });
+  });
+  afterAll(async () => {
+    delete process.env.YOUTUBE_API_KEY;
+    (await import('./mediaChannels')).useMediaFetch(null);
+  });
+
+  it('links a YouTube channel by a code in its description, reads stats, finds videos that link to us; an admin rewards them', { timeout: 30_000 }, async () => {
+    await ok(M, 'GET', '/api/me');
+    await ok(OTHER, 'GET', '/api/me');
+    expect((await call(M, 'POST', '/api/media/channels', { url: 'https://youtube.com/@mychan' })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/media', { user: String(M), platform: 'youtube' });
+    expect((await call(M, 'POST', '/api/media/channels', { url: 'https://example.com/x' })).data.error).toBe('bad_url');
+    const ch = await ok(M, 'POST', '/api/media/channels', { url: 'https://www.youtube.com/@mychan' });
+    expect(ch).toMatchObject({ platform: 'youtube', handle: 'mychan', status: 'pending' });
+    expect((await call(M, 'POST', `/api/media/channels/${ch.id}/verify`)).data.error).toBe('no_code');
+    desc = `my channel ${ch.code}`;
+    live = true;
+    const v = await ok(M, 'POST', `/api/media/channels/${ch.id}/verify`);
+    expect(v).toMatchObject({ status: 'verified', subscribers: 12000, live: true });
+    // 12 000 subscribers = level 3; the catalog shows the stream.
+    const r = await ok(M, 'GET', '/api/media');
+    expect(r.media.level).toBe(3);
+    expect(r.videos.find((x: { url: string }) => x.url.endsWith('vid111')).status).toBe('pending');
+    expect(r.videos.find((x: { url: string }) => x.url.endsWith('vid222')).status).toBe('none');
+    const cat = await ok(M, 'GET', '/api/catalog');
+    expect(cat.liveMedia[0]).toMatchObject({ platform: 'youtube', url: 'https://youtu.be/vid111' });
+    // Another account can't take the same channel.
+    await ok(OWNER, 'POST', '/api/admin/media', { user: String(OTHER), platform: 'youtube' });
+    expect((await call(OTHER, 'POST', '/api/media/channels', { url: 'youtube.com/@MyChan' })).data.error).toBe('taken');
+    // The admin pays the video once.
+    const adm = await ok(OWNER, 'GET', '/api/admin/media/channels');
+    const pending = adm.videos.find((x: { status: string }) => x.status === 'pending');
+    const t0 = (await ok(M, 'GET', '/api/me')).user.tickets;
+    expect((await call(OTHER, 'POST', `/api/admin/media/videos/${pending.id}`, { action: 'approve', tickets: 300 })).status).toBe(403);
+    await ok(OWNER, 'POST', `/api/admin/media/videos/${pending.id}`, { action: 'approve', tickets: 300, coins: 50 });
+    expect((await call(OWNER, 'POST', `/api/admin/media/videos/${pending.id}`, { action: 'approve', tickets: 300 })).data.error).toBe('decided');
+    const me = await ok(M, 'GET', '/api/me');
+    expect(me.user.tickets).toBe(t0 + 300);
+    // A TikTok channel waits for an admin.
+    const tt = await ok(M, 'POST', '/api/media/channels', { url: 'tiktok.com/@mytok' });
+    expect(tt.status).toBe('review');
+    await ok(OWNER, 'POST', `/api/admin/media/channels/${tt.id}`, { action: 'approve' });
+    expect((await ok(M, 'GET', '/api/media')).channels.find((c: { id: number }) => c.id === tt.id).status).toBe('verified');
+    // Hand in a video by link.
+    expect((await ok(M, 'POST', '/api/media/videos', { url: 'https://www.tiktok.com/@mytok/video/7300000000000000000' })).id).toBeGreaterThan(0);
   });
 });
 

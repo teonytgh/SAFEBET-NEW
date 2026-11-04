@@ -15,6 +15,7 @@ import cryptoPay from '../netlify/database/migrations/20261119100000_crypto.sql'
 import randomRefCodes from '../netlify/database/migrations/20261120100000_random_ref_codes.sql';
 import firstDepositMedia from '../netlify/database/migrations/20261121100000_first_deposit_media.sql';
 import mediaLevels from '../netlify/database/migrations/20261122100000_media_levels.sql';
+import mediaChannels from '../netlify/database/migrations/20261123100000_media_channels.sql';
 import { q, tx } from './db';
 
 /**
@@ -43,6 +44,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261120100000_random_ref_codes.sql', sql: randomRefCodes },
   { name: '20261121100000_first_deposit_media.sql', sql: firstDepositMedia },
   { name: '20261122100000_media_levels.sql', sql: mediaLevels },
+  { name: '20261123100000_media_channels.sql', sql: mediaChannels },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

@@ -37,6 +37,7 @@ import { serveUpload } from './storage';
 import type { Body } from './validate';
 import * as sky from './sky';
 import * as squid from './squid';
+import * as mc from './mediaChannels';
 import { claimMediaReward, mediaDemoBrainrot, mediaDemoCoins, mediaReport, setMediaLevel } from './media';
 
 type Access = 'user' | 'admin';
@@ -64,7 +65,7 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, topDrop] = await Promise.all([getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h()]);
+        const [settings, brainrots, cases, sections, topDrop, liveNow] = await Promise.all([getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia()]);
         return {
           brainrots,
           cases,
@@ -83,6 +84,8 @@ const routes: Route[] = [
           squid: settings.squid,
           // «Анонс в игре»: every open app shows a fresh one on top.
           shout: settings.shout,
+          // Media streaming right now (their linked YouTube/Twitch, checked by the tick).
+          liveMedia: liveNow,
         };
       }),
   },
@@ -148,6 +151,10 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/item-deposits/current', access: 'user', handler: ({ v }) => deposits.currentItemDeposit(v) },
   { method: 'GET', path: '/api/item-deposits/catalog', access: 'user', handler: () => depositList.depositCatalog() },
   { method: 'GET', path: '/api/media', access: 'user', handler: ({ v }) => mediaReport(v) },
+  { method: 'POST', path: '/api/media/channels', access: 'user', handler: ({ v, body }) => mc.linkChannel(v, body) },
+  { method: 'POST', path: '/api/media/channels/:id/verify', access: 'user', handler: ({ v, params }) => mc.verifyChannel(v, params.id!) },
+  { method: 'DELETE', path: '/api/media/channels/:id', access: 'user', handler: ({ v, params }) => mc.unlinkChannel(v, params.id!) },
+  { method: 'POST', path: '/api/media/videos', access: 'user', handler: ({ v, body }) => mc.submitVideo(v, body) },
   { method: 'POST', path: '/api/media/claim', access: 'user', withMe: true, handler: ({ v, body }) => claimMediaReward(v, body) },
   { method: 'POST', path: '/api/media/demo-coins', access: 'user', withMe: true, handler: ({ v, body }) => mediaDemoCoins(v, body) },
   { method: 'POST', path: '/api/media/demo-brainrot', access: 'user', withMe: true, handler: ({ v, body }) => mediaDemoBrainrot(v, body) },
@@ -199,6 +206,9 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/promos', access: 'admin', handler: () => admin.promos() },
   { method: 'POST', path: '/api/admin/promos', access: 'admin', handler: ({ v, body }) => admin.createPromo(v, body) },
   { method: 'DELETE', path: '/api/admin/promos/:id', access: 'admin', handler: ({ v, params }) => admin.deletePromo(v, params.id!) },
+  { method: 'GET', path: '/api/admin/media/channels', access: 'admin', handler: () => mc.adminMediaChannels() },
+  { method: 'POST', path: '/api/admin/media/channels/:id', access: 'admin', handler: ({ v, params, body }) => mc.adminChannelAction(v, params.id!, body) },
+  { method: 'POST', path: '/api/admin/media/videos/:id', access: 'admin', handler: ({ v, params, body }) => mc.adminVideoAction(v, params.id!, body) },
   { method: 'GET', path: '/api/admin/media', access: 'admin', handler: () => admin.mediaList() },
   { method: 'POST', path: '/api/admin/media', access: 'admin', handler: ({ v, body }) => admin.setMedia(v, body) },
   { method: 'POST', path: '/api/admin/media/:id/level', access: 'admin', handler: ({ v, params, body }) => setMediaLevel(v, params.id!, body) },

@@ -31,6 +31,8 @@ export interface CatalogResponse {
   squid?: SquidGameView | null;
   /** «Анонс в игре» (iteration 37): the latest admin shout; shown on top while fresh. */
   shout?: Shout | null;
+  /** Media streaming right now (2026-11-04, their linked YouTube/Twitch). */
+  liveMedia?: { platform: 'youtube' | 'twitch' | 'tiktok'; channel: string; url: string; title: string | null; avatar: string | null }[];
 }
 
 export interface CatalogView extends CatalogResponse {

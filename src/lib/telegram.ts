@@ -155,6 +155,13 @@ export function shareMessage(preparedId: string): Promise<boolean | null> {
   });
 }
 
+/** An outside link (YouTube, Twitch…): Telegram's in-app browser, else a new tab. */
+export function openLink(url: string) {
+  const tg = supports('6.1') as unknown as { openLink?: (u: string) => void } | null;
+  if (tg?.openLink) tg.openLink(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
 export function openTelegramLink(url: string) {
   const tg = supports('6.1');
   if (tg) tg.openTelegramLink(url);

@@ -125,8 +125,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels). `handle()` also runs `ensureSchema()` once per
-  isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`. This copy has no
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels). `handle()` also runs `ensureSchema()` once per
+  isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`, optional `YOUTUBE_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
   The old Netlify site (netlify/functions, netlify.toml) is no longer used.
@@ -197,7 +197,16 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   oneself up to Dragon Cannelloni's price, 10 a day; L3 demo coins up to 100 000 held; L4 «⭐ медиа» first in the
   withdrawal queue; referral percent 5/6/8/10 (max with the usual level, a partner's own percent wins); one-time
   rewards 50 tickets / 10 B + 150 / 80 B + 300 / 400 B + 600 (coins wagered) — each ≤ 1 % of the deposits the level
-  needs. Referral codes are permanent: no player route to change them. Liquid
+  needs. Media channels (`shared/mediaChannels.ts`, `server/mediaChannels.ts`, migration `media_channels`, tab «Каналы»):
+  a media links YouTube/Twitch/TikTok by a code (`BC-XXXX`) in the channel description; YouTube Data API v3
+  (`YOUTUBE_API_KEY`: channels.list + the free RSS feed + videos.list ≈ 2 units a check) and Twitch Helix
+  (`TWITCH_CLIENT_ID` + `TWITCH_CLIENT_SECRET`, app token) verify it and the tick (`mediaChannelsTick`, 5 channels a run,
+  each every 5 min) reads subscribers/views/videos/live; TikTok or a missing key → an admin confirms (Медиа → «Каналы
+  медиа»). 1 000 / 10 000 / 100 000 subscribers reach level 2 / 3 / 4 (`levelBySubs`). Streaming media ride with the
+  catalog (`liveMedia`, `LiveMediaStrip` on home; the tick bumps the catalog when live flips). New YouTube uploads that
+  name @braincrashbot or the media's ref code, and videos handed in by link (5 a day), become requests; an admin pays
+  tickets/coins (coins wagered, ≤ 2 000 tickets / 1 000 B a video) — never paid by itself. Tests fake the APIs with
+  `useMediaFetch`. Referral codes are permanent: no player route to change them. Liquid
   glass bottom bar (a translucent pill + a drop sliding by transform, `sfx.liquid`; in perf.css), an autumn garland
   under the header until 1 Dec (`AutumnGarland`), dice are pumpkins (SVG in Dice.tsx), the news channel strip on home
   (`ChannelStrip`), demo brainrots hidden on public profiles and the profile's best drop, a new «Сталь» case intro

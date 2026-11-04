@@ -23,6 +23,7 @@ import { AutumnMeowl } from '../components/AutumnMeowl';
 import { autumnSeason } from '../lib/season';
 import { tierOf } from '../lib/tier';
 import { ChannelStrip } from '../components/ChannelStrip';
+import { LiveMediaStrip } from '../components/LiveMediaStrip';
 
 
 export function Home() {
@@ -182,6 +183,7 @@ export function Home() {
           </a>
         )}
 
+        <LiveMediaStrip />
         <ChannelStrip />
 
         <section className="live-panel" aria-label="Дропы игроков в реальном времени">

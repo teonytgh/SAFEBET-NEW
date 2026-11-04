@@ -9,6 +9,8 @@ import { act, queryClient, setMe, useCatalog } from '../api/queries';
 import type { mediaReport } from '../../server/media';
 import { PARTNER_DEPOSIT_PERCENT } from '../../shared/bonuses';
 import { MEDIA_LEVELS } from '../../shared/media';
+import { CHANNEL_PLATFORM_NAME, SUBS_LEVELS } from '../../shared/mediaChannels';
+import { api as rawApi } from '../api/client';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -16,7 +18,7 @@ import { share } from '../lib/telegram';
 import { toast } from '../store/toast';
 
 type Report = Awaited<ReturnType<typeof mediaReport>>;
-type Tab = 'overview' | 'gifts' | 'audience' | 'games';
+type Tab = 'overview' | 'channels' | 'gifts' | 'audience' | 'games';
 
 const GAME: Record<string, string> = {
   case: 'Кейсы',
@@ -59,13 +61,14 @@ export function Media() {
       ) : (
         <>
           <Kpis r={r} />
-          <Levels r={r} />
+          {r.media.level > 0 ? <Levels r={r} /> : <p className="hint">Ты видишь панель как админ. Уровни, каналы и демо открываются после выдачи статуса медиа.</p>}
           <Tabs<Tab>
             label="Разделы медиа-панели"
             value={tab}
             onChange={setTab}
             options={[
               { value: 'overview', label: 'Обзор' },
+              { value: 'channels', label: `Каналы${r.channels.length ? ` · ${r.channels.length}` : ''}` },
               { value: 'gifts', label: `Получено${r.gifts.length ? ` · ${r.gifts.length}` : ''}` },
               { value: 'audience', label: `Аудитория${r.friends.count ? ` · ${r.friends.count}` : ''}` },
               { value: 'games', label: 'Игры' },
@@ -73,6 +76,7 @@ export function Media() {
           />
           <div className="refs__panel" key={tab}>
             {tab === 'overview' && <Overview r={r} />}
+            {tab === 'channels' && <Channels r={r} />}
             {tab === 'gifts' && <Gifts r={r} />}
             {tab === 'audience' && <Audience r={r} />}
             {tab === 'games' && <Games r={r} />}
@@ -419,5 +423,146 @@ function DemoTools({ r, busy, go }: { r: Report; busy: boolean; go: (fn: () => P
         ))}
       </div>
     </div>
+  );
+}
+
+const STATUS: Record<string, string> = { pending: 'ждёт код', review: 'проверяет админ', verified: 'подтверждён' };
+const VSTATUS: Record<string, string> = { pending: 'на проверке', approved: 'засчитан', rejected: 'не засчитан', none: '' };
+const n = (x: number | null) => (x === null ? '—' : new Intl.NumberFormat('ru-RU', { notation: x >= 10_000 ? 'compact' : 'standard' }).format(x));
+
+async function call(path: string, method: string, body: unknown, ok: string) {
+  try {
+    await rawApi(path, { method, body });
+    sfx.coin();
+    toast(ok, 'success');
+  } catch (err) {
+    sfx.error();
+    toast(errorMessage(err), 'error');
+  }
+  await queryClient.invalidateQueries({ queryKey: ['media'] });
+}
+
+/** Linked channels: link by a code in the description, stats, live status; videos for a reward. */
+function Channels({ r }: { r: Report }) {
+  const [url, setUrl] = useState('');
+  const [video, setVideo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const go = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    await fn();
+    setBusy(false);
+  };
+  return (
+    <>
+      <p className="hint">
+        Привяжи YouTube, Twitch или TikTok: мы будем показывать статистику, ставить плашку «В эфире», когда ты стримишь, и видеть ролики со ссылкой на бота. Канал от{' '}
+        {SUBS_LEVELS.map(([s, l]) => `${n(s)} подписчиков — ${l}-й уровень`).join(', ')}.
+      </p>
+      <form
+        className="media-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void go(() => call('/api/media/channels', 'POST', { url }, 'Канал добавлен — добавь код в описание').then(() => setUrl('')));
+        }}
+      >
+        <input placeholder="Ссылка на канал: youtube.com/@… · twitch.tv/… · tiktok.com/@…" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button type="submit" className="btn btn--primary btn--sm" disabled={busy || url.trim().length < 5}>
+          Привязать
+        </button>
+      </form>
+      <ul className="mchan-list">
+        {r.channels.map((c) => (
+          <li key={c.id} className={cx('mchan', c.status === 'verified' && 'is-ok')}>
+            <div className="mchan__head">
+              {c.avatar ? <img src={c.avatar} alt="" /> : <span className="mchan__ph">{CHANNEL_PLATFORM_NAME[c.platform][0]}</span>}
+              <span>
+                <b>{c.title ?? c.handle}</b>
+                <small>
+                  {CHANNEL_PLATFORM_NAME[c.platform]} · {STATUS[c.status]}
+                  {c.live && <em className="mchan__live"> · В ЭФИРЕ</em>}
+                </small>
+              </span>
+              <button type="button" className="icon-btn" aria-label="Отвязать" disabled={busy} onClick={() => void go(() => call(`/api/media/channels/${c.id}`, 'DELETE', undefined, 'Канал отвязан'))}>
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            {c.status === 'verified' ? (
+              <div className="mchan__stats">
+                <span>
+                  <b>{n(c.subscribers)}</b> подписчиков
+                </span>
+                {c.views !== null && (
+                  <span>
+                    <b>{n(c.views)}</b> просмотров
+                  </span>
+                )}
+                {c.videos !== null && (
+                  <span>
+                    <b>{n(c.videos)}</b> видео
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div className="mchan__code">
+                <span>
+                  Добавь в описание канала код <code>{c.code}</code>
+                  <button type="button" className="icon-btn" aria-label="Скопировать код" onClick={() => copy(c.code, 'Код')}>
+                    <Icon name="copy" size={14} />
+                  </button>
+                </span>
+                {c.status === 'pending' ? (
+                  <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => void go(() => call(`/api/media/channels/${c.id}/verify`, 'POST', {}, 'Канал подтверждён!'))}>
+                    Проверить
+                  </button>
+                ) : (
+                  <small>Админ проверит код и подтвердит канал. После этого код можно убрать.</small>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <h2 className="section-title">Ролики</h2>
+      <p className="hint">
+        Ролики YouTube со ссылкой на @braincrashbot или твоим кодом {r.refs.code} в описании мы находим сами. Другие — сдай ссылкой. Админ смотрит каждый и начисляет награду (монеты отыгрываются).
+        Пометь в ролике, что это реклама.
+      </p>
+      <form
+        className="media-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void go(() => call('/api/media/videos', 'POST', { url: video }, 'Ролик отправлен на проверку').then(() => setVideo('')));
+        }}
+      >
+        <input placeholder="Ссылка на ролик" value={video} onChange={(e) => setVideo(e.target.value)} />
+        <button type="submit" className="btn btn--primary btn--sm" disabled={busy || video.trim().length < 8}>
+          Сдать
+        </button>
+      </form>
+      {r.videos.length > 0 && (
+        <ul className="media-list">
+          {r.videos.map((x) => (
+            <li key={x.id}>
+              <span>
+                <a href={x.url} target="_blank" rel="noopener noreferrer">
+                  {x.title ?? x.url}
+                </a>
+              </span>
+              <small>
+                {x.views !== null ? `${n(x.views)} просмотров` : CHANNEL_PLATFORM_NAME[x.platform as 'youtube']}
+                {VSTATUS[x.status] ? ` · ${VSTATUS[x.status]}` : ''}
+              </small>
+              {x.status === 'approved' && (
+                <b className="is-up">
+                  {x.coins ? `+${formatCoins(x.coins)} B ` : ''}
+                  {x.tickets ? `+${x.tickets} 🎟` : ''}
+                </b>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

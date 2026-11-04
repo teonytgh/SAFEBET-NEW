@@ -1,3 +1,5 @@
+import type * as MediaChannelsApi from '../../../server/mediaChannels';
+import { VIDEO_REWARD_PRESETS } from '../../../shared/mediaChannels';
 import { MEDIA_LEVELS } from '../../../shared/media';
 import { useEffect, useState, type FormEvent } from 'react';
 import { BrainrotThumb } from '../../components/BrainrotCard';
@@ -659,6 +661,87 @@ export function Media() {
               <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => remove.mutate(u.id)}>
                 Снять
               </ConfirmButton>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <MediaChannelsAdmin />
+    </>
+  );
+}
+
+type MC = Data<typeof MediaChannelsApi.adminMediaChannels>;
+
+/** Linked channels (confirm TikTok / no-key ones) and videos waiting for a reward. */
+function MediaChannelsAdmin() {
+  const data = useAdminQuery<MC>(['media-channels'], '/media/channels');
+  const chan = useAdminAction((v: { id: number; action: 'approve' | 'reject' }) => adminApi(`/media/channels/${v.id}`, 'POST', { action: v.action }), { success: 'Готово' });
+  const vid = useAdminAction((v: { id: number; action: 'approve' | 'reject'; tickets?: number; coins?: number }) => adminApi(`/media/videos/${v.id}`, 'POST', v), {
+    success: 'Решение сохранено, медиа получил сообщение',
+  });
+  const d = data.data;
+  const fmt = (x: number | null) => (x === null ? '—' : new Intl.NumberFormat('ru-RU').format(x));
+  return (
+    <>
+      <Card title={`Каналы медиа · ${d?.channels.length ?? 0}`}>
+        <p className="acard__text">
+          Медиа добавляет ссылку и вставляет код в описание канала. YouTube {d?.keys.youtube ? '✅ проверяется сам' : '⚠️ нет YOUTUBE_API_KEY — подтверждаешь ты'}, Twitch{' '}
+          {d?.keys.twitch ? '✅ проверяется сам' : '⚠️ нет TWITCH_CLIENT_ID/SECRET — подтверждаешь ты'}, TikTok — всегда ты: открой канал и найди код в описании.
+        </p>
+        {d?.channels.length === 0 && <Empty>Каналов пока нет.</Empty>}
+        <ul className="alist">
+          {(d?.channels ?? []).map((c) => (
+            <li key={c.id} className="alist__row">
+              <span>
+                <b>{c.title ?? c.handle}</b> · {c.platform} · {c.who}
+                <br />
+                <small>
+                  <a href={c.url} target="_blank" rel="noopener noreferrer">
+                    {c.url}
+                  </a>{' '}
+                  · код <code>{c.code}</code> · {c.status === 'verified' ? `✅ ${fmt(c.subscribers)} подписчиков${c.live ? ' · 🔴 в эфире' : ''}` : c.status === 'review' ? '⏳ ждёт тебя' : '… ждёт код'}
+                </small>
+              </span>
+              {c.status !== 'verified' && (
+                <button type="button" className="btn btn--primary btn--sm" disabled={chan.isPending} onClick={() => chan.mutate({ id: c.id, action: 'approve' })}>
+                  Подтвердить
+                </button>
+              )}
+              <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => chan.mutate({ id: c.id, action: 'reject' })}>
+                Отклонить
+              </ConfirmButton>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card title={`Ролики · на проверке ${(d?.videos ?? []).filter((x) => x.status === 'pending').length}`}>
+        <p className="acard__text">Засчитывай ролики, где есть ссылка на бота и пометка «реклама». Монеты игрок отыгрывает, билеты идут в билетные кейсы.</p>
+        {d?.videos.length === 0 && <Empty>Роликов пока нет.</Empty>}
+        <ul className="alist">
+          {(d?.videos ?? []).map((x) => (
+            <li key={x.id} className="alist__row">
+              <span>
+                <a href={x.url} target="_blank" rel="noopener noreferrer">
+                  {x.title ?? x.url}
+                </a>
+                <br />
+                <small>
+                  {x.who} · {x.platform}
+                  {x.views !== null ? ` · ${fmt(x.views)} просмотров` : ''} · {x.status === 'pending' ? '⏳ ждёт' : x.status === 'approved' ? '✅ засчитан' : '❌ отклонён'}
+                </small>
+              </span>
+              {x.status === 'pending' && (
+                <span className="abtns">
+                  {VIDEO_REWARD_PRESETS.map((p) => (
+                    <button key={p.label} type="button" className="btn btn--primary btn--sm" disabled={vid.isPending} onClick={() => vid.mutate({ id: x.id, action: 'approve', tickets: p.tickets, coins: p.coins })}>
+                      {p.label}
+                    </button>
+                  ))}
+                  <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => vid.mutate({ id: x.id, action: 'reject' })}>
+                    Отклонить
+                  </ConfirmButton>
+                </span>
+              )}
             </li>
           ))}
         </ul>
