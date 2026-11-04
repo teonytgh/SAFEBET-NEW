@@ -182,7 +182,7 @@ export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPric
           <span className="oi-ring" aria-hidden="true" />
           <span className="oi-flash" aria-hidden="true" />
           <span className="oi-burst">
-            <Burst count={30} spread={1.4} />
+            <Burst count={16} spread={1.4} />
           </span>
           <p className="oi-name">{kase.name}</p>
         </div>

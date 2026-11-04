@@ -114,7 +114,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           const tick = Math.floor(a / TICK_DEG);
           if (tick !== lastTick) {
             lastTick = tick;
-            sfx.reelTick(speed);
+            sfx.dialTick(speed);
             if (speed < 0.25) haptic('tick');
           }
           if (t < 1) frame.current = requestAnimationFrame(step);

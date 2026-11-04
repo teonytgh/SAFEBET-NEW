@@ -76,7 +76,7 @@ const ME_SQL = `
     (SELECT json_build_object('id', c.id, 'brainrot_id', c.brainrot_id, 'stake_value', c.stake_value, 'auto_cashout', c.auto_cashout, 'started_at', c.started_at)
        FROM crash_rounds c WHERE c.user_id = u.id AND c.status = 'flying' LIMIT 1) AS crash,
     (SELECT d.brainrot_id FROM drops d JOIN brainrots b ON b.id = d.brainrot_id
-       WHERE d.user_id = u.id AND d.result = 'win' ORDER BY b.price DESC, d.created_at DESC LIMIT 1) AS best,
+       WHERE d.user_id = u.id AND d.result = 'win' AND NOT d.demo ORDER BY b.price DESC, d.created_at DESC LIMIT 1) AS best,
     (SELECT coalesce(json_agg(json_build_object('case_id', k.case_id, 'count', k.count, 'demo', k.demo_count)), '[]'::json) FROM case_keys k WHERE k.user_id = u.id AND k.count > 0) AS keys,
     (SELECT coalesce(json_agg(x.id ORDER BY x.id), '[]'::json)
        FROM (SELECT id FROM consolations WHERE user_id = u.id AND opened_at IS NULL ORDER BY id LIMIT 10) x) AS consolations,

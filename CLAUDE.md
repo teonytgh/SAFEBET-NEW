@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -177,6 +177,24 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   riding the track and pointing in, our BC mark in the middle with the chance under it; no stage light behind it.
 - Case cards (iteration 37): up to three brainrots of the case stroll along the bottom of the art (`CaseWalkers`,
   transform only, paused off screen by `useOnscreen`, none with reduced motion, none for a mystery case).
+- 2026-11-04 batch (the owner): upgrader reach for small stakes — a stake under 50 B (`SMALL_STAKE`) aims at most
+  ×15 (< 5 B) / ×25 (< 15) / ×40 (< 30) / ×60 (< 50) of its value (`maxUpgradeMultiplier`, `tooFar` in
+  `shared/upgrader.ts`, server `too_far`; the target list hides what is too far); the chance counts up/down
+  (`Rolling`), the gauge lifts while it spins, a quartic needle ease, a pentatonic «music box» tick (`sfx.dialTick`); no
+  background music at all. Brainrot deposits: «бафы» (mutations/traits, the owner's game table) — the player ticks
+  them per brainrot, the price moves by their summed percent (`moddedPrice`, `DEFAULT_DEPOSIT_MODS`, groups
+  Снижают/Топ/Высокие/Средние/Базовые in `shared/deposit.ts`, setting `deposit_mods`, admin Пополнения → «Бафы»,
+  `POST /api/admin/deposit-mods`); the bot and the queue show them with «⚠️ проверь» — a missing one = reject. The
+  Roblox nick is never prefilled. First-deposit bonus (`shared/firstDeposit.ts`, `server/firstDeposit.ts`, migration
+  `first_deposit_media`): +20 % of an account's first deposit (≥ 30 B, ≤ 300 B), once (`users.first_bonus_at`,
+  marked for everyone who had deposited before), wagered ×bonus, never staff; banner at the top of the deposit sheet;
+  «Экономика» counts it. «Медиа-панель» (`#/media`, `server/media.ts`, `GET /api/media`): for players an admin marked
+  as media (`media_platform`) and admins — own balance, audience (friends by name only), 14 days of their deposits,
+  admin gifts, games, best drops, a ready post. Referral codes are permanent: no player route to change them. Liquid
+  glass bottom bar (a translucent pill + a drop sliding by transform, `sfx.liquid`; in perf.css), an autumn garland
+  under the header until 1 Dec (`AutumnGarland`), dice are pumpkins (SVG in Dice.tsx), the news channel strip on home
+  (`ChannelStrip`), demo brainrots hidden on public profiles and the profile's best drop, a new «Сталь» case intro
+  (two knocks, an ember seam, a dive into the reel; no flash/particles).
 - Upgrader minimum stake: none since 2026-11-03 (the owner: «хоть от 1 монетного брейнрота»; it was 10 B since iteration
   38): `MIN_UPGRADE_STAKE` 0.01 B — any brainrot.
 - Wagering ×2 since iteration 38 (the owner: «отыгрыш до х2»): Worker migration `wager_x2` set `withdraw_rules`

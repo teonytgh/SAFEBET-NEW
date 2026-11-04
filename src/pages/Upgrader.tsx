@@ -233,7 +233,6 @@ export function Upgrader() {
       else sfx.win();
     } else {
       sfx.lose();
-      sfx.crack();
     }
     haptic(win ? 'success' : 'error');
     // Let the loss sink in for a moment, then offer the consolation spin.

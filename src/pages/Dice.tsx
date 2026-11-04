@@ -304,9 +304,25 @@ function DiceTile({ face, target, rolling, match, index, duration }: { face: Dic
   return (
     <div className={cx('fdie', rolling && 'is-rolling', !shown && 'is-idle', face && !rolling && 'is-landed', match && 'is-match')} style={style} role="img" aria-label={label}>
       <span className="fdie__face" key={rolling ? shown ?? 'x' : 'still'}>
-        {!shown && '?'}
+        <Pumpkin />
+        {!shown && <b className="fdie__q">?</b>}
       </span>
     </div>
   );
 }
 
+
+/** A die is a pumpkin in the drawn colour (2026-11-04, the owner: «кубики — разноцветные тыквы»). Our own SVG. */
+function Pumpkin() {
+  return (
+    <svg className="pumpkin" viewBox="0 0 64 64" aria-hidden="true">
+      <ellipse className="pumpkin__lobe pumpkin__lobe--side" cx="19" cy="39" rx="16" ry="15" />
+      <ellipse className="pumpkin__lobe pumpkin__lobe--side" cx="45" cy="39" rx="16" ry="15" />
+      <ellipse className="pumpkin__lobe" cx="32" cy="39" rx="13" ry="16.5" />
+      <path className="pumpkin__rib" d="M25 25c-3 6-3 22 0 28M39 25c3 6 3 22 0 28" />
+      <ellipse className="pumpkin__shine" cx="26" cy="32" rx="3" ry="5" />
+      <path className="pumpkin__stem" d="M29.5 24c0-6 1.5-10 5.5-12l3 2.5c-3 2-4 5-4 9.5z" />
+      <path className="pumpkin__leaf" d="M35 17c4-5 11-6 15-3-4 4-10 5-15 3z" />
+    </svg>
+  );
+}

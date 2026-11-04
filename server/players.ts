@@ -22,7 +22,7 @@ export async function publicProfile(publicId: string) {
     ),
     q<{ brainrot_id: string; count: string; demo: string }>(
       `SELECT i.brainrot_id, count(*) AS count, count(*) FILTER (WHERE i.demo) AS demo FROM inventory i JOIN brainrots b ON b.id = i.brainrot_id
-       WHERE i.user_id = $1 GROUP BY i.brainrot_id, b.price ORDER BY b.price DESC LIMIT 60`,
+       WHERE i.user_id = $1 AND NOT i.demo GROUP BY i.brainrot_id, b.price ORDER BY b.price DESC LIMIT 60`,
       [id],
     ),
   ]);
@@ -42,7 +42,8 @@ export async function publicProfile(publicId: string) {
       crashRounds: user.crash_rounds,
       withdrawn: num(user.withdrawn_value),
     },
-    // `demo`: how many of them are «ДЕМО» (an admin's gift or won with one) — viewers see what isn't really theirs.
+    // Demo brainrots are never shown to other players (2026-11-04, the owner: «что выбивается через демо — нигде не
+    // показывать»); `demo` stays 0 for old apps.
     inventory: inventory.map((i) => ({ brainrotId: i.brainrot_id, count: num(i.count), demo: num(i.demo) })),
   };
 }

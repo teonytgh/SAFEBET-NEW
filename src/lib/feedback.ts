@@ -15,6 +15,8 @@ export function installPressFeedback() {
     (e) => {
       const el = (e.target as Element | null)?.closest?.(PRESSABLE);
       if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
+      // The bottom bar plays its own liquid drop (BottomNav).
+      if (el.closest('.tabbar')) return;
       const now = performance.now();
       if (now - last < 70) return;
       last = now;

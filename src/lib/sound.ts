@@ -48,6 +48,10 @@ interface ToneOptions {
   out?: AudioNode;
 }
 
+// C major pentatonic, two octaves (the upgrader's dial).
+const DIAL_SCALE = [523, 587, 659, 784, 880, 1047, 880, 784, 659, 587];
+let dialStep = 0;
+
 function tone({ freq, to, type = 'sine', dur = 0.12, vol = 0.12, delay = 0, out }: ToneOptions) {
   const ac = audio();
   if (!ac) return;
@@ -140,6 +144,12 @@ export const sfx = {
   press: () => {
     lastPress = performance.now();
     tone({ freq: 540, to: 660, type: 'sine', dur: 0.045, vol: 0.045 });
+  },
+  /** The bottom bar's liquid glass moving to another tab: a soft water «bloop» (a quick rising sine + a tiny drip). */
+  liquid: () => {
+    lastPress = performance.now();
+    tone({ freq: 260, to: 720, type: 'sine', dur: 0.11, vol: 0.07 });
+    tone({ freq: 900, to: 1400, type: 'sine', dur: 0.05, vol: 0.025, delay: 0.07 });
   },
   /** One typed letter of Meowl's speech: a soft typewriter key (a click of filtered noise, a slightly random pitch). */
   type: () => {
@@ -332,6 +342,19 @@ export const sfx = {
     tone({ freq: 90, to: 38, type: 'sine', dur: 0.5, vol: 0.28 });
     burst({ dur: 0.5, vol: 0.22, from: 5000, to: 400, type: 'lowpass' });
     [1568, 2093, 2637].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.4, vol: 0.035, delay: 0.05 + i * 0.05 }));
+  },
+  /**
+   * The upgrader needle passing a mark (2026-11-04, the owner: «приятный звук»): a soft music-box pluck walking a
+   * pentatonic scale, so a fast spin sounds like a gentle run of notes and the slow end like single drops.
+   */
+  dialTick: (speed: number) => {
+    const now = performance.now();
+    if (now - lastTick < 45) return;
+    lastTick = now;
+    const v = Math.max(0, Math.min(1, speed));
+    const note = DIAL_SCALE[dialStep++ % DIAL_SCALE.length]!;
+    tone({ freq: note, type: 'triangle', dur: 0.16 + (1 - v) * 0.14, vol: 0.045 + (1 - v) * 0.03 });
+    tone({ freq: note * 2, type: 'sine', dur: 0.08, vol: 0.012 });
   },
   /**
    * A reel card passing the marker: a short woody click. `speed` 0…1 brightens it while the reel flies and

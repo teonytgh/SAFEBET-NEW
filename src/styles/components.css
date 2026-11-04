@@ -1667,6 +1667,9 @@
 .bdep__lines {
   display: grid;
   gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .bdep__line {
@@ -2444,3 +2447,17 @@ i.mod-chip { min-height: 22px; padding: 0 7px; font-size: 11px; }
 .media-list b.is-up { color: var(--green); }
 .media-list b.is-down { color: var(--red); }
 .refs-stat--warn strong { color: var(--red); }
+
+/* The news channel on the home page (ChannelStrip.tsx). */
+.channel-strip {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  padding: 10px 34px 10px 12px; border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--blue) 18%, transparent), transparent 75%), var(--surface-1);
+  animation: row-in 0.35s var(--ease-out) backwards;
+}
+.channel-strip__icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--blue); color: #fff; }
+.channel-strip__body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.channel-strip__body small { color: var(--text-2); font-size: 12px; line-height: 1.3; }
+.channel-strip .btn { flex: none; }
+.channel-strip__close { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--text-3); }

@@ -2,6 +2,7 @@ import { Avatar } from './Avatar';
 import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
+import { AutumnGarland } from './AutumnGarland';
 import { useMe } from '../api/queries';
 import { cx, formatCoins, formatCompactCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
@@ -53,6 +54,7 @@ export function Header() {
           Аккаунт заморожен — можно только смотреть
         </div>
       )}
+      <AutumnGarland />
     </header>
   );
 }

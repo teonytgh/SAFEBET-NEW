@@ -22,6 +22,7 @@ import { atName, useWhois } from '../lib/whois';
 import { AutumnMeowl } from '../components/AutumnMeowl';
 import { autumnSeason } from '../lib/season';
 import { tierOf } from '../lib/tier';
+import { ChannelStrip } from '../components/ChannelStrip';
 
 
 export function Home() {
@@ -181,6 +182,7 @@ export function Home() {
           </a>
         )}
 
+        <ChannelStrip />
 
         <section className="live-panel" aria-label="Дропы игроков в реальном времени">
           <span className="live-panel__badge" aria-hidden="true">
