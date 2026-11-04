@@ -2,11 +2,12 @@ import { assertActive, type Viewer } from './auth';
 import { ensureSchema } from './autoMigrate';
 import { bumpCatalogVersion } from './catalog';
 import { ms, num, one, q, tx } from './db';
-import { addCoins, addWager } from './economy';
+import { addMediaCoins } from './mediaCoins';
 import { OWNER_IDS, env } from './env';
 import { bad, forbidden, notFound } from './errors';
 import { escapeHtml, notify } from './telegram';
 import { int, oneOf, str } from './validate';
+import { suggestMc } from '../shared/mediaCoins';
 import {
   CHANNEL_PLATFORM_NAME,
   VIDEO_REWARD_MAX,
@@ -161,8 +162,8 @@ async function mediaOnly(v: Viewer) {
 
 export async function myChannels(userId: number) {
   const rows = await q<ChannelRow>(`SELECT * FROM media_channels WHERE user_id = $1 AND status <> 'rejected' ORDER BY id`, [userId]);
-  const videos = await q<{ id: string; platform: string; url: string; title: string | null; views: string | null; published_at: string | null; status: string; reward_tickets: number; reward_coins: string }>(
-    `SELECT id, platform, url, title, views, published_at, status, reward_tickets, reward_coins FROM media_videos WHERE user_id = $1 ORDER BY coalesce(published_at, created_at) DESC LIMIT 20`,
+  const videos = await q<{ id: string; platform: string; url: string; title: string | null; views: string | null; published_at: string | null; status: string; reward_mc: string; kind: string }>(
+    `SELECT id, platform, url, title, views, published_at, status, reward_mc, kind FROM media_videos WHERE user_id = $1 ORDER BY coalesce(published_at, created_at) DESC LIMIT 30`,
     [userId],
   );
   return {
@@ -175,8 +176,8 @@ export async function myChannels(userId: number) {
       views: x.views === null ? null : num(x.views),
       at: ms(x.published_at),
       status: x.status,
-      tickets: x.reward_tickets,
-      coins: num(x.reward_coins),
+      kind: x.kind,
+      mc: num(x.reward_mc),
     })),
   };
 }
@@ -247,24 +248,87 @@ export async function unlinkChannel(v: Viewer, idParam: string) {
   return { ok: true };
 }
 
-/** A video handed in by hand (any platform): it waits for an admin. */
+/**
+ * A video or a stream handed in for review (any platform): it waits for an admin, who sees its stats and what it
+ * brought, and pays media coins. Telegram channel partners earn on referrals only.
+ */
 export async function submitVideo(v: Viewer, body: Record<string, unknown>) {
   assertActive(v);
   await mediaOnly(v);
-  const p = parseVideoUrl(str(body.url, 'ссылка', 8, 300));
-  if (!p) throw bad('bad_url', 'Нужна ссылка на ролик YouTube, Twitch или TikTok');
+  const u = await one<{ media_platform: string | null }>('SELECT media_platform FROM users WHERE id = $1', [v.id]);
+  if (u?.media_platform === 'telegram') throw bad('telegram_partner', 'Партнёры-каналы зарабатывают на рефералах — ролики не сдаются');
+  const kind = body.kind === 'stream' ? 'stream' : 'video';
+  const raw = str(body.url, 'ссылка', 8, 300);
+  const note = typeof body.note === 'string' ? body.note.trim().slice(0, 300) || null : null;
+  let p: { platform: ChannelPlatform; id: string; url: string } | null = parseVideoUrl(raw);
+  if (!p && kind === 'stream') {
+    const ch = parseChannelUrl(raw);
+    if (ch) p = { platform: ch.platform, id: `${ch.handle}:${Date.now()}`, url: ch.url };
+  }
+  if (!p) throw bad('bad_url', kind === 'stream' ? 'Нужна ссылка на стрим или канал' : 'Нужна ссылка на ролик YouTube, Twitch или TikTok');
   const today = await one<{ n: string }>(`SELECT count(*) AS n FROM media_videos WHERE user_id = $1 AND status <> 'none' AND created_at > now() - interval '24 hours'`, [v.id]);
-  if (num(today?.n) >= VIDEO_SUBMITS_PER_DAY) throw bad('daily_cap', `Не больше ${VIDEO_SUBMITS_PER_DAY} роликов в сутки`);
-  const row = await one<{ id: string; status: string; user_id: string }>(
-    `INSERT INTO media_videos (user_id, platform, video_id, url, status) VALUES ($1, $2, $3, $4, 'pending')
-     ON CONFLICT (platform, video_id) DO UPDATE SET status = CASE WHEN media_videos.status = 'none' AND media_videos.user_id = EXCLUDED.user_id THEN 'pending' ELSE media_videos.status END
-     RETURNING id, status, user_id`,
-    [v.id, p.platform, p.id, p.url],
-  );
-  if (num(row!.user_id) !== v.id) throw bad('taken', 'Этот ролик уже сдал другой аккаунт');
-  if (row!.status !== 'pending') throw bad('decided', 'Этот ролик уже рассмотрен');
-  await alertOwners(`🎬 Медиа сдал ролик на награду: ${escapeHtml(p.url)}\nАдминка → Медиа → Ролики.`);
-  return { id: num(row!.id) };
+  if (num(today?.n) >= VIDEO_SUBMITS_PER_DAY) throw bad('daily_cap', `Не больше ${VIDEO_SUBMITS_PER_DAY} ссылок в сутки`);
+  let id: number;
+  if (kind === 'video') {
+    const was = await one<{ status: string; user_id: string }>(`SELECT status, user_id FROM media_videos WHERE platform = $1 AND video_id = $2 AND kind = 'video'`, [p.platform, p.id]);
+    if (was && num(was.user_id) !== v.id && was.status !== 'none') throw bad('taken', 'Этот ролик уже сдал другой аккаунт');
+    if (was?.status === 'pending') throw bad('already', 'Этот ролик уже на проверке');
+    if (was && was.status !== 'none') throw bad('decided', 'Этот ролик уже рассмотрен');
+    const row = await one<{ id: string; status: string; user_id: string }>(
+      `INSERT INTO media_videos (user_id, platform, video_id, url, status, kind, note, published_at) VALUES ($1, $2, $3, $4, 'pending', 'video', $5, now())
+       ON CONFLICT (platform, video_id) WHERE kind = 'video' DO UPDATE SET
+         status = CASE WHEN media_videos.status = 'none' AND media_videos.user_id = EXCLUDED.user_id THEN 'pending' ELSE media_videos.status END,
+         note = CASE WHEN media_videos.status = 'none' THEN EXCLUDED.note ELSE media_videos.note END
+       RETURNING id, status, user_id, (xmax = 0) AS fresh`,
+      [v.id, p.platform, p.id, p.url, note],
+    );
+    if (num(row!.user_id) !== v.id) throw bad('taken', 'Этот ролик уже сдал другой аккаунт');
+    if (row!.status !== 'pending') throw bad('decided', 'Этот ролик уже рассмотрен');
+    id = num(row!.id);
+  } else {
+    const row = await one<{ id: string }>(
+      `INSERT INTO media_videos (user_id, platform, video_id, url, status, kind, note, published_at) VALUES ($1, $2, $3, $4, 'pending', 'stream', $5, now()) RETURNING id`,
+      [v.id, p.platform, p.id, p.url, note],
+    );
+    id = num(row!.id);
+  }
+  await alertOwners(`🎬 Медиа сдал ${kind === 'stream' ? 'стрим' : 'ролик'} на проверку: ${escapeHtml(p.url)}\nАдминка → Медиа → «Итоги».`);
+  return { id };
+}
+
+/** Views and title of a handed-in YouTube video / Twitch VOD (when the key is set); the rest stays as it was. */
+async function fillSubmissionStats(rows: { id: string; platform: string; video_id: string; kind: string; checked_at: string | null }[]) {
+  const due = rows.filter((x) => x.kind === 'video' && (!x.checked_at || Date.now() - Date.parse(x.checked_at) > 10 * 60_000));
+  const yt = due.filter((x) => x.platform === 'youtube').map((x) => x.video_id);
+  if (yt.length && apiReady('youtube')) {
+    try {
+      const r = await json<{ items?: (YtVideo & { liveStreamingDetails?: { concurrentViewers?: string } })[] }>(
+        `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${yt.slice(0, 50).join(',')}&key=${ytKey()}`,
+      );
+      for (const it of r.items ?? []) {
+        await q(`UPDATE media_videos SET title = $3, views = $4, published_at = $5, checked_at = now() WHERE platform = 'youtube' AND video_id = $1 AND kind = $2`, [
+          it.id,
+          'video',
+          it.snippet.title,
+          it.statistics?.viewCount ? num(it.statistics.viewCount) : null,
+          it.snippet.publishedAt,
+        ]);
+      }
+    } catch (e) {
+      console.error('yt stats', e);
+    }
+  }
+  const tw = due.filter((x) => x.platform === 'twitch').map((x) => x.video_id);
+  if (tw.length && apiReady('twitch')) {
+    try {
+      const r = await helix<{ data: { id: string; title: string; view_count: number; created_at: string }[] }>(`videos?${tw.slice(0, 20).map((x) => `id=${x}`).join('&')}`);
+      for (const it of r.data) {
+        await q(`UPDATE media_videos SET title = $2, views = $3, published_at = $4, checked_at = now() WHERE platform = 'twitch' AND video_id = $1 AND kind = 'video'`, [it.id, it.title, it.view_count, it.created_at]);
+      }
+    } catch (e) {
+      console.error('twitch stats', e);
+    }
+  }
 }
 
 // ---------- Tick: stats, live, new videos ----------
@@ -319,18 +383,15 @@ export async function refreshChannel(id: number): Promise<ChannelRow | undefined
        live = $7, live_url = $8, live_title = $9, checked_at = now() WHERE id = $1 RETURNING *`,
     [id, upd.title, upd.avatar ?? null, upd.subscribers ?? null, upd.views ?? null, upd.videos ?? null, upd.live ?? false, upd.live_url ?? null, upd.live_title ?? null],
   );
-  // Uploads since the channel was linked: kept for the stats; the ones that link to us wait for an admin.
-  const since = ms(c.verified_at) ?? Date.now();
+  // Uploads are kept for the stats only (2026-11-04, the owner: «автоматически не надо — пусть кидает ссылку»):
+  // a reward is asked for by handing the link in, then an admin reviews it.
   for (const x of newVideos) {
-    const fresh = Date.parse(x.at) >= since - 60_000;
-    const ins = await q<{ id: string }>(
-      `INSERT INTO media_videos (channel_id, user_id, platform, video_id, url, title, views, published_at, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       ON CONFLICT (platform, video_id) DO UPDATE SET views = EXCLUDED.views, title = EXCLUDED.title
-       RETURNING (xmax = 0)::text AS id`,
-      [id, c.user_id, c.platform, x.id, x.url, x.title, x.views, x.at, fresh && x.ours ? 'pending' : 'none'],
+    await q(
+      `INSERT INTO media_videos (channel_id, user_id, platform, video_id, url, title, views, published_at, status, kind)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'none', 'video')
+       ON CONFLICT (platform, video_id) WHERE kind = 'video' DO UPDATE SET views = EXCLUDED.views, title = EXCLUDED.title`,
+      [id, c.user_id, c.platform, x.id, x.url, x.title, x.views, x.at],
     );
-    if (ins[0]?.id === 'true' && fresh && x.ours) await alertOwners(`🎬 Новый ролик со ссылкой на нас: ${escapeHtml(x.title)}\n${x.url}\nАдминка → Медиа → Ролики.`);
   }
   if (wasLive !== (row?.live ?? false)) await bumpCatalogVersion();
   return row;
@@ -377,13 +438,24 @@ export async function maxSubscribers(userId: number): Promise<number> {
 
 export async function adminMediaChannels() {
   await ensureSchema();
+  const pendingRaw = await q<{ id: string; platform: string; video_id: string; kind: string; checked_at: string | null }>(
+    `SELECT id, platform, video_id, kind, checked_at FROM media_videos WHERE status = 'pending'`,
+  );
+  await fillSubmissionStats(pendingRaw);
   const [channels, videos] = await Promise.all([
     q<ChannelRow & { first_name: string; last_name: string | null; username: string | null }>(
       `SELECT c.*, u.first_name, u.last_name, u.username FROM media_channels c JOIN users u ON u.id = c.user_id
        WHERE c.status <> 'rejected' ORDER BY (c.status = 'review') DESC, c.subscribers DESC NULLS LAST LIMIT 200`,
     ),
-    q<{ id: string; user_id: string; platform: string; url: string; title: string | null; views: string | null; published_at: string | null; status: string; first_name: string; last_name: string | null; username: string | null; created_at: string }>(
-      `SELECT v.id, v.user_id, v.platform, v.url, v.title, v.views, v.published_at, v.status, v.created_at, u.first_name, u.last_name, u.username
+    // What each submission brought: friends who joined by the media's link within 3 days after it, how many of them
+    // deposited and how much — the review's suggestion is built from these and the views.
+    q<{ id: string; user_id: string; platform: string; kind: string; url: string; title: string | null; note: string | null; views: string | null; published_at: string | null; status: string; reward_mc: string; first_name: string; last_name: string | null; username: string | null; created_at: string; joined: number; active: number; deposits: string; media_platform: string | null }>(
+      `SELECT v.id, v.user_id, v.platform, v.kind, v.url, v.title, v.note, v.views, v.published_at, v.status, v.reward_mc, v.created_at,
+              u.first_name, u.last_name, u.username, u.media_platform,
+              (SELECT count(*)::int FROM users f WHERE f.referred_by = v.user_id AND f.referred_at BETWEEN coalesce(v.published_at, v.created_at) AND coalesce(v.published_at, v.created_at) + interval '3 days') AS joined,
+              (SELECT count(*)::int FROM users f WHERE f.referred_by = v.user_id AND f.ref_bonus_paid AND f.referred_at BETWEEN coalesce(v.published_at, v.created_at) AND coalesce(v.published_at, v.created_at) + interval '3 days') AS active,
+              (SELECT coalesce(sum(p.credited), 0) FROM star_payments p JOIN users f ON f.id = p.user_id WHERE f.referred_by = v.user_id AND f.referred_at BETWEEN coalesce(v.published_at, v.created_at) AND coalesce(v.published_at, v.created_at) + interval '3 days')
+                + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d JOIN users f ON f.id = d.user_id WHERE d.status = 'credited' AND f.referred_by = v.user_id AND f.referred_at BETWEEN coalesce(v.published_at, v.created_at) AND coalesce(v.published_at, v.created_at) + interval '3 days') AS deposits
        FROM media_videos v JOIN users u ON u.id = v.user_id WHERE v.status IN ('pending', 'approved', 'rejected')
        ORDER BY (v.status = 'pending') DESC, v.created_at DESC LIMIT 100`,
     ),
@@ -392,17 +464,26 @@ export async function adminMediaChannels() {
   return {
     keys: { youtube: apiReady('youtube'), twitch: apiReady('twitch') },
     channels: channels.map((c) => ({ ...channelView(c), userId: num(c.user_id), who: who(c) })),
-    videos: videos.map((x) => ({
-      id: num(x.id),
-      userId: num(x.user_id),
-      who: who(x),
-      platform: x.platform,
-      url: x.url,
-      title: x.title,
-      views: x.views === null ? null : num(x.views),
-      at: ms(x.published_at) ?? ms(x.created_at),
-      status: x.status,
-    })),
+    videos: videos.map((x) => {
+      const stats = { views: x.views === null ? null : num(x.views), joined: x.joined, active: x.active, deposits: num(x.deposits) };
+      return {
+        id: num(x.id),
+        userId: num(x.user_id),
+        who: who(x),
+        mediaPlatform: x.media_platform,
+        platform: x.platform,
+        kind: x.kind as 'video' | 'stream',
+        url: x.url,
+        title: x.title,
+        note: x.note,
+        ...stats,
+        at: ms(x.published_at) ?? ms(x.created_at),
+        status: x.status,
+        mc: num(x.reward_mc),
+        /** What the review suggests paying (the admin decides). */
+        suggested: suggestMc(stats),
+      };
+    }),
   };
 }
 
@@ -423,33 +504,25 @@ export async function adminChannelAction(admin: Viewer, idParam: string, body: R
   return { ok: true };
 }
 
-/** An admin decides on a video: approve pays the reward (coins wagered ×bonus, tickets) once. */
+/** An admin decides on a video/stream: approve pays media coins (0 = approved without pay), once. */
 export async function adminVideoAction(admin: Viewer, idParam: string, body: Record<string, unknown>) {
   const id = int(idParam, 'ролик');
   const action = oneOf(body.action, 'действие', ['approve', 'reject'] as const);
-  const tickets = action === 'approve' ? int(body.tickets ?? 0, 'билеты', 0, VIDEO_REWARD_MAX.tickets) : 0;
-  const coins = action === 'approve' ? int(body.coins ?? 0, 'монеты', 0, VIDEO_REWARD_MAX.coins) : 0;
+  const mc = action === 'approve' ? int(body.mc ?? 0, 'медиа-койны', 0, VIDEO_REWARD_MAX.mc) : 0;
   const r = await tx(async (c) => {
-    const { rows } = await c.query<{ user_id: string; url: string; status: string }>('SELECT user_id, url, status FROM media_videos WHERE id = $1 FOR UPDATE', [id]);
+    const { rows } = await c.query<{ user_id: string; url: string; status: string; kind: string }>('SELECT user_id, url, status, kind FROM media_videos WHERE id = $1 FOR UPDATE', [id]);
     const x = rows[0];
     if (!x) throw notFound('Ролик не найден');
-    if (x.status !== 'pending') throw bad('decided', 'Этот ролик уже рассмотрен');
+    if (x.status !== 'pending') throw bad('decided', 'Уже рассмотрено');
     const uid = num(x.user_id);
-    await c.query(
-      `UPDATE media_videos SET status = $2, reward_tickets = $3, reward_coins = $4, decided_by = $5, decided_at = now() WHERE id = $1`,
-      [id, action === 'approve' ? 'approved' : 'rejected', tickets, coins, admin.id],
-    );
-    if (coins > 0) {
-      await addCoins(c, uid, coins);
-      await addWager(c, uid, coins, 'bonus');
-    }
-    if (tickets > 0) await c.query('UPDATE users SET tickets = tickets + $2 WHERE id = $1', [uid, tickets]);
-    await c.query(`INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)`, [admin.id, `media_video_${action}`, uid, JSON.stringify({ id, tickets, coins })]);
-    return { uid, url: x.url };
+    await c.query(`UPDATE media_videos SET status = $2, reward_mc = $3, decided_by = $4, decided_at = now() WHERE id = $1`, [id, action === 'approve' ? 'approved' : 'rejected', mc, admin.id]);
+    if (mc > 0) await addMediaCoins(c, uid, mc, x.kind === 'stream' ? 'stream' : 'video', String(id), admin.id);
+    await c.query(`INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)`, [admin.id, `media_video_${action}`, uid, JSON.stringify({ id, mc })]);
+    return { uid, url: x.url, kind: x.kind };
   });
-  const reward = [coins ? `${coins} B` : '', tickets ? `${tickets} билетов` : ''].filter(Boolean).join(' + ');
-  await notify(r.uid, action === 'approve' ? `🎬 Ролик засчитан${reward ? `: <b>${reward}</b>` : ''}. Спасибо!\n${escapeHtml(r.url)}` : `Ролик не засчитан: ${escapeHtml(r.url)}`);
-  return { ok: true, tickets, coins };
+  const what = r.kind === 'stream' ? 'Стрим' : 'Ролик';
+  await notify(r.uid, action === 'approve' ? `🎬 ${what} засчитан${mc ? `: <b>+${mc} медиа-койнов</b>` : ''}. Спасибо!\n${escapeHtml(r.url)}` : `${what} не засчитан: ${escapeHtml(r.url)}`);
+  return { ok: true, mc };
 }
 
 function alertOwners(html: string) {

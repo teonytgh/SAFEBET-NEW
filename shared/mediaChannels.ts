@@ -20,14 +20,8 @@ export function levelBySubs(subs: number): 1 | 2 | 3 | 4 {
   return l;
 }
 
-/** What an admin may give for one video. */
-export const VIDEO_REWARD_MAX = { tickets: 2_000, coins: 1_000 };
-export const VIDEO_REWARD_PRESETS = [
-  { label: '100 билетов', tickets: 100, coins: 0 },
-  { label: '300 билетов', tickets: 300, coins: 0 },
-  { label: '50 B', tickets: 0, coins: 50 },
-  { label: '150 B + 300 билетов', tickets: 300, coins: 150 },
-];
+/** The most an admin may pay for one video or stream (media coins). */
+export const VIDEO_REWARD_MAX = { mc: 5_000 };
 /** Videos a media can hand in by hand a day. */
 export const VIDEO_SUBMITS_PER_DAY = 5;
 

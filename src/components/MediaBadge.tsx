@@ -1,7 +1,7 @@
 import type { MediaPlatform } from '../../shared/types';
 import { cx } from '../lib/format';
 
-const LABEL: Record<MediaPlatform, string> = { tiktok: 'TikTok', youtube: 'YouTube', twitch: 'Twitch' };
+const LABEL: Record<MediaPlatform, string> = { tiktok: 'TikTok', youtube: 'YouTube', twitch: 'Twitch', telegram: 'Telegram' };
 
 export function PlatformLogo({ platform, size = 16 }: { platform: MediaPlatform; size?: number }) {
   if (platform === 'youtube') {
@@ -9,6 +9,14 @@ export function PlatformLogo({ platform, size = 16 }: { platform: MediaPlatform;
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
         <rect x="1.5" y="5" width="21" height="14" rx="4.5" fill="#ff2a2a" />
         <path d="M10 8.8v6.4l5.6-3.2z" fill="#fff" />
+      </svg>
+    );
+  }
+  if (platform === 'telegram') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" fill="#2aabee" />
+        <path d="M5.4 11.7l11.3-4.4c.5-.2 1 .1.8.9l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.8z" fill="#fff" />
       </svg>
     );
   }

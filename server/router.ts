@@ -38,6 +38,7 @@ import type { Body } from './validate';
 import * as sky from './sky';
 import * as squid from './squid';
 import * as mc from './mediaChannels';
+import * as mcoins from './mediaCoins';
 import { claimMediaReward, mediaDemoBrainrot, mediaDemoCoins, mediaReport, setMediaLevel } from './media';
 
 type Access = 'user' | 'admin';
@@ -155,6 +156,9 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/media/channels/:id/verify', access: 'user', handler: ({ v, params }) => mc.verifyChannel(v, params.id!) },
   { method: 'DELETE', path: '/api/media/channels/:id', access: 'user', handler: ({ v, params }) => mc.unlinkChannel(v, params.id!) },
   { method: 'POST', path: '/api/media/videos', access: 'user', handler: ({ v, body }) => mc.submitVideo(v, body) },
+  { method: 'POST', path: '/api/media/cashout', access: 'user', withMe: true, handler: ({ v }) => mcoins.cashoutMediaCoins(v) },
+  { method: 'GET', path: '/api/media/merchant', access: 'user', handler: ({ v }) => mcoins.merchantItems(v) },
+  { method: 'POST', path: '/api/media/merchant/buy', access: 'user', withMe: true, handler: ({ v, body }) => mcoins.buyMerchant(v, body) },
   { method: 'POST', path: '/api/media/claim', access: 'user', withMe: true, handler: ({ v, body }) => claimMediaReward(v, body) },
   { method: 'POST', path: '/api/media/demo-coins', access: 'user', withMe: true, handler: ({ v, body }) => mediaDemoCoins(v, body) },
   { method: 'POST', path: '/api/media/demo-brainrot', access: 'user', withMe: true, handler: ({ v, body }) => mediaDemoBrainrot(v, body) },
@@ -206,6 +210,12 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/promos', access: 'admin', handler: () => admin.promos() },
   { method: 'POST', path: '/api/admin/promos', access: 'admin', handler: ({ v, body }) => admin.createPromo(v, body) },
   { method: 'DELETE', path: '/api/admin/promos/:id', access: 'admin', handler: ({ v, params }) => admin.deletePromo(v, params.id!) },
+  { method: 'GET', path: '/api/admin/media/merchant', access: 'admin', handler: ({ v }) => mcoins.adminMerchant(v) },
+  { method: 'POST', path: '/api/admin/media/merchant', access: 'admin', handler: ({ v, body }) => mcoins.adminMerchantSave(v, body) },
+  { method: 'DELETE', path: '/api/admin/media/merchant/:id', access: 'admin', handler: ({ v, params }) => mcoins.adminMerchantRemove(v, params.id!) },
+  { method: 'POST', path: '/api/admin/media/:id/coins', access: 'admin', handler: ({ v, params, body }) => mcoins.adminMediaCoins(v, params.id!, body) },
+  { method: 'POST', path: '/api/admin/media/chat', access: 'admin', handler: ({ v, body }) => mcoins.adminSetMediaChat(v, body) },
+  { method: 'GET', path: '/api/admin/media/extra', access: 'admin', handler: async () => ({ coins: await mcoins.mediaCoinBalances(), chat: await mcoins.mediaChatLink() }) },
   { method: 'GET', path: '/api/admin/media/channels', access: 'admin', handler: () => mc.adminMediaChannels() },
   { method: 'POST', path: '/api/admin/media/channels/:id', access: 'admin', handler: ({ v, params, body }) => mc.adminChannelAction(v, params.id!, body) },
   { method: 'POST', path: '/api/admin/media/videos/:id', access: 'admin', handler: ({ v, params, body }) => mc.adminVideoAction(v, params.id!, body) },

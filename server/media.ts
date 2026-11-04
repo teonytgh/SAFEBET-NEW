@@ -2,11 +2,11 @@ import { assertActive, type Viewer } from './auth';
 import { auditOf } from './audit';
 import { ensureSchema } from './autoMigrate';
 import { num, one, q, tx } from './db';
-import { addCoins, addWager, giveItems } from './economy';
+import { addCoins, giveItems } from './economy';
 import { bad, forbidden, notFound } from './errors';
 import { maxSubscribers, myChannels } from './mediaChannels';
 import { referralSummary } from './referrals';
-import { levelBySubs } from '../shared/mediaChannels';
+import { addMediaCoins, mediaCoinsInfo } from './mediaCoins';
 import { getUser } from './users';
 import { int, money, str } from './validate';
 import {
@@ -16,7 +16,9 @@ import {
   MEDIA_DEMO_COINS_MAX,
   MEDIA_LEVELS,
   earnedMediaLevel,
+  mediaKindOf,
   mediaLevel,
+  mediaLevels,
 } from '../shared/media';
 import { round2 } from '../shared/money';
 
@@ -60,9 +62,17 @@ export async function mediaReport(v: Viewer) {
   ]);
   // The level: what the audience earned, raised in the database (never lowered by it — an admin may lower it).
   let level = user?.media_level ?? (user?.media_platform ? 1 : 0);
-  // The audience in the project, or the size of a verified channel (shared/mediaChannels.ts SUBS_LEVELS).
-  const [subs, channels] = await Promise.all([maxSubscribers(v.id), myChannels(v.id).catch(() => ({ channels: [], videos: [] }))]);
-  const earned = Math.max(earnedMediaLevel(refs.active, round2(refs.deposits - refs.withdrawals)), levelBySubs(subs)) as 1 | 2 | 3 | 4;
+  // Tasks (2026-11-04, the owner: «каждый уровень — задания, а не халява»): friends with a deposit, their net
+  // deposits and, for video creators, videos/streams an admin approved. A channel's size alone no longer levels up.
+  const kind = mediaKindOf(user?.media_platform);
+  const [subs, channels, approvedRow, mc] = await Promise.all([
+    maxSubscribers(v.id),
+    myChannels(v.id).catch(() => ({ channels: [], videos: [] })),
+    one<{ n: string }>(`SELECT count(*) AS n FROM media_videos WHERE user_id = $1 AND status = 'approved'`, [v.id]).catch(() => undefined),
+    user?.media_platform ? mediaCoinsInfo(v.id) : Promise.resolve(null),
+  ]);
+  const approved = num(approvedRow?.n);
+  const earned = earnedMediaLevel(kind, { active: refs.active, netDeposits: round2(refs.deposits - refs.withdrawals), approved });
   if (user?.media_platform && earned > level) {
     await q('UPDATE users SET media_level = $2 WHERE id = $1 AND coalesce(media_level, 0) < $2', [v.id, earned]);
     level = earned;
@@ -74,7 +84,11 @@ export async function mediaReport(v: Viewer) {
   ]);
   return {
     platform: user?.media_platform ?? null,
+    kind,
+    mc,
+    levels: mediaLevels(kind),
     media: {
+      approved,
       level,
       earned,
       active: refs.active,
@@ -111,16 +125,13 @@ export async function claimMediaReward(v: Viewer, body: Record<string, unknown>)
   const m = await mediaOf(v);
   const level = int(body.level, 'уровень', 1, 4);
   if (level > m.level) throw bad('locked', 'Этот уровень ещё не открыт');
-  const l = mediaLevel(level);
+  const l = mediaLevel(level, mediaKindOf(m.platform));
   return tx(async (c) => {
-    const ins = await c.query('INSERT INTO media_claims (user_id, level, coins, tickets) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [v.id, level, l.rewardCoins, l.rewardTickets]);
+    const ins = await c.query('INSERT INTO media_claims (user_id, level, coins, tickets) VALUES ($1, $2, $3, 0) ON CONFLICT DO NOTHING', [v.id, level, l.rewardMc]);
     if (!ins.rowCount) throw bad('claimed', 'Награда этого уровня уже получена');
-    if (l.rewardCoins > 0) {
-      await addCoins(c, v.id, l.rewardCoins);
-      await addWager(c, v.id, l.rewardCoins, 'bonus');
-    }
-    if (l.rewardTickets > 0) await c.query('UPDATE users SET tickets = tickets + $2 WHERE id = $1', [v.id, l.rewardTickets]);
-    return { level, coins: l.rewardCoins, tickets: l.rewardTickets };
+    // Paid in media coins (2026-11-04).
+    await addMediaCoins(c, v.id, l.rewardMc, 'level', String(level));
+    return { level, mc: l.rewardMc };
   });
 }
 

@@ -2201,3 +2201,4 @@
   }
 }
 .abtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.ainput--sm { width: 72px; min-height: 32px; }

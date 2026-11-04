@@ -1,5 +1,5 @@
 import type * as MediaChannelsApi from '../../../server/mediaChannels';
-import { VIDEO_REWARD_PRESETS } from '../../../shared/mediaChannels';
+import type * as MediaCoinsApi from '../../../server/mediaCoins';
 import { MEDIA_LEVELS } from '../../../shared/media';
 import { useEffect, useState, type FormEvent } from 'react';
 import { BrainrotThumb } from '../../components/BrainrotCard';
@@ -591,7 +591,7 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
 
 // ---------- Media ----------
 
-const PLATFORMS: MediaPlatform[] = ['tiktok', 'youtube', 'twitch'];
+const PLATFORMS: MediaPlatform[] = ['tiktok', 'youtube', 'twitch', 'telegram'];
 
 export function Media() {
   const [user, setUser] = useState('');
@@ -601,6 +601,11 @@ export function Media() {
     success: (r) => `${r.user.display} теперь Партнёр — ${notifiedText(r.notified)}`,
   });
   const remove = useAdminAction((id: number) => adminApi(`/media/${id}`, 'DELETE'), { success: 'Статус партнёра снят' });
+  const me = useMe();
+  const extra = useAdminQuery<{ coins: Record<number, number>; chat: string | null }>(['media-extra'], '/media/extra');
+  const coins = useAdminAction((v: { id: number; amount?: number; reset?: boolean }) => adminApi<{ balance: number }>(`/media/${v.id}/coins`, 'POST', v), {
+    success: (r) => `Готово, баланс ${r.balance} MC`,
+  });
   const setLevel = useAdminAction((v: { id: number; level: number }) => adminApi<{ level: number; name: string }>(`/media/${v.id}/level`, 'POST', { level: v.level }), {
     success: (r) => `Уровень медиа: ${r.level} · ${r.name}`,
   });
@@ -658,6 +663,17 @@ export function Media() {
                   </option>
                 ))}
               </select>
+              {me.user.isOwner && (
+                <span className="abtns">
+                  <span className="pill">{extra.data?.coins[u.id] ?? 0} MC</span>
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => { const v = prompt('Сколько медиа-койнов дать (минус — забрать)?', '50'); if (v && Number(v)) coins.mutate({ id: u.id, amount: Number(v) }); }}>
+                    ± MC
+                  </button>
+                  <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => coins.mutate({ id: u.id, reset: true })}>
+                    Обнулить MC
+                  </ConfirmButton>
+                </span>
+              )}
               <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => remove.mutate(u.id)}>
                 Снять
               </ConfirmButton>
@@ -665,6 +681,8 @@ export function Media() {
           ))}
         </ul>
       </Card>
+      <MerchantAdmin />
+      <MediaChatAdmin current={extra.data?.chat ?? null} />
       <MediaChannelsAdmin />
     </>
   );
@@ -714,39 +732,135 @@ function MediaChannelsAdmin() {
           ))}
         </ul>
       </Card>
-      <Card title={`Ролики · на проверке ${(d?.videos ?? []).filter((x) => x.status === 'pending').length}`}>
-        <p className="acard__text">Засчитывай ролики, где есть ссылка на бота и пометка «реклама». Монеты игрок отыгрывает, билеты идут в билетные кейсы.</p>
-        {d?.videos.length === 0 && <Empty>Роликов пока нет.</Empty>}
+      <Card title={`Итоги · на проверке ${(d?.videos ?? []).filter((x) => x.status === 'pending').length}`}>
+        <p className="acard__text">
+          Медиа кидают ссылки на ролики и стримы. Тут их цифры: просмотры (YouTube/Twitch с ключом), сколько людей пришло по ссылке медиа за 3 дня после, сколько из них
+          пополнили и на сколько. «Рекомендуем» — подсказка, сумму решаешь ты. Засчитывай только со ссылкой на бота и пометкой «реклама».
+        </p>
+        {d?.videos.length === 0 && <Empty>Пока ничего не сдали.</Empty>}
         <ul className="alist">
           {(d?.videos ?? []).map((x) => (
-            <li key={x.id} className="alist__row">
-              <span>
-                <a href={x.url} target="_blank" rel="noopener noreferrer">
-                  {x.title ?? x.url}
-                </a>
-                <br />
-                <small>
-                  {x.who} · {x.platform}
-                  {x.views !== null ? ` · ${fmt(x.views)} просмотров` : ''} · {x.status === 'pending' ? '⏳ ждёт' : x.status === 'approved' ? '✅ засчитан' : '❌ отклонён'}
-                </small>
-              </span>
-              {x.status === 'pending' && (
-                <span className="abtns">
-                  {VIDEO_REWARD_PRESETS.map((p) => (
-                    <button key={p.label} type="button" className="btn btn--primary btn--sm" disabled={vid.isPending} onClick={() => vid.mutate({ id: x.id, action: 'approve', tickets: p.tickets, coins: p.coins })}>
-                      {p.label}
-                    </button>
-                  ))}
-                  <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => vid.mutate({ id: x.id, action: 'reject' })}>
-                    Отклонить
-                  </ConfirmButton>
-                </span>
-              )}
-            </li>
+            <ReviewRow key={x.id} x={x} busy={vid.isPending} onDecide={(body) => vid.mutate({ id: x.id, ...body })} />
           ))}
         </ul>
       </Card>
     </>
+  );
+}
+
+function ReviewRow({ x, busy, onDecide }: { x: MC['videos'][number]; busy: boolean; onDecide: (b: { action: 'approve' | 'reject'; mc?: number }) => void }) {
+  const [mc, setMc] = useState(String(x.suggested));
+  const fmt = (v: number | null) => (v === null ? '—' : new Intl.NumberFormat('ru-RU').format(v));
+  return (
+    <li className="alist__row areview">
+      <span>
+        <b>{x.kind === 'stream' ? '🔴 Стрим' : '🎬 Ролик'}</b> · {x.who}
+        <br />
+        <a href={x.url} target="_blank" rel="noopener noreferrer">
+          {x.title ?? x.url}
+        </a>
+        {x.note && (
+          <>
+            <br />
+            <small>«{x.note}»</small>
+          </>
+        )}
+        <br />
+        <small>
+          👁 {fmt(x.views)} · пришли {x.joined} · пополнили {x.active} на {fmt(x.deposits)} B ·{' '}
+          {x.status === 'pending' ? `рекомендуем ${x.suggested} MC` : x.status === 'approved' ? `✅ ${x.mc} MC` : '❌ отклонено'}
+        </small>
+      </span>
+      {x.status === 'pending' && (
+        <span className="abtns">
+          <input className="ainput ainput--sm" inputMode="numeric" value={mc} onChange={(e) => setMc(e.target.value.replace(/\D/g, ''))} aria-label="Медиа-койны" />
+          <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => onDecide({ action: 'approve', mc: Number(mc) || 0 })}>
+            Засчитать {Number(mc) || 0} MC
+          </button>
+          <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => onDecide({ action: 'reject' })}>
+            Отклонить
+          </ConfirmButton>
+        </span>
+      )}
+    </li>
+  );
+}
+
+type MerchantRow = Data<typeof MediaCoinsApi.adminMerchant>[number];
+
+/** Owner: the Media Merchant's stock — any brainrot, a price in MC, a limited or unlimited count. */
+function MerchantAdmin() {
+  const me = useMe();
+  const list = useAdminQuery<MerchantRow[]>(['media-merchant'], '/media/merchant', me.user.isOwner);
+  const [brainrot, setBrainrot] = useState<string | null>(null);
+  const [price, setPrice] = useState('');
+  const [stock, setStock] = useState('');
+  const save = useAdminAction((body: object) => adminApi('/media/merchant', 'POST', body), { success: 'Мерчант обновлён' });
+  const remove = useAdminAction((id: number) => adminApi(`/media/merchant/${id}`, 'DELETE'), { success: 'Убрано из мерчанта' });
+  if (!me.user.isOwner) return null;
+  return (
+    <Card title={`Медиа-мерчант · ${(list.data ?? []).filter((x) => x.active).length}`}>
+      <p className="acard__text">Товары видят и покупают медиа за медиа-койны. Брейнроты настоящие (с отыгрышем, как любой бонус). Количество пустое — бесконечно.</p>
+      <form
+        className="aform"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (brainrot) save.mutate({ brainrotId: brainrot, price: Number(price), stock: stock === '' ? null : Number(stock) }, { onSuccess: () => { setPrice(''); setStock(''); } });
+        }}
+      >
+        <BrainrotPicker value={brainrot} onChange={setBrainrot} />
+        <label className="afield">
+          <span className="afield__label">Цена, MC</span>
+          <input className="ainput" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+        </label>
+        <label className="afield">
+          <span className="afield__label">Количество (пусто = ∞)</span>
+          <input className="ainput" inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <button type="submit" className="btn btn--primary btn--block" disabled={!brainrot || !(Number(price) > 0) || save.isPending}>
+          Добавить в мерчант
+        </button>
+      </form>
+      <ul className="alist">
+        {(list.data ?? []).map((it) => (
+          <li key={it.id} className={cx('alist__row', !it.active && 'is-off')}>
+            <span>
+              <b>{it.name}</b> · {it.price} MC · {it.stock === null ? '∞' : `${Math.max(0, it.stock - it.sold)} из ${it.stock}`} · продано {it.sold}
+              {!it.active && ' · убран'}
+            </span>
+            {it.active && (
+              <span className="abtns">
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => { const v = prompt('Добавить штук (пусто = сделать бесконечным)', ''); if (v === null) return; save.mutate({ id: it.id, price: it.price, stock: v.trim() === '' ? null : (it.stock ?? it.sold) + Number(v), active: true }); }}>
+                  Пополнить
+                </button>
+                <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => remove.mutate(it.id)}>
+                  Убрать
+                </ConfirmButton>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** Owner: the staff chat link shown in every media panel. */
+function MediaChatAdmin({ current }: { current: string | null }) {
+  const me = useMe();
+  const [url, setUrl] = useState<string | null>(null);
+  const save = useAdminAction((u: string) => adminApi('/media/chat', 'POST', { url: u }), { success: 'Ссылка на чат сохранена' });
+  if (!me.user.isOwner) return null;
+  const value = url ?? current ?? '';
+  return (
+    <Card title="Чат персонала для медиа">
+      <form className="aform" onSubmit={(e) => { e.preventDefault(); save.mutate(value.trim()); }}>
+        <input className="ainput" placeholder="https://t.me/+…" value={value} onChange={(e) => setUrl(e.target.value)} />
+        <button type="submit" className="btn btn--primary btn--block" disabled={save.isPending}>
+          Сохранить
+        </button>
+      </form>
+    </Card>
   );
 }
 

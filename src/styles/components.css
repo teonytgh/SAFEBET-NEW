@@ -2520,3 +2520,63 @@ i.mod-chip { min-height: 22px; padding: 0 7px; font-size: 11px; }
 .live-media__text small { color: var(--text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .live-media__go { font: 800 12px/1 var(--font-display); text-transform: uppercase; color: var(--red); }
 @media (prefers-reduced-motion: reduce) { .live-media__dot { animation: none; } }
+
+/* Media coins wallet + Media Merchant (MediaMerchant.tsx). */
+.mwallet { display: grid; gap: 10px; padding: 14px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--red) 40%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--red) 12%, transparent), transparent 60%), var(--surface-1); }
+.mwallet__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mwallet__bal { display: flex; align-items: center; gap: 10px; }
+.mwallet__bal > span { display: grid; }
+.mwallet__bal b { font: 900 26px/1 var(--font-display); }
+.mwallet__bal small { color: var(--text-3); font-size: 12px; }
+.mwallet__rule { margin: 0; font-size: 12px; line-height: 1.4; color: var(--text-2); }
+.mwallet__log summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text-2); padding: 4px 0; }
+.mc-icon { flex: none; vertical-align: -2px; }
+.mmerchant-npc {
+  position: relative; display: grid; justify-items: center; padding: 8px 0 4px; border-radius: var(--r-md);
+  background: radial-gradient(70% 80% at 50% 70%, color-mix(in srgb, var(--red) 22%, transparent), transparent 70%);
+  transition: transform 0.2s var(--ease-out);
+}
+.mmerchant-npc:active { transform: scale(0.97); }
+.mmerchant-npc img { width: min(100%, 420px); height: auto; filter: drop-shadow(0 12px 18px oklch(0 0 0 / 0.55)); animation: mmerchant-bob 5s ease-in-out infinite; }
+@keyframes mmerchant-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.mmerchant-npc__tag {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px; background: #ffcf3a; color: #3a2600; font: 900 13px/1 var(--font-display); text-transform: uppercase;
+  box-shadow: 0 4px 0 #b3860c;
+}
+.mmerchant-npc__hint { font-size: 12px; color: var(--text-3); }
+.mshop-dialog { width: min(96vw, 560px); max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: transparent; color: var(--text); }
+.mshop-dialog::backdrop { background: oklch(0 0 0 / 0.65); }
+.mshop { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 90vh; border-radius: 14px; overflow: hidden; border: 3px solid #1d1d1d; background: #2a2d33; animation: mshop-in 0.28s cubic-bezier(0.34, 1.45, 0.5, 1); }
+@keyframes mshop-in { from { transform: scale(0.9); opacity: 0; } }
+.mshop__head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: linear-gradient(180deg, #ffd84d, #f2b51d); color: #2b1d00; font: 900 20px/1 var(--font-display); text-shadow: 0 1px 0 #fff6; border-bottom: 3px solid #1d1d1d; }
+.mshop__head span { display: inline-flex; align-items: center; gap: 8px; }
+.mshop__close { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px; background: #c62828; color: #fff; border: 2px solid #1d1d1d; }
+.mshop__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; overflow-y: auto; }
+.mshop__tile {
+  position: relative; display: grid; justify-items: center; gap: 4px; padding: 26px 8px 8px; border-radius: 8px; border: 3px solid #1d1d1d;
+  background: radial-gradient(90% 70% at 50% 40%, #6fae3a, #2f5f1f 70%);
+}
+.mshop__tile.is-out { background: radial-gradient(90% 70% at 50% 40%, #b33a2a, #5e1712 70%); }
+.mshop__tile img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 6px 6px oklch(0 0 0 / 0.5)); }
+.mshop__value { position: absolute; top: 6px; left: 8px; font: 900 13px/1 var(--font-display); color: #b8ff6a; text-shadow: 0 2px 0 #000; }
+.mshop__stock { position: absolute; top: 6px; right: 8px; font: 900 13px/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 #000; }
+.mshop__stock.is-out { color: #ff5a4a; }
+.mshop__name { font: 900 15px/1.1 var(--font-display); color: #fff; text-align: center; text-shadow: 0 2px 0 #000; }
+.mshop__price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; border-radius: 6px; border: 2px solid #1d1d1d; background: linear-gradient(180deg, #fff27a, #f2c21d); color: #2b1d00; font: 900 15px/1 var(--font-display); transition: transform 0.15s var(--ease-out); }
+.mshop__price:active:not(:disabled) { transform: scale(0.95); }
+.mshop__price:disabled { opacity: 0.55; }
+.mshop__foot { padding: 8px 12px; background: #1d1f24; font-size: 12px; color: #ddd; text-align: center; }
+.mlevel__tasks { margin: 6px 0 0; font-size: 12px; color: var(--gold); }
+.media-form:has(.media-form__kind) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.media-form__kind { min-height: 40px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface-1); color: var(--text); font: inherit; }
+@media (prefers-reduced-motion: reduce) { .mmerchant-npc img, .mshop { animation: none; } }
+.media > * { min-width: 0; }
+.mwallet, .mmerchant-npc { min-width: 0; max-width: 100%; }
+.mmerchant-npc img { max-width: 100%; }
+.mwallet__top { flex-wrap: wrap; }
+.mshop__value, .mshop__stock { font-size: 11px; }
+.mshop__tile { padding-top: 30px; }
+.mshop__stock { top: 18px; }
+.mwallet, .mlevels { grid-template-columns: minmax(0, 1fr); }
+.mwallet > *, .mlevels > * { min-width: 0; }

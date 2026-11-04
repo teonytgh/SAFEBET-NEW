@@ -8,8 +8,9 @@ import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog } from '../api/queries';
 import type { mediaReport } from '../../server/media';
 import { PARTNER_DEPOSIT_PERCENT } from '../../shared/bonuses';
-import { MEDIA_LEVELS } from '../../shared/media';
-import { CHANNEL_PLATFORM_NAME, SUBS_LEVELS } from '../../shared/mediaChannels';
+import { CHANNEL_PLATFORM_NAME } from '../../shared/mediaChannels';
+import { McIcon, MediaMerchant } from '../components/MediaMerchant';
+import { openLink } from '../lib/telegram';
 import { api as rawApi } from '../api/client';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
@@ -61,6 +62,7 @@ export function Media() {
       ) : (
         <>
           <Kpis r={r} />
+          {r.mc && <Wallet r={r} />}
           {r.media.level > 0 ? <Levels r={r} /> : <p className="hint">Ты видишь панель как админ. Уровни, каналы и демо открываются после выдачи статуса медиа.</p>}
           <Tabs<Tab>
             label="Разделы медиа-панели"
@@ -68,7 +70,7 @@ export function Media() {
             onChange={setTab}
             options={[
               { value: 'overview', label: 'Обзор' },
-              { value: 'channels', label: `Каналы${r.channels.length ? ` · ${r.channels.length}` : ''}` },
+              ...(r.kind === 'video' ? [{ value: 'channels' as Tab, label: `Каналы${r.channels.length ? ` · ${r.channels.length}` : ''}` }] : []),
               { value: 'gifts', label: `Получено${r.gifts.length ? ` · ${r.gifts.length}` : ''}` },
               { value: 'audience', label: `Аудитория${r.friends.count ? ` · ${r.friends.count}` : ''}` },
               { value: 'games', label: 'Игры' },
@@ -290,7 +292,13 @@ async function run<T>(path: string, body: unknown, done: (r: T) => string) {
 /** The 4 media levels: progress to the next one, what each opens, the one-time rewards and the demo tools. */
 function Levels({ r }: { r: Report }) {
   const m = r.media;
-  const next = MEDIA_LEVELS[m.level];
+  const levels = r.levels;
+  const next = levels[m.level];
+  const tasks = (l: (typeof levels)[number]) => [
+    `друзей с пополнением ${Math.min(m.active, l.needActive)}/${l.needActive}`,
+    `их пополнения ${formatCoins(Math.min(m.netDeposits, l.needDeposits))}/${formatCoins(l.needDeposits)} B`,
+    ...(l.needApproved ? [`засчитанных роликов/стримов ${Math.min(m.approved, l.needApproved)}/${l.needApproved}`] : []),
+  ];
   const [busy, setBusy] = useState(false);
   const go = (fn: () => Promise<void>) => async () => {
     setBusy(true);
@@ -302,11 +310,9 @@ function Levels({ r }: { r: Report }) {
       <header className="mlevels__head">
         <span className="mlevels__badge">{m.level}</span>
         <span>
-          <b>Уровень {m.level} · {MEDIA_LEVELS[m.level - 1]!.name}</b>
+          <b>Уровень {m.level} · {levels[m.level - 1]!.name}</b>
           {next ? (
-            <small>
-              До «{next.name}»: друзей с пополнением {m.active}/{next.needActive} · их пополнения {formatCoins(m.netDeposits)}/{formatCoins(next.needDeposits)} B
-            </small>
+            <small>До «{next.name}»: {tasks(next).join(' · ')}</small>
           ) : (
             <small>Максимальный уровень</small>
           )}
@@ -314,11 +320,11 @@ function Levels({ r }: { r: Report }) {
       </header>
       {next && (
         <div className="mlevels__bar" aria-hidden="true">
-          <i style={{ transform: `scaleX(${Math.min(1, Math.min(m.active / Math.max(1, next.needActive), m.netDeposits / Math.max(1, next.needDeposits)))})` }} />
+          <i style={{ transform: `scaleX(${Math.min(1, m.active / Math.max(1, next.needActive), m.netDeposits / Math.max(1, next.needDeposits), next.needApproved ? m.approved / next.needApproved : 1)})` }} />
         </div>
       )}
       <ol className="mlevels__list">
-        {MEDIA_LEVELS.map((l) => {
+        {levels.map((l) => {
           const open = l.level <= m.level;
           const claimed = m.claimed.includes(l.level);
           return (
@@ -328,24 +334,25 @@ function Levels({ r }: { r: Report }) {
                   {l.level}. {l.name}
                 </b>
                 {open ? (
-                  claimed ? (
-                    <span className="pill">Награда получена</span>
+                  claimed || !l.rewardMc ? (
+                    <span className="pill">{l.rewardMc ? 'Награда получена' : 'Открыт'}</span>
                   ) : (
                     <button
                       type="button"
                       className="btn btn--primary btn--sm"
                       disabled={busy}
-                      onClick={go(() => run<{ coins: number; tickets: number }>('/api/media/claim', { level: l.level }, (x) => `Получено: ${x.coins ? `${x.coins} B и ` : ''}${x.tickets} билетов`))}
+                      onClick={go(() => run<{ mc: number }>('/api/media/claim', { level: l.level }, (x) => `+${x.mc} медиа-койнов`))}
                     >
-                      Забрать награду
+                      Забрать {l.rewardMc} MC
                     </button>
                   )
                 ) : (
                   <span className="mlevel__lock">
-                    <Icon name="lock" size={14} /> {l.needActive} друзей · {formatCoins(l.needDeposits)} B
+                    <Icon name="lock" size={14} /> задания
                   </span>
                 )}
               </div>
+              {!open && <p className="mlevel__tasks">{tasks(l).join(' · ')}</p>}
               <ul>
                 {l.perks.map((p) => (
                   <li key={p}>{p}</li>
@@ -355,9 +362,9 @@ function Levels({ r }: { r: Report }) {
           );
         })}
       </ol>
-      {m.level >= 2 && <DemoTools r={r} busy={busy} go={go} />}
+      {m.level >= 2 && r.kind === 'video' && <DemoTools r={r} busy={busy} go={go} />}
       <p className="hint">
-        Монеты из наград отыгрываются, как любой бонус. Демо нельзя вывести; если показываешь демо в видео — подпиши, что это демо.
+        Награды уровней — в медиа-койнах. Демо нельзя вывести; если показываешь демо в видео — подпиши, что это демо.
       </p>
     </section>
   );
@@ -446,6 +453,7 @@ async function call(path: string, method: string, body: unknown, ok: string) {
 function Channels({ r }: { r: Report }) {
   const [url, setUrl] = useState('');
   const [video, setVideo] = useState('');
+  const [vkind, setVkind] = useState<'video' | 'stream'>('video');
   const [busy, setBusy] = useState(false);
   const go = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -455,8 +463,7 @@ function Channels({ r }: { r: Report }) {
   return (
     <>
       <p className="hint">
-        Привяжи YouTube, Twitch или TikTok: мы будем показывать статистику, ставить плашку «В эфире», когда ты стримишь, и видеть ролики со ссылкой на бота. Канал от{' '}
-        {SUBS_LEVELS.map(([s, l]) => `${n(s)} подписчиков — ${l}-й уровень`).join(', ')}.
+        Привяжи YouTube, Twitch или TikTok: мы покажем статистику канала и поставим плашку «В эфире» у всех игроков, пока ты стримишь.
       </p>
       <form
         className="media-form"
@@ -525,17 +532,20 @@ function Channels({ r }: { r: Report }) {
 
       <h2 className="section-title">Ролики</h2>
       <p className="hint">
-        Ролики YouTube со ссылкой на @braincrashbot или твоим кодом {r.refs.code} в описании мы находим сами. Другие — сдай ссылкой. Админ смотрит каждый и начисляет награду (монеты отыгрываются).
-        Пометь в ролике, что это реклама.
+        Вышел ролик или идёт стрим про нас — кинь ссылку. Админ смотрит просмотры и сколько людей пришло по твоей ссылке за 3 дня после, и начисляет медиа-койны. Ссылка на бота или код {r.refs.code} в описании и пометка «реклама» обязательны.
       </p>
       <form
         className="media-form"
         onSubmit={(e) => {
           e.preventDefault();
-          void go(() => call('/api/media/videos', 'POST', { url: video }, 'Ролик отправлен на проверку').then(() => setVideo('')));
+          void go(() => call('/api/media/videos', 'POST', { url: video, kind: vkind }, vkind === 'stream' ? 'Стрим отправлен на проверку' : 'Ролик отправлен на проверку').then(() => setVideo('')));
         }}
       >
-        <input placeholder="Ссылка на ролик" value={video} onChange={(e) => setVideo(e.target.value)} />
+        <select className="media-form__kind" value={vkind} onChange={(e) => setVkind(e.target.value as 'video' | 'stream')} aria-label="Что сдаёшь">
+          <option value="video">Ролик</option>
+          <option value="stream">Стрим</option>
+        </select>
+        <input placeholder={vkind === 'stream' ? 'Ссылка на стрим или канал' : 'Ссылка на ролик'} value={video} onChange={(e) => setVideo(e.target.value)} />
         <button type="submit" className="btn btn--primary btn--sm" disabled={busy || video.trim().length < 8}>
           Сдать
         </button>
@@ -550,13 +560,12 @@ function Channels({ r }: { r: Report }) {
                 </a>
               </span>
               <small>
-                {x.views !== null ? `${n(x.views)} просмотров` : CHANNEL_PLATFORM_NAME[x.platform as 'youtube']}
+                {x.kind === 'stream' ? 'Стрим' : x.views !== null ? `${n(x.views)} просмотров` : CHANNEL_PLATFORM_NAME[x.platform as 'youtube']}
                 {VSTATUS[x.status] ? ` · ${VSTATUS[x.status]}` : ''}
               </small>
               {x.status === 'approved' && (
                 <b className="is-up">
-                  {x.coins ? `+${formatCoins(x.coins)} B ` : ''}
-                  {x.tickets ? `+${x.tickets} 🎟` : ''}
+                  {x.mc ? `+${formatCoins(x.mc)} MC` : 'засчитан'}
                 </b>
               )}
             </li>
@@ -564,5 +573,80 @@ function Channels({ r }: { r: Report }) {
         </ul>
       )}
     </>
+  );
+}
+
+const MC_REASON: Record<string, string> = {
+  video: 'ролик',
+  stream: 'стрим',
+  level: 'награда уровня',
+  friend: 'друг пополнил',
+  buy: 'медиа-мерчант',
+  cashout: 'вывод в монеты',
+  admin_give: 'от владельца',
+  admin_reset: 'обнуление',
+};
+const SAT = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
+
+/** Media coins: balance, the Saturday cash-out, the merchant, the staff chat and the latest moves. */
+function Wallet({ r }: { r: Report }) {
+  const mc = r.mc!;
+  const [busy, setBusy] = useState(false);
+  const canCash = mc.saturday && !mc.cashedToday && mc.balance >= mc.cashoutMin;
+  return (
+    <section className="mwallet" aria-label="Медиа-койны">
+      <div className="mwallet__top">
+        <span className="mwallet__bal">
+          <McIcon size={26} />
+          <span>
+            <b>{formatCoins(mc.balance)}</b>
+            <small>медиа-койнов</small>
+          </span>
+        </span>
+        <button
+          type="button"
+          className="btn btn--primary btn--sm"
+          disabled={!canCash || busy}
+          onClick={async () => {
+            setBusy(true);
+            await run<{ mc: number; coins: number }>('/api/media/cashout', {}, (x) => `${formatCoins(x.mc)} MC → ${formatCoins(x.coins)} B`);
+            setBusy(false);
+          }}
+        >
+          Вывести в монеты
+        </button>
+      </div>
+      <p className="mwallet__rule">
+        {mc.saturday
+          ? mc.cashedToday
+            ? 'Сегодня вывод уже был — следующий в субботу.'
+            : `Сегодня суббота — вывод открыт (от ${mc.cashoutMin} MC, 1 MC = ${mc.rate} B, монеты отыгрываются).`
+          : `Вывод в монеты — по субботам: ${SAT.format(mc.nextSaturday)}. 1 MC = ${mc.rate} B, от ${mc.cashoutMin} MC.`}{' '}
+        +{mc.perFriend} MC за каждого друга, который пришёл по твоей ссылке или коду и пополнил баланс.
+      </p>
+      <MediaMerchant balance={mc.balance} />
+      {mc.chat && (
+        <button type="button" className="btn btn--ghost btn--block mwallet__chat" onClick={() => openLink(mc.chat!)}>
+          <Icon name="chat" size={18} /> Чат персонала — связь с админами
+        </button>
+      )}
+      {mc.log.length > 0 && (
+        <details className="mwallet__log">
+          <summary>История медиа-койнов</summary>
+          <ul className="media-list">
+            {mc.log.map((l, i) => (
+              <li key={i}>
+                <span>{MC_REASON[l.reason] ?? l.reason}</span>
+                <small>{WHEN.format(l.at)}</small>
+                <b className={l.amount >= 0 ? 'is-up' : 'is-down'}>
+                  {l.amount > 0 ? '+' : ''}
+                  {formatCoins(l.amount)} MC
+                </b>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   );
 }

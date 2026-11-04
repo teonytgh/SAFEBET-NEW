@@ -519,7 +519,7 @@ export async function mediaList() {
   return (await q<UserRow>('SELECT * FROM users WHERE media_platform IS NOT NULL ORDER BY username_lc')).map(userBrief);
 }
 
-const PLATFORM_NAME: Record<MediaPlatform, string> = { tiktok: 'TikTok', youtube: 'YouTube', twitch: 'Twitch' };
+const PLATFORM_NAME: Record<MediaPlatform, string> = { tiktok: 'TikTok', youtube: 'YouTube', twitch: 'Twitch', telegram: 'Telegram-канал' };
 
 export async function setMedia(admin: Viewer, body: Body) {
   const user = await resolveUser(body.user);

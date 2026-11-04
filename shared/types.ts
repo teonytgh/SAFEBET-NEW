@@ -53,8 +53,8 @@ export interface CaseDef {
   items: CaseItem[];
 }
 
-export type MediaPlatform = 'tiktok' | 'youtube' | 'twitch';
+export type MediaPlatform = 'tiktok' | 'youtube' | 'twitch' | 'telegram';
 
-export const MEDIA_PLATFORMS: readonly MediaPlatform[] = ['tiktok', 'youtube', 'twitch'];
+export const MEDIA_PLATFORMS: readonly MediaPlatform[] = ['tiktok', 'youtube', 'twitch', 'telegram'];
 
 export const FREE_CASE_COOLDOWN_MS = 12 * 60 * 60 * 1000;

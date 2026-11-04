@@ -104,6 +104,7 @@ export type SettingKey =
   | 'ref_settled_until'
   | 'withdraw_rules'
   | 'deposit_mods'
+  | 'media_chat'
   | 'tacos'
   | 'deposit_open'
   | 'announcement'

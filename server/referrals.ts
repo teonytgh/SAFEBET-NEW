@@ -1,6 +1,7 @@
 import { isOwnerId } from './env';
 import { randomInt } from 'node:crypto';
 import { mediaLevel } from '../shared/media';
+import { piggyFriend } from './mediaCoins';
 import { HOUSE_GAMES, REF_DEPOSIT_MIN, REF_MILESTONE_TURNOVER, REF_MILESTONES, nextMilestone, refLevel } from '../shared/bonuses';
 import { floor2, round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
@@ -168,7 +169,11 @@ export async function markActiveReferral(c: Queryable, userId: number, amount: n
     'UPDATE users SET ref_bonus_paid = true WHERE id = $1 AND referred_by IS NOT NULL AND NOT ref_bonus_paid RETURNING referred_by',
     [userId],
   );
-  return rows[0] ? num(rows[0].referred_by) : null;
+  if (!rows[0]) return null;
+  const referrer = num(rows[0].referred_by);
+  // A media partner's piggy bank: +5 media coins for this friend (once).
+  await piggyFriend(c, referrer, userId);
+  return referrer;
 }
 
 /**

@@ -3592,8 +3592,8 @@ describe('2026-11-04: media panel', () => {
     await ok(OWNER, 'POST', '/api/admin/media', { user: String(M), platform: 'tiktok' });
     let r = await ok(M, 'GET', '/api/media');
     expect(r.media).toMatchObject({ level: 1, claimed: [] });
-    const t0 = (await ok(M, 'GET', '/api/me')).user.tickets;
-    expect((await ok(M, 'POST', '/api/media/claim', { level: 1 })).result).toMatchObject({ tickets: 50 });
+    // Level 1 has no reward; rewards are media coins.
+    expect((await ok(M, 'POST', '/api/media/claim', { level: 1 })).result).toMatchObject({ mc: 0 });
     expect((await call(M, 'POST', '/api/media/claim', { level: 1 })).data.error).toBe('claimed');
     expect((await call(M, 'POST', '/api/media/claim', { level: 2 })).data.error).toBe('locked');
     expect((await call(M, 'POST', '/api/media/demo-brainrot', { brainrotId: 'garama-and-madundung' })).data.error).toBe('locked');
@@ -3608,9 +3608,8 @@ describe('2026-11-04: media panel', () => {
     expect((await call(M, 'POST', '/api/media/demo-coins', { amount: 2_000 })).data.error).toBe('demo_cap');
     r = await ok(M, 'GET', '/api/media');
     expect(r.media).toMatchObject({ level: 3, demoBalance: 99_000 });
-    const me = await ok(M, 'POST', '/api/media/claim', { level: 3 });
-    expect(me.me.user.tickets).toBe(t0 + 50 + 300);
-    expect(me.me.user.wager.left).toBeGreaterThanOrEqual(80 * 2);
+    expect((await ok(M, 'POST', '/api/media/claim', { level: 3 })).result).toMatchObject({ mc: 50 });
+    expect((await ok(M, 'GET', '/api/media')).mc.balance).toBe(50);
     // Level 3 pays 8 % of a friend's deposit (instead of the usual 5 %).
     expect((await ok(M, 'GET', '/api/referrals')).percent).toBe(8);
   });
@@ -3658,11 +3657,13 @@ describe('2026-11-04: media channels', () => {
     live = true;
     const v = await ok(M, 'POST', `/api/media/channels/${ch.id}/verify`);
     expect(v).toMatchObject({ status: 'verified', subscribers: 12000, live: true });
-    // 12 000 subscribers = level 3; the catalog shows the stream.
+    // A big channel alone no longer levels up (tasks do); the catalog shows the stream.
     const r = await ok(M, 'GET', '/api/media');
-    expect(r.media.level).toBe(3);
-    expect(r.videos.find((x: { url: string }) => x.url.endsWith('vid111')).status).toBe('pending');
-    expect(r.videos.find((x: { url: string }) => x.url.endsWith('vid222')).status).toBe('none');
+    expect(r.media.level).toBe(1);
+    // Uploads are stats only; nothing waits for a reward until the media hands the link in.
+    expect(r.videos.find((x: { url: string }) => x.url.endsWith('vid111')).status).toBe('none');
+    await ok(M, 'POST', '/api/media/videos', { url: 'https://youtu.be/vid111', kind: 'video' });
+    expect((await call(M, 'POST', '/api/media/videos', { url: 'https://youtu.be/vid111' })).data.error).toBe('already');
     const cat = await ok(M, 'GET', '/api/catalog');
     expect(cat.liveMedia[0]).toMatchObject({ platform: 'youtube', url: 'https://youtu.be/vid111' });
     // Another account can't take the same channel.
@@ -3671,12 +3672,12 @@ describe('2026-11-04: media channels', () => {
     // The admin pays the video once.
     const adm = await ok(OWNER, 'GET', '/api/admin/media/channels');
     const pending = adm.videos.find((x: { status: string }) => x.status === 'pending');
-    const t0 = (await ok(M, 'GET', '/api/me')).user.tickets;
-    expect((await call(OTHER, 'POST', `/api/admin/media/videos/${pending.id}`, { action: 'approve', tickets: 300 })).status).toBe(403);
-    await ok(OWNER, 'POST', `/api/admin/media/videos/${pending.id}`, { action: 'approve', tickets: 300, coins: 50 });
-    expect((await call(OWNER, 'POST', `/api/admin/media/videos/${pending.id}`, { action: 'approve', tickets: 300 })).data.error).toBe('decided');
-    const me = await ok(M, 'GET', '/api/me');
-    expect(me.user.tickets).toBe(t0 + 300);
+    expect(pending).toMatchObject({ views: 900, kind: 'video' });
+    expect(pending.suggested).toBeGreaterThanOrEqual(0);
+    expect((await call(OTHER, 'POST', `/api/admin/media/videos/${pending.id}`, { action: 'approve', mc: 30 })).status).toBe(403);
+    await ok(OWNER, 'POST', `/api/admin/media/videos/${pending.id}`, { action: 'approve', mc: 30 });
+    expect((await call(OWNER, 'POST', `/api/admin/media/videos/${pending.id}`, { action: 'approve', mc: 30 })).data.error).toBe('decided');
+    expect((await ok(M, 'GET', '/api/media')).mc.balance).toBe(30);
     // A TikTok channel waits for an admin.
     const tt = await ok(M, 'POST', '/api/media/channels', { url: 'tiktok.com/@mytok' });
     expect(tt.status).toBe('review');
@@ -3684,6 +3685,65 @@ describe('2026-11-04: media channels', () => {
     expect((await ok(M, 'GET', '/api/media')).channels.find((c: { id: number }) => c.id === tt.id).status).toBe('verified');
     // Hand in a video by link.
     expect((await ok(M, 'POST', '/api/media/videos', { url: 'https://www.tiktok.com/@mytok/video/7300000000000000000' })).id).toBeGreaterThan(0);
+    expect((await ok(M, 'POST', '/api/media/videos', { url: 'https://www.twitch.tv/mystreamer', kind: 'stream' })).id).toBeGreaterThan(0);
+  });
+});
+
+describe('2026-11-04: media coins and the Media Merchant', () => {
+  it('piggy bank +5 MC per friend with a first deposit; Saturday cash-out; merchant stock; owner tools; Telegram partners', { timeout: 30_000 }, async () => {
+    const M = 3878;
+    const F1 = 3879;
+    const F2 = 3880;
+    for (const id of [M, F1, F2]) await ok(id, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/media', { user: String(M), platform: 'telegram' });
+    const code = (await ok(M, 'GET', '/api/referrals')).code;
+    await ok(F1, 'POST', '/api/promo', { code });
+    await ok(F2, 'POST', '/api/promo', { code });
+    // A sign-up pays nothing; the first deposit ≥ 10 B does, once per friend.
+    expect((await ok(M, 'GET', '/api/media')).mc.balance).toBe(0);
+    const { markActiveReferral } = await import('./referrals');
+    await markActiveReferral(pool as never, F1, 50);
+    await markActiveReferral(pool as never, F1, 50);
+    await markActiveReferral(pool as never, F2, 5); // below the minimum
+    let r = await ok(M, 'GET', '/api/media');
+    expect(r.kind).toBe('telegram');
+    expect(r.mc.balance).toBe(5);
+    expect(r.levels[1].name).toBe('Паблик');
+    // Telegram partners earn on referrals only.
+    expect((await call(M, 'POST', '/api/media/videos', { url: 'https://youtu.be/abcdefgh' })).data.error).toBe('telegram_partner');
+    // Owner tools: give, take, reset; admins can't.
+    await ok(OWNER, 'POST', `/api/admin/media/${M}/coins`, { amount: 495 });
+    expect((await ok(M, 'GET', '/api/media')).mc.balance).toBe(500);
+    // The merchant: a limited item sells out, an unlimited one doesn't.
+    const one = await ok(OWNER, 'POST', '/api/admin/media/merchant', { brainrotId: 'capitano-moby', price: 100, stock: 1 });
+    const inf = await ok(OWNER, 'POST', '/api/admin/media/merchant', { brainrotId: 'garama-and-madundung', price: 150, stock: null });
+    expect((await call(F1, 'GET', '/api/media/merchant')).status).toBe(403);
+    const items = await ok(M, 'GET', '/api/media/merchant');
+    expect(items.map((x: { id: number }) => x.id)).toEqual(expect.arrayContaining([one.id, inf.id]));
+    const bought = await ok(M, 'POST', '/api/media/merchant/buy', { itemId: one.id });
+    expect(bought.me.inventory.some((i: { brainrotId: string }) => i.brainrotId === 'capitano-moby')).toBe(true);
+    expect((await call(M, 'POST', '/api/media/merchant/buy', { itemId: one.id })).data.error).toBe('sold_out');
+    await ok(M, 'POST', '/api/media/merchant/buy', { itemId: inf.id });
+    await ok(M, 'POST', '/api/media/merchant/buy', { itemId: inf.id });
+    expect((await call(M, 'POST', '/api/media/merchant/buy', { itemId: inf.id })).data.error).toBe('no_mc');
+    expect((await ok(M, 'GET', '/api/media')).mc.balance).toBe(100);
+    // Cash-out only on a Saturday (MSK), once.
+    const clock = vi.spyOn(Date, 'now');
+    clock.mockReturnValue(Date.UTC(2026, 10, 5, 12)); // Thursday
+    expect((await call(M, 'POST', '/api/media/cashout')).data.error).toBe('not_saturday');
+    clock.mockReturnValue(Date.UTC(2026, 10, 7, 12)); // Saturday
+    const before = (await ok(M, 'GET', '/api/me')).user.balance;
+    const out = await ok(M, 'POST', '/api/media/cashout');
+    expect(out.result).toMatchObject({ mc: 100, coins: 100 });
+    expect(out.me.user.balance).toBeCloseTo(before + 100, 2);
+    clock.mockRestore();
+    await ok(OWNER, 'POST', `/api/admin/media/${M}/coins`, { amount: 30 });
+    await ok(OWNER, 'POST', `/api/admin/media/${M}/coins`, { reset: true });
+    expect((await ok(M, 'GET', '/api/media')).mc.balance).toBe(0);
+    // The staff chat link is the owner's.
+    expect((await ok(M, 'GET', '/api/media')).mc.chat).toBe('https://t.me/+ZNzdlnjZEzw1YzVi');
+    await ok(OWNER, 'POST', '/api/admin/media/chat', { url: 'https://t.me/+other' });
+    expect((await ok(M, 'GET', '/api/media')).mc.chat).toBe('https://t.me/+other');
   });
 });
 
