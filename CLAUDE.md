@@ -152,7 +152,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   The items stay in the inventory locked by `inventory.withdrawal_id` («НА ВЫВОДЕ»): `takeItem`, sell, admin take skip
   them and the `inventory_withdraw_guard` trigger refuses to delete a locked row until its request is `done`.
   Statuses pending → scheduled (admin: date + bot nick) → trading (5 min) → done/rejected; trading timeout → expired
-  (admin reschedules or closes). The player cancels only before the first trade window (dupe guard). Bot buttons
+  (admin reschedules or closes). The player cancels before the first trade window (dupe guard) — and, since
+  2026-11-04, an «Время вышло» (expired) request too: no trade happened, the brainrots go back (players got stuck). Bot buttons
   `w:<id>:<t|m|c|p|b|n|d|r|u>`, admins' «📤 Очередь выводов»; the tick sends the 5-minute heads-up, opens and expires
   windows (`advanceWithdrawals`).
 - «Отыгрыш» (iteration 36, wagering; the owner: «отыграть до 1.25», researched against casino/case-site wager rules):

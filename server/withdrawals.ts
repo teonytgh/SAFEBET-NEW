@@ -69,7 +69,8 @@ export type WithdrawalView = ReturnType<typeof view>;
  * if no trade window was ever opened (`trade_deadline` stays set once one was, even after a new date).
  */
 const cancellable = (w: WithdrawalRow) =>
-  CANCELLABLE_WITHDRAW_STATUSES.includes(w.status) && w.trade_deadline === null && (w.scheduled_at === null || ms(w.scheduled_at)! > Date.now());
+  w.status === 'expired' ||
+  (CANCELLABLE_WITHDRAW_STATUSES.includes(w.status) && w.trade_deadline === null && (w.scheduled_at === null || ms(w.scheduled_at)! > Date.now()));
 
 // ---------- Player API ----------
 
@@ -232,7 +233,11 @@ export async function cancelWithdrawal(v: Viewer, idParam: string) {
   const row = await tx(async (c) => {
     const { rows } = await c.query<WithdrawalRow>(
       `UPDATE withdrawals SET status = 'cancelled', updated_at = now()
-       WHERE id = $1 AND user_id = $2 AND status IN ${CANCELLABLE_SQL} AND trade_deadline IS NULL AND (scheduled_at IS NULL OR scheduled_at > now())
+       WHERE id = $1 AND user_id = $2
+         AND ((status IN ${CANCELLABLE_SQL} AND trade_deadline IS NULL AND (scheduled_at IS NULL OR scheduled_at > now()))
+           -- «Время вышло» (2026-11-04, the owner: players got stuck): the trade window passed with no trade, so the
+           -- player takes the brainrots back themselves — nothing was handed over.
+           OR status = 'expired')
        RETURNING *`,
       [id, v.id],
     );
