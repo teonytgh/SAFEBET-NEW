@@ -238,6 +238,11 @@ export function Profile() {
           </span>
           <Icon name="chevronRight" size={18} />
         </a>
+        {(user.media || user.isAdmin) && (
+          <a className="btn btn--ghost btn--block pcard__admin pcard__media" href={routeHref('media')}>
+            <Icon name="gauge" size={18} /> Медиа-панель
+          </a>
+        )}
         {user.isAdmin && (
           <a className="btn btn--ghost btn--block pcard__admin" href={routeHref('admin')}>
             <Icon name="shield" size={18} /> Админ-панель

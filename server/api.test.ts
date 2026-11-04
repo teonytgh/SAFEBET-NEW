@@ -1454,11 +1454,9 @@ describe('referrals and bonuses', () => {
     // No loops: Frank can't become the referral of the friend he brought.
     const friendCode = (await ok(NEW1, 'GET', '/api/referrals')).code;
     expect((await call(FRANK, 'POST', '/api/promo', { code: friendCode })).data.error).toBe('ref_cycle');
-    // Players get random codes only (2026-11-03): a chosen name is ignored, a new random code once a day.
-    const renewed = await ok(FRANK, 'POST', '/api/referrals/code', { code: 'FrankBest' });
-    expect(renewed.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
-    expect(renewed.code).not.toBe(firstCode);
-    expect((await call(FRANK, 'POST', '/api/referrals/code', {})).data.error).toBe('cooldown');
+    // A player's code is random and permanent (2026-11-04): there is no way to change it.
+    expect(firstCode).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    expect((await call(FRANK, 'POST', '/api/referrals/code', { code: 'FrankBest' })).status).toBe(404);
     // A chosen code is an admin's gift to a partner; a player can't give themselves one.
     expect((await call(EVE, 'POST', `/api/admin/users/${FRANK}/ref-code`, { code: 'FrankBest' })).status).toBe(403);
     expect((await ok(OWNER, 'POST', `/api/admin/users/${FRANK}/ref-code`, { code: 'FrankBest' })).link).toContain('start=r-FrankBest');
@@ -3563,6 +3561,28 @@ describe('2026-11-04: upgrade reach for small stakes', () => {
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 200 });
     const item = await buy(U, 'garama-and-madundung');
     expect((await call(U, 'POST', '/api/upgrade', { itemIds: [item], targetId: 'meowl' })).data.error).toBe('too_far');
+  });
+});
+
+describe('2026-11-04: media panel', () => {
+  it('only media partners (and admins) open it; it shows their own numbers and friends by name only', async () => {
+    const M = 3873;
+    const F = 3874;
+    await ok(M, 'GET', '/api/me');
+    expect((await call(M, 'GET', '/api/media')).status).toBe(403);
+    await pool.query(`UPDATE users SET media_platform = 'youtube' WHERE id = $1`, [M]);
+    const code = (await ok(M, 'GET', '/api/referrals')).code;
+    await ok(F, 'GET', '/api/me');
+    await ok(F, 'POST', '/api/promo', { code });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(M), type: 'coins', amount: 50 });
+    const r = await ok(M, 'GET', '/api/media');
+    expect(r.platform).toBe('youtube');
+    expect(r.refs.invited).toBe(1);
+    expect(r.days).toHaveLength(14);
+    expect(r.days.at(-1).joined).toBe(1);
+    expect(Object.keys(r.friends.list[0]).sort()).toEqual(['at', 'deposited', 'name', 'staked']);
+    expect(r.gifts[0]).toMatchObject({ action: 'give_coins' });
+    expect((await call(OWNER, 'GET', '/api/media')).status).toBe(200);
   });
 });
 

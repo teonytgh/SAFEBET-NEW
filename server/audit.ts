@@ -13,7 +13,11 @@ import { int } from './validate';
  */
 export async function playerAudit(admin: Viewer, idParam: string) {
   if (!admin.isOwner) throw forbidden('Проверку игрока видят только владельцы');
-  const id = int(idParam, 'игрок');
+  return auditOf(int(idParam, 'игрок'));
+}
+
+/** The report itself (also the media panel's own overview, `server/media.ts`). */
+export async function auditOf(id: number) {
   await ensureSchema();
   const user = await getUser(id);
   if (!user) throw notFound('Пользователь не найден');

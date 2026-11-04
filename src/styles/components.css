@@ -2412,3 +2412,35 @@ i.mod-chip { min-height: 22px; padding: 0 7px; font-size: 11px; }
 }
 .first-dep__text { display: grid; gap: 2px; }
 .first-dep__text small { color: var(--text-2); font-size: 12px; line-height: 1.35; }
+
+/* «Медиа-панель» (src/pages/Media.tsx). */
+.media { display: grid; gap: 14px; }
+.media .page-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.media-kpis { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.media-link { display: grid; gap: 8px; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); }
+.media-chart {
+  list-style: none; margin: 0; padding: 12px 10px 6px; display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px;
+  align-items: end; height: 150px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2);
+}
+.media-chart li { position: relative; display: grid; grid-template-rows: 1fr auto; height: 100%; text-align: center; }
+.media-chart__bar {
+  align-self: end; height: 100%; border-radius: 4px 4px 0 0; background: var(--gold);
+  transform-origin: bottom; transition: transform 0.5s var(--ease-out);
+}
+.media-chart small { font-size: 10px; color: var(--text-3); padding-top: 3px; }
+.media-chart__joined { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); font-size: 9px; color: var(--green); }
+.media-post { display: grid; gap: 10px; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); }
+.media-post pre { margin: 0; white-space: pre-wrap; font: 500 13px/1.45 var(--font-body, inherit); color: var(--text); }
+.media-post__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.media-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.media-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px;
+  padding: 9px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2);
+  animation: row-in 0.3s var(--ease-out) backwards;
+}
+.media-list li > span { font-weight: 700; overflow-wrap: anywhere; }
+.media-list li > small { grid-row: 2; color: var(--text-3); font-size: 12px; }
+.media-list li > b, .media-list li > svg { grid-row: 1 / 3; grid-column: 2; align-self: center; display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); }
+.media-list b.is-up { color: var(--green); }
+.media-list b.is-down { color: var(--red); }
+.refs-stat--warn strong { color: var(--red); }

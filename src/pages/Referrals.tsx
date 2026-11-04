@@ -109,24 +109,6 @@ function Level({ s }: { s: Summary }) {
 }
 
 function LinkCard({ s }: { s: Summary }) {
-  const [busy, setBusy] = useState(false);
-
-  // Players get random codes only (the owner, 2026-11-03); a chosen one is the admin's gift to partners.
-  async function renew() {
-    setBusy(true);
-    try {
-      await api('/api/referrals/code', { body: {} });
-      sfx.coin();
-      toast('Новый код — ссылка обновилась, старая тоже работает', 'success');
-      await queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
-    } catch (err) {
-      sfx.error();
-      toast(errorMessage(err), 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <div className="refs-link">
       <span className="refs-link__label">Твоя ссылка</span>
@@ -136,12 +118,9 @@ function LinkCard({ s }: { s: Summary }) {
           <Icon name="copy" size={18} />
         </button>
       </div>
-      <span className="refs-link__label">Партнёрский код — друг вводит его в «Бонус-код». Новый случайный код — раз в сутки, старые ссылки продолжают работать</span>
+      <span className="refs-link__label">Партнёрский код — друг вводит его в «Бонус-код». Код постоянный, сменить его нельзя</span>
       <div className="refs-link__row">
           <code className="refs-link__code">{s.code}</code>
-          <button type="button" className="icon-btn" aria-label="Новый случайный код" title="Новый случайный код" onClick={() => void renew()} disabled={busy}>
-            <Icon name="reset" size={18} />
-          </button>
           <button type="button" className="icon-btn" aria-label="Скопировать код" onClick={() => copy(s.code, 'Код')}>
             <Icon name="copy" size={18} />
           </button>

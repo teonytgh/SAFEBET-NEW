@@ -45,6 +45,7 @@ const LOADERS = {
   bonuses: () => import('./pages/Bonuses'),
   faq: () => import('./pages/Faq'),
   referrals: () => import('./pages/Referrals'),
+  media: () => import('./pages/Media'),
   crash: () => import('./pages/Crash'),
   mines: () => import('./pages/Mines'),
   sky: () => import('./pages/Sky'),
@@ -61,6 +62,7 @@ const Battles = lazy(() => LOADERS.battles().then((m) => ({ default: m.Battles }
 const Bonuses = lazy(() => LOADERS.bonuses().then((m) => ({ default: m.Bonuses })));
 const Faq = lazy(() => LOADERS.faq().then((m) => ({ default: m.Faq })));
 const Referrals = lazy(() => LOADERS.referrals().then((m) => ({ default: m.Referrals })));
+const Media = lazy(() => LOADERS.media().then((m) => ({ default: m.Media })));
 /** The Meowl tour: only new players (and replays from Настройки) load it. */
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
@@ -125,6 +127,8 @@ function Page({ route }: { route: RouteState }) {
       return <Bonuses />;
     case 'referrals':
       return <Referrals />;
+    case 'media':
+      return <Media />;
     case 'faq':
       return <Faq />;
   }

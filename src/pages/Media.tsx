@@ -1,0 +1,269 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Coin } from '../components/Coin';
+import { Icon } from '../components/Icon';
+import { Tabs } from '../components/Tabs';
+import { MediaBadge } from '../components/MediaBadge';
+import { api, errorMessage } from '../api/client';
+import { useCatalog } from '../api/queries';
+import type { mediaReport } from '../../server/media';
+import { PARTNER_DEPOSIT_PERCENT } from '../../shared/bonuses';
+import { cx, formatCoins } from '../lib/format';
+import { routeHref } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { share } from '../lib/telegram';
+import { toast } from '../store/toast';
+
+type Report = Awaited<ReturnType<typeof mediaReport>>;
+type Tab = 'overview' | 'gifts' | 'audience' | 'games';
+
+const GAME: Record<string, string> = {
+  case: 'Кейсы',
+  battle: 'Батлы',
+  upgrade: 'Апгрейд',
+  dice: 'Дайсы',
+  crash: 'Краш',
+  mines: 'Мины',
+  fuse: 'FUSE',
+  road: 'Дорога',
+};
+const DAY = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
+const WHEN = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function copy(text: string, what: string) {
+  void navigator.clipboard?.writeText(text).then(
+    () => {
+      sfx.tap();
+      toast(`${what} скопирован`, 'success');
+    },
+    () => toast('Не удалось скопировать', 'error'),
+  );
+}
+
+/** «Медиа-панель»: a media partner's own overview — what they got, what they did, what their audience brought. */
+export function Media() {
+  const report = useQuery({ queryKey: ['media'], queryFn: () => api<Report>('/api/media'), staleTime: 15_000 });
+  const [tab, setTab] = useState<Tab>('overview');
+  const r = report.data;
+  return (
+    <section className="media" aria-labelledby="media-title">
+      <a className="back-link" href={routeHref('profile')}>
+        <Icon name="chevronRight" size={18} className="back-link__icon" /> Профиль
+      </a>
+      <h1 id="media-title" className="page-title">
+        Медиа-панель {r?.platform && <MediaBadge platform={r.platform} />}
+      </h1>
+      {!r ? (
+        <p className="hint">{report.isError ? errorMessage(report.error) : 'Загружаем…'}</p>
+      ) : (
+        <>
+          <Kpis r={r} />
+          <Tabs<Tab>
+            label="Разделы медиа-панели"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'overview', label: 'Обзор' },
+              { value: 'gifts', label: `Получено${r.gifts.length ? ` · ${r.gifts.length}` : ''}` },
+              { value: 'audience', label: `Аудитория${r.friends.count ? ` · ${r.friends.count}` : ''}` },
+              { value: 'games', label: 'Игры' },
+            ]}
+          />
+          <div className="refs__panel" key={tab}>
+            {tab === 'overview' && <Overview r={r} />}
+            {tab === 'gifts' && <Gifts r={r} />}
+            {tab === 'audience' && <Audience r={r} />}
+            {tab === 'games' && <Games r={r} />}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Kpis({ r }: { r: Report }) {
+  const tiles: [string, number, boolean, string?][] = [
+    ['Баланс', r.money.balance, true, r.money.wagerLeft > 0 ? `отыграть ${formatCoins(r.money.wagerLeft)}` : undefined],
+    ['Инвентарь', r.money.inventoryValue, true],
+    ['Друзей', r.refs.invited, false, `с пополнением: ${r.refs.active}`],
+    ['Они пополнили', r.refs.deposits, true],
+    ['Твой доход', r.refs.earned, true, `${r.refs.percent}% с пополнений`],
+    ['Переходы', r.refs.clicks, false],
+  ];
+  return (
+    <div className="refs-stats media-kpis" data-private="money">
+      {tiles.map(([label, value, coins, note]) => (
+        <div key={label} className="refs-stat">
+          <span>{label}</span>
+          <strong>
+            {formatCoins(value)}
+            {coins && <Coin size={16} />}
+          </strong>
+          {note && <small>{note}</small>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Overview({ r }: { r: Report }) {
+  const max = Math.max(1, ...r.days.map((d) => d.deposits));
+  const post = `🔥 Играю в BrainrotCrash — кейсы, апгрейды и розыгрыши брейнротов.\n🎁 Залетай по моей ссылке — бесплатный кейс каждые 12 часов, а с кодом ${r.refs.code} при пополнении звёздами +${PARTNER_DEPOSIT_PERCENT}%.\n👉 ${r.refs.link}`;
+  return (
+    <>
+      <div className="media-link">
+        <span className="refs-link__label">Твоя ссылка и код</span>
+        <div className="refs-link__row">
+          <code className="refs-link__url">{r.refs.link.replace('https://', '')}</code>
+          <button type="button" className="icon-btn" aria-label="Скопировать ссылку" onClick={() => copy(r.refs.link, 'Ссылка')}>
+            <Icon name="copy" size={18} />
+          </button>
+        </div>
+        <div className="refs-link__row">
+          <code className="refs-link__code">{r.refs.code}</code>
+          <button type="button" className="icon-btn" aria-label="Скопировать код" onClick={() => copy(r.refs.code, 'Код')}>
+            <Icon name="copy" size={18} />
+          </button>
+        </div>
+      </div>
+
+      <h2 className="section-title">Пополнения аудитории · 14 дней</h2>
+      <ol className="media-chart" aria-label="Пополнения приглашённых по дням">
+        {r.days.map((d) => (
+          <li key={d.day} title={`${DAY.format(new Date(d.day))}: +${d.joined} друзей, пополнили ${formatCoins(d.deposits)} B, тебе ${formatCoins(d.earned)} B`}>
+            <span className="media-chart__bar" style={{ transform: `scaleY(${Math.max(0.03, d.deposits / max)})` }} />
+            <small>{new Date(d.day).getDate()}</small>
+            {d.joined > 0 && <b className="media-chart__joined">+{d.joined}</b>}
+          </li>
+        ))}
+      </ol>
+      <p className="hint">Столбик — сколько пополнили твои друзья за день, «+N» — сколько новых пришло по ссылке.</p>
+
+      <h2 className="section-title">Готовый пост</h2>
+      <div className="media-post">
+        <pre>{post}</pre>
+        <div className="media-post__actions">
+          <button type="button" className="btn btn--ghost" onClick={() => copy(post, 'Текст')}>
+            <Icon name="copy" size={16} /> Скопировать
+          </button>
+          <button type="button" className="btn btn--primary" onClick={() => share(post.replace(`\n👉 ${r.refs.link}`, ''), r.refs.link)}>
+            <Icon name="arrowRight" size={16} /> Поделиться
+          </button>
+        </div>
+      </div>
+
+      {r.top.length > 0 && <TopDrops r={r} />}
+    </>
+  );
+}
+
+function TopDrops({ r }: { r: Report }) {
+  const catalog = useCatalog();
+  return (
+    <>
+      <h2 className="section-title">Твои лучшие дропы</h2>
+      <ul className="media-list">
+        {r.top.map((t, i) => (
+          <li key={i}>
+            <span>{(t.brainrotId && catalog.byId.get(t.brainrotId)?.name) ?? 'Монеты'}</span>
+            <small>
+              {GAME[t.game] ?? t.game}
+              {t.stake > 0 ? ` · ставка ${formatCoins(t.stake)}` : ' · бесплатно'}
+            </small>
+            <b>
+              {formatCoins(t.value)} <Coin size={13} />
+            </b>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function giftText(g: Report['gifts'][number], names: (id: string) => string): string {
+  const d = g.details as { amount?: number; brainrotId?: string; id?: string; count?: number; demo?: boolean };
+  const demo = d.demo ? ' (демо)' : '';
+  if (g.action === 'give_coins') return `${formatCoins(d.amount ?? 0)} B монетами${demo}`;
+  if (g.action === 'give_brainrot') return `${names(d.brainrotId ?? '')}${(d.count ?? 1) > 1 ? ` ×${d.count}` : ''}${demo}`;
+  if (g.action === 'give_case') return `Открытие кейса${(d.count ?? 1) > 1 ? ` ×${d.count}` : ''}${demo}`;
+  if (g.action === 'wager_clear') return 'Сняли отыгрыш';
+  return g.action;
+}
+
+function Gifts({ r }: { r: Report }) {
+  const catalog = useCatalog();
+  if (!r.gifts.length) return <p className="hint">От администрации пока ничего не приходило.</p>;
+  return (
+    <ul className="media-list">
+      {r.gifts.map((g, i) => (
+        <li key={i}>
+          <span>{giftText(g, (id) => catalog.byId.get(id)?.name ?? id)}</span>
+          <small>
+            от {g.admin} · {g.at ? WHEN.format(g.at) : ''}
+          </small>
+          <Icon name={g.action === 'give_case' ? 'box' : 'gift'} size={16} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Audience({ r }: { r: Report }) {
+  return (
+    <>
+      <div className="refs-stats">
+        <div className="refs-stat">
+          <span>Пришли</span>
+          <strong>{r.friends.count}</strong>
+        </div>
+        <div className="refs-stat">
+          <span>Пополнили</span>
+          <strong>{r.friends.deposited}</strong>
+        </div>
+        <div className={cx('refs-stat', r.friends.empty > r.friends.count / 2 && 'refs-stat--warn')}>
+          <span>Пустые</span>
+          <strong>{r.friends.empty}</strong>
+          <small>не играли и не пополняли</small>
+        </div>
+      </div>
+      {r.friends.list.length === 0 ? (
+        <p className="hint">По твоей ссылке пока никто не пришёл.</p>
+      ) : (
+        <ul className="media-list">
+          {r.friends.list.map((f, i) => (
+            <li key={i}>
+              <span>{f.name}</span>
+              <small>{f.at ? DAY.format(f.at) : ''} · сыграл {formatCoins(f.staked)}</small>
+              <b>
+                {formatCoins(f.deposited)} <Coin size={13} />
+              </b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function Games({ r }: { r: Report }) {
+  const total = r.games.reduce((s, g) => s + g.staked, 0);
+  if (!r.games.length) return <p className="hint">Ставок пока не было.</p>;
+  return (
+    <>
+      <p className="hint">Ставки своими монетами и брейнротами (демо не считается). Всего поставлено {formatCoins(total)} B.</p>
+      <ul className="media-list">
+        {r.games.map((g) => (
+          <li key={g.game}>
+            <span>{GAME[g.game] ?? g.game}</span>
+            <small>
+              {g.count} игр · поставил {formatCoins(g.staked)}
+            </small>
+            <b className={g.won >= g.staked ? 'is-up' : 'is-down'}>
+              {formatCoins(g.won)} <Coin size={13} />
+            </b>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

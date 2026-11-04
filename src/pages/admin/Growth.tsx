@@ -25,6 +25,7 @@ const BONUS_LABEL: Record<keyof Economy['all']['bonuses'], string> = {
   rankGifts: 'Подарки рангов',
   promo: 'Промокоды (монеты)',
   consolations: 'Утешительные спины',
+  firstDeposit: 'Бонус первого пополнения',
   giveaways: 'Розыгрыши (по каталогу)',
   admin: 'Выдано админами',
   pass: 'Батл пасс (брейнроты, монеты, кейсы)',

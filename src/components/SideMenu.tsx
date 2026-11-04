@@ -106,6 +106,14 @@ function MenuContent() {
               </a>
             </li>
           ))}
+          {user.media && (
+            <li>
+              <a href={routeHref('media')} className="nav__link nav__link--admin" aria-current={route.name === 'media' ? 'page' : undefined} onClick={closeMenu}>
+                <Icon name="gauge" className="nav__icon" />
+                <span>Медиа-панель</span>
+              </a>
+            </li>
+          )}
           {user.isAdmin && (
             <li>
               <a href={routeHref('admin')} className="nav__link nav__link--admin" aria-current={route.name === 'admin' ? 'page' : undefined} onClick={closeMenu}>

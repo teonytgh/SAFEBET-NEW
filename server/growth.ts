@@ -204,6 +204,7 @@ interface EconomyRow {
   rank_gifts: string;
   promo: string;
   consolations: string;
+  first_deposit: string;
   giveaways: string;
   admin: string;
   played: string;
@@ -229,6 +230,7 @@ const ECONOMY_SQL = (since: string) => `
     (SELECT coalesce(sum(p.reward_amount), 0) FROM promo_activations a JOIN promo_codes p ON p.id = a.promo_id
        WHERE p.reward_type = 'coins' AND a.created_at >= ${since}) AS promo,
     (SELECT coalesce(sum(coins), 0) FROM consolations WHERE opened_at >= ${since}) AS consolations,
+    (SELECT coalesce(sum(first_bonus), 0) FROM users WHERE first_bonus > 0 AND first_bonus_at >= ${since}) AS first_deposit,
     (SELECT coalesce(sum(b.price), 0) FROM giveaway_winners w JOIN giveaways g ON g.id = w.giveaway_id JOIN brainrots b ON b.id = w.brainrot_id
        WHERE g.settled_at >= ${since}) AS giveaways,
     (SELECT coalesce(sum(CASE WHEN l.action = 'give_coins' THEN (l.details->>'amount')::numeric
@@ -250,6 +252,8 @@ function economyOf(r: EconomyRow, starRate: number) {
     rankGifts: num(r.rank_gifts),
     promo: num(r.promo),
     consolations: num(r.consolations),
+    /** +20 % on first deposits (2026-11-04). */
+    firstDeposit: num(r.first_deposit),
     giveaways: num(r.giveaways),
     /** Coins and brainrots (at catalog prices) admins gave by hand. */
     admin: num(r.admin),

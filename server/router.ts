@@ -37,6 +37,7 @@ import { serveUpload } from './storage';
 import type { Body } from './validate';
 import * as sky from './sky';
 import * as squid from './squid';
+import { mediaReport } from './media';
 
 type Access = 'user' | 'admin';
 
@@ -146,6 +147,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/item-deposits', access: 'user', handler: ({ v, body }) => deposits.createItemDeposit(v, body) },
   { method: 'GET', path: '/api/item-deposits/current', access: 'user', handler: ({ v }) => deposits.currentItemDeposit(v) },
   { method: 'GET', path: '/api/item-deposits/catalog', access: 'user', handler: () => depositList.depositCatalog() },
+  { method: 'GET', path: '/api/media', access: 'user', handler: ({ v }) => mediaReport(v) },
   { method: 'GET', path: '/api/item-deposits/mods', access: 'user', handler: () => depositList.depositMods() },
   { method: 'GET', path: '/api/bonuses', access: 'user', handler: ({ v }) => bonuses.bonusSummary(v) },
   { method: 'POST', path: '/api/bonuses/cashback', access: 'user', withMe: true, handler: ({ v }) => bonuses.claimCashback(v) },
@@ -153,7 +155,6 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/referrals', access: 'user', handler: ({ v }) => referrals.referralSummary(v) },
   { method: 'GET', path: '/api/referrals/friends', access: 'user', handler: ({ v }) => referrals.referralFriends(v) },
   { method: 'POST', path: '/api/referrals/transfer', access: 'user', withMe: true, handler: ({ v }) => referrals.transferRefBalance(v) },
-  { method: 'POST', path: '/api/referrals/code', access: 'user', handler: ({ v, body }) => referrals.setRefCode(v, body) },
   { method: 'GET', path: '/api/referrals/promos', access: 'user', handler: ({ v }) => referrals.userPromos(v) },
   { method: 'POST', path: '/api/referrals/promos', access: 'user', withMe: true, handler: ({ v, body }) => referrals.createUserPromo(v, body) },
   { method: 'DELETE', path: '/api/referrals/promos/:id', access: 'user', withMe: true, handler: ({ v, params }) => referrals.deleteUserPromo(v, params.id!) },

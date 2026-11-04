@@ -20,6 +20,7 @@ export const ROUTES = [
   'faq',
   'bonuses',
   'referrals',
+  'media',
   'profile',
   'case',
   'admin',

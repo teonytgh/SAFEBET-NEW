@@ -1,6 +1,6 @@
 import { isOwnerId } from './env';
 import { randomInt } from 'node:crypto';
-import { HOUSE_GAMES, REF_CODE_COOLDOWN_MS, REF_DEPOSIT_MIN, REF_MILESTONE_TURNOVER, REF_MILESTONES, nextMilestone, refLevel } from '../shared/bonuses';
+import { HOUSE_GAMES, REF_DEPOSIT_MIN, REF_MILESTONE_TURNOVER, REF_MILESTONES, nextMilestone, refLevel } from '../shared/bonuses';
 import { floor2, round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
@@ -405,29 +405,11 @@ export async function transferRefBalance(v: Viewer) {
 
 const CODE_RE = /^[A-Za-z0-9_]{4,16}$/;
 
-/** A personal code, once a day; the old one is kept in the history and still brings friends to you. */
 /**
- * A player's code is random (2026-11-03, the owner: «кастом название ставить нельзя — только рандом; кастом ставит
- * только админ партнёрам»): «Новый код» swaps it for a fresh random one, once a day. An admin gives a partner a
- * chosen code with `assignRefCode` (admin player card). Old codes stay the owner's in ref_code_history, so links
- * already shared keep working.
+ * A player's code is random and permanent (2026-11-04, the owner: «нельзя было сменить вообще свой реф код»). A chosen
+ * code is an admin's gift to a partner (`assignRefCode`, admin player card); old codes stay the owner's in
+ * ref_code_history, so links already shared keep working.
  */
-export async function setRefCode(v: Viewer, _body: Body) {
-  assertActive(v);
-  await ensureRefCode(db, v.id);
-  return tx(async (c) => {
-    const { rows } = await c.query<{ ref_code_changed_at: string | null }>('SELECT ref_code_changed_at FROM users WHERE id = $1 FOR UPDATE', [v.id]);
-    const changed = ms(rows[0]!.ref_code_changed_at);
-    if (changed && Date.now() - changed < REF_CODE_COOLDOWN_MS) throw bad('cooldown', 'Код можно менять раз в сутки', { nextAt: changed + REF_CODE_COOLDOWN_MS });
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const code = newCode(8);
-      if (await codeTaken(c, code)) continue;
-      return { code: await swapRefCode(c, v.id, code), link: refLink(code) };
-    }
-    throw new Error('could not allocate a referral code');
-  });
-}
-
 /** Admins only: a partner's chosen code (4–16 characters). */
 export async function assignRefCode(c: Queryable, userId: number, code: string) {
   if (!CODE_RE.test(code)) throw bad('invalid', 'Код: 4–16 символов, латиница, цифры и _');
