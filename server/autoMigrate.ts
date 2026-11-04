@@ -13,6 +13,7 @@ import refOnce from '../netlify/database/migrations/20261117100000_ref_once.sql'
 import wagerX2 from '../netlify/database/migrations/20261118100000_wager_x2.sql';
 import cryptoPay from '../netlify/database/migrations/20261119100000_crypto.sql';
 import randomRefCodes from '../netlify/database/migrations/20261120100000_random_ref_codes.sql';
+import firstDepositMedia from '../netlify/database/migrations/20261121100000_first_deposit_media.sql';
 import { q, tx } from './db';
 
 /**
@@ -39,6 +40,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261118100000_wager_x2.sql', sql: wagerX2 },
   { name: '20261119100000_crypto.sql', sql: cryptoPay },
   { name: '20261120100000_random_ref_codes.sql', sql: randomRefCodes },
+  { name: '20261121100000_first_deposit_media.sql', sql: firstDepositMedia },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

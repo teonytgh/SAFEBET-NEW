@@ -2361,3 +2361,54 @@ button.nav__link {
   font-size: 0.8em;
   color: var(--gold);
 }
+
+/* Бафы in a brainrot deposit (grouped like the game's mutation table; colours from tokens). */
+.bdep__line-mods { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.bdep__mods-toggle {
+  grid-column: 1 / -1;
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-height: 36px; padding: 0 10px; border-radius: var(--r-sm);
+  border: 1px dashed var(--line); background: transparent;
+  font-size: 13px; font-weight: 700; color: var(--text-2);
+}
+.bdep__mods-toggle svg { transition: transform 0.2s var(--ease-out); }
+.bdep__mods-toggle.is-open svg { transform: rotate(90deg); }
+.mod-picker { grid-column: 1 / -1; display: grid; gap: 10px; animation: row-in 0.25s var(--ease-out) backwards; }
+.mod-group h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mod-c, var(--text-2)); }
+.mod-group h4 small { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text-3); }
+.mod-group__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mod-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 30px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--mod-c, var(--text-2)) 45%, transparent);
+  background: color-mix(in srgb, var(--mod-c, var(--text-2)) 10%, transparent);
+  color: var(--text); font-size: 12px; font-style: normal; font-weight: 700;
+  transition: transform 0.15s var(--ease-out), background-color 0.15s;
+}
+i.mod-chip { min-height: 22px; padding: 0 7px; font-size: 11px; }
+.mod-chip b { color: var(--mod-c, var(--text-2)); }
+.mod-chip:active { transform: scale(0.95); }
+.mod-chip.is-on { background: var(--mod-c, var(--accent)); color: var(--bg); }
+.mod-chip.is-on b { color: inherit; }
+.mod-chip--down, .mod-group--down { --mod-c: var(--red); }
+.mod-chip--top, .mod-group--top { --mod-c: var(--gold); }
+.mod-chip--high, .mod-group--high { --mod-c: var(--accent); }
+.mod-chip--mid, .mod-group--mid { --mod-c: var(--blue); }
+.mod-chip--base, .mod-group--base { --mod-c: var(--text-2); }
+.mod-picker__note { margin: 0; font-size: 12px; color: var(--text-3); }
+.aqueue__mods { display: block; font-size: 10px; font-style: normal; color: var(--gold); max-width: 120px; }
+
+/* First-deposit bonus line at the top of the deposit sheet. */
+.first-dep {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; margin-bottom: 12px; border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%);
+}
+.first-dep__badge {
+  flex: none; display: grid; place-items: center; min-width: 56px; height: 40px; padding: 0 8px;
+  border-radius: var(--r-sm); background: var(--gold); color: var(--accent-ink, #111);
+  font: 900 17px/1 var(--font-display);
+}
+.first-dep__text { display: grid; gap: 2px; }
+.first-dep__text small { color: var(--text-2); font-size: 12px; line-height: 1.35; }

@@ -63,12 +63,14 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
   const catalog = useCatalog();
   const rules = me.withdrawRules;
   const [picked, setPicked] = useState<number[]>(() => (preselect !== null ? [preselect] : []));
+  // Never prefilled (2026-11-04: a remembered nick showed up for another account on the same device); the old one is wiped.
   const [nick, setNick] = useState(() => {
     try {
-      return localStorage.getItem(NICK_KEY) ?? '';
+      localStorage.removeItem(NICK_KEY);
     } catch {
-      return '';
+      // Storage blocked: nothing to wipe.
     }
+    return '';
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -136,7 +138,7 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
       queryClient.setQueryData(['withdrawal'], r.result);
       void queryClient.invalidateQueries({ queryKey: ['withdrawals'] });
       try {
-        localStorage.setItem(NICK_KEY, nick);
+        // Not remembered any more.
       } catch {
         // The nick just won't be remembered.
       }

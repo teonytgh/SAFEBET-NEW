@@ -1,3 +1,5 @@
+import { useMe } from '../api/queries';
+import { FIRST_DEPOSIT_MAX, FIRST_DEPOSIT_MIN, FIRST_DEPOSIT_PERCENT } from '../../shared/firstDeposit';
 import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { formatCoins } from '../lib/format';
@@ -64,5 +66,22 @@ export function WagerChip({ wager }: { wager: Wager }) {
     <p className="wager-chip" data-private="money">
       <Icon name="dice" size={13} /> Отыгрыш: осталось {formatCoins(wager.left)} <Coin size={12} />
     </p>
+  );
+}
+
+/** Before an account's first deposit: +20 % on it (shared/firstDeposit.ts), said plainly with its wagering. */
+export function FirstDepositBanner() {
+  const me = useMe();
+  if (me.user.deposited > 0) return null;
+  return (
+    <div className="first-dep" role="note">
+      <span className="first-dep__badge">+{FIRST_DEPOSIT_PERCENT}%</span>
+      <span className="first-dep__text">
+        <b>Бонус на первое пополнение</b>
+        <small>
+          От {FIRST_DEPOSIT_MIN} B — +{FIRST_DEPOSIT_PERCENT}% монетами сверху, до {FIRST_DEPOSIT_MAX} B. Один раз на аккаунт, бонус отыгрывается {times(me.withdrawRules.wagerBonus)}.
+        </small>
+      </span>
+    </div>
   );
 }

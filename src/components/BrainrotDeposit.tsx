@@ -8,7 +8,7 @@ import { queryClient, useCatalog, useMe } from '../api/queries';
 import type { ItemDepositView } from '../../server/itemDeposits';
 import type { Brainrot } from '../../shared/types';
 import { round2 } from '../../shared/money';
-import { DEPOSIT_SECTION_LABEL, DEPOSIT_SECTION_OF, MAX_DEPOSIT_ITEMS, type DepositSection } from '../../shared/deposit';
+import { DEPOSIT_MOD_GROUPS, DEPOSIT_SECTION_LABEL, DEPOSIT_SECTION_OF, MAX_DEPOSIT_ITEMS, MAX_DEPOSIT_MODS, depositModGroup, moddedPrice, type DepositMod, type DepositSection } from '../../shared/deposit';
 import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -18,7 +18,12 @@ import { toast } from '../store/toast';
 import { DepositWagerNote } from './Wager';
 
 const MAX_ITEMS = MAX_DEPOSIT_ITEMS;
-const NICK_KEY = 'brainrotcrash:robloxNick';
+// The old remembered nick (no longer used) is wiped once.
+try {
+  localStorage.removeItem('brainrotcrash:robloxNick');
+} catch {
+  // Storage blocked.
+}
 const SEEN_KEY = 'brainrotcrash:depositSeen';
 const OPEN = new Set(['searching', 'trading']);
 type Sort = 'desc' | 'asc' | 'name';
@@ -110,13 +115,24 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
   // Which brainrots are accepted, and at what price, is decided by the admins (Админка → Пополнения → Список).
   const offers = useQuery({ queryKey: ['depositCatalog'], queryFn: () => api<DepositOffer[]>('/api/item-deposits/catalog'), staleTime: 60_000 });
   const byId = useMemo(() => new Map((offers.data ?? []).map((o) => [o.id, o])), [offers.data]);
-  const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries((initial ?? []).map((i) => [i.brainrotId, i.count])));
+  const [counts, setCounts] = useState<Record<string, number>>(() => {
+    const c: Record<string, number> = {};
+    for (const i of initial ?? []) c[i.brainrotId] = (c[i.brainrotId] ?? 0) + i.count;
+    return c;
+  });
+  // Бафы (mutations/traits) the player says their brainrot has: each one moves its price by its percent (the admin
+  // checks them on the trade). One set per brainrot — every copy of it in this deposit.
+  const modsQ = useQuery({ queryKey: ['depositMods'], queryFn: () => api<DepositMod[]>('/api/item-deposits/mods'), staleTime: 300_000 });
+  const modById = useMemo(() => new Map((modsQ.data ?? []).map((m) => [m.id, m])), [modsQ.data]);
+  const [mods, setMods] = useState<Record<string, string[]>>(() => Object.fromEntries((initial ?? []).map((i) => [i.brainrotId, (i.mods ?? []).map((m) => m.id)])));
+  const [modsOpen, setModsOpen] = useState<string | null>(null);
   const [step, setStep] = useState<'pick' | 'details'>('pick');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('desc');
   const [min, setMin] = useState('');
   const [max, setMax] = useState('');
-  const [nick, setNick] = useState(() => storage(NICK_KEY));
+  // The player types their own Roblox nick every time — nothing prefilled (someone else's nick showed up, 2026-11-04).
+  const [nick, setNick] = useState('');
   const [promo, setPromo] = useState(() => (me.promo.bonus?.status === 'active' ? me.promo.code : ''));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -124,10 +140,27 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
   const picked = Object.entries(counts).filter(([, n]) => n > 0);
   const pieces = picked.reduce((s, [, n]) => s + n, 0);
   const lines = picked
-    .map(([id, count]) => ({ b: byId.get(id)!, count }))
+    .map(([id, count]) => {
+      const b = byId.get(id)!;
+      const chosen = (mods[id] ?? []).map((m) => modById.get(m)).filter((m): m is DepositMod => !!m);
+      return { b, count, chosen, price: b ? moddedPrice(b.price, chosen.map((m) => m.percent)) : 0 };
+    })
     .filter((l) => l.b)
-    .sort((a, b) => b.b.price - a.b.price);
-  const value = round2(lines.reduce((s, l) => s + l.b.price * l.count, 0));
+    .sort((a, b) => b.price - a.price);
+  const value = round2(lines.reduce((s, l) => s + l.price * l.count, 0));
+
+  function toggleMod(id: string, mod: string) {
+    sfx.tap();
+    setMods((all) => {
+      const cur = all[id] ?? [];
+      if (cur.includes(mod)) return { ...all, [id]: cur.filter((m) => m !== mod) };
+      if (cur.length >= MAX_DEPOSIT_MODS) {
+        toast(`Не больше ${MAX_DEPOSIT_MODS} бафов на одного брейнрота`);
+        return all;
+      }
+      return { ...all, [id]: [...cur, mod] };
+    });
+  }
   const typed = promo.trim().replace(/\s+/g, ' ').toLowerCase();
   const promoOk = typed !== '' && typed === me.promo.code.toLowerCase() && me.promo.bonus?.status !== 'used';
   const bonus = promoOk ? round2((value * me.promo.percent) / 100) : 0;
@@ -160,9 +193,8 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
     setError(null);
     try {
       await api('/api/item-deposits', {
-        body: { items: lines.map((l) => ({ brainrotId: l.b.id, count: l.count })), robloxNick: nick, promo: typed ? promo : undefined },
+        body: { items: lines.map((l) => ({ brainrotId: l.b.id, count: l.count, mods: l.chosen.map((m) => m.id) })), robloxNick: nick, promo: typed ? promo : undefined },
       });
-      storage(NICK_KEY, nick);
       sfx.coin();
       await queryClient.invalidateQueries({ queryKey: ['itemDeposit'] });
     } catch (err) {
@@ -180,19 +212,57 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
           <Icon name="chevronRight" size={16} className="back-link__icon" /> Изменить выбор
         </button>
         <ul className="bdep__lines">
-          {lines.map(({ b, count }) => (
+          {lines.map(({ b, count, chosen, price }) => (
             <li key={b.id} className="bdep__line">
               <BrainrotThumb brainrot={b} size={46} />
               <span className="bdep__line-name">
                 {b.name}
                 {count > 1 && <b> ×{count}</b>}
+                {chosen.length > 0 && (
+                  <span className="bdep__line-mods">
+                    {chosen.map((m) => (
+                      <i key={m.id} className={cx('mod-chip', `mod-chip--${depositModGroup(m.percent)}`)}>
+                        {m.name}
+                      </i>
+                    ))}
+                  </span>
+                )}
               </span>
               <span className="bdep__line-price">
-                <Coin size={14} /> {formatCoins(round2(b.price * count))}
+                <Coin size={14} /> {formatCoins(round2(price * count))}
               </span>
               <button type="button" className="bdep__remove" aria-label={`Убрать ${b.name}`} onClick={() => setCounts((c) => ({ ...c, [b.id]: 0 }))}>
                 <Icon name="close" size={14} />
               </button>
+              {(modsQ.data?.length ?? 0) > 0 && (
+                <button type="button" className={cx('bdep__mods-toggle', modsOpen === b.id && 'is-open')} aria-expanded={modsOpen === b.id} onClick={() => setModsOpen((o) => (o === b.id ? null : b.id))}>
+                  {chosen.length ? `Бафы: ${chosen.length}` : 'Есть мутации или бафы?'}
+                  <Icon name="chevronRight" size={14} />
+                </button>
+              )}
+              {modsOpen === b.id && (
+                <div className="mod-picker">
+                  {DEPOSIT_MOD_GROUPS.map((g) => {
+                    const items = (modsQ.data ?? []).filter((m) => depositModGroup(m.percent) === g.id);
+                    if (!items.length) return null;
+                    return (
+                      <section key={g.id} className={cx('mod-group', `mod-group--${g.id}`)}>
+                        <h4>
+                          {g.label} <small>{g.hint}</small>
+                        </h4>
+                        <div className="mod-group__chips">
+                          {items.map((m) => (
+                            <button key={m.id} type="button" className={cx('mod-chip', `mod-chip--${g.id}`, chosen.some((c) => c.id === m.id) && 'is-on')} aria-pressed={chosen.some((c) => c.id === m.id)} onClick={() => toggleMod(b.id, m.id)}>
+                              {m.name} <b>{m.percent > 0 ? '+' : ''}{m.percent}%</b>
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+                    );
+                  })}
+                  <p className="mod-picker__note">Несколько бафов складываются. Админ проверит их на трейде — если бафа нет, заявку отклонят.</p>
+                </div>
+              )}
             </li>
           ))}
         </ul>

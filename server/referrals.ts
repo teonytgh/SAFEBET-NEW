@@ -105,7 +105,7 @@ async function hadReferralCase(c: Queryable, userId: number, referredBy: string 
  * caller's transaction; the referrer is told in the bot afterwards (see notifyBound).
  */
 /** An owner or an admin (staff are not players). */
-async function isStaffId(c: Queryable, userId: number): Promise<boolean> {
+export async function isStaffId(c: Queryable, userId: number): Promise<boolean> {
   if (isOwnerId(userId)) return true;
   const { rows } = await c.query('SELECT 1 FROM admins WHERE user_id = $1', [userId]);
   return rows.length > 0;

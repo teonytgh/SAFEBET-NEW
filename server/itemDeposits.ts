@@ -1,7 +1,7 @@
 import { round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { ms, num, one, q, tx } from './db';
-import { depositPrices } from './depositList';
+import { depositMods, depositPrices } from './depositList';
 import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins, addWager } from './economy';
 import { afterResponse, touch } from './live';
@@ -12,7 +12,8 @@ import { getSettings, setSetting } from './settings';
 import { botApi, escapeHtml, notify } from './telegram';
 import { displayName, getUser, type UserRow } from './users';
 import { int, robloxNick, type Body } from './validate';
-import { DEPOSIT_SECTION_OF, MAX_DEPOSIT_ITEMS } from '../shared/deposit';
+import { DEPOSIT_SECTION_OF, MAX_DEPOSIT_ITEMS, MAX_DEPOSIT_MODS, moddedPrice, type DepositMod } from '../shared/deposit';
+import { payFirstDepositBonus } from './firstDeposit';
 
 /** A player sends at most this many brainrots in one trade (shared with the picker). */
 export { MAX_DEPOSIT_ITEMS };
@@ -24,7 +25,7 @@ type Status = 'searching' | 'trading' | 'credited' | 'rejected' | 'expired' | 'c
 interface DepositRow {
   id: string;
   user_id: string;
-  items: { brainrotId: string; name: string; count: number; price: number }[];
+  items: { brainrotId: string; name: string; count: number; price: number; basePrice?: number; mods?: { id: string; name: string; percent: number }[] }[];
   value: string;
   bonus: string;
   bonus_percent: number;
@@ -69,11 +70,23 @@ export type ItemDepositView = ReturnType<typeof view>;
 export async function createItemDeposit(v: Viewer, body: Body) {
   assertActive(v);
   if (!Array.isArray(body.items) || !body.items.length) throw bad('invalid', 'Выбери брейнротов для пополнения');
-  const counts = new Map<string, number>();
+  // A line = one brainrot with its бафы (mutations/traits); the same brainrot with other бафы is another line.
+  const modList = await depositMods();
+  const modById = new Map(modList.map((m) => [m.id, m]));
+  const lines = new Map<string, { id: string; count: number; mods: DepositMod[] }>();
   for (const raw of body.items as Body[]) {
     const id = typeof raw?.brainrotId === 'string' ? raw.brainrotId : '';
-    counts.set(id, (counts.get(id) ?? 0) + int(raw?.count ?? 1, 'количество', 1, MAX_DEPOSIT_ITEMS));
+    const wanted = Array.isArray(raw?.mods) ? [...new Set((raw.mods as unknown[]).filter((x): x is string => typeof x === 'string'))] : [];
+    if (wanted.length > MAX_DEPOSIT_MODS) throw bad('too_many_mods', `Не больше ${MAX_DEPOSIT_MODS} бафов на одного брейнрота`);
+    const mods = wanted.map((m) => modById.get(m)).filter((m): m is DepositMod => !!m).sort((a, b) => a.id.localeCompare(b.id));
+    if (mods.length !== wanted.length) throw bad('invalid', 'Такого бафа нет в списке — обнови страницу');
+    const key = `${id}|${mods.map((m) => m.id).join(',')}`;
+    const line = lines.get(key) ?? { id, count: 0, mods };
+    line.count += int(raw?.count ?? 1, 'количество', 1, MAX_DEPOSIT_ITEMS);
+    lines.set(key, line);
   }
+  const counts = new Map<string, number>();
+  for (const l of lines.values()) counts.set(l.id, (counts.get(l.id) ?? 0) + l.count);
   const pieces = [...counts.values()].reduce((a, b) => a + b, 0);
   if (pieces > MAX_DEPOSIT_ITEMS) throw bad('too_many', `Максимум ${MAX_DEPOSIT_ITEMS} брейнротов за одно пополнение`);
   const nick = robloxNick(body.robloxNick);
@@ -84,7 +97,13 @@ export async function createItemDeposit(v: Viewer, body: Body) {
   const { depositOpen } = await getSettings();
   const closed = [...listed.values()].find((b) => !depositOpen[b.section]);
   if (closed) throw bad('deposit_closed', `Пополнение ${DEPOSIT_SECTION_OF[closed.section]} сейчас закрыто — загляни позже`);
-  const items = [...listed].map(([id, b]) => ({ brainrotId: id, name: b.name, count: counts.get(id)!, price: b.price })).sort((a, b) => b.price - a.price);
+  const items = [...lines.values()]
+    .map((l) => {
+      const b = listed.get(l.id)!;
+      const price = moddedPrice(b.price, l.mods.map((m) => m.percent));
+      return { brainrotId: l.id, name: b.name, count: l.count, price, basePrice: b.price, mods: l.mods.map(({ id, name, percent }) => ({ id, name, percent })) };
+    })
+    .sort((a, b) => b.price - a.price);
   const value = round2(items.reduce((s, i) => s + i.price * i.count, 0));
   const promo = await resolveDepositPromo(v.id, body.promo, 'brainrots');
   const bonus = promo ? round2((value * promo.percent) / 100) : 0;
@@ -169,7 +188,12 @@ function statusLine(d: DepositRow, handler: string | null): string {
 async function adminText(d: DepositRow, user: UserRow | undefined): Promise<string> {
   const who = user ? displayName(user) : `ID ${d.user_id}`;
   const handler = d.handled_by ? await getUser(num(d.handled_by)).then((u) => (u ? displayName(u) : null)) : null;
-  const lines = d.items.map((i) => `• ${escapeHtml(i.name)}${i.count > 1 ? ` ×${i.count}` : ''} — ${fmt(i.price * i.count)} B`);
+  // Бафы are the player's word: the admin checks each one on the trade (a wrong one = reject the request).
+  const lines = d.items.map(
+    (i) =>
+      `• ${escapeHtml(i.name)}${i.count > 1 ? ` ×${i.count}` : ''} — ${fmt(i.price * i.count)} B` +
+      (i.mods?.length ? `\n   ⚠️ бафы (проверь!): ${i.mods.map((m) => `${escapeHtml(m.name)} ${m.percent > 0 ? '+' : ''}${m.percent}%`).join(', ')} · без бафов ${fmt((i.basePrice ?? i.price) * i.count)} B` : ''),
+  );
   const bonus = num(d.bonus) ? ` + бонус ${d.bonus_percent}% = <b>${fmt(total(d))} B</b>` : '';
   return [
     `📥 <b>Пополнение брейнротами #${d.id}</b>`,
@@ -303,6 +327,8 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
     referrer = await markActiveReferral(c, num(d.user_id), total(d));
     // The referrer's share: of the brainrots' value (the promo bonus on top doesn't count).
     share = await payDepositShare(c, num(d.user_id), num(d.value));
+    // +20 % on an account's first deposit (wagered; shared/firstDeposit.ts).
+    await payFirstDepositBonus(c, num(d.user_id), num(d.value));
     milestones = await payMilestones(c, num(d.user_id));
     await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)', [
       adminId,

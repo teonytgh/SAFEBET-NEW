@@ -28,6 +28,7 @@ import { botApi, escapeHtml, notify, safeEqual, webhookSecret } from './telegram
 import { displayName, getUser, upsertTelegramUser } from './users';
 import { int, type Body } from './validate';
 import { PASS_PAYLOAD, passCheckout, passPaid } from './pass';
+import { payFirstDepositBonus } from './firstDeposit';
 
 /** An unpaid invoice stays payable for this long; older ones are refused at checkout. */
 const ORDER_TTL_MS = 60 * 60 * 1000;
@@ -259,6 +260,7 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     const referrer = await markActiveReferral(c, userId, total);
     // The referrer's share: of what was paid for (the promo bonus on top doesn't count).
     const share = await payDepositShare(c, userId, exact ? num(o.coins) : total);
+    await payFirstDepositBonus(c, userId, exact ? num(o.coins) : total);
     const milestones = await payMilestones(c, userId);
     return { userId, total, bonus: bonusOk ? num(o.bonus) : 0, percent: bonusOk ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id, referrer, share, milestones };
   });

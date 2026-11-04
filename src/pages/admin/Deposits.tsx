@@ -1,4 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../api/client';
+import { queryClient } from '../../api/queries';
 import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
 import { Icon, type IconName } from '../../components/Icon';
@@ -8,14 +11,14 @@ import { useNow } from '../../lib/useNow';
 import { toast } from '../../store/toast';
 import type * as DepositsApi from '../../../server/itemDeposits';
 import type * as DepositListApi from '../../../server/depositList';
-import { DEPOSIT_SECTIONS, DEPOSIT_SECTION_LABEL, MAX_DEPOSIT_ITEMS, type DepositSection } from '../../../shared/deposit';
+import { DEPOSIT_SECTIONS, DEPOSIT_SECTION_LABEL, MAX_DEPOSIT_ITEMS, type DepositMod, type DepositSection } from '../../../shared/deposit';
 import { Switch } from '../../components/Toggle';
 import { BrainrotPicker, Card, ConfirmButton, Empty, Segmented, adminApi, formatWhen, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
 
 type DepositRow = Data<typeof DepositsApi.adminItemDeposits>[number];
 type ListRow = Data<typeof DepositListApi.adminDepositItems>[number];
 type SettingsData = Data<typeof AdminApi.readSettings>;
-type Tab = 'queue' | 'list' | 'bots' | 'history';
+type Tab = 'queue' | 'list' | 'mods' | 'bots' | 'history';
 
 const DEP_LABEL: Record<string, string> = {
   searching: '⏳ ждёт бота',
@@ -29,6 +32,7 @@ const DEP_LABEL: Record<string, string> = {
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'queue', label: 'Очередь', icon: 'clock' },
   { id: 'list', label: 'Список', icon: 'box' },
+  { id: 'mods', label: 'Бафы', icon: 'bolt' },
   { id: 'bots', label: 'Боты', icon: 'settings' },
   { id: 'history', label: 'История', icon: 'quests' },
 ];
@@ -48,6 +52,7 @@ export function ItemDeposits() {
           </>
         )}
         {tab === 'list' && <DepositList />}
+        {tab === 'mods' && <DepositMods />}
         {tab === 'bots' && <Bots />}
         {tab === 'history' && <History />}
       </div>
@@ -131,9 +136,10 @@ function QueueCard({ d, bots }: { d: DepositRow; bots: string[] }) {
         {d.items.map((i) => {
           const b = catalog.byId.get(i.brainrotId);
           return (
-            <li key={i.brainrotId} title={i.name}>
+            <li key={i.brainrotId + (i.mods ?? []).map((m) => m.id).join()} title={i.name + (i.mods?.length ? ` · бафы: ${i.mods.map((m) => m.name).join(', ')}` : '')}>
               {b ? <BrainrotThumb brainrot={b} size={40} /> : <span className="aqueue__noimg">{i.name.slice(0, 2)}</span>}
               {i.count > 1 && <b>×{i.count}</b>}
+              {!!i.mods?.length && <em className="aqueue__mods">⚠ {i.mods.map((m) => `${m.name} ${m.percent > 0 ? '+' : ''}${m.percent}%`).join(', ')}</em>}
             </li>
           );
         })}
@@ -169,6 +175,35 @@ function QueueCard({ d, bots }: { d: DepositRow; bots: string[] }) {
 }
 
 // ---------- Accepted brainrots ----------
+
+/** Бафы (mutations/traits) players can tick on a deposit: one per line, «Название +процент». */
+function DepositMods() {
+  const mods = useQuery({ queryKey: ['depositMods'], queryFn: () => api<DepositMod[]>('/api/item-deposits/mods') });
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? (mods.data ?? []).map((m) => `${m.name} ${m.percent > 0 ? '+' : ''}${m.percent}`).join('\n');
+  const parsed = shown
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const m = /^(.*?)\s*([+−-]?\d+(?:[.,]\d+)?)\s*%?$/.exec(l);
+      return m ? { name: m[1]!.trim(), percent: Number(m[2]!.replace('−', '-').replace(',', '.')) } : { name: l, percent: NaN };
+    });
+  const bad = parsed.filter((p) => !p.name || !Number.isFinite(p.percent));
+  const save = useAdminAction(() => adminApi<DepositMod[]>('/deposit-mods', 'POST', { mods: parsed }), { success: (r) => `Сохранено бафов: ${r.length}` });
+  return (
+    <Card title={`Бафы при пополнении · ${parsed.length}`}>
+      <p className="alist__meta">
+        Игрок отмечает бафы своего брейнрота — цена меняется на их сумму процентов (несколько складываются). Проверяй их на трейде: нет бафа — отклоняй заявку. Строка = «Название +процент», минус снижает цену.
+      </p>
+      <textarea className="atextarea" rows={14} value={shown} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+      {bad.length > 0 && <p className="field__error">Не понял строки: {bad.map((b) => b.name || '(пусто)').join(', ')}</p>}
+      <button type="button" className="btn btn--primary" disabled={!parsed.length || bad.length > 0 || save.isPending} onClick={() => save.mutate(undefined, { onSuccess: () => { setText(null); void queryClient.invalidateQueries({ queryKey: ['depositMods'] }); } })}>
+        Сохранить
+      </button>
+    </Card>
+  );
+}
 
 function DepositList() {
   const list = useAdminQuery<ListRow[]>(['deposit-items'], '/deposit-items');
@@ -319,7 +354,7 @@ function History() {
               <span className="pill">{DEP_LABEL[d.status]}</span>
             </p>
             <p className="alist__meta">
-              {d.items.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name)).join(', ')} — <b>{formatCoins(d.credited ?? d.total)} B</b> · Roblox <code>{d.robloxNick}</code> · {formatWhen(d.createdAt)}
+              {d.items.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name) + (i.mods?.length ? ` [${i.mods.map((m) => m.name).join(', ')}]` : '')).join(', ')} — <b>{formatCoins(d.credited ?? d.total)} B</b> · Roblox <code>{d.robloxNick}</code> · {formatWhen(d.createdAt)}
             </p>
           </li>
         ))}

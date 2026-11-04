@@ -10,7 +10,7 @@ import { UpgradeRing, type UpgradeRingHandle } from '../components/UpgradeRing';
 import { errorMessage } from '../api/client';
 import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { Brainrot } from '../../shared/types';
-import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, pointerAngle, targetForChance, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, maxUpgradeMultiplier, pointerAngle, tooFar, targetForChance, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
 import { useNow } from '../lib/useNow';
 import { cx, formatChance, formatCoins } from '../lib/format';
 import { SOUND_EVENT, isMuted, setMuted, sfx } from '../lib/sound';
@@ -129,7 +129,9 @@ export function Upgrader() {
   const stake: Stake | null = locked ?? (pickedItems.length ? { items: pickedItems.map((p) => p.b), value: itemsValue } : null);
   const stakeValue = stake?.value ?? 0;
   const tooEasy = !!stake && !!target && target.price > stakeValue && upgradeChance(stakeValue, target.price) > MAX_UPGRADE_CHANCE;
-  const liveChance = stake && target && target.price > stakeValue && !locked && !tooEasy ? upgradeChance(stakeValue, target.price) : null;
+  const farCap = stake ? maxUpgradeMultiplier(stakeValue) : null;
+  const isFar = !!stake && !!target && tooFar(stakeValue, target.price);
+  const liveChance = stake && target && target.price > stakeValue && !locked && !tooEasy && !isFar ? upgradeChance(stakeValue, target.price) : null;
   // While the needle turns the arc keeps the chance that is being played.
   const ringChance = liveChance ?? spinChance ?? (result && !stake ? result.chance : null);
   const multiplier = stake && target && target.price > stakeValue ? target.price / stakeValue : null;
@@ -140,7 +142,7 @@ export function Upgrader() {
    * themselves (2026-11-03, the owner: «не выбирай цель автоматически»; it used to jump to the x2 one).
    */
   function retarget(value: number) {
-    if (target && value > 0 && (target.price <= value || upgradeChance(value, target.price) > MAX_UPGRADE_CHANCE)) setTargetId(null);
+    if (target && value > 0 && (target.price <= value || upgradeChance(value, target.price) > MAX_UPGRADE_CHANCE || tooFar(value, target.price))) setTargetId(null);
   }
 
   function togglePick(item: InventoryItem) {
@@ -274,7 +276,9 @@ export function Upgrader() {
           ? 'Цель должна быть дороже ставки'
           : tooEasy
             ? `Шанс больше ${MAX_UPGRADE_CHANCE * 100}% — выбери цель дороже`
-            : null;
+            : isFar && farCap
+              ? `Со ставкой ${formatCoins(stakeValue)} B — цель не дороже ${formatCoins(Math.round(stakeValue * farCap * 100) / 100)} B`
+              : null;
 
   return (
     <section className={cx('game upgrader', upgradeEvent && 'is-event')} aria-labelledby="upgrader-title">
@@ -366,7 +370,9 @@ export function Upgrader() {
           <dl className="up-summary">
             <div>
               <dt>Шанс</dt>
-              <dd className="is-green">{formatChance(liveChance ?? spinChance ?? 0)}</dd>
+              <dd className="is-green">
+                <Rolling value={liveChance ?? spinChance ?? 0} format={formatChance} />
+              </dd>
             </div>
             <div>
               <dt>Множитель</dt>
@@ -440,7 +446,7 @@ export function Upgrader() {
               <span className="up-mini__hint">Ставка</span>
             )}
           </button>
-          <span className="up-mini__chance">{liveChance !== null ? formatChance(liveChance) : '—'}</span>
+          <span className="up-mini__chance">{liveChance !== null ? <Rolling value={liveChance} format={formatChance} /> : '—'}</span>
           <button type="button" className={cx('up-mini__side', tab === 'targets' && 'is-on')} onClick={() => setTab('targets')}>
             {target ? (
               <>
@@ -603,4 +609,26 @@ function Slot({ label, brainrot, won, empty, emptyIcon, active, onClick, onClear
       )}
     </div>
   );
+}
+
+/** A number that counts up or down to its new value (the chance as the target changes). rAF on one text node only. */
+function Rolling({ value, format }: { value: number; format: (n: number) => string }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const a = from.current;
+    if (a === value) return;
+    const t0 = performance.now();
+    let id = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / 420);
+      const v = a + (value - a) * (1 - (1 - k) ** 3);
+      from.current = v;
+      setShown(v);
+      if (k < 1) id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  return <span className="rolling">{format(shown)}</span>;
 }

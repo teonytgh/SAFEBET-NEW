@@ -20,6 +20,24 @@ export const MAX_UPGRADE_CHANCE = 0.75;
  */
 export const UPGRADE_RTP = 0.8;
 
+/**
+ * Small stakes can't aim at anything (2026-11-04, the owner: a 9 B glove at a 200 000 B brainrot still had a chance —
+ * «абуз»). Below SMALL_STAKE B the target may cost at most stake × this multiplier, a tier per stake size; from
+ * SMALL_STAKE B up there is no cap. The client hides targets past the cap; the server refuses them (`too_far`).
+ */
+export const SMALL_STAKE = 50;
+export function maxUpgradeMultiplier(stakeValue: number): number | null {
+  if (stakeValue >= SMALL_STAKE) return null;
+  if (stakeValue < 5) return 15;
+  if (stakeValue < 15) return 25;
+  if (stakeValue < 30) return 40;
+  return 60;
+}
+export const tooFar = (stakeValue: number, targetPrice: number) => {
+  const cap = maxUpgradeMultiplier(stakeValue);
+  return cap !== null && targetPrice > stakeValue * cap;
+};
+
 export function upgradeChance(inputPrice: number, targetPrice: number): number {
   if (targetPrice <= 0) return 0;
   return Math.min(1, (inputPrice / targetPrice) * UPGRADE_RTP);
@@ -27,7 +45,9 @@ export function upgradeChance(inputPrice: number, targetPrice: number): number {
 
 /** Brainrots an upgrade of `inputPrice` may aim at: dear enough for a chance of at most MAX_UPGRADE_CHANCE. */
 export function upgradeTargets(inputPrice: number, catalog: readonly Brainrot[]): Brainrot[] {
-  return catalog.filter((b) => b.status === 'active' && b.price > inputPrice && upgradeChance(inputPrice, b.price) <= MAX_UPGRADE_CHANCE).sort((a, b) => a.price - b.price);
+  return catalog
+    .filter((b) => b.status === 'active' && b.price > inputPrice && upgradeChance(inputPrice, b.price) <= MAX_UPGRADE_CHANCE && !tooFar(inputPrice, b.price))
+    .sort((a, b) => a.price - b.price);
 }
 
 /** Target whose price is closest (by ratio) to the desired price. */

@@ -19,7 +19,6 @@ import { steelSkin } from './lib/season';
 import { Toaster } from './components/Toaster';
 import { EventsHud, SnapOverlay } from './components/Events';
 import { ConsentScreen } from './components/Consent';
-import { bgMusic } from './lib/bgMusic';
 import { TacosRain } from './components/TacosRain';
 import { AutumnLeaves } from './components/AutumnLeaves';
 import { SquidInvite } from './components/SquidInvite';
@@ -146,7 +145,7 @@ function Shell() {
   const steel = steelSkin();
 
   useEffect(prefetchPages, []);
-  useEffect(() => bgMusic.start(), []);
+  // No background music (2026-11-04, the owner: «фоновую удали»); bgMusic stays unused.
   // PC: digits 1–9 open the menu's sections in order (1 — home, 2 — upgrader…), 0 — the profile; never while typing.
   useEffect(() => {
     if (mode !== 'pc') return;

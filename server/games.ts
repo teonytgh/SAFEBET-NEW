@@ -3,7 +3,7 @@ import { DICE_COLORS, countMatches, diceMultiplier, rollDice, type DiceColorId }
 import { round2 } from '../shared/money';
 import { payoutFor } from '../shared/payout';
 import { currentPromo } from '../shared/promo';
-import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, rollUpgrade, upgradeChance } from '../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, maxUpgradeMultiplier, rollUpgrade, tooFar, upgradeChance } from '../shared/upgrader';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
@@ -41,6 +41,9 @@ export async function upgrade(v: Viewer, body: Body) {
     if (!target) throw bad('no_target', 'Этот брейнрот сейчас недоступен');
     if (target.price <= stakeValue) throw bad('bad_target', 'Цель должна быть дороже ставки');
     const chance = upgradeChance(stakeValue, target.price);
+    if (tooFar(stakeValue, target.price)) {
+      throw bad('too_far', `Со ставкой ${stakeValue} B — цель не дороже ${round2(stakeValue * maxUpgradeMultiplier(stakeValue)!)} B. Добавь брейнротов в ставку`);
+    }
     if (chance > MAX_UPGRADE_CHANCE) throw bad('too_easy', `Шанс апгрейда — не больше ${MAX_UPGRADE_CHANCE * 100}%. Выбери цель дороже`);
     const { roll, win } = rollUpgrade(chance);
     const [itemId2] = win ? await giveItems(c, v.id, target.id, 'upgrade', 1, demo) : [null];

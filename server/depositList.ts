@@ -2,7 +2,8 @@ import type { Viewer } from './auth';
 import { num, one, q, tx, type Queryable } from './db';
 import { bad, notFound } from './errors';
 import { money, oneOf, str, type Body } from './validate';
-import { DEPOSIT_SECTIONS, DEPOSIT_SECTION_LABEL, type DepositSection } from '../shared/deposit';
+import { DEFAULT_DEPOSIT_MODS, DEPOSIT_SECTIONS, DEPOSIT_SECTION_LABEL, type DepositMod, type DepositSection } from '../shared/deposit';
+import { setSetting } from './settings';
 import type { Brainrot, BrainrotStatus } from '../shared/types';
 
 /** Brainrots that may be deposited: active or hidden in the catalog (hidden ones stay out of cases and the shop). */
@@ -109,4 +110,34 @@ export async function removeDepositItem(admin: Viewer, idParam: string) {
     await log(c, admin, 'deposit_item_remove', { id: idParam, name: rows[0].name });
   });
   return { ok: true };
+}
+
+// ---------- Бафы (mutations / traits) ----------
+
+/** The admins' list (settings `deposit_mods`), or the starting one. */
+export async function depositMods(): Promise<DepositMod[]> {
+  const row = await one<{ value: unknown }>(`SELECT value FROM settings WHERE key = 'deposit_mods'`);
+  const v = row?.value;
+  return Array.isArray(v) && v.length ? (v as DepositMod[]) : DEFAULT_DEPOSIT_MODS;
+}
+
+/** Admins replace the list: name + percent (−90…+500); ids come from the names. Logged. */
+export async function saveDepositMods(admin: Viewer, body: Body) {
+  if (!Array.isArray(body.mods)) throw bad('invalid', 'Список бафов пуст');
+  const seen = new Set<string>();
+  const mods: DepositMod[] = [];
+  for (const raw of (body.mods as Body[]).slice(0, 200)) {
+    const name = str(raw?.name, 'название', 1, 40).trim();
+    const percent = Number(raw?.percent);
+    if (!Number.isFinite(percent) || percent < -90 || percent > 500) throw bad('invalid', `${name}: процент от −90 до +500`);
+    const id = name.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-|-$/g, '') || `m${mods.length}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    mods.push({ id, name, percent: Math.round(percent * 10) / 10 });
+  }
+  await tx(async (c) => {
+    await setSetting(c, 'deposit_mods', mods);
+    await c.query(`INSERT INTO admin_log (admin_id, action, details) VALUES ($1, 'deposit_mods', $2::jsonb)`, [admin.id, JSON.stringify({ count: mods.length })]);
+  });
+  return mods;
 }

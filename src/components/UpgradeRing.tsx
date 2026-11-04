@@ -40,7 +40,8 @@ const TICK_DEG = 7.5;
  * Cubic ease-out, like a wheel that is braking: the needle still covers most of a turn in the last half of the spin,
  * so it crawls past the marks to the very end instead of stopping dead early.
  */
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
+/** Quartic ease-out: a heavy wheel — fast start, a long braking crawl to the end (2026-11-04, the owner: «чуть тяжелее»). */
+const easeOut = (t: number) => 1 - (1 - t) ** 4;
 
 /** A number that glides to its new value instead of jumping (the chance in the middle of the ring). */
 function useGlide(value: number | null, ms = 380) {

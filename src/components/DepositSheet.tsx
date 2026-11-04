@@ -16,7 +16,7 @@ import { haptic, openInvoice, openTelegramLink } from '../lib/telegram';
 import { useDebounced } from '../lib/useDebounced';
 import { toast } from '../store/toast';
 import { closeSheet, useUi } from '../store/ui';
-import { DepositWagerNote } from './Wager';
+import { DepositWagerNote, FirstDepositBanner } from './Wager';
 
 type Tab = 'stars' | 'crypto' | DepositSection;
 
@@ -86,6 +86,7 @@ export function DepositSheet() {
       )}
       {phase.kind === 'form' && (
         <>
+          <FirstDepositBanner />
           <Tabs
             label="Способ пополнения"
             value={tab}

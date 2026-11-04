@@ -1172,3 +1172,16 @@
   color: var(--ember);
   text-transform: uppercase;
 }
+
+/* The upgrader lifts while the needle turns and settles back after (transform only). */
+:root[data-skin='steel'] .up-stage .uring {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-skin='steel'] .up-stage.is-spinning .uring {
+  transform: translateY(-10px) scale(1.04);
+}
+
+.rolling {
+  font-variant-numeric: tabular-nums;
+}

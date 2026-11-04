@@ -137,6 +137,8 @@ beforeAll(async () => {
   // for production; the tests check the usual model unless they turn it on.
   await ensureSchema();
   await pool.query(`DELETE FROM settings WHERE key = 'okup_cut'`);
+  // The first-deposit bonus (+20 %) is checked by its own test; every other test player has had it.
+  await pool.query(`ALTER TABLE users ALTER COLUMN first_bonus_at SET DEFAULT now()`);
   useNotifier(async (chatId, html) => {
     sent.push({ chatId, html });
     return true;
@@ -687,7 +689,7 @@ describe('LIVE drops', () => {
     const lose = await withLiveScope(async () => {
       const item = await buy(LIVER, 'garama-and-madundung');
       fixRandom(0.999999);
-      const r = await ok(LIVER, 'POST', '/api/upgrade', { itemIds: [item], targetId: 'meowl' });
+      const r = await ok(LIVER, 'POST', '/api/upgrade', { itemIds: [item], targetId: 'jolly-jolly-sahur' });
       vi.restoreAllMocks();
       return r;
     });
@@ -1675,7 +1677,7 @@ describe('referrals and bonuses', () => {
     await pool.query('DELETE FROM consolations WHERE user_id = $1', [NEW3]);
     const cheap = await buy(NEW3, 'garama-and-madundung');
     fixRandom(0.999999);
-    const small = await ok(NEW3, 'POST', '/api/upgrade', { itemId: cheap, targetId: 'meowl' });
+    const small = await ok(NEW3, 'POST', '/api/upgrade', { itemId: cheap, targetId: 'jolly-jolly-sahur' });
     vi.restoreAllMocks();
     expect(small.result.consolationId).toBeNull();
   });
@@ -3545,6 +3547,40 @@ describe('iteration 38: «Обнулить всех, кто подобрал я�
     expect((await call(OWNER, 'POST', '/api/admin/danger/reset-eggs', { password: PASSWORD })).data.error).toBe('nobody');
     const logged = await pool.query(`SELECT details FROM admin_log WHERE action = 'danger_reset_eggs' ORDER BY id DESC LIMIT 1`);
     expect(logged.rows[0].details).toMatchObject({ players: listed.length, ids: expect.arrayContaining([E1, E2]) });
+  });
+});
+
+describe('2026-11-04: upgrade reach for small stakes', () => {
+  it('a stake under 50 B can aim only so far (×15…×60 by stake); from 50 B there is no cap', async () => {
+    const { maxUpgradeMultiplier, tooFar } = await import('../shared/upgrader');
+    expect(maxUpgradeMultiplier(3)).toBe(15);
+    expect(tooFar(3, 500)).toBe(true);
+    expect(tooFar(9, 200_000)).toBe(true);
+    expect(tooFar(45, 2700)).toBe(false);
+    expect(maxUpgradeMultiplier(50)).toBeNull();
+    const U = 3872;
+    await ok(U, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 200 });
+    const item = await buy(U, 'garama-and-madundung');
+    expect((await call(U, 'POST', '/api/upgrade', { itemIds: [item], targetId: 'meowl' })).data.error).toBe('too_far');
+  });
+});
+
+describe('2026-11-04: first-deposit bonus', () => {
+  it('+20 % of the first deposit (from 30 B, at most 300 B), wagered, once per account; never for staff', async () => {
+    const P = 3871;
+    await ok(P, 'GET', '/api/me');
+    await pool.query('UPDATE users SET first_bonus_at = NULL WHERE id = $1', [P]);
+    const { payFirstDepositBonus } = await import('./firstDeposit');
+    const before = await ok(P, 'GET', '/api/me');
+    expect(await payFirstDepositBonus(pool as never, P, 20)).toBe(0); // below 30 B: nothing, still eligible
+    expect(await payFirstDepositBonus(pool as never, P, 2000)).toBe(300); // capped
+    expect(await payFirstDepositBonus(pool as never, P, 500)).toBe(0); // once
+    const after = await ok(P, 'GET', '/api/me');
+    expect(after.user.balance).toBeCloseTo(before.user.balance + 300, 2);
+    expect(after.user.wager.left).toBeCloseTo(before.user.wager.left + 600, 2);
+    await pool.query('UPDATE users SET first_bonus_at = NULL WHERE id = $1', [OWNER]);
+    expect(await payFirstDepositBonus(pool as never, OWNER, 100)).toBe(0);
   });
 });
 

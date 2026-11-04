@@ -6,7 +6,6 @@ import { isMuted, setMuted, sfx } from '../lib/sound';
 import { closeSheet, useUi } from '../store/ui';
 import { routeHref } from '../lib/router';
 import { STREAMER_PARTS, setStreamer, useStreamer, type BlurLevel } from '../store/streamer';
-import { bgMusic, useBgMusic } from '../lib/bgMusic';
 import { autumnSeason } from '../lib/season';
 import { setLeaves, useLeaves } from '../store/leaves';
 
@@ -96,7 +95,6 @@ function StreamerSettings() {
 export function SettingsSheet() {
   const { sheet } = useUi();
   const [sound, setSound] = useState(() => !isMuted());
-  const music = useBgMusic();
 
   return (
     <Sheet open={sheet === 'settings'} onClose={closeSheet} title="Настройки">
@@ -116,16 +114,6 @@ export function SettingsSheet() {
               if (on) sfx.coin();
             }}
           />
-        </div>
-        <div className="settings__row">
-          <div>
-            <p className="settings__title">Фоновая музыка</p>
-            <p className="settings__text">
-              Две мелодии по кругу, чтобы играть было веселее. Молчит, когда звуки выключены и пока играет Raining Tacos. Музыка: «The
-              Arplands» — LordZintick, lofi-луп — omfgdude (CC0, OpenGameArt).
-            </p>
-          </div>
-          <Switch on={music} label="Фоновая музыка" onChange={(on) => bgMusic.set(on)} />
         </div>
         {autumnSeason() && <LeavesSetting />}
         <p className="settings__docs">
