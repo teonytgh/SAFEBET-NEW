@@ -37,7 +37,7 @@ import { serveUpload } from './storage';
 import type { Body } from './validate';
 import * as sky from './sky';
 import * as squid from './squid';
-import { mediaReport } from './media';
+import { claimMediaReward, mediaDemoBrainrot, mediaDemoCoins, mediaReport, setMediaLevel } from './media';
 
 type Access = 'user' | 'admin';
 
@@ -148,6 +148,9 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/item-deposits/current', access: 'user', handler: ({ v }) => deposits.currentItemDeposit(v) },
   { method: 'GET', path: '/api/item-deposits/catalog', access: 'user', handler: () => depositList.depositCatalog() },
   { method: 'GET', path: '/api/media', access: 'user', handler: ({ v }) => mediaReport(v) },
+  { method: 'POST', path: '/api/media/claim', access: 'user', withMe: true, handler: ({ v, body }) => claimMediaReward(v, body) },
+  { method: 'POST', path: '/api/media/demo-coins', access: 'user', withMe: true, handler: ({ v, body }) => mediaDemoCoins(v, body) },
+  { method: 'POST', path: '/api/media/demo-brainrot', access: 'user', withMe: true, handler: ({ v, body }) => mediaDemoBrainrot(v, body) },
   { method: 'GET', path: '/api/item-deposits/mods', access: 'user', handler: () => depositList.depositMods() },
   { method: 'GET', path: '/api/bonuses', access: 'user', handler: ({ v }) => bonuses.bonusSummary(v) },
   { method: 'POST', path: '/api/bonuses/cashback', access: 'user', withMe: true, handler: ({ v }) => bonuses.claimCashback(v) },
@@ -198,6 +201,7 @@ const routes: Route[] = [
   { method: 'DELETE', path: '/api/admin/promos/:id', access: 'admin', handler: ({ v, params }) => admin.deletePromo(v, params.id!) },
   { method: 'GET', path: '/api/admin/media', access: 'admin', handler: () => admin.mediaList() },
   { method: 'POST', path: '/api/admin/media', access: 'admin', handler: ({ v, body }) => admin.setMedia(v, body) },
+  { method: 'POST', path: '/api/admin/media/:id/level', access: 'admin', handler: ({ v, params, body }) => setMediaLevel(v, params.id!, body) },
   { method: 'DELETE', path: '/api/admin/media/:id', access: 'admin', handler: ({ v, params }) => admin.removeMedia(v, params.id!) },
   { method: 'GET', path: '/api/admin/settings', access: 'admin', handler: () => admin.readSettings() },
   { method: 'GET', path: '/api/admin/sky', access: 'admin', handler: () => sky.adminSky() },

@@ -1,5 +1,6 @@
 import { isOwnerId } from './env';
 import { randomInt } from 'node:crypto';
+import { mediaLevel } from '../shared/media';
 import { HOUSE_GAMES, REF_DEPOSIT_MIN, REF_MILESTONE_TURNOVER, REF_MILESTONES, nextMilestone, refLevel } from '../shared/bonuses';
 import { floor2, round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
@@ -177,9 +178,11 @@ export async function markActiveReferral(c: Queryable, userId: number, amount: n
  */
 export async function payDepositShare(c: Queryable, userId: number, paid: number): Promise<{ referrer: number; share: number; percent: number } | null> {
   if (!(paid > 0)) return null;
-  const { rows } = await c.query<{ referrer: string | null; active: string; partner: string | null }>(
+  // `media`: the referrer's media level (to_jsonb: read safely even before the media_levels migration ran).
+  const { rows } = await c.query<{ referrer: string | null; active: string; partner: string | null; media: string | null }>(
     `SELECT u.referred_by AS referrer, (SELECT count(*) FROM users f WHERE f.referred_by = u.referred_by AND f.ref_bonus_paid) AS active,
-       (SELECT r.ref_percent FROM users r WHERE r.id = u.referred_by) AS partner
+       (SELECT r.ref_percent FROM users r WHERE r.id = u.referred_by) AS partner,
+       (SELECT CASE WHEN r.media_platform IS NOT NULL THEN to_jsonb(r)->>'media_level' END FROM users r WHERE r.id = u.referred_by) AS media
      FROM users u WHERE u.id = $1`,
     [userId],
   );
@@ -188,7 +191,11 @@ export async function payDepositShare(c: Queryable, userId: number, paid: number
   if (await isStaffId(c, userId)) return null;
   const referrer = num(rows[0].referrer);
   // A partner (a creator an owner signed up) gets their own percent from the first friend on.
-  const percent = rows[0].partner !== null ? num(rows[0].partner) : refLevel(num(rows[0].active)).percent;
+  // Media levels (shared/media.ts) raise it to the level's percent when that is higher.
+  const percent =
+    rows[0].partner !== null
+      ? num(rows[0].partner)
+      : Math.max(refLevel(num(rows[0].active)).percent, rows[0].media ? mediaLevel(num(rows[0].media)).refPercent : 0);
   const share = floor2((paid * percent) / 100);
   if (share <= 0) return null;
   await c.query('UPDATE users SET ref_balance = ref_balance + $2 WHERE id = $1', [referrer, share]);
@@ -326,7 +333,10 @@ export async function referralSummary(v: Viewer) {
          (SELECT coalesce(sum(amount), 0) FROM ref_milestones WHERE referrer_id = $1) AS milestones`,
       [v.id],
     ),
-    one<{ ref_balance: string; referred_by: string | null; ref_percent: string | null }>('SELECT ref_balance, referred_by, ref_percent FROM users WHERE id = $1', [v.id]),
+    one<{ ref_balance: string; referred_by: string | null; ref_percent: string | null; media: string | null }>(
+      `SELECT ref_balance, referred_by, ref_percent, CASE WHEN media_platform IS NOT NULL THEN to_jsonb(users)->>'media_level' END AS media FROM users WHERE id = $1`,
+      [v.id],
+    ),
   ]);
   const active = num(invited?.active);
   const level = refLevel(active);
@@ -335,7 +345,7 @@ export async function referralSummary(v: Viewer) {
     link: refLink(code),
     level: level.level,
     // A partner's own percent replaces the level's.
-    percent: me?.ref_percent != null ? num(me.ref_percent) : level.percent,
+    percent: me?.ref_percent != null ? num(me.ref_percent) : Math.max(level.percent, me?.media ? mediaLevel(num(me.media)).refPercent : 0),
     partner: me?.ref_percent != null,
     next: me?.ref_percent == null && level.next ? { level: level.next.level, percent: level.next.percent, from: level.next.from } : null,
     invited: num(invited?.n),

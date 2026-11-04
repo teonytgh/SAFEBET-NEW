@@ -18,6 +18,8 @@ export interface UserRow {
   photo_url: string | null;
   balance: string;
   media_platform: string | null;
+  /** Media level 1–4 (shared/media.ts), NULL for non-media; set by the media_levels migration. */
+  media_level?: number | null;
   free_case_at: string | null;
   cases_opened: number;
   upgrades: number;

@@ -721,13 +721,15 @@ export async function handleWithdrawReply(msg: { from: { id: number }; text: str
 export async function adminWithdrawals(status: string | null) {
   await advanceWithdrawals();
   const open = status !== 'history';
-  const rows = await q<WithdrawalRow & { username: string | null; first_name: string; last_name: string | null; public_id: string; photo_url: string | null; deposited: string }>(
+  const rows = await q<WithdrawalRow & { username: string | null; first_name: string; last_name: string | null; public_id: string; photo_url: string | null; deposited: string; media_star: boolean }>(
     `SELECT w.*, u.username, u.first_name, u.last_name, u.public_id, u.photo_url,
+       -- Media level 4 (shared/media.ts): their trades go first.
+       (u.media_platform IS NOT NULL AND coalesce((to_jsonb(u)->>'media_level')::int, 0) >= 4) AS media_star,
        (SELECT coalesce(sum(p.credited), 0) FROM star_payments p WHERE p.user_id = u.id)
          + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d WHERE d.user_id = u.id AND d.status = 'credited') AS deposited
      FROM withdrawals w JOIN users u ON u.id = w.user_id
      WHERE ${open ? `w.status IN ${OPEN_SQL}` : `w.status NOT IN ${OPEN_SQL}`}
-     ORDER BY ${open ? 'COALESCE(w.scheduled_at, w.created_at) ASC' : 'w.updated_at DESC'} LIMIT 200`,
+     ORDER BY ${open ? 'media_star DESC, COALESCE(w.scheduled_at, w.created_at) ASC' : 'w.updated_at DESC'} LIMIT 200`,
   );
   return rows.map((r) => ({
     ...view(r),
@@ -741,6 +743,8 @@ export async function adminWithdrawals(status: string | null) {
       display: displayName({ id: r.user_id, username: r.username, first_name: r.first_name, last_name: r.last_name }),
       /** The brainrot rank: big players' trades can go first. */
       rank: rankOf(num(r.deposited)).level,
+      /** Media level 4: priority in the queue. */
+      mediaStar: r.media_star === true,
     },
   }));
 }

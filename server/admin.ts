@@ -48,6 +48,7 @@ const userBrief = (u: UserRow) => ({
   photoUrl: u.photo_url,
   balance: num(u.balance),
   media: u.media_platform,
+  mediaLevel: u.media_platform ? (u.media_level ?? 1) : null,
   lastSeen: ms(u.last_seen_at),
   display: displayName(u),
 });
@@ -524,7 +525,7 @@ export async function setMedia(admin: Viewer, body: Body) {
   const user = await resolveUser(body.user);
   const platform = oneOf(body.platform, 'платформа', MEDIA_PLATFORMS);
   await tx(async (c) => {
-    await c.query('UPDATE users SET media_platform = $2 WHERE id = $1', [user.id, platform]);
+    await c.query(`UPDATE users SET media_platform = $2, media_level = coalesce(to_jsonb(users)->>'media_level', '1')::int WHERE id = $1`, [user.id, platform]);
     await log(c, admin, 'media_grant', num(user.id), { platform });
   });
   const notified = await notify(num(user.id), `🎬 Тебе выдан статус «Партнёр ${PLATFORM_NAME[platform]}» в BrainrotCrash!`);

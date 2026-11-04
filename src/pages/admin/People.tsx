@@ -1,3 +1,4 @@
+import { MEDIA_LEVELS } from '../../../shared/media';
 import { useEffect, useState, type FormEvent } from 'react';
 import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
@@ -598,11 +599,14 @@ export function Media() {
     success: (r) => `${r.user.display} теперь Партнёр — ${notifiedText(r.notified)}`,
   });
   const remove = useAdminAction((id: number) => adminApi(`/media/${id}`, 'DELETE'), { success: 'Статус партнёра снят' });
+  const setLevel = useAdminAction((v: { id: number; level: number }) => adminApi<{ level: number; name: string }>(`/media/${v.id}/level`, 'POST', { level: v.level }), {
+    success: (r) => `Уровень медиа: ${r.level} · ${r.name}`,
+  });
 
   return (
     <>
       <Card title="Медиа-партнёры">
-        <p className="acard__text">Партнёр получает в профиле значок «Партнёр» с логотипом своей площадки.</p>
+        <p className="acard__text">Партнёр получает в профиле значок «Партнёр» с логотипом площадки и «Медиа-панель». Уровень 1–4 растёт сам от его аудитории (друзья с пополнением и их пополнения); здесь его можно выставить вручную.</p>
         <form
           className="aform"
           onSubmit={(e) => {
@@ -639,6 +643,19 @@ export function Media() {
           {(list.data ?? []).map((u) => (
             <li key={u.id} className="alist__row">
               <UserLine user={u} extra={u.media && <MediaBadge platform={u.media} />} />
+              <select
+                className="aselect"
+                aria-label="Уровень медиа"
+                value={u.mediaLevel ?? 1}
+                disabled={setLevel.isPending}
+                onChange={(e) => setLevel.mutate({ id: u.id, level: Number(e.target.value) })}
+              >
+                {MEDIA_LEVELS.map((l) => (
+                  <option key={l.level} value={l.level}>
+                    Ур. {l.level} · {l.name}
+                  </option>
+                ))}
+              </select>
               <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => remove.mutate(u.id)}>
                 Снять
               </ConfirmButton>

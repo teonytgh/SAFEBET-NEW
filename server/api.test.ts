@@ -3584,6 +3584,36 @@ describe('2026-11-04: media panel', () => {
     expect(r.gifts[0]).toMatchObject({ action: 'give_coins' });
     expect((await call(OWNER, 'GET', '/api/media')).status).toBe(200);
   });
+
+  it('4 media levels: earned by the audience or set by an admin; rewards once; demo tools by level', async () => {
+    const M = 3875;
+    await ok(M, 'GET', '/api/me');
+    expect((await call(M, 'POST', '/api/media/claim', { level: 1 })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/media', { user: String(M), platform: 'tiktok' });
+    let r = await ok(M, 'GET', '/api/media');
+    expect(r.media).toMatchObject({ level: 1, claimed: [] });
+    const t0 = (await ok(M, 'GET', '/api/me')).user.tickets;
+    expect((await ok(M, 'POST', '/api/media/claim', { level: 1 })).result).toMatchObject({ tickets: 50 });
+    expect((await call(M, 'POST', '/api/media/claim', { level: 1 })).data.error).toBe('claimed');
+    expect((await call(M, 'POST', '/api/media/claim', { level: 2 })).data.error).toBe('locked');
+    expect((await call(M, 'POST', '/api/media/demo-brainrot', { brainrotId: 'garama-and-madundung' })).data.error).toBe('locked');
+    expect((await call(M, 'POST', '/api/media/demo-coins', { amount: 100 })).data.error).toBe('locked');
+    // An admin gives level 3: demo brainrots up to Dragon Cannelloni, demo coins up to 100 000.
+    expect((await call(EVE, 'POST', `/api/admin/media/${M}/level`, { level: 3 })).status).toBe(403);
+    await ok(OWNER, 'POST', `/api/admin/media/${M}/level`, { level: 3 });
+    const got = await ok(M, 'POST', '/api/media/demo-brainrot', { brainrotId: 'garama-and-madundung' });
+    expect(got.me.inventory.find((i: { brainrotId: string; demo?: boolean }) => i.brainrotId === 'garama-and-madundung')?.demo).toBe(true);
+    expect((await call(M, 'POST', '/api/media/demo-brainrot', { brainrotId: 'meowl' })).data.error).toBe('too_dear');
+    await ok(M, 'POST', '/api/media/demo-coins', { amount: 99_000 });
+    expect((await call(M, 'POST', '/api/media/demo-coins', { amount: 2_000 })).data.error).toBe('demo_cap');
+    r = await ok(M, 'GET', '/api/media');
+    expect(r.media).toMatchObject({ level: 3, demoBalance: 99_000 });
+    const me = await ok(M, 'POST', '/api/media/claim', { level: 3 });
+    expect(me.me.user.tickets).toBe(t0 + 50 + 300);
+    expect(me.me.user.wager.left).toBeGreaterThanOrEqual(80 * 2);
+    // Level 3 pays 8 % of a friend's deposit (instead of the usual 5 %).
+    expect((await ok(M, 'GET', '/api/referrals')).percent).toBe(8);
+  });
 });
 
 describe('2026-11-04: first-deposit bonus', () => {

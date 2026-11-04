@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
 import { Tabs } from '../components/Tabs';
 import { MediaBadge } from '../components/MediaBadge';
 import { api, errorMessage } from '../api/client';
-import { useCatalog } from '../api/queries';
+import { act, queryClient, setMe, useCatalog } from '../api/queries';
 import type { mediaReport } from '../../server/media';
 import { PARTNER_DEPOSIT_PERCENT } from '../../shared/bonuses';
+import { MEDIA_LEVELS } from '../../shared/media';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -58,6 +59,7 @@ export function Media() {
       ) : (
         <>
           <Kpis r={r} />
+          <Levels r={r} />
           <Tabs<Tab>
             label="Разделы медиа-панели"
             value={tab}
@@ -265,5 +267,157 @@ function Games({ r }: { r: Report }) {
         ))}
       </ul>
     </>
+  );
+}
+
+async function run<T>(path: string, body: unknown, done: (r: T) => string) {
+  try {
+    const r = await act<T>(path, body);
+    setMe(r.me);
+    sfx.coin();
+    toast(done(r.result), 'success');
+    await queryClient.invalidateQueries({ queryKey: ['media'] });
+  } catch (err) {
+    sfx.error();
+    toast(errorMessage(err), 'error');
+  }
+}
+
+/** The 4 media levels: progress to the next one, what each opens, the one-time rewards and the demo tools. */
+function Levels({ r }: { r: Report }) {
+  const m = r.media;
+  const next = MEDIA_LEVELS[m.level];
+  const [busy, setBusy] = useState(false);
+  const go = (fn: () => Promise<void>) => async () => {
+    setBusy(true);
+    await fn();
+    setBusy(false);
+  };
+  return (
+    <section className="mlevels" aria-label="Уровни медиа">
+      <header className="mlevels__head">
+        <span className="mlevels__badge">{m.level}</span>
+        <span>
+          <b>Уровень {m.level} · {MEDIA_LEVELS[m.level - 1]!.name}</b>
+          {next ? (
+            <small>
+              До «{next.name}»: друзей с пополнением {m.active}/{next.needActive} · их пополнения {formatCoins(m.netDeposits)}/{formatCoins(next.needDeposits)} B
+            </small>
+          ) : (
+            <small>Максимальный уровень</small>
+          )}
+        </span>
+      </header>
+      {next && (
+        <div className="mlevels__bar" aria-hidden="true">
+          <i style={{ transform: `scaleX(${Math.min(1, Math.min(m.active / Math.max(1, next.needActive), m.netDeposits / Math.max(1, next.needDeposits)))})` }} />
+        </div>
+      )}
+      <ol className="mlevels__list">
+        {MEDIA_LEVELS.map((l) => {
+          const open = l.level <= m.level;
+          const claimed = m.claimed.includes(l.level);
+          return (
+            <li key={l.level} className={cx('mlevel', open && 'is-open', l.level === m.level && 'is-current')}>
+              <div className="mlevel__top">
+                <b>
+                  {l.level}. {l.name}
+                </b>
+                {open ? (
+                  claimed ? (
+                    <span className="pill">Награда получена</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--sm"
+                      disabled={busy}
+                      onClick={go(() => run<{ coins: number; tickets: number }>('/api/media/claim', { level: l.level }, (x) => `Получено: ${x.coins ? `${x.coins} B и ` : ''}${x.tickets} билетов`))}
+                    >
+                      Забрать награду
+                    </button>
+                  )
+                ) : (
+                  <span className="mlevel__lock">
+                    <Icon name="lock" size={14} /> {l.needActive} друзей · {formatCoins(l.needDeposits)} B
+                  </span>
+                )}
+              </div>
+              <ul>
+                {l.perks.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+      {m.level >= 2 && <DemoTools r={r} busy={busy} go={go} />}
+      <p className="hint">
+        Монеты из наград отыгрываются, как любой бонус. Демо нельзя вывести; если показываешь демо в видео — подпиши, что это демо.
+      </p>
+    </section>
+  );
+}
+
+function DemoTools({ r, busy, go }: { r: Report; busy: boolean; go: (fn: () => Promise<void>) => () => Promise<void> }) {
+  const catalog = useCatalog();
+  const m = r.media;
+  const [q, setQ] = useState('');
+  const [amount, setAmount] = useState('');
+  const list = useMemo(
+    () =>
+      catalog.active
+        .filter((b) => b.price <= m.demoBrainrotMax && (!q || b.name.toLowerCase().includes(q.toLowerCase())))
+        .sort((a, b) => b.price - a.price)
+        .slice(0, 24),
+    [catalog.active, m.demoBrainrotMax, q],
+  );
+  const room = Math.max(0, m.demoCoinsMax - m.demoBalance);
+  return (
+    <div className="mdemo">
+      <h3 className="section-title">Демо для контента</h3>
+      {m.level >= 3 && (
+        <div className="mdemo__coins">
+          <span>
+            Демо-баланс: <b>{formatCoins(m.demoBalance)}</b> / {formatCoins(m.demoCoinsMax)} B
+          </span>
+          <div className="mdemo__row">
+            <input inputMode="decimal" placeholder={`до ${formatCoins(room)}`} value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <button type="button" className="btn btn--ghost btn--sm" disabled={busy || room <= 0} onClick={() => setAmount(String(room))}>
+              Макс
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              disabled={busy || !(Number(amount.replace(',', '.')) > 0)}
+              onClick={go(() => run<{ amount: number }>('/api/media/demo-coins', { amount: Number(amount.replace(',', '.')) }, (x) => `+${formatCoins(x.amount)} B демо`).then(() => setAmount('')))}
+            >
+              Выдать
+            </button>
+          </div>
+        </div>
+      )}
+      <span className="mdemo__hint">
+        Демо-брейнроты до {formatCoins(m.demoBrainrotMax)} B · осталось сегодня: {m.demoBrainrotsLeft}
+      </span>
+      <input className="mdemo__search" placeholder="Поиск брейнрота" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="mdemo__grid">
+        {list.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            className="mdemo__item"
+            disabled={busy || m.demoBrainrotsLeft <= 0}
+            onClick={go(() => run<{ name: string }>('/api/media/demo-brainrot', { brainrotId: b.id }, (x) => `${x.name} (демо) — в инвентаре`))}
+          >
+            <img src={b.image} alt="" />
+            <span>{b.name}</span>
+            <small>
+              {formatCoins(b.price)} <Coin size={11} />
+            </small>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

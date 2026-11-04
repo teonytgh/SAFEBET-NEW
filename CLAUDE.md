@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -190,7 +190,14 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   marked for everyone who had deposited before), wagered ×bonus, never staff; banner at the top of the deposit sheet;
   «Экономика» counts it. «Медиа-панель» (`#/media`, `server/media.ts`, `GET /api/media`): for players an admin marked
   as media (`media_platform`) and admins — own balance, audience (friends by name only), 14 days of their deposits,
-  admin gifts, games, best drops, a ready post. Referral codes are permanent: no player route to change them. Liquid
+  admin gifts, games, best drops, a ready post. Media levels (`shared/media.ts`, migration `media_levels`: users.media_level,
+  `media_claims`, `media_grants`): 1 Новичок / 2 Автор (5 friends with a deposit + 1 000 B of their net deposits) /
+  3 Стример (25 + 10 000) / 4 Звезда (100 + 50 000), raised by the audience when the panel is read (never lowered by
+  it) or set by an admin (Медиа-партнёры list, `POST /api/admin/media/:id/level`). Opens: L2 demo brainrots to
+  oneself up to Dragon Cannelloni's price, 10 a day; L3 demo coins up to 100 000 held; L4 «⭐ медиа» first in the
+  withdrawal queue; referral percent 5/6/8/10 (max with the usual level, a partner's own percent wins); one-time
+  rewards 50 tickets / 10 B + 150 / 80 B + 300 / 400 B + 600 (coins wagered) — each ≤ 1 % of the deposits the level
+  needs. Referral codes are permanent: no player route to change them. Liquid
   glass bottom bar (a translucent pill + a drop sliding by transform, `sfx.liquid`; in perf.css), an autumn garland
   under the header until 1 Dec (`AutumnGarland`), dice are pumpkins (SVG in Dice.tsx), the news channel strip on home
   (`ChannelStrip`), demo brainrots hidden on public profiles and the profile's best drop, a new «Сталь» case intro

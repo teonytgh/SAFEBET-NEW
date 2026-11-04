@@ -968,6 +968,7 @@ function WithdrawalCard({ w, bots }: { w: WithdrawalRow; bots: string[] }) {
         user={w.user}
         extra={
           <>
+            {w.user.mediaStar && <span className="pill pill--gold" title="Медиа 4-го уровня: приоритет">⭐ медиа</span>}
             {w.user.rank > 0 && (
               <span className="pill pill--rank" title={`Ранг: ${RANKS[w.user.rank]!.name}`}>
                 <RankBadge rank={RANKS[w.user.rank]!} size={16} /> {RANKS[w.user.rank]!.name}
