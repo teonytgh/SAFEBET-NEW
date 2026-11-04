@@ -1,6 +1,8 @@
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
 import { ACTION_LIMIT, rateLimit } from './rateLimit';
 import { ensureSchema } from './autoMigrate';
+import { tx } from './db';
+import { setWalletMode } from './economy';
 import * as pass from './pass';
 import { checkDepositPromo } from './depositPromo';
 import * as admin from './admin';
@@ -39,6 +41,7 @@ import * as sky from './sky';
 import * as squid from './squid';
 import * as mc from './mediaChannels';
 import * as mcoins from './mediaCoins';
+import * as mpromo from './mediaPromo';
 import { claimMediaReward, mediaDemoBrainrot, mediaDemoCoins, mediaReport, setMediaLevel } from './media';
 
 type Access = 'user' | 'admin';
@@ -151,6 +154,18 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/item-deposits', access: 'user', handler: ({ v, body }) => deposits.createItemDeposit(v, body) },
   { method: 'GET', path: '/api/item-deposits/current', access: 'user', handler: ({ v }) => deposits.currentItemDeposit(v) },
   { method: 'GET', path: '/api/item-deposits/catalog', access: 'user', handler: () => depositList.depositCatalog() },
+  {
+    method: 'POST',
+    path: '/api/wallet',
+    access: 'user',
+    withMe: true,
+    handler: async ({ v, body }) => {
+      await ensureSchema();
+      const mode = body.mode === 'demo' ? 'demo' : 'real';
+      await tx((c) => setWalletMode(c, v.id, mode));
+      return { mode };
+    },
+  },
   { method: 'GET', path: '/api/media', access: 'user', handler: ({ v }) => mediaReport(v) },
   { method: 'POST', path: '/api/media/channels', access: 'user', handler: ({ v, body }) => mc.linkChannel(v, body) },
   { method: 'POST', path: '/api/media/channels/:id/verify', access: 'user', handler: ({ v, params }) => mc.verifyChannel(v, params.id!) },
@@ -159,6 +174,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/media/cashout', access: 'user', withMe: true, handler: ({ v }) => mcoins.cashoutMediaCoins(v) },
   { method: 'GET', path: '/api/media/merchant', access: 'user', handler: ({ v }) => mcoins.merchantItems(v) },
   { method: 'POST', path: '/api/media/merchant/buy', access: 'user', withMe: true, handler: ({ v, body }) => mcoins.buyMerchant(v, body) },
+  { method: 'POST', path: '/api/media/promo-request', access: 'user', handler: ({ v, body }) => mpromo.requestMediaPromo(v, body) },
   { method: 'POST', path: '/api/media/claim', access: 'user', withMe: true, handler: ({ v, body }) => claimMediaReward(v, body) },
   { method: 'POST', path: '/api/media/demo-coins', access: 'user', withMe: true, handler: ({ v, body }) => mediaDemoCoins(v, body) },
   { method: 'POST', path: '/api/media/demo-brainrot', access: 'user', withMe: true, handler: ({ v, body }) => mediaDemoBrainrot(v, body) },
@@ -210,6 +226,13 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/promos', access: 'admin', handler: () => admin.promos() },
   { method: 'POST', path: '/api/admin/promos', access: 'admin', handler: ({ v, body }) => admin.createPromo(v, body) },
   { method: 'DELETE', path: '/api/admin/promos/:id', access: 'admin', handler: ({ v, params }) => admin.deletePromo(v, params.id!) },
+  { method: 'GET', path: '/api/admin/media/promos', access: 'admin', handler: ({ v }) => mpromo.adminPromoRequests(v) },
+  { method: 'POST', path: '/api/admin/media/promos/:id', access: 'admin', handler: ({ v, params, body }) => mpromo.adminPromoRequestAction(v, params.id!, body) },
+  { method: 'GET', path: '/api/admin/media/merchant/configs', access: 'admin', handler: ({ v }) => mcoins.adminMerchantConfigs(v) },
+  { method: 'POST', path: '/api/admin/media/merchant/configs', access: 'admin', handler: ({ v, body }) => mcoins.adminMerchantConfigSave(v, body) },
+  { method: 'POST', path: '/api/admin/media/merchant/configs/:id/load', access: 'admin', handler: ({ v, params }) => mcoins.adminMerchantConfigLoad(v, params.id!) },
+  { method: 'DELETE', path: '/api/admin/media/merchant/configs/:id', access: 'admin', handler: ({ v, params }) => mcoins.adminMerchantConfigDelete(v, params.id!) },
+  { method: 'POST', path: '/api/admin/media/merchant/hide', access: 'admin', handler: ({ v, body }) => mcoins.adminMerchantHide(v, body) },
   { method: 'GET', path: '/api/admin/media/merchant', access: 'admin', handler: ({ v }) => mcoins.adminMerchant(v) },
   { method: 'POST', path: '/api/admin/media/merchant', access: 'admin', handler: ({ v, body }) => mcoins.adminMerchantSave(v, body) },
   { method: 'DELETE', path: '/api/admin/media/merchant/:id', access: 'admin', handler: ({ v, params }) => mcoins.adminMerchantRemove(v, params.id!) },

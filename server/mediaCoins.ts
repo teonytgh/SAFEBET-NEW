@@ -50,13 +50,16 @@ export const mediaChatLink = async () => {
 
 /** The MC part of the media panel. */
 export async function mediaCoinsInfo(userId: number) {
-  const [u, log, cashed] = await Promise.all([
+  const [u, log, cashed, piggy, hidden] = await Promise.all([
     one<{ media_coins: string }>('SELECT media_coins FROM users WHERE id = $1', [userId]),
     q<{ amount: string; reason: string; ref: string | null; created_at: string }>(
       'SELECT amount, reason, ref, created_at FROM media_coin_log WHERE user_id = $1 ORDER BY id DESC LIMIT 30',
       [userId],
     ),
     one<{ n: string }>(`SELECT count(*) AS n FROM media_coin_log WHERE user_id = $1 AND reason = 'cashout' AND ref = $2`, [userId, mskDay()]),
+    // The piggy bank: what friends' first deposits have put in so far.
+    one<{ n: string; mc: string }>(`SELECT count(*) AS n, coalesce(sum(amount), 0) AS mc FROM media_coin_log WHERE user_id = $1 AND reason = 'friend'`, [userId]),
+    merchantHidden(),
   ]);
   return {
     balance: num(u?.media_coins),
@@ -66,6 +69,8 @@ export async function mediaCoinsInfo(userId: number) {
     cashedToday: num(cashed?.n) > 0,
     nextSaturday: nextMskSaturday(),
     perFriend: MC_PER_ACTIVE_FRIEND,
+    piggy: { friends: num(piggy?.n), mc: num(piggy?.mc) },
+    merchantHidden: hidden,
     log: log.map((l) => ({ amount: num(l.amount), reason: l.reason, at: Date.parse(l.created_at) })),
     chat: await mediaChatLink(),
   };
@@ -107,8 +112,14 @@ const itemView = (r: ItemRow): MerchantItem & { active: boolean } => ({
   active: r.active,
 });
 
+export async function merchantHidden(): Promise<boolean> {
+  const row = await one<{ value: unknown }>(`SELECT value FROM settings WHERE key = 'merchant_hidden'`).catch(() => undefined);
+  return row?.value === true;
+}
+
 export async function merchantItems(v: Viewer) {
   await mediaRow(v.id);
+  if ((await merchantHidden()) && !v.isOwner) return [];
   return (await q<ItemRow>(`${ITEMS_SQL} WHERE m.active ORDER BY m.sort, m.id`)).map(itemView);
 }
 
@@ -117,6 +128,7 @@ export async function buyMerchant(v: Viewer, body: Record<string, unknown>) {
   assertActive(v);
   await mediaRow(v.id);
   const id = int(body.itemId, 'товар');
+  if (await merchantHidden()) throw bad('merchant_closed', 'Мерчант сейчас закрыт');
   return tx(async (c) => {
     const { rows } = await c.query<ItemRow>(`${ITEMS_SQL} WHERE m.id = $1 FOR UPDATE OF m`, [id]);
     const it = rows[0];
@@ -178,6 +190,70 @@ export async function adminMerchantRemove(v: Viewer, idParam: string) {
   return { ok: true };
 }
 
+/** Owner: close / open the merchant for every media (the stock stays as it is). */
+export async function adminMerchantHide(v: Viewer, body: Record<string, unknown>) {
+  ownerOnly(v);
+  const hidden = body.hidden === true;
+  await tx(async (c) => {
+    await setSetting(c, 'merchant_hidden', hidden);
+    await log(c, v, 'merchant_hide', null, { hidden });
+  });
+  return { hidden };
+}
+
+/** Owner: named snapshots of the merchant's stock (brainrot, price, how many left). */
+export async function adminMerchantConfigs(v: Viewer) {
+  ownerOnly(v);
+  await ensureSchema();
+  const rows = await q<{ id: string; name: string; items: unknown[]; created_at: string }>('SELECT id, name, items, created_at FROM media_merchant_configs ORDER BY id DESC LIMIT 50');
+  return { hidden: await merchantHidden(), configs: rows.map((r) => ({ id: num(r.id), name: r.name, count: Array.isArray(r.items) ? r.items.length : 0, at: Date.parse(r.created_at) })) };
+}
+
+export async function adminMerchantConfigSave(v: Viewer, body: Record<string, unknown>) {
+  ownerOnly(v);
+  const name = str(body.name, 'название', 1, 60).trim();
+  return tx(async (c) => {
+    const { rows: items } = await c.query<{ brainrot_id: string; price: string; stock: number | null; sold: number; sort: number }>(
+      'SELECT brainrot_id, price, stock, sold, sort FROM media_merchant WHERE active ORDER BY sort, id',
+    );
+    const saved = items.map((i) => ({ brainrotId: i.brainrot_id, price: num(i.price), left: i.stock === null ? null : Math.max(0, i.stock - i.sold), sort: i.sort }));
+    const { rows } = await c.query<{ id: string }>('INSERT INTO media_merchant_configs (name, items, created_by) VALUES ($1, $2::jsonb, $3) RETURNING id', [name, JSON.stringify(saved), v.id]);
+    await log(c, v, 'merchant_config_save', null, { name, count: saved.length });
+    return { id: num(rows[0]!.id), count: saved.length };
+  });
+}
+
+/** Loads a config: the current stock is switched off (its sales history stays) and the saved one goes on sale. */
+export async function adminMerchantConfigLoad(v: Viewer, idParam: string) {
+  ownerOnly(v);
+  const id = int(idParam, 'конфиг');
+  return tx(async (c) => {
+    const { rows } = await c.query<{ name: string; items: { brainrotId: string; price: number; left: number | null; sort?: number }[] }>('SELECT name, items FROM media_merchant_configs WHERE id = $1', [id]);
+    if (!rows[0]) throw notFound('Конфиг не найден');
+    await c.query('UPDATE media_merchant SET active = false WHERE active');
+    let loaded = 0;
+    for (const it of rows[0].items) {
+      const ok = await c.query(
+        `INSERT INTO media_merchant (brainrot_id, price, stock, sort) SELECT id, $2, $3, $4 FROM brainrots WHERE id = $1 AND kind = 'brainrot' AND status <> 'deleted'`,
+        [it.brainrotId, it.price, it.left, it.sort ?? 0],
+      );
+      loaded += ok.rowCount ?? 0;
+    }
+    await log(c, v, 'merchant_config_load', null, { id, name: rows[0].name, loaded });
+    return { loaded, skipped: rows[0].items.length - loaded };
+  });
+}
+
+export async function adminMerchantConfigDelete(v: Viewer, idParam: string) {
+  ownerOnly(v);
+  const id = int(idParam, 'конфиг');
+  await tx(async (c) => {
+    await c.query('DELETE FROM media_merchant_configs WHERE id = $1', [id]);
+    await log(c, v, 'merchant_config_delete', null, { id });
+  });
+  return { ok: true };
+}
+
 /** Owner: give (or take, negative) MC, or reset a media's MC to zero. */
 export async function adminMediaCoins(v: Viewer, idParam: string, body: Record<string, unknown>) {
   ownerOnly(v);
@@ -210,10 +286,16 @@ export async function adminSetMediaChat(v: Viewer, body: Record<string, unknown>
   return { url: url || null };
 }
 
-/** Media list for the admin: MC balance next to each. */
+/** Media list for the admin: MC balance, friends with a deposit and what those friends deposited. */
 export async function mediaCoinBalances() {
   await ensureSchema();
-  const rows = await q<{ id: string; media_coins: string }>('SELECT id, media_coins FROM users WHERE media_platform IS NOT NULL');
-  return Object.fromEntries(rows.map((r) => [num(r.id), num(r.media_coins)]));
+  const rows = await q<{ id: string; media_coins: string; active: string; deposits: string }>(
+    `SELECT u.id, u.media_coins,
+       (SELECT count(*) FROM users f WHERE f.referred_by = u.id AND f.ref_bonus_paid) AS active,
+       (SELECT coalesce(sum(p.credited), 0) FROM star_payments p JOIN users f ON f.id = p.user_id WHERE f.referred_by = u.id)
+         + (SELECT coalesce(sum(d.credited), 0) FROM item_deposits d JOIN users f ON f.id = d.user_id WHERE f.referred_by = u.id AND d.status = 'credited') AS deposits
+     FROM users u WHERE u.media_platform IS NOT NULL`,
+  );
+  return Object.fromEntries(rows.map((r) => [num(r.id), { mc: num(r.media_coins), active: num(r.active), deposits: num(r.deposits) }]));
 }
 

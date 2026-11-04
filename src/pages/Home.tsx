@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
-import { CaseWalkers, useOnscreen } from '../components/CaseWalkers';
+import { useOnscreen } from '../components/CaseWalkers';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
 import { Ticket } from '../components/Ticket';
@@ -278,7 +278,6 @@ export function Home() {
                 <span className="case-card__count">{c.items.length} предм.</span>
                 <span className="case-card__stage">
                   <CaseArt kase={c} className="case-card__art" lazy />
-                  <CaseWalkers kase={c} />
                   {c.priceHistory && c.priceHistory.length > 1 && <PriceChart prices={c.priceHistory} className="case-card__chart" />}
                 </span>
                 <span className="case-card__name">{c.name}</span>

@@ -126,3 +126,6 @@ export function cashbackDayStart(ms: number): number {
   const friday = weekStart(weekIndex(ms)) + 4 * DAY;
   return ms < friday + DAY ? friday : friday + 7 * DAY;
 }
+
+/** A media partner's code at a deposit (Stars or brainrots): +20 % (2026-11-04). */
+export const MEDIA_PROMO_PERCENT = 20;

@@ -105,6 +105,7 @@ export type SettingKey =
   | 'withdraw_rules'
   | 'deposit_mods'
   | 'media_chat'
+  | 'merchant_hidden'
   | 'tacos'
   | 'deposit_open'
   | 'announcement'

@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`, optional `YOUTUBE_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -218,7 +218,19 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   partner; the staff chat link (setting `media_chat`, owner-editable) shows in every panel. Uploads found by the tick
   are stats only — rewards come only from links the media hands in. A second partner kind: `media_platform =
   'telegram'` (a Telegram channel owner) — referrals only (own level ladder Канал/Паблик/Сеть/Медиахолдинг, no
-  video submissions or demo tools). All media withdrawals go first in the queue. Referral codes are permanent: no player route to change them. Liquid
+  video submissions or demo tools). All media withdrawals go first in the queue. Evening batch (migration `media_batch`):
+  a media partner's code gives +20 % (`MEDIA_PROMO_PERCENT`) on Stars AND brainrot deposits and binds the player
+  (`item_deposits.partner_id`; other partners' codes stay Stars-only +15 %); the brainrot form checks codes live
+  (`/api/deposit-promo?via=brainrots`). Crypto tab hidden (server kept). Wallet mode (`users.wallet_mode` real|demo,
+  `POST /api/wallet`, `WalletSwitch` in the header when demo coins exist): `spendCoins` pays ONLY from the chosen
+  wallet (`no_demo` / `no_money`), no auto-mixing; a demo coin grant to a player with no own coins switches them to demo;
+  the chip and the menu show the chosen wallet; the inventory filters Все/Свои/Демо. Media panel: the piggy bank line,
+  «Промокод» tab = a request (code, uses, coins or a brainrot ≤ 500 B) → owners get it in the bot with ✅/❌
+  (`mp:<id>:a|r`, `server/mediaPromo.ts`) and in admin «Заявки на промокоды»; approval creates the promo code; best
+  drops / games / balance tiles removed. Merchant: owner can hide it (setting `merchant_hidden`, stock kept) and
+  save/load named configs (`media_merchant_configs`). Menu: per-item colours, red admin/media panels, a rainbow
+  «Бонусы» sheen (transform-only). Case walkers removed from the cards. Streamer mode NOT extended to blur the
+  upgrader/dice/crash (same line as before: no hiding gambling from stream moderation). Referral codes are permanent: no player route to change them. Liquid
   glass bottom bar (a translucent pill + a drop sliding by transform, `sfx.liquid`; in perf.css), an autumn garland
   under the header until 1 Dec (`AutumnGarland`), dice are pumpkins (SVG in Dice.tsx), the news channel strip on home
   (`ChannelStrip`), demo brainrots hidden on public profiles and the profile's best drop, a new «Сталь» case intro

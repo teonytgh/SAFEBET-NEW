@@ -124,6 +124,8 @@ export async function buildMe(v: Viewer) {
       balance: num(user.balance),
       /** The demo part of the balance (iteration 35): spent first, what it buys is «ДЕМО». */
       demoBalance: num(user.demo_balance ?? 0),
+      /** Which balance pays (2026-11-04): own coins or demo coins, the player's choice. */
+      walletMode: ((user as { wallet_mode?: string }).wallet_mode === 'demo' ? 'demo' : 'real') as 'real' | 'demo',
       /** «Отыгрыш» (iteration 36): what is left to play before a withdrawal, and the whole of the current round. */
       wager: { left: num(user.wager_left ?? 0), total: num(user.wager_total ?? 0) },
       isAdmin: v.isAdmin,

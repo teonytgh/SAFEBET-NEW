@@ -93,7 +93,7 @@ export function DepositSheet() {
             onChange={setTab}
             options={[
               { value: 'stars', label: 'Звёзды' },
-              { value: 'crypto', label: 'Крипта' },
+              // «Крипта» is hidden (2026-11-04, the owner); CryptoForm and the server stay for later.
               { value: 'brainrots', label: 'Брейнроты' },
               { value: 'gears', label: 'Гирсы' },
             ]}

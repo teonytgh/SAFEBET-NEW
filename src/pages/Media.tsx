@@ -19,18 +19,8 @@ import { share } from '../lib/telegram';
 import { toast } from '../store/toast';
 
 type Report = Awaited<ReturnType<typeof mediaReport>>;
-type Tab = 'overview' | 'channels' | 'gifts' | 'audience' | 'games';
+type Tab = 'overview' | 'channels' | 'promo' | 'gifts' | 'audience';
 
-const GAME: Record<string, string> = {
-  case: 'Кейсы',
-  battle: 'Батлы',
-  upgrade: 'Апгрейд',
-  dice: 'Дайсы',
-  crash: 'Краш',
-  mines: 'Мины',
-  fuse: 'FUSE',
-  road: 'Дорога',
-};
 const DAY = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
 const WHEN = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -71,9 +61,9 @@ export function Media() {
             options={[
               { value: 'overview', label: 'Обзор' },
               ...(r.kind === 'video' ? [{ value: 'channels' as Tab, label: `Каналы${r.channels.length ? ` · ${r.channels.length}` : ''}` }] : []),
+              { value: 'promo', label: 'Промокод' },
               { value: 'gifts', label: `Получено${r.gifts.length ? ` · ${r.gifts.length}` : ''}` },
               { value: 'audience', label: `Аудитория${r.friends.count ? ` · ${r.friends.count}` : ''}` },
-              { value: 'games', label: 'Игры' },
             ]}
           />
           <div className="refs__panel" key={tab}>
@@ -81,7 +71,7 @@ export function Media() {
             {tab === 'channels' && <Channels r={r} />}
             {tab === 'gifts' && <Gifts r={r} />}
             {tab === 'audience' && <Audience r={r} />}
-            {tab === 'games' && <Games r={r} />}
+            {tab === 'promo' && <PromoRequest r={r} />}
           </div>
         </>
       )}
@@ -91,8 +81,6 @@ export function Media() {
 
 function Kpis({ r }: { r: Report }) {
   const tiles: [string, number, boolean, string?][] = [
-    ['Баланс', r.money.balance, true, r.money.wagerLeft > 0 ? `отыграть ${formatCoins(r.money.wagerLeft)}` : undefined],
-    ['Инвентарь', r.money.inventoryValue, true],
     ['Друзей', r.refs.invited, false, `с пополнением: ${r.refs.active}`],
     ['Они пополнили', r.refs.deposits, true],
     ['Твой доход', r.refs.earned, true, `${r.refs.percent}% с пополнений`],
@@ -160,33 +148,10 @@ function Overview({ r }: { r: Report }) {
         </div>
       </div>
 
-      {r.top.length > 0 && <TopDrops r={r} />}
     </>
   );
 }
 
-function TopDrops({ r }: { r: Report }) {
-  const catalog = useCatalog();
-  return (
-    <>
-      <h2 className="section-title">Твои лучшие дропы</h2>
-      <ul className="media-list">
-        {r.top.map((t, i) => (
-          <li key={i}>
-            <span>{(t.brainrotId && catalog.byId.get(t.brainrotId)?.name) ?? 'Монеты'}</span>
-            <small>
-              {GAME[t.game] ?? t.game}
-              {t.stake > 0 ? ` · ставка ${formatCoins(t.stake)}` : ' · бесплатно'}
-            </small>
-            <b>
-              {formatCoins(t.value)} <Coin size={13} />
-            </b>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
 
 function giftText(g: Report['gifts'][number], names: (id: string) => string): string {
   const d = g.details as { amount?: number; brainrotId?: string; id?: string; count?: number; demo?: boolean };
@@ -253,28 +218,6 @@ function Audience({ r }: { r: Report }) {
   );
 }
 
-function Games({ r }: { r: Report }) {
-  const total = r.games.reduce((s, g) => s + g.staked, 0);
-  if (!r.games.length) return <p className="hint">Ставок пока не было.</p>;
-  return (
-    <>
-      <p className="hint">Ставки своими монетами и брейнротами (демо не считается). Всего поставлено {formatCoins(total)} B.</p>
-      <ul className="media-list">
-        {r.games.map((g) => (
-          <li key={g.game}>
-            <span>{GAME[g.game] ?? g.game}</span>
-            <small>
-              {g.count} игр · поставил {formatCoins(g.staked)}
-            </small>
-            <b className={g.won >= g.staked ? 'is-up' : 'is-down'}>
-              {formatCoins(g.won)} <Coin size={13} />
-            </b>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
 
 async function run<T>(path: string, body: unknown, done: (r: T) => string) {
   try {
@@ -624,7 +567,16 @@ function Wallet({ r }: { r: Report }) {
           : `Вывод в монеты — по субботам: ${SAT.format(mc.nextSaturday)}. 1 MC = ${mc.rate} B, от ${mc.cashoutMin} MC.`}{' '}
         +{mc.perFriend} MC за каждого друга, который пришёл по твоей ссылке или коду и пополнил баланс.
       </p>
-      <MediaMerchant balance={mc.balance} />
+      <div className="mpiggy">
+        <span className="mpiggy__icon" aria-hidden="true">🐷</span>
+        <span>
+          <b>Копилка: {formatCoins(mc.piggy.mc)} MC</b>
+          <small>
+            {mc.piggy.friends} {mc.piggy.friends === 1 ? 'друг пополнил' : 'друзей пополнили'} по твоей ссылке или коду · +{mc.perFriend} MC за каждого
+          </small>
+        </span>
+      </div>
+      {mc.merchantHidden ? <p className="hint">Медиа-мерчант сейчас закрыт — загляни позже.</p> : <MediaMerchant balance={mc.balance} />}
       {mc.chat && (
         <button type="button" className="btn btn--ghost btn--block mwallet__chat" onClick={() => openLink(mc.chat!)}>
           <Icon name="chat" size={18} /> Чат персонала — связь с админами
@@ -648,5 +600,107 @@ function Wallet({ r }: { r: Report }) {
         </details>
       )}
     </section>
+  );
+}
+
+/** A promo code paid by the project: the media fills the form, the owner approves it in the bot. */
+function PromoRequest({ r }: { r: Report }) {
+  const catalog = useCatalog();
+  const [code, setCode] = useState('');
+  const [uses, setUses] = useState('50');
+  const [type, setType] = useState<'coins' | 'brainrot'>('coins');
+  const [amount, setAmount] = useState('5');
+  const [brainrot, setBrainrot] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const list = useMemo(() => catalog.active.filter((b) => b.price <= 500).sort((a, b) => a.price - b.price), [catalog.active]);
+  const STATUS_TEXT = { pending: '⏳ на проверке', approved: '✅ одобрен', rejected: '❌ отклонён' } as const;
+  return (
+    <>
+      <p className="hint">
+        Хочешь раздать своей аудитории промокод? Заполни заявку — владелец проверит её в боте. Когда одобрят, код сразу заработает, а тебе придёт сообщение.
+      </p>
+      <form
+        className="mpromo"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          await call('/api/media/promo-request', 'POST', { code, maxUses: Number(uses), rewardType: type, amount: Number(amount), brainrotId: brainrot || undefined, note }, 'Заявка отправлена владельцу');
+          setBusy(false);
+          setCode('');
+          setNote('');
+        }}
+      >
+        <label className="field">
+          <span className="field__label">Название промокода</span>
+          <span className="field__control">
+            <input value={code} maxLength={40} placeholder="Например STREAM100" onChange={(e) => setCode(e.target.value)} />
+          </span>
+        </label>
+        <label className="field">
+          <span className="field__label">Сколько активаций</span>
+          <span className="field__control">
+            <input inputMode="numeric" value={uses} onChange={(e) => setUses(e.target.value.replace(/\D/g, ''))} />
+          </span>
+        </label>
+        <div className="mpromo__type" role="radiogroup" aria-label="Что даёт промокод">
+          {(['coins', 'brainrot'] as const).map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={type === t} className={cx('chip', type === t && 'is-on')} onClick={() => setType(t)}>
+              {t === 'coins' ? 'Монеты' : 'Брейнрот'}
+            </button>
+          ))}
+        </div>
+        {type === 'coins' ? (
+          <label className="field">
+            <span className="field__label">Монет за активацию</span>
+            <span className="field__control">
+              <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} />
+            </span>
+          </label>
+        ) : (
+          <label className="field">
+            <span className="field__label">Брейнрот за активацию</span>
+            <span className="field__control">
+              <select value={brainrot} onChange={(e) => setBrainrot(e.target.value)}>
+                <option value="">Выбери брейнрота</option>
+                {list.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} — {formatCoins(b.price)} B
+                  </option>
+                ))}
+              </select>
+            </span>
+          </label>
+        )}
+        <label className="field">
+          <span className="field__label">
+            Комментарий <span className="field__optional">(где опубликуешь)</span>
+          </span>
+          <span className="field__control">
+            <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
+          </span>
+        </label>
+        <button
+          type="submit"
+          className="btn btn--primary btn--block"
+          disabled={busy || code.trim().length < 2 || !(Number(uses) > 0) || (type === 'coins' ? !(Number(amount) > 0) : !brainrot)}
+        >
+          Отправить заявку
+        </button>
+      </form>
+      {r.promoRequests.length > 0 && (
+        <ul className="media-list">
+          {r.promoRequests.map((p) => (
+            <li key={p.id}>
+              <span>
+                <code>{p.code}</code> · {p.maxUses} активаций
+              </span>
+              <small>{p.rewardType === 'coins' ? `${p.amount} B` : (catalog.byId.get(p.brainrotId ?? '')?.name ?? 'брейнрот')} за активацию</small>
+              <b>{STATUS_TEXT[p.status]}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

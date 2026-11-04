@@ -2,10 +2,10 @@ import { round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { ms, num, one, q, tx } from './db';
 import { depositMods, depositPrices } from './depositList';
-import { resolveDepositPromo, spendDepositPromo } from './depositPromo';
+import { partnerStillBound, resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins, addWager } from './economy';
 import { afterResponse, touch } from './live';
-import { markActiveReferral, notifyActiveFriend, notifyDepositShare, notifyMilestones, payDepositShare, payMilestones, type MilestonePaid } from './referrals';
+import { bindReferral, markActiveReferral, notifyBound, notifyActiveFriend, notifyDepositShare, notifyMilestones, payDepositShare, payMilestones, type MilestonePaid } from './referrals';
 import { OWNER_IDS, isOwnerId, siteUrl } from './env';
 import { HttpError, bad } from './errors';
 import { getSettings, setSetting } from './settings';
@@ -30,6 +30,7 @@ interface DepositRow {
   bonus: string;
   bonus_percent: number;
   promo_window: string | null;
+  partner_id?: string | null;
   roblox_nick: string;
   status: Status;
   bot_nick: string | null;
@@ -107,6 +108,13 @@ export async function createItemDeposit(v: Viewer, body: Body) {
   const value = round2(items.reduce((s, i) => s + i.price * i.count, 0));
   const promo = await resolveDepositPromo(v.id, body.promo, 'brainrots');
   const bonus = promo ? round2((value * promo.percent) / 100) : 0;
+  // A media partner's code binds a player who has no partner yet (as with Stars).
+  if (promo?.partnerId) {
+    const partnerId = promo.partnerId;
+    const bound = await tx((c) => bindReferral(c, v.id, partnerId));
+    if (bound === 'bound') await afterResponse(() => notifyBound(partnerId, v.id));
+    else if (bound !== 'already') throw bad('promo_invalid', 'Этот код партнёра тебе не подходит');
+  }
   // Every request pings all admins in the bot: cap cancel-and-recreate loops.
   const recent = await one<{ n: string }>(`SELECT count(*) AS n FROM item_deposits WHERE user_id = $1 AND created_at > now() - interval '10 minutes'`, [v.id]);
   if (num(recent?.n) >= 5) throw new HttpError(429, 'too_many', 'Слишком много заявок подряд — подожди несколько минут');
@@ -114,9 +122,9 @@ export async function createItemDeposit(v: Viewer, body: Body) {
   let row: DepositRow | undefined;
   try {
     row = await one<DepositRow>(
-      `INSERT INTO item_deposits (user_id, items, value, bonus, bonus_percent, promo_window, roblox_nick)
-       VALUES ($1, $2::jsonb, $3, $4, $5, $6, $7) RETURNING *`,
-      [v.id, JSON.stringify(items), value, bonus, promo?.percent ?? 0, promo?.window ?? null, nick],
+      `INSERT INTO item_deposits (user_id, items, value, bonus, bonus_percent, promo_window, roblox_nick, partner_id)
+       VALUES ($1, $2::jsonb, $3, $4, $5, $6, $7, $8) RETURNING *`,
+      [v.id, JSON.stringify(items), value, bonus, promo?.percent ?? 0, promo?.window ?? null, nick, promo?.partnerId ?? null],
     );
   } catch (e) {
     if ((e as { code?: string }).code === '23505') throw new HttpError(409, 'already_open', 'У тебя уже есть активная заявка — дождись её или отмени');
@@ -317,7 +325,11 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
     if (!d) return null;
     // The promo bonus only if this window's bonus wasn't already paid on another deposit.
     if (num(d.bonus) > 0) {
-      const bonusOk = d.bonus_percent > 0 && d.promo_window !== null && (await spendDepositPromo(c, num(d.user_id), num(d.promo_window), d.bonus_percent));
+      const bonusOk =
+        d.bonus_percent > 0 &&
+        (d.promo_window !== null
+          ? await spendDepositPromo(c, num(d.user_id), num(d.promo_window), d.bonus_percent)
+          : d.partner_id !== null && d.partner_id !== undefined && (await partnerStillBound(c, num(d.user_id), num(d.partner_id))));
       if (!bonusOk) d = (await c.query<DepositRow>('UPDATE item_deposits SET bonus = 0, bonus_percent = 0, credited = value WHERE id = $1 RETURNING *', [d.id])).rows[0]!;
     }
     await addCoins(c, num(d.user_id), total(d));

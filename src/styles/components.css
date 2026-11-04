@@ -2580,3 +2580,34 @@ i.mod-chip { min-height: 22px; padding: 0 7px; font-size: 11px; }
 .mshop__stock { top: 18px; }
 .mwallet, .mlevels { grid-template-columns: minmax(0, 1fr); }
 .mwallet > *, .mlevels > * { min-width: 0; }
+
+/* Wallet switch in the header, own/demo filter in the inventory (2026-11-04). */
+.wallet-switch {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 8px 0 4px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); font: 800 10px/1 var(--font-display); letter-spacing: 0.05em;
+}
+.wallet-switch__knob { width: 20px; height: 20px; border-radius: 50%; background: var(--gold); transition: transform 0.25s cubic-bezier(0.34, 1.45, 0.5, 1); }
+.wallet-switch.is-demo { border-color: var(--demo-line, #a46bff); color: var(--demo, #c9a5ff); }
+.wallet-switch.is-demo .wallet-switch__knob { background: var(--demo, #a46bff); transform: rotate(180deg) scale(0.9); }
+.balance-chip--demo { box-shadow: inset 0 0 0 1px var(--demo, #a46bff); }
+.balance-chip--demo .balance-chip__value { color: var(--demo, #c9a5ff); }
+.inv-filter { display: flex; gap: 6px; margin: 4px 0 10px; }
+.inv-filter__btn { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); font-size: 12px; font-weight: 800; transition: transform 0.15s var(--ease-out); }
+.inv-filter__btn:active { transform: scale(0.95); }
+.inv-filter__btn.is-on { background: var(--gold); color: var(--accent-ink, #111); border-color: transparent; }
+.inv-filter__btn.is-demo.is-on { background: var(--demo, #a46bff); color: #fff; }
+.mpiggy { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); background: color-mix(in srgb, #ff7ad9 12%, var(--surface-2)); border: 1px solid color-mix(in srgb, #ff7ad9 40%, transparent); }
+.mpiggy__icon { font-size: 28px; line-height: 1; }
+.mpiggy > span:last-child { display: grid; gap: 2px; }
+.mpiggy small { color: var(--text-2); font-size: 12px; }
+.mpromo { display: grid; gap: 10px; }
+.mpromo__type { display: flex; gap: 6px; }
+.mpromo select { width: 100%; min-height: 40px; background: transparent; color: var(--text); border: 0; font: inherit; }
+.wallet-switch__knob { display: grid; place-items: center; color: #111; font: 900 11px/1 var(--font-display); }
+.wallet-switch.is-demo .wallet-switch__knob { color: #fff; transform: none; }
+@media (max-width: 520px) {
+  .wallet-switch { padding: 0 4px; }
+  .wallet-switch__txt { display: none; }
+}
+.profile__demo { margin-left: 6px; font-size: 10px; font-weight: 900; color: var(--demo, #a46bff); }
+.topbar__inner:has(.wallet-switch) .balance-chip__cta { display: none; }

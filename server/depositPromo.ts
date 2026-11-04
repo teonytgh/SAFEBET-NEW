@@ -1,4 +1,4 @@
-import { PARTNER_DEPOSIT_PERCENT } from '../shared/bonuses';
+import { MEDIA_PROMO_PERCENT, PARTNER_DEPOSIT_PERCENT } from '../shared/bonuses';
 import { currentPromo } from '../shared/promo';
 import { publicName } from './catalog';
 import { db, num, one, type Queryable } from './db';
@@ -31,8 +31,13 @@ export async function resolveDepositPromo(userId: number, input: unknown, via: '
     return { code: auto.code, percent: auto.percent, window: auto.windowIndex, partnerId: null, partnerName: null };
   }
   const partnerId = await referrerByCode(db, typed);
-  if (partnerId === null) throw bad('promo_invalid', via === 'stars' ? 'Такого промокода нет — проверь буквы' : 'Этот промокод не даёт бонус к пополнению');
-  if (via !== 'stars') throw bad('promo_invalid', `Код партнёра даёт +${PARTNER_DEPOSIT_PERCENT}% только к пополнению звёздами`);
+  if (partnerId === null) throw bad('promo_invalid', 'Такого промокода нет — проверь буквы');
+  // A media partner's code (2026-11-04, the owner): +MEDIA_PROMO_PERCENT on Stars AND brainrot deposits — the deposit
+  // and its bonus are wagered (×wagerDeposit) before anything goes out, so cycling brainrots in and out costs more
+  // than the bonus gives. Other partners' codes stay Stars-only.
+  const media = await one<{ m: boolean }>('SELECT media_platform IS NOT NULL AS m FROM users WHERE id = $1', [partnerId]);
+  const percent = media?.m ? MEDIA_PROMO_PERCENT : PARTNER_DEPOSIT_PERCENT;
+  if (via !== 'stars' && !media?.m) throw bad('promo_invalid', `Этот код даёт +${PARTNER_DEPOSIT_PERCENT}% только к пополнению звёздами`);
   if (partnerId === userId) throw bad('promo_self', 'Свой код партнёра ввести нельзя — его вводят друзья');
   const me = await one<{ referred_by: string | null; partner_code: string | null }>(
     'SELECT u.referred_by, r.ref_code AS partner_code FROM users u LEFT JOIN users r ON r.id = u.referred_by WHERE u.id = $1',
@@ -42,7 +47,7 @@ export async function resolveDepositPromo(userId: number, input: unknown, via: '
     throw bad('promo_other_partner', `У тебя уже есть партнёр — бонус даёт только его код${me.partner_code ? ` ${me.partner_code}` : ''}`);
   }
   const p = await one<{ ref_code: string | null; first_name: string; last_name: string | null }>('SELECT ref_code, first_name, last_name FROM users WHERE id = $1', [partnerId]);
-  return { code: p?.ref_code ?? typed.toUpperCase(), percent: PARTNER_DEPOSIT_PERCENT, window: null, partnerId, partnerName: p ? publicName(p) : null };
+  return { code: p?.ref_code ?? typed.toUpperCase(), percent, window: null, partnerId, partnerName: p ? publicName(p) : null };
 }
 
 /** The deposit form's live check of the typed code (nothing is bound or spent). */

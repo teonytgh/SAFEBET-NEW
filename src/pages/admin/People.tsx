@@ -1,3 +1,4 @@
+import type * as MediaPromoApi from '../../../server/mediaPromo';
 import type * as MediaChannelsApi from '../../../server/mediaChannels';
 import type * as MediaCoinsApi from '../../../server/mediaCoins';
 import { MEDIA_LEVELS } from '../../../shared/media';
@@ -602,7 +603,7 @@ export function Media() {
   });
   const remove = useAdminAction((id: number) => adminApi(`/media/${id}`, 'DELETE'), { success: 'Статус партнёра снят' });
   const me = useMe();
-  const extra = useAdminQuery<{ coins: Record<number, number>; chat: string | null }>(['media-extra'], '/media/extra');
+  const extra = useAdminQuery<{ coins: Record<number, { mc: number; active: number; deposits: number }>; chat: string | null }>(['media-extra'], '/media/extra');
   const coins = useAdminAction((v: { id: number; amount?: number; reset?: boolean }) => adminApi<{ balance: number }>(`/media/${v.id}/coins`, 'POST', v), {
     success: (r) => `Готово, баланс ${r.balance} MC`,
   });
@@ -665,7 +666,9 @@ export function Media() {
               </select>
               {me.user.isOwner && (
                 <span className="abtns">
-                  <span className="pill">{extra.data?.coins[u.id] ?? 0} MC</span>
+                  <span className="pill" title="Медиа-койны · друзей с пополнением · их пополнения">
+                    {extra.data?.coins[u.id]?.mc ?? 0} MC · 👥 {extra.data?.coins[u.id]?.active ?? 0} · {Math.round(extra.data?.coins[u.id]?.deposits ?? 0)} B
+                  </span>
                   <button type="button" className="btn btn--ghost btn--sm" onClick={() => { const v = prompt('Сколько медиа-койнов дать (минус — забрать)?', '50'); if (v && Number(v)) coins.mutate({ id: u.id, amount: Number(v) }); }}>
                     ± MC
                   </button>
@@ -681,7 +684,9 @@ export function Media() {
           ))}
         </ul>
       </Card>
+      <PromoRequestsAdmin />
       <MerchantAdmin />
+      <MerchantConfigs />
       <MediaChatAdmin current={extra.data?.chat ?? null} />
       <MediaChannelsAdmin />
     </>
@@ -838,6 +843,98 @@ function MerchantAdmin() {
                 </ConfirmButton>
               </span>
             )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+type PromoReq = Data<typeof MediaPromoApi.adminPromoRequests>[number];
+
+/** Owner: media partners' promo-code requests (also answered with the bot's buttons). */
+function PromoRequestsAdmin() {
+  const me = useMe();
+  const catalog = useCatalog();
+  const list = useAdminQuery<PromoReq[]>(['media-promos'], '/media/promos', me.user.isOwner);
+  const act = useAdminAction((v: { id: number; action: 'approve' | 'reject' }) => adminApi<{ message: string }>(`/media/promos/${v.id}`, 'POST', { action: v.action }), {
+    success: (r) => r.message,
+  });
+  if (!me.user.isOwner) return null;
+  return (
+    <Card title={`Заявки на промокоды · ${(list.data ?? []).filter((x) => x.status === 'pending').length}`}>
+      {list.data?.length === 0 && <Empty>Заявок пока нет.</Empty>}
+      <ul className="alist">
+        {(list.data ?? []).map((x) => (
+          <li key={x.id} className="alist__row">
+            <span>
+              <code>{x.code}</code> · {x.who}
+              <br />
+              <small>
+                {x.maxUses} активаций × {x.rewardType === 'coins' ? `${x.amount} B` : (catalog.byId.get(x.brainrotId ?? '')?.name ?? x.brainrotId)}
+                {x.note ? ` · «${x.note}»` : ''} · {x.status === 'pending' ? '⏳ ждёт' : x.status === 'approved' ? '✅ одобрен' : '❌ отклонён'}
+              </small>
+            </span>
+            {x.status === 'pending' && (
+              <span className="abtns">
+                <button type="button" className="btn btn--primary btn--sm" disabled={act.isPending} onClick={() => act.mutate({ id: x.id, action: 'approve' })}>
+                  Одобрить
+                </button>
+                <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => act.mutate({ id: x.id, action: 'reject' })}>
+                  Отклонить
+                </ConfirmButton>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+type MerchantCfg = Data<typeof MediaCoinsApi.adminMerchantConfigs>;
+
+/** Owner: close/open the merchant and save/load its stock as named configs. */
+function MerchantConfigs() {
+  const me = useMe();
+  const data = useAdminQuery<MerchantCfg>(['media-merchant-configs'], '/media/merchant/configs', me.user.isOwner);
+  const [name, setName] = useState('');
+  const hide = useAdminAction((hidden: boolean) => adminApi('/media/merchant/hide', 'POST', { hidden }), { success: 'Готово' });
+  const save = useAdminAction((n: string) => adminApi<{ count: number }>('/media/merchant/configs', 'POST', { name: n }), { success: (r) => `Сохранено товаров: ${r.count}` });
+  const load = useAdminAction((id: number) => adminApi<{ loaded: number; skipped: number }>(`/media/merchant/configs/${id}/load`, 'POST'), {
+    success: (r) => `Загружено ${r.loaded}${r.skipped ? `, пропущено ${r.skipped} (брейнроты удалены)` : ''}`,
+  });
+  const del = useAdminAction((id: number) => adminApi(`/media/merchant/configs/${id}`, 'DELETE'), { success: 'Конфиг удалён' });
+  if (!me.user.isOwner) return null;
+  const hidden = data.data?.hidden ?? false;
+  return (
+    <Card title="Мерчант: показ и конфиги">
+      <div className="arow">
+        <span>{hidden ? '🙈 Мерчант скрыт — медиа его не видят, товары сохранены' : '👀 Мерчант открыт'}</span>
+        <button type="button" className="btn btn--ghost btn--sm" disabled={hide.isPending} onClick={() => hide.mutate(!hidden)}>
+          {hidden ? 'Показать' : 'Скрыть'}
+        </button>
+      </div>
+      <form className="aform" onSubmit={(e) => { e.preventDefault(); save.mutate(name.trim(), { onSuccess: () => setName('') }); }}>
+        <input className="ainput" placeholder="Название конфига, например «Суббота 08.11»" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+        <button type="submit" className="btn btn--primary btn--block" disabled={!name.trim() || save.isPending}>
+          Сохранить текущий ассортимент
+        </button>
+      </form>
+      <ul className="alist">
+        {(data.data?.configs ?? []).map((c) => (
+          <li key={c.id} className="alist__row">
+            <span>
+              <b>{c.name}</b> · {c.count} товаров · {new Date(c.at).toLocaleString('ru-RU')}
+            </span>
+            <span className="abtns">
+              <ConfirmButton className="btn btn--primary btn--sm" onConfirm={() => load.mutate(c.id)}>
+                Загрузить
+              </ConfirmButton>
+              <ConfirmButton className="btn btn--ghost btn--sm" onConfirm={() => del.mutate(c.id)}>
+                Удалить
+              </ConfirmButton>
+            </span>
           </li>
         ))}
       </ul>

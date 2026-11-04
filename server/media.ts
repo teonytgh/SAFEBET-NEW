@@ -7,6 +7,7 @@ import { bad, forbidden, notFound } from './errors';
 import { maxSubscribers, myChannels } from './mediaChannels';
 import { referralSummary } from './referrals';
 import { addMediaCoins, mediaCoinsInfo } from './mediaCoins';
+import { myPromoRequests } from './mediaPromo';
 import { getUser } from './users';
 import { int, money, str } from './validate';
 import {
@@ -65,11 +66,12 @@ export async function mediaReport(v: Viewer) {
   // Tasks (2026-11-04, the owner: «каждый уровень — задания, а не халява»): friends with a deposit, their net
   // deposits and, for video creators, videos/streams an admin approved. A channel's size alone no longer levels up.
   const kind = mediaKindOf(user?.media_platform);
-  const [subs, channels, approvedRow, mc] = await Promise.all([
+  const [subs, channels, approvedRow, mc, promoRequests] = await Promise.all([
     maxSubscribers(v.id),
     myChannels(v.id).catch(() => ({ channels: [], videos: [] })),
     one<{ n: string }>(`SELECT count(*) AS n FROM media_videos WHERE user_id = $1 AND status = 'approved'`, [v.id]).catch(() => undefined),
     user?.media_platform ? mediaCoinsInfo(v.id) : Promise.resolve(null),
+    myPromoRequests(v.id),
   ]);
   const approved = num(approvedRow?.n);
   const earned = earnedMediaLevel(kind, { active: refs.active, netDeposits: round2(refs.deposits - refs.withdrawals), approved });
@@ -86,6 +88,7 @@ export async function mediaReport(v: Viewer) {
     platform: user?.media_platform ?? null,
     kind,
     mc,
+    promoRequests,
     levels: mediaLevels(kind),
     media: {
       approved,
@@ -102,10 +105,8 @@ export async function mediaReport(v: Viewer) {
     },
     refs,
     money: audit.money,
-    games: audit.games,
     free: audit.free,
     other: audit.other,
-    top: audit.top.slice(0, 8),
     gifts: audit.gifts,
     friends: {
       count: audit.friends.count,
@@ -146,6 +147,7 @@ export async function mediaDemoCoins(v: Viewer, body: Record<string, unknown>) {
     const room = round2(MEDIA_DEMO_COINS_MAX - num(rows[0]?.demo_balance));
     if (amount > room) throw bad('demo_cap', room > 0 ? `Можно добавить ещё ${room} B демо (всего до ${MEDIA_DEMO_COINS_MAX})` : `Демо-баланс уже ${MEDIA_DEMO_COINS_MAX} B`);
     await addCoins(c, v.id, amount, true);
+    await c.query(`UPDATE users SET wallet_mode = 'demo' WHERE id = $1`, [v.id]);
     await c.query(`INSERT INTO media_grants (user_id, kind, amount) VALUES ($1, 'coins', $2)`, [v.id, amount]);
     return { amount };
   });

@@ -12,26 +12,34 @@ import { round2 } from '../shared/money';
  */
 export async function spendCoins(c: Queryable, userId: number, amount: number): Promise<{ demo: boolean }> {
   touch(userId, 'me');
+  // The wallet the player chose (2026-11-04, the owner: «выбирать заранее, чем тратить — оригинал или демо, и
+  // запоминать»): own coins or demo coins, never mixed. to_jsonb: safe before the migration adds the column.
   const { rows } = await c.query<{ demo: boolean }>(
-    `WITH o AS (SELECT balance, demo_balance FROM users WHERE id = $1 FOR UPDATE)
+    `WITH o AS (SELECT balance, demo_balance, coalesce(to_jsonb(users)->>'wallet_mode', 'real') = 'demo' AS want FROM users WHERE id = $1 FOR UPDATE)
      UPDATE users u SET balance = u.balance - $2,
-       demo_balance = CASE WHEN o.demo_balance >= $2 THEN u.demo_balance - $2 ELSE u.demo_balance END
-     FROM o WHERE u.id = $1 AND (o.demo_balance >= $2 OR o.balance - o.demo_balance >= $2)
-     RETURNING o.demo_balance >= $2 AS demo`,
+       demo_balance = CASE WHEN o.want THEN u.demo_balance - $2 ELSE u.demo_balance END
+     FROM o WHERE u.id = $1 AND CASE WHEN o.want THEN o.demo_balance >= $2 ELSE o.balance - o.demo_balance >= $2 END
+     RETURNING o.want AS demo`,
     [userId, amount],
   );
   if (rows[0]) return { demo: rows[0].demo === true };
-  const { rows: have } = await c.query<{ balance: string; demo_balance: string }>('SELECT balance, demo_balance FROM users WHERE id = $1', [userId]);
+  const { rows: have } = await c.query<{ balance: string; demo_balance: string; mode: string | null }>(
+    `SELECT balance, demo_balance, to_jsonb(users)->>'wallet_mode' AS mode FROM users WHERE id = $1`,
+    [userId],
+  );
   const demo = num(have[0]?.demo_balance);
-  if (num(have[0]?.balance) >= amount) {
-    const own = round2(num(have[0]?.balance) - demo);
-    throw bad(
-      'mixed_coins',
-      `Демо-монеты и свои не складываются: демо ${demo.toLocaleString('ru-RU')} B, своих ${own.toLocaleString('ru-RU')} B — нужно ${amount.toLocaleString('ru-RU')} B одних или других`,
-      { demo, own },
-    );
+  const own = round2(num(have[0]?.balance) - demo);
+  if (have[0]?.mode === 'demo') {
+    throw bad('no_demo', own >= amount ? `Демо-монет ${demo.toLocaleString('ru-RU')} B — переключи кошелёк на свои монеты` : 'Не хватает демо-монет', { demo, own });
   }
+  if (demo >= amount) throw bad('no_money', `Своих монет ${own.toLocaleString('ru-RU')} B — чтобы играть на демо, переключи кошелёк на «Демо»`, { demo, own });
   throw bad('no_money', 'Недостаточно монет');
+}
+
+/** The player's choice of wallet (own coins or demo coins); kept until they change it. */
+export async function setWalletMode(c: Queryable, userId: number, mode: 'real' | 'demo') {
+  await c.query('UPDATE users SET wallet_mode = $2 WHERE id = $1', [userId, mode]);
+  touch(userId, 'me');
 }
 
 /** Pays with the player's own coins only (battles, own promo codes): demo coins never go there. */

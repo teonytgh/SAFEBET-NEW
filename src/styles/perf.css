@@ -189,3 +189,52 @@
 }
 /* Room for the garland above every page's title. */
 :root:has(.garland) .page { padding-top: 30px; }
+
+/* ---------- Menu (2026-11-04): every button its own colour, red admin/media panels, a rainbow «Бонусы» ---------- */
+.nav__link--item { position: relative; overflow: hidden; transition: transform 0.2s var(--ease-out); }
+.nav__link--item .nav__icon {
+  flex: none; box-sizing: content-box; width: 18px; height: 18px; padding: 5px; border-radius: 6px;
+  color: var(--item-c) !important;
+  background: color-mix(in srgb, var(--item-c) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--item-c) 45%, transparent);
+}
+.nav__link--item::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px;
+  background: var(--item-c); opacity: 0.85;
+}
+@media (hover: hover) {
+  .nav__link--item:hover { transform: translateX(3px); }
+}
+.nav__link--item:active { transform: scale(0.97); }
+.nav__link--item[aria-current='page'] .nav__icon { background: oklch(0 0 0 / 0.2); color: inherit !important; }
+
+/* Red: the admin and media panels (menu and profile buttons). */
+.nav__link.nav__link--admin,
+.nav__link.nav__link--media,
+:root[data-skin='steel'] .nav__link.nav__link--admin,
+:root[data-skin='steel'] .nav__link.nav__link--media {
+  color: #fff;
+  background: linear-gradient(180deg, #e0303c, #9e1520);
+  box-shadow: inset 4px 4px 0 -2px #ff8a8f, inset -4px -4px 0 -2px #5c0a10;
+}
+.nav__link--admin .nav__icon,
+.nav__link--media .nav__icon,
+:root[data-skin='steel'] .nav__link--admin .nav__icon,
+:root[data-skin='steel'] .nav__link--media .nav__icon { color: #fff; }
+.pcard__admin,
+.pcard__media {
+  color: #fff !important;
+  border-color: #ff5a64 !important;
+  background: linear-gradient(180deg, #e0303c, #9e1520) !important;
+}
+
+/* «Бонусы»: a rainbow sheen sliding through (one wide layer moved by transform, a long cycle). */
+.nav__link--bonus::after {
+  content: ''; position: absolute; inset: 0 -100% 0 -100%; z-index: 0; pointer-events: none; opacity: 0.32;
+  background: linear-gradient(90deg, #ff4d5e, #ffb84d, #fff04d, #5de08a, #33c7ff, #b06bff, #ff5ec4, #ff4d5e, #ffb84d, #fff04d, #5de08a, #33c7ff, #b06bff, #ff5ec4);
+  animation: nav-rainbow 9s linear infinite;
+}
+.nav__link--bonus > * { position: relative; z-index: 1; }
+.nav__link--bonus { box-shadow: inset 0 0 0 1px #ff5ec4 !important; }
+@keyframes nav-rainbow { from { transform: translateX(0); } to { transform: translateX(33.3%); } }
+@media (prefers-reduced-motion: reduce) { .nav__link--bonus::after { animation: none; } }

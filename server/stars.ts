@@ -29,6 +29,7 @@ import { displayName, getUser, upsertTelegramUser } from './users';
 import { int, type Body } from './validate';
 import { PASS_PAYLOAD, passCheckout, passPaid } from './pass';
 import { payFirstDepositBonus } from './firstDeposit';
+import { handleMediaPromoCallback } from './mediaPromo';
 
 /** An unpaid invoice stays payable for this long; older ones are refused at checkout. */
 const ORDER_TTL_MS = 60 * 60 * 1000;
@@ -151,6 +152,7 @@ export async function handleWebhook(req: Request): Promise<Response> {
       await afterResponse(() => botApi('answerCallbackQuery', { callback_query_id: cq.id }));
       return reply(codePrompt(cq.from.id));
     }
+    if (cq.data?.startsWith('mp:')) return reply(await handleMediaPromoCallback(cq));
     return reply(await (cq.data?.startsWith('w:') ? handleWithdrawCallback(cq) : handleDepositCallback(cq)));
   }
   const member = update.my_chat_member;

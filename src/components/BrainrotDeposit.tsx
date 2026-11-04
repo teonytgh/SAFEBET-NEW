@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useDebounced } from '../lib/useDebounced';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { BrainrotThumb } from './BrainrotCard';
 import { Coin } from './Coin';
@@ -162,8 +163,20 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
     });
   }
   const typed = promo.trim().replace(/\s+/g, ' ').toLowerCase();
-  const promoOk = typed !== '' && typed === me.promo.code.toLowerCase() && me.promo.bonus?.status !== 'used';
-  const bonus = promoOk ? round2((value * me.promo.percent) / 100) : 0;
+  const autoOk = typed !== '' && typed === me.promo.code.toLowerCase() && me.promo.bonus?.status !== 'used';
+  // Any other code may be a media partner's (+20 % on brainrot deposits too): the server checks it as you type.
+  const asked = useDebounced(typed, 400);
+  const partner = useQuery({
+    queryKey: ['deposit-promo', 'brainrots', asked],
+    queryFn: () => api<{ kind: 'auto' | 'partner'; percent: number; partnerName: string | null }>(`/api/deposit-promo?via=brainrots&code=${encodeURIComponent(asked)}`),
+    enabled: asked.length >= 2 && typed !== me.promo.code.toLowerCase(),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const partnerOk = !autoOk && asked === typed && partner.data?.kind === 'partner' ? partner.data : null;
+  const partnerError = !autoOk && typed.length >= 2 && asked === typed && partner.isError ? errorMessage(partner.error) : null;
+  const percent = autoOk ? me.promo.percent : (partnerOk?.percent ?? 0);
+  const bonus = percent ? round2((value * percent) / 100) : 0;
 
   const list = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -276,7 +289,7 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
           <div className="promo-note promo-note--on" role="status">
             <Icon name="check" size={18} />
             <span>
-              Промокод +{me.promo.percent}% — бонус <b>{formatCoins(bonus)}</b> B
+              {partnerOk ? `Код партнёра${partnerOk.partnerName ? ` ${partnerOk.partnerName}` : ''}` : 'Промокод'} +{percent}% — бонус <b>{formatCoins(bonus)}</b> B
             </span>
           </div>
         )}
@@ -295,8 +308,9 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
           </span>
           <span className="field__control">
             <Icon name="tag" size={18} />
-            <input autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="PROMO" value={promo} maxLength={64} onChange={(e) => setPromo(e.target.value)} />
+            <input autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Промокод или код партнёра" value={promo} maxLength={64} onChange={(e) => setPromo(e.target.value)} />
           </span>
+          {partnerError && <span className="field__error">{partnerError}</span>}
         </label>
         {error && (
           <p className="field__error field__error--block" role="alert">

@@ -130,6 +130,7 @@ export function Profile() {
     void queryClient.invalidateQueries({ queryKey: ['me'] });
   }, []);
 
+  const [invFilter, setInvFilter] = useState<'all' | 'own' | 'demo'>('all');
   const history = useQuery({ queryKey: ['history'], queryFn: () => api<HistoryRow[]>('/api/history'), enabled: historyOpen, staleTime: 0 });
   const withdrawals = useQuery({ queryKey: ['withdrawals'], queryFn: () => api<Withdrawal[]>('/api/withdrawals') });
   const current = useCurrentWithdrawal();
@@ -139,6 +140,9 @@ export function Profile() {
   const items = me.inventory
     .filter((i) => catalog.byId.has(i.brainrotId))
     .sort((a, b) => Number(!!a.withdrawalId) - Number(!!b.withdrawalId) || catalog.byId.get(b.brainrotId)!.price - catalog.byId.get(a.brainrotId)!.price);
+  // Own and demo brainrots apart (2026-11-04, the owner: «инвентарь с демо различал»).
+  const demoCount = items.filter((i) => i.demo).length;
+  const visible = invFilter === 'all' || !demoCount ? items : items.filter((i) => (invFilter === 'demo' ? i.demo : !i.demo));
   const sellable = items.filter((i) => !i.withdrawalId);
   const inventoryValue = items.reduce((s, i) => s + catalog.byId.get(i.brainrotId)!.price, 0);
   const sellableValue = sellable.reduce((s, i) => s + catalog.byId.get(i.brainrotId)!.price, 0);
@@ -370,6 +374,21 @@ export function Profile() {
             </div>
           </div>
         )}
+        {demoCount > 0 && (
+          <div className="inv-filter" role="tablist" aria-label="Какие брейнроты показать">
+            {(
+              [
+                ['all', `Все · ${items.length}`],
+                ['own', `Свои · ${items.length - demoCount}`],
+                ['demo', `Демо · ${demoCount}`],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} type="button" role="tab" aria-selected={invFilter === k} className={cx('inv-filter__btn', invFilter === k && 'is-on', k === 'demo' && 'is-demo')} onClick={() => setInvFilter(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {items.length === 0 ? (
           <EmptyState
             icon="box"
@@ -383,7 +402,7 @@ export function Profile() {
           />
         ) : (
           <div className="inv-grid">
-            {items.map((item) => {
+            {visible.map((item) => {
               const b = catalog.byId.get(item.brainrotId)!;
               if (item.withdrawalId) {
                 // Locked: tapping it opens the withdrawal (status, «Отменить»).

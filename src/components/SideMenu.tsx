@@ -8,6 +8,23 @@ import { cx, formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
 
+/** Each menu button has its own colour (2026-11-04, the owner: «укрась меню, каждая кнопка выделялась красиво»). */
+const ITEM_COLOR: Partial<Record<RouteName, string>> = {
+  home: '#ffc94d',
+  upgrader: '#ff8a2a',
+  battle: '#ff4d5e',
+  dice: '#b06bff',
+  crash: '#33c7ff',
+  mines: '#ff6f3c',
+  fuse: '#5de08a',
+  bonuses: '#ff5ec4',
+  quests: '#4d9bff',
+  pass: '#ffd84d',
+  giveaways: '#ff7ad9',
+  faq: '#a7b3c7',
+  referrals: '#3fe0c5',
+};
+
 export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; fresh?: boolean; tag?: string }[] = [
   { route: 'home', label: 'Главная', icon: 'home' },
   { route: 'upgrader', label: 'Апгрейдер', icon: 'gauge' },
@@ -45,6 +62,7 @@ export function Sidebar() {
 function MenuContent() {
   const me = useMe();
   const { user } = me;
+  const walletShown = user.walletMode === 'demo' ? user.demoBalance : Math.max(0, Math.round((user.balance - user.demoBalance) * 100) / 100);
   const route = useRoute();
   const { sky, squid } = useCatalog();
 
@@ -66,9 +84,10 @@ function MenuContent() {
           </span>
         </a>
         <div className="profile__balance">
-          <a className={cx('profile__coins', formatCoins(user.balance).length > 6 && 'is-long', formatCoins(user.balance).length > 9 && 'is-longer')} href={routeHref('profile')} onClick={closeMenu}>
+          <a className={cx('profile__coins', formatCoins(walletShown).length > 6 && 'is-long', formatCoins(walletShown).length > 9 && 'is-longer', user.walletMode === 'demo' && 'is-demo')} href={routeHref('profile')} onClick={closeMenu}>
             <Coin size={22} />
-            {formatCoins(user.balance)}
+            {formatCoins(walletShown)}
+            {user.walletMode === 'demo' && <small className="profile__demo">ДЕМО</small>}
           </a>
           <button type="button" className="btn btn--primary btn--sm" onClick={() => openSheet('deposit')} data-private="money">
             Пополнить
@@ -98,7 +117,13 @@ function MenuContent() {
           )}
           {NAV.map((item) => (
             <li key={item.route}>
-              <a href={routeHref(item.route)} className="nav__link" aria-current={route.name === item.route ? 'page' : undefined} onClick={closeMenu}>
+              <a
+                href={routeHref(item.route)}
+                className={cx('nav__link', 'nav__link--item', item.route === 'bonuses' && 'nav__link--bonus')}
+                style={{ '--item-c': ITEM_COLOR[item.route] ?? 'var(--ember, var(--accent))' } as React.CSSProperties}
+                aria-current={route.name === item.route ? 'page' : undefined}
+                onClick={closeMenu}
+              >
                 <Icon name={item.icon} className="nav__icon" />
                 <span>{item.label}</span>
                 {item.soon && <span className="nav__soon">скоро</span>}
@@ -108,7 +133,7 @@ function MenuContent() {
           ))}
           {user.media && (
             <li>
-              <a href={routeHref('media')} className="nav__link nav__link--admin" aria-current={route.name === 'media' ? 'page' : undefined} onClick={closeMenu}>
+              <a href={routeHref('media')} className="nav__link nav__link--media" aria-current={route.name === 'media' ? 'page' : undefined} onClick={closeMenu}>
                 <Icon name="gauge" className="nav__icon" />
                 <span>Медиа-панель</span>
               </a>

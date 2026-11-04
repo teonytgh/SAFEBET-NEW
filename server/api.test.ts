@@ -2912,20 +2912,17 @@ describe('iteration 35: demo grants («Для демо»)', () => {
     expect((await ok(U, 'GET', '/api/me')).demoKeys[kase.id]).toBe(1);
     expect((await ok(U, 'POST', '/api/case/open', { caseId: kase.id, useKey: true })).result.demo).toBe(true);
     expect((await ok(U, 'POST', '/api/case/open', { caseId: kase.id, useKey: true })).result.demo).toBeFalsy();
-    // Demo and own coins never mix: demo pays only when it covers the whole price, else own coins do; a price that
-    // only both together cover is refused. (A demo key's coin prize would be demo coins: start from none.)
+    // Demo and own coins never mix (2026-11-04): the player picks the wallet that pays, and it stays picked.
     await pool.query('UPDATE users SET demo_balance = 0 WHERE id = $1', [U]);
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 1000, demo: false });
-    const some = Math.floor(kase.price * 0.6);
-    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: some, demo: true });
-    expect((await ok(U, 'POST', '/api/case/open', { caseId: kase.id, expectedPrice: kase.price })).result.demo).toBeFalsy();
-    expect((await ok(U, 'GET', '/api/me')).user.demoBalance).toBe(some);
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: kase.price, demo: true });
+    expect((await ok(U, 'GET', '/api/me')).user.walletMode).toBe('real'); // own coins held: no auto-switch
+    expect((await ok(U, 'POST', '/api/case/open', { caseId: kase.id, expectedPrice: kase.price })).result.demo).toBeFalsy();
+    expect((await ok(U, 'POST', '/api/wallet', { mode: 'demo' })).me.user.walletMode).toBe('demo');
     expect((await ok(U, 'POST', '/api/case/open', { caseId: kase.id, expectedPrice: kase.price })).result.demo).toBe(true);
-    // 0.6 of the price in each: together enough, apart not.
-    await pool.query('UPDATE users SET balance = $2, demo_balance = $3 WHERE id = $1', [U, 2 * some, some]);
-    expect((await call(U, 'POST', '/api/case/open', { caseId: kase.id, expectedPrice: kase.price })).data.error).toBe('mixed_coins');
-    expect((await ok(U, 'GET', '/api/me')).user.balance).toBe(2 * some);
+    // The demo wallet is empty now: it doesn't fall back to own coins.
+    expect((await call(U, 'POST', '/api/case/open', { caseId: kase.id, expectedPrice: kase.price })).data.error).toBe('no_demo');
+    await ok(U, 'POST', '/api/wallet', { mode: 'real' });
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 300, demo: true });
     const before = (await ok(U, 'GET', '/api/me')).user;
     await ok(OWNER, 'POST', '/api/admin/take', { userId: U, coins: 100 });
@@ -3744,6 +3741,50 @@ describe('2026-11-04: media coins and the Media Merchant', () => {
     expect((await ok(M, 'GET', '/api/media')).mc.chat).toBe('https://t.me/+ZNzdlnjZEzw1YzVi');
     await ok(OWNER, 'POST', '/api/admin/media/chat', { url: 'https://t.me/+other' });
     expect((await ok(M, 'GET', '/api/media')).mc.chat).toBe('https://t.me/+other');
+  });
+});
+
+describe('2026-11-04 evening: media codes on brainrot deposits, promo requests, merchant hidden, piggy', () => {
+  it('a media code gives +20 % on a brainrot deposit and binds the player; promo requests are approved by the owner', { timeout: 30_000 }, async () => {
+    const M = 3881;
+    const P = 3882;
+    const Q = 3883;
+    for (const id of [M, P, Q]) await ok(id, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/media', { user: String(M), platform: 'youtube' });
+    await ok(OWNER, 'POST', '/api/admin/deposit-items', { brainrotId: 'garama-and-madundung' }).catch(() => undefined);
+    const code = (await ok(M, 'GET', '/api/referrals')).code;
+    expect(await ok(P, 'GET', `/api/deposit-promo?via=brainrots&code=${code}`)).toMatchObject({ kind: 'partner', percent: 20 });
+    const d = await ok(P, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung', count: 2 }], robloxNick: 'Player_P', promo: code });
+    expect(d.bonusPercent ?? d.bonus_percent ?? 20).toBe(20);
+    const before = (await ok(P, 'GET', '/api/me')).user.balance;
+    await ok(OWNER, 'POST', `/api/admin/item-deposits/${d.id}`, { action: 'credit' });
+    const after = (await ok(P, 'GET', '/api/me')).user.balance;
+    const value = (await pool.query('SELECT value FROM item_deposits WHERE id = $1', [d.id])).rows[0].value;
+    expect(after - before).toBeCloseTo(Number(value) * 1.2, 1);
+    expect((await pool.query('SELECT referred_by FROM users WHERE id = $1', [P])).rows[0].referred_by).toBe(String(M));
+    // The piggy bank shows what friends brought.
+    const r = await ok(M, 'GET', '/api/media');
+    expect(r.mc.piggy).toMatchObject({ friends: 1, mc: 5 });
+    // A non-media code still refuses brainrot deposits.
+    const plainCode = (await ok(Q, 'GET', '/api/referrals')).code;
+    expect((await call(P, 'GET', `/api/deposit-promo?via=brainrots&code=${plainCode}`)).data.error).toBe('promo_invalid');
+    // Promo request → the owner approves → a working promo code.
+    const req = await ok(M, 'POST', '/api/media/promo-request', { code: 'MEDIAGIFT', maxUses: 3, rewardType: 'coins', amount: 5 });
+    expect((await call(M, 'POST', `/api/admin/media/promos/${req.id}`, { action: 'approve' })).status).toBe(403);
+    await ok(OWNER, 'POST', `/api/admin/media/promos/${req.id}`, { action: 'approve' });
+    expect((await ok(Q, 'POST', '/api/promo', { code: 'MEDIAGIFT' })).result).toMatchObject({ type: 'coins' });
+    expect((await call(OWNER, 'POST', `/api/admin/media/promos/${req.id}`, { action: 'reject' })).data.error).toBe('decided');
+    expect((await ok(M, 'GET', '/api/media')).promoRequests[0]).toMatchObject({ code: 'MEDIAGIFT', status: 'approved' });
+    // The merchant can be hidden (the stock stays) and saved as a config.
+    const item = await ok(OWNER, 'POST', '/api/admin/media/merchant', { brainrotId: 'capitano-moby', price: 10, stock: 2 });
+    await ok(OWNER, 'POST', '/api/admin/media/merchant/configs', { name: 'test' });
+    await ok(OWNER, 'POST', '/api/admin/media/merchant/hide', { hidden: true });
+    expect(await ok(M, 'GET', '/api/media/merchant')).toEqual([]);
+    expect((await ok(M, 'GET', '/api/media')).mc.merchantHidden).toBe(true);
+    expect((await call(M, 'POST', '/api/media/merchant/buy', { itemId: item.id })).data.error).toBe('merchant_closed');
+    await ok(OWNER, 'POST', '/api/admin/media/merchant/hide', { hidden: false });
+    const cfg = (await ok(OWNER, 'GET', '/api/admin/media/merchant/configs')).configs.find((c: { name: string }) => c.name === 'test');
+    expect((await ok(OWNER, 'POST', `/api/admin/media/merchant/configs/${cfg.id}/load`)).loaded).toBeGreaterThan(0);
   });
 });
 

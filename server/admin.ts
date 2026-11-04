@@ -186,6 +186,8 @@ export async function give(admin: Viewer, body: Body) {
     const amount = money(body.amount, 'количество монет');
     await tx(async (c) => {
       await addCoins(c, uid, amount, demo);
+      // Demo coins to a player with no coins of their own: their wallet switches to «Демо» (they can switch back).
+      if (demo) await c.query(`UPDATE users SET wallet_mode = 'demo' WHERE id = $1 AND balance - demo_balance <= 0`, [uid]);
       if (wager) await addWager(c, uid, amount, 'bonus');
       await log(c, admin, 'give_coins', uid, { amount, demo: demo || undefined, noWager: (!demo && !wager) || undefined });
     });
