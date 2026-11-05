@@ -436,6 +436,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Admin player card «Обнулить демо» (`POST /api/admin/users/:id/demo/clear`, logged `demo_clear`). The bot's /start has «💳 Пополнить» (`?open=deposit` → the deposit sheet,
   `takePendingSheet`); before the first deposit the header «+» reads «Пополнить» with a slow pulse. Admin «Обзор» shows
   «Онлайн сейчас» (players with an open app: `LiveHub.online()` via `useOnline` in server/live.ts).
+- «Пропустить» in a case opening goes straight to the result card (2026-11-05): players believed «what's under the marker
+  when I skip is what drops» — the drop is rolled by the server when the case is paid for (`pickWeighted`, the client
+  sends only caseId/count/requestId/expectedPrice/useKey); the reel only shows it, and with the ease-out it is already a
+  card or two from the drop after a couple of seconds, so a skip used to snap onto a neighbour. No reel landing on a skip.
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones). No motion blur and no
   animated `filter` (the owner disliked the blur at the start, and it cost frames): only transform/opacity animate; the

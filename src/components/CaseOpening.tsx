@@ -123,11 +123,17 @@ export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPric
     }
   }, [phase, timing.intro, timing.reveal, me, tier, big]);
 
+  /**
+   * «Пропустить» goes straight to the result card (2026-11-05). The drop is rolled by the server when the case is paid
+   * for, before the reel starts; the reel only shows it. It used to snap the reel onto that card, and with the
+   * ease-out the reel is already a card or two from it after a couple of seconds — players read that as «what's under
+   * the marker when I skip is what I get». No reel landing on a skip, so nothing looks chosen by the tap.
+   */
   function skip() {
-    if (phase === 'intro') {
+    if (phase === 'intro' || phase === 'spin') {
       setInstant(true);
-      setPhase('spin');
-    } else if (phase === 'spin') setInstant(true);
+      setPhase('result');
+    }
   }
 
   // The reveal waits for the last reel (a skip lands the rest at once; a reel may report twice then).
