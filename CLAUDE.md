@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations, mutation_art). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`, optional `YOUTUBE_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -260,8 +260,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Radioactive, Cursed, Divine, Cyber, Phantom, Crystal, Eclipse — `shared/mutations.ts`, `server/mutations.ts`, Worker
   migration `mutations`, icons `public/mutations/*.webp`): every regular brainrot has one catalog row per mutation
   (`brainrots.base_id`, `mutation`, `price_manual`; id `<base>--<mutation>`, name «Candy Dragon Cannelloni», the base's
-  picture — never copied — with `MutMark` drawn over the head, top centre, on every card/reel/LIVE/history/upgrader
-  slot). Price = base × multiplier (the competitor's Dragon ratios: Gold 1.02 … Bloodrot 2.17; the owner set Rainbow 1.5,
+  picture, or — for the 1 295 copies the Steal a Brainrot wiki has art for — its own picture
+  `public/brainrots/mutations/<id>.webp`, set by Worker migration `mutation_art` only where the copy still showed the base's
+  picture; the owner had the icon-over-the-head mark removed, so a copy without art looks like its base and only the name
+  tells; `i: 1` in the packed catalog = that art path). Price = base × multiplier (the competitor's Dragon ratios: Gold 1.02 … Bloodrot 2.17; the owner set Rainbow 1.5,
   Galaxy 1.3; setting `mutation_mults`, admin Каталог → «Мутационные» → a tile → «Пересчитать»), whole coins from 100 B.
   Copies follow the base's price / name / picture / status where the admin didn't set their own (`syncMutants`; an own
   price = `price_manual`, «Вернуть авто-цену»); a new brainrot gets its 15 at once (`createMutants`), a deleted one takes

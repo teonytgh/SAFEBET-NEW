@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { MutMark } from '../components/MutMark';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { CaseArt } from '../components/CaseArt';
 import { CaseOpening, type CaseWin, type OpenMode } from '../components/CaseOpening';
@@ -276,7 +275,6 @@ export function CasePage({ id }: { id: string }) {
           {[...pool, ...pool].map((p, i) => (
             <span key={i} className={cx('case-strip__item', `tier-${tierOf(p.brainrot.price)}`)}>
               <img src={p.brainrot.image} alt="" />
-              <MutMark b={p.brainrot} />
             </span>
           ))}
         </div>

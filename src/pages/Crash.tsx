@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MutMark } from '../components/MutMark';
 import { Avatar } from '../components/Avatar';
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
@@ -364,10 +363,7 @@ function BetList({ title, bets, empty }: { title: string; bets: Bet[]; empty: st
                 <Avatar user={{ name: b.name, photoUrl: b.photo }} size={28} />
                 <span className="crash-bet__name">{b.me ? 'Ты' : b.name}</span>
                 {br && (
-                  <span className="mut-host">
-                    <img src={br.image} alt="" className="crash-bet__img" />
-                    <MutMark b={br} />
-                  </span>
+                  <img src={br.image} alt="" className="crash-bet__img" />
                 )}
                 <span className="crash-bet__stake">
                   <Coin size={12} /> {formatCoins(b.stake)}

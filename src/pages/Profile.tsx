@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { MutMark } from '../components/MutMark';
 import { useEffect, useState } from 'react';
 import { RankBadge } from '../components/RankBadge';
 import { RANKS, nextRank } from '../../shared/ranks';
@@ -261,10 +260,7 @@ export function Profile() {
         <h2 className="panel__title">Лучший дроп</h2>
         {best ? (
           <div className={cx('best-drop', `tier-${tierOf(best.price)}`)}>
-            <span className="mut-host">
-              <img src={best.image} alt="" />
-              <MutMark b={best} />
-            </span>
+            <img src={best.image} alt="" />
             <div>
               <p className="best-drop__name">{best.name}</p>
               <p className="best-drop__price">
@@ -413,7 +409,6 @@ export function Profile() {
                 return (
                   <button key={item.id} type="button" className={cx('inv-card inv-card--locked', `tier-${tierOf(b.price)}`)} onClick={() => openWithdraw()}>
                     <img src={b.image} alt="" loading="lazy" />
-                    <MutMark b={b} />
                     <span className="inv-card__name">{b.name}</span>
                     <span className="inv-card__price">
                       {formatCoins(b.price)} <Coin size={13} />
@@ -425,7 +420,6 @@ export function Profile() {
               return (
                 <div key={item.id} className={cx('inv-card', `tier-${tierOf(b.price)}`, item.demo && 'inv-card--demo')}>
                   <img src={b.image} alt="" loading="lazy" />
-                  <MutMark b={b} />
                   {item.demo && <DemoTag corner />}
                   <span className="inv-card__name">{b.name}</span>
                   <span className="inv-card__price">

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import type { MutationId } from '../../shared/mutations';
-import { MutMark } from '../components/MutMark';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../components/Avatar';
 import { BrainrotThumb } from '../components/BrainrotCard';
@@ -437,10 +436,7 @@ function Side({ label, player, you, winner, loser, reel, drop }: { label: string
       {reel}
       {!reel && drop && (
         <div className="battle-side__drop">
-          <span className="mut-host">
-            <img src={drop.image} alt="" />
-            <MutMark b={drop} />
-          </span>
+          <img src={drop.image} alt="" />
           <span>
             {drop.name}
             <b>

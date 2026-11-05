@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { MutMark } from './MutMark';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useCatalog } from '../api/queries';
 import { LIVE_KEEP, liveDropsQuery, type LiveDrop } from '../lib/liveDrops';
@@ -71,7 +70,6 @@ export function LiveDrops() {
         >
           <PlayerDot player={d.player} />
           <img className="ld__art" src={b.image} alt="" loading="lazy" decoding="async" draggable={false} />
-          <MutMark b={b} />
           {atName(who[d.player.publicId]) && <span className="ld__nick">{atName(who[d.player.publicId])}</span>}
         </button>
       ))}

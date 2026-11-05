@@ -1,49 +1,4 @@
-/*
- * Mutated brainrots (shared/mutations.ts): the mutation's icon over the head, top centre of the card or picture frame.
- * Static (no animation), never takes a tap. The boxes it sits in become positioned only where nothing else positions
- * them (`:where` has no weight, so a box that is absolute/sticky/fixed keeps that).
- */
-:where(
-    .bcard__art,
-    .bthumb,
-    .reel__card,
-    .win-grid__item,
-    .win-card__stage,
-    .case-strip__item,
-    .topdrop__art,
-    .inv-card,
-    .best-drop__art,
-    .mut-host
-  ) {
-  position: relative;
-}
-
-.mut-mark {
-  position: absolute;
-  top: 3%;
-  left: 50%;
-  z-index: 2;
-  width: clamp(12px, 28%, 44px);
-  aspect-ratio: 1;
-  translate: -50% 0;
-  background: center / contain no-repeat;
-  pointer-events: none;
-  font-style: normal;
-}
-
-/* A thumbnail is tiny: the icon sits on its top edge so the brainrot stays visible. */
-.bthumb > .mut-mark {
-  top: -10%;
-  width: 44%;
-}
-
-/* Rows with the picture on the left: a frame just around the picture. */
-.mut-host {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-}
-
+/* Mutated brainrots (shared/mutations.ts): icon labels, the upgrader's «Мутация» picker and the admin sections. */
 .mut-icon {
   display: block;
   flex: none;
@@ -214,14 +169,3 @@
   padding: 0 8px;
 }
 
-/* The upgrader's «Ставишь» / «Получишь» cards carry the rarity label on top: the icon sits under it, on the head. */
-.slot > .mut-mark {
-  top: 17%;
-  width: clamp(18px, 20%, 34px);
-}
-
-/* The win card's big picture: the icon floats just above the head. */
-.win-card__stage > .mut-mark {
-  top: -6%;
-  width: clamp(28px, 18%, 48px);
-}

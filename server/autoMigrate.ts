@@ -20,6 +20,7 @@ import mediaCoins from '../netlify/database/migrations/20261124100000_media_coin
 import mediaBatch from '../netlify/database/migrations/20261125100000_media_batch.sql';
 import crashShared from '../netlify/database/migrations/20261126100000_crash_shared.sql';
 import mutations from '../netlify/database/migrations/20261127100000_mutations.sql';
+import mutationArt from '../netlify/database/migrations/20261128100000_mutation_art.sql';
 import { q, tx } from './db';
 
 /**
@@ -53,6 +54,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261125100000_media_batch.sql', sql: mediaBatch },
   { name: '20261126100000_crash_shared.sql', sql: crashShared },
   { name: '20261127100000_mutations.sql', sql: mutations },
+  { name: '20261128100000_mutation_art.sql', sql: mutationArt },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

@@ -72,7 +72,10 @@ export function readMutationMults(v: unknown): MutationMults {
  * `MUTATIONS` order, a cell = the price, or [price, what differs from the base] (name, picture, status, «в наличии», an
  * id off the pattern), or null when that copy doesn't exist — ~15 KB instead of ~300.
  */
-export type MutantExtra = { id?: string; n?: string; i?: string; s?: string; w?: 1 };
+export type MutantExtra = { id?: string; n?: string; i?: string | 1; s?: string; w?: 1 };
+
+/** A copy's own picture from the wiki art set (migration `mutation_art`); `i: 1` in the short form. */
+export const mutantArt = (id: string): string => `/brainrots/mutations/${id}.webp`;
 export type MutantCell = number | null | [price: number, extra: MutantExtra];
 export type PackedMutants = Record<string, MutantCell[]>;
 
@@ -83,7 +86,8 @@ function cellOf(m: Brainrot, base: Pick<Brainrot, 'name' | 'image' | 'status'> |
   const extra: MutantExtra = {};
   if (m.id !== mutantId(m.base!, mutation)) extra.id = m.id;
   if (!base || m.name !== mutantName(mutation, base.name)) extra.n = m.name;
-  if (!base || m.image !== base.image) extra.i = m.image;
+  if (m.image === mutantArt(m.id)) extra.i = 1;
+  else if (!base || m.image !== base.image) extra.i = m.image;
   if (m.status !== (base?.status ?? 'active')) extra.s = m.status;
   if (m.withdrawable) extra.w = 1;
   return Object.keys(extra).length ? [m.price, extra] : m.price;
@@ -95,7 +99,7 @@ function expandCell(baseId: string, mutation: MutationId, cell: Exclude<MutantCe
     id: x.id ?? mutantId(baseId, mutation),
     name: x.n ?? mutantName(mutation, base?.name ?? baseId),
     price,
-    image: x.i ?? base?.image ?? '',
+    image: x.i === 1 ? mutantArt(x.id ?? mutantId(baseId, mutation)) : (x.i ?? base?.image ?? ''),
     status: (x.s ?? base?.status ?? 'active') as Brainrot['status'],
     withdrawable: x.w === 1,
     kind: 'brainrot',

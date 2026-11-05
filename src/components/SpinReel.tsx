@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import { MutMark } from './MutMark';
 import type { Brainrot } from '../../shared/types';
 import { cx } from '../lib/format';
 import { buildReel } from '../lib/reel';
@@ -61,7 +60,6 @@ export function SpinReel({ pool, won, durationMs, mystery, ticks = true, onLande
           return (
             <div key={i} data-tier={tierOf(b.price)} className={cx('reel__card', `tier-${tierOf(b.price)}`, reveal && 'is-won', reveal && mystery && 'is-flipped')}>
               <img src={b.image} alt="" />
-              <MutMark b={b} />
               <span>{b.name}</span>
             </div>
           );

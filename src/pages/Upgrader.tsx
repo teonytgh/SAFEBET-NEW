@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { MutIcon, MutMark } from '../components/MutMark';
+import { MutIcon } from '../components/MutMark';
 import { MutationPicker } from '../components/MutationPicker';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
@@ -488,9 +488,8 @@ export function Upgrader() {
           <button type="button" className={cx('up-mini__side', tab === 'targets' && 'is-on')} onClick={() => setTab('targets')}>
             {target ? (
               <>
-                <span className="up-mini__imgs mut-host">
+                <span className="up-mini__imgs">
                   <img src={target.image} alt="" />
-                  <MutMark b={target} />
                 </span>
                 <span className="up-mini__val">
                   <Coin size={11} /> {formatCoins(target.price)}
@@ -615,7 +614,6 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
             ) : (
               <>
                 <img src={top.image} alt="" />
-                <MutMark b={top} />
               </>
             )}
             <span className="slot__name">{many ? `${stake.items.length} ${stake.items.length < 5 ? 'брейнрота' : 'брейнротов'}` : top.name}</span>
@@ -660,7 +658,6 @@ function Slot({ label, brainrot, won, empty, emptyIcon, active, onClick, onClear
           <>
             <span className="slot__tier">{TIER_LABEL[tierOf(brainrot.price)]}</span>
             <img src={brainrot.image} alt="" />
-            <MutMark b={brainrot} />
             <span className="slot__name">{brainrot.name}</span>
             <span className="slot__price">
               <Coin size={14} /> {formatCoins(brainrot.price)}

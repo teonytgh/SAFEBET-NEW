@@ -13,7 +13,7 @@ import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { healCases } from './caseHealth';
 import { activeBrainrots, allBrainrots } from './catalog';
-import { MUTATIONS, mutantId, mutantName, mutantPrice, unpackBrainrots } from '../shared/mutations';
+import { MUTATIONS, mutantArt, mutantId, mutantName, mutantPrice, unpackBrainrots } from '../shared/mutations';
 import { useCryptoApi } from './crypto';
 import { ensureSchema } from './autoMigrate';
 import { verifyLiveTicket, withLiveScope } from './live';
@@ -3924,7 +3924,9 @@ describe('mutated brainrots (shared/mutations.ts)', () => {
     for (const b of bases) {
       for (const m of MUTATIONS) {
         const c = byId.get(mutantId(b.id, m.id));
-        expect(c).toMatchObject({ base_id: b.id, mutation: m.id, name: mutantName(m.id, b.name), image: b.image, status: b.status, withdrawable: false, kind: 'brainrot' });
+        expect(c).toMatchObject({ base_id: b.id, mutation: m.id, name: mutantName(m.id, b.name), status: b.status, withdrawable: false, kind: 'brainrot' });
+        // The base's picture, or the copy's own art from the wiki set (migration `mutation_art`).
+        expect([b.image, mutantArt(c.id)]).toContain(c.image);
       }
     }
     // Run again: nothing new, nothing that exists changes.

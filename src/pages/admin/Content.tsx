@@ -248,8 +248,8 @@ function BrainrotForm({ current, onDone }: { current: EditRow | null; onDone: ()
         <p className="acard__text amut-head">
           <MutIcon id={current.mutation} size={28} />
           <span>
-            Мутация <b>{mutationLabel(current.mutation)}</b> от «{current.baseName}» ({formatCoins(current.basePrice ?? 0)} B). Фото без своего — фото обычного, иконка
-            рисуется сверху сама.
+            Мутация <b>{mutationLabel(current.mutation)}</b> от «{current.baseName}» ({formatCoins(current.basePrice ?? 0)} B). Нет своего фото — показывается фото
+            обычного брейнрота.
           </span>
         </p>
       )}
@@ -328,8 +328,8 @@ function MutantCatalog({ tabs }: { tabs: ReactNode }) {
     <Card title={`Мутационные · ${total}`}>
       {tabs}
       <p className="acard__text">
-        У каждого обычного брейнрота 15 мутаций. Цена копии — обычный × множитель (пока не поставишь свою), название начинается с мутации, иконка
-        мутации видна у брейнрота над головой. В кейсы их добавляешь сам; в выплаты и FUSE они не попадают.
+        У каждого обычного брейнрота 15 мутаций. Цена копии — обычный × множитель (пока не поставишь свою), название начинается с мутации, картинка —
+        мутированный арт из игры (где его нет — фото обычного). В кейсы их добавляешь сам; в выплаты и FUSE они не попадают.
       </p>
       {sections.isPending && <Empty>Загружаем…</Empty>}
       <div className="amut-grid">

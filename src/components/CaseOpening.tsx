@@ -1,5 +1,4 @@
 import { steelSkin } from '../lib/season';
-import { MutMark } from './MutMark';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { CaseArt } from './CaseArt';
 import { Coin } from './Coin';
@@ -258,7 +257,6 @@ export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPric
                   return (
                     <li key={i} className={cx('win-grid__item', `tier-${tierOf(w.won.price)}`, w === best && 'is-best', isSold && 'is-sold')} style={{ '--i': i } as CSSProperties}>
                       <img className="win-grid__art" src={w.won.image} alt="" />
-                      <MutMark b={w.won} />
                       <span className="win-grid__name">{w.won.name}</span>
                       <span className="win-grid__price">
                         <Coin size={12} /> {formatCoins(w.won.price)}
@@ -280,7 +278,6 @@ export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPric
               <>
                 <span className="win-card__stage">
                   <img className="win-card__art" src={single.won.image} alt="" />
-                  <MutMark b={single.won} />
                 </span>
                 <p className="win-card__name">{single.won.name}</p>
               </>
@@ -432,7 +429,6 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
     return (
       <div key={i} data-tier={tierOf(b.price)} className={cx('reel__card', `tier-${tierOf(b.price)}`, reveal && 'is-won', reveal && mystery && 'is-flipped')}>
         <img src={b.image} alt="" />
-        <MutMark b={b} />
         <span>{b.name}</span>
       </div>
     );

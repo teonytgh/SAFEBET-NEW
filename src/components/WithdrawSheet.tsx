@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { MutMark } from './MutMark';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { BrainrotCard, BrainrotThumb } from './BrainrotCard';
 import { Coin } from './Coin';
@@ -175,10 +174,7 @@ function WithdrawForm({ preselect }: { preselect: number | null }) {
         <div className="wd-stock__list">
           {stock.map((b) => (
             <span key={b.id} className={cx('wd-stock__item', `tier-${tierOf(b.price)}`)}>
-              <span className="mut-host">
-                <img src={b.image} alt="" />
-                <MutMark b={b} />
-              </span>
+              <img src={b.image} alt="" />
               <span>
                 {b.name}
                 <small>

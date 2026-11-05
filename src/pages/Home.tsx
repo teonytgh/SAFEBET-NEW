@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { MutMark } from '../components/MutMark';
 import { useRef, useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { useOnscreen } from '../components/CaseWalkers';
@@ -202,7 +201,6 @@ export function Home() {
               <span className="topdrop__art">
                 <span className="topdrop__halo" aria-hidden="true" />
                 <img src={drop.brainrot.image} alt="" />
-                <MutMark b={drop.brainrot} />
               </span>
               <span className="topdrop__body">
                 <span className="topdrop__label">

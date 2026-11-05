@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { MutMark } from './MutMark';
 import { useState } from 'react';
 import { api } from '../api/client';
 import { useCatalog } from '../api/queries';
@@ -49,10 +48,7 @@ export function LiveRail() {
         {rows.map(({ d, b }) => (
           <li key={d.id} className={cx('lrail__row', `tier-${tierOf(b.price)}`)}>
             <button type="button" onClick={() => openPlayer(d.player.publicId)} aria-label={`${b.name} — ${d.player.name}. Открыть профиль`}>
-              <span className="mut-host">
-                <img src={b.image} alt="" loading="lazy" decoding="async" />
-                <MutMark b={b} />
-              </span>
+              <img src={b.image} alt="" loading="lazy" decoding="async" />
               <span className="lrail__text">
                 <span className="lrail__name">{b.name}</span>
                 <span className="lrail__meta">
