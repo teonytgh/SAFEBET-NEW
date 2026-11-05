@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations, mutation_art, mutation_prices, case_mutants, gears_chances, mutation_art2). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations, mutation_art, mutation_prices, case_mutants, gears_chances, mutation_art2, media_loss). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`, optional `YOUTUBE_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -273,8 +273,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Copies follow the base's price / name / picture / status where the admin didn't set their own (`syncMutants`; an own
   price = `price_manual`, «Вернуть авто-цену»); a new brainrot gets its 15 at once (`createMutants`), a deleted one takes
   them along (players keep theirs). Not in stock by default (`withdrawable`, switched per copy). Cases take them only
-  from an admin (picker chips, «Мутация» swap on an item keeps its chance mode); the healer, payouts (crash, mines,
-  dice, rank gifts, pass) and FUSE never use them (`base_id IS NULL`, `catalog.active`); upgrades may aim at them
+  from an admin (picker chips, «Мутация» swap on an item keeps its chance mode); the healer, rank gifts and the pass
+  never use them (`base_id IS NULL`, `catalog.active`); the games do (see the later batch below); upgrades may aim at them
   (`catalog.targets`; a target card with mutations opens `MutationPicker` with each copy's price and real chance). The
   catalog ships them in short form (`packBrainrots` → `mutants`, expanded once in `fetchCatalog`); the admin loads one
   mutation at a time. The snapshot script carries the three columns. One-off Worker migration `case_mutants` (the owner: «на всех кейсах пару
@@ -285,7 +285,19 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `brainrots.no_mutations` (Worker migration `gears_chances`, admin brainrot editor «Гир — без мутаций»; on = copies
   deleted and their case rows moved to the closest-priced real copy, off = copies made again); `createMutants` and «Создать
   недостающие» skip them. The same migration turned «Невозможно» (fixed 0) into 0.00001 = 0,001 % — the owner wants such
-  prizes seen in the case; the editor's third chance button is now «Почти 0» (NEAR_ZERO in Content.tsx), 0 still reads as it.
+  prizes seen in the case; the editor's third chance button is now «Почти 0» (NEAR_ZERO in Content.tsx), 0 still reads as it. Same day, later
+  batch (the owner): mutated brainrots pay out in the games like regular ones — crash, mines and FUSE use
+  `activeBrainrots(c, { mutants: true })` (client: `catalog.targets`); rank gifts and the pass stay regular. Dice no longer
+  pays another brainrot: a win gives the SAME staked brainrot back ×2 / ×3 (`giveItems(stake.brainrotId, multiplier)`,
+  drop `payoutValue` = stake × multiplier, answer `payout.count`). The media piggy bank also earns `MC_LOSS_SHARE` (3 %) of
+  friends' net loss in cases and battles (non-demo, non-staff) per MSK day, paid once by the tick
+  (`payMediaLossShare`, `media_coin_log.reason = 'loss'` + unique index from Worker migration `media_loss`, setting
+  `media_loss_day`). Case configs: «Новые кейсы оставить как есть» (`keepNew`, default on) — unticked hides the cases made
+  after the save, as before. «Что нового» sheet once per device per `NEWS_ID` (`WhatsNew.tsx`,
+  `brainrotcrash:news-seen`). The upgrader's sticky mini bar `.up-mini` is gone; the «Апгрейд» button sits right under the
+  stake/target pair. The «Сталь» case lens got a machined bezel with screws and ember sights, an engraved scale, a depth
+  vignette and a glare (static gradients). The admin pickers' mutation chips are `flex: none` (they were squeezed to
+  nothing inside the sheet's column).
 - Upgrader minimum stake: none since 2026-11-03 (the owner: «хоть от 1 монетного брейнрота»; it was 10 B since iteration
   38): `MIN_UPGRADE_STAKE` 0.01 B — any brainrot.
 - Wagering ×2 since iteration 38 (the owner: «отыгрыш до х2»): Worker migration `wager_x2` set `withdraw_rules`
@@ -672,7 +684,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   way («Что-то пошло не так») is recovered with `GET /api/case/opened/:requestId` (the tick deletes them after a day).
   `me.rev` (the database's clock when the profile was read) — the app never replaces its profile with an older one, so a
   late poll can't bring a spent brainrot back («этого брейнрота нет в инвентаре»).
-- Economy guard: cashback and RevShare count only `HOUSE_GAMES` (case, battle) — the upgrader keeps 20 % (`UPGRADE_RTP`),
+- Economy guard: cashback, RevShare and the media loss share count only `HOUSE_GAMES` (case, battle) — the upgrader keeps 20 % (`UPGRADE_RTP`),
   dice already keeps ~23 % (1 match x2, 4 matches x3, else lose: 77 % RTP) and crash at high multipliers would turn a
   loss rebate into profit. Keep it that way.
 - «Raining Tacos» (`TacosRain.tsx`, `src/lib/tacosMusic.ts`, settings `tacos` {enabled, endsAt}, admin «Ивенты» or

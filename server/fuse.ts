@@ -70,7 +70,7 @@ export async function runFuse(v: Viewer, body: Body): Promise<FuseResult> {
     for (const id of itemIds) stakes.push(await takeItem(c, v.id, id));
     const demo = stakeDemo(stakes);
     const stakeValue = round2(stakes.reduce((s, x) => s + x.price, 0));
-    const table = fuseTable(stakeValue, await activeBrainrots(c));
+    const table = fuseTable(stakeValue, await activeBrainrots(c, { mutants: true }));
     if (!table) throw bad('stake_too_big', 'Слишком дорогой набор — машине нечем ответить. Убери что-нибудь');
     const won = pickFuse(table, sha256(fuseMessage(key.seed)));
     const [itemId] = await giveItems(c, v.id, won.id, 'fuse', 1, demo);

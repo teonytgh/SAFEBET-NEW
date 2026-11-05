@@ -4,6 +4,7 @@ import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
 import { SupportButton } from './components/SupportButton';
 import { ShoutOverlay } from './components/ShoutOverlay';
+import { WhatsNew } from './components/WhatsNew';
 import { SpookyLayer } from './components/HalloweenArt';
 import { Spiders } from './components/Spiders';
 import { Suspense, lazy, useEffect } from 'react';
@@ -205,6 +206,7 @@ function Shell() {
       <WithdrawalWatcher />
       <SnapOverlay />
       <SquidInvite />
+      <WhatsNew />
       {/* The Meowl tour was removed (2026-11-03, the owner: «кота-обучальщика удали»). */}
       <Toaster />
     </>

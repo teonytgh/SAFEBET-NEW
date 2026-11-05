@@ -574,6 +574,10 @@ function Wallet({ r }: { r: Report }) {
           <small>
             {mc.piggy.friends} {mc.piggy.friends === 1 ? 'друг пополнил' : 'друзей пополнили'} по твоей ссылке или коду · +{mc.perFriend} MC за каждого
           </small>
+          <small>
+            + {Math.round(mc.piggy.lossShare * 100)}% от проигрыша твоих подписчиков в кейсах и батлах — раз в сутки
+            {mc.piggy.fromLosses > 0 ? ` · уже ${formatCoins(mc.piggy.fromLosses)} MC` : ''}
+          </small>
         </span>
       </div>
       {mc.merchantHidden ? <p className="hint">Медиа-мерчант сейчас закрыт — загляни позже.</p> : <MediaMerchant balance={mc.balance} />}

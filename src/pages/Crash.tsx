@@ -203,7 +203,7 @@ export function Crash() {
     return `Забрал на ${formatMultiplier(o.cashedAt!)}${parts.length ? `: ${parts.join(' + ')}` : ''}`;
   }
 
-  const preview = stake && auto ? payoutFor(stake.price * auto, catalog.active) : null;
+  const preview = stake && auto ? payoutFor(stake.price * auto, catalog.targets) : null;
   const flightStart = (view?.flightStart ?? Date.now() + 10_000) - offset;
 
   return (

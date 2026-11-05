@@ -448,7 +448,22 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
             <div className="reel__track reel__track--lens" ref={lensTrack}>
               {cards}
             </div>
+            {/* Glass details over the copy (static, painted once): depth vignette, glare, engraved scale. */}
+            <span className="lens__vignette" />
+            <span className="lens__ticks lens__ticks--top" />
+            <span className="lens__ticks lens__ticks--bottom" />
+            <span className="lens__glare" />
           </div>
+        )}
+        {/* The machined bezel around the glass, with four screws and an ember sight. */}
+        {lens && (
+          <>
+            <span className="reel__lens-frame" aria-hidden="true" />
+            <span className="reel__lens-sights" aria-hidden="true">
+              <i className="lens__sight lens__sight--top" />
+              <i className="lens__sight lens__sight--bottom" />
+            </span>
+          </>
         )}
       </div>
       {burst && (

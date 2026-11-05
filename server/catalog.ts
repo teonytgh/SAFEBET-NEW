@@ -37,12 +37,15 @@ export async function allBrainrots(db?: Queryable): Promise<Brainrot[]> {
 }
 
 /**
- * Brainrots that payouts (crash, mines, dice, rank gifts, the pass) and fuses may hand out: coin prizes only ever drop
- * from cases, and mutated copies only from the cases an admin put them in and from upgrades a player aimed at them.
+ * Brainrots that payouts may hand out: coin prizes only ever drop from cases. Mutated copies only with `mutants` (the
+ * games: crash, mines, FUSE); rank gifts and the pass stay regular.
  */
-export async function activeBrainrots(db: Queryable): Promise<Brainrot[]> {
+export async function activeBrainrots(db: Queryable, opts: { mutants?: boolean } = {}): Promise<Brainrot[]> {
+  // Games (crash, mines, FUSE) pay mutated brainrots like any other since 2026-11-05 (the owner: «мутационные как
+  // обычные, играбельные в играх»); rank gifts and the pass stay regular.
   const { rows } = await db.query<BrainrotRow>(
-    `SELECT id, name, price, image, status, withdrawable, kind FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND base_id IS NULL`,
+    `SELECT id, name, price, image, status, withdrawable, kind, base_id, mutation FROM brainrots
+     WHERE status = 'active' AND kind = 'brainrot' ${opts.mutants ? '' : 'AND base_id IS NULL'}`,
   );
   return rows.map(toBrainrot);
 }

@@ -7,6 +7,12 @@
  * either way it is a free credit, so it is wagered like every bonus.
  */
 export const MC_PER_ACTIVE_FRIEND = 5;
+/**
+ * The piggy bank's second stream (2026-11-05, the owner: «медиа от траты/проигрыша своих подписчиков зарабатывали»): a
+ * share of what the partner's friends LOST in cases and battles (stakes − what they won, non-demo) — counted per MSK day,
+ * paid once by the tick the next day. From the house's edge, never from deposits: a friend who wins back pays nothing.
+ */
+export const MC_LOSS_SHARE = 0.03;
 /** 1 MC = this many coins at the Saturday cash-out. */
 export const MC_RATE = 1;
 export const MC_CASHOUT_MIN = 20;

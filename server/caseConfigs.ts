@@ -94,6 +94,8 @@ export async function loadCaseConfig(admin: Viewer, idParam: string, body: Body)
   await ensureSchema();
   const id = int(idParam, 'конфиг');
   const withPrices = bool(body.prices);
+  // «Новые кейсы оставить» (the owner, 2026-11-05): cases made after the save stay as they are (default); unticked = hidden.
+  const keepNew = body.keepNew === undefined ? true : bool(body.keepNew);
   const result = await tx(async (c) => {
     // The healer's lock: a load and a heal never rewrite the compositions at the same time.
     await c.query('SELECT pg_advisory_xact_lock(4207011)');
@@ -140,12 +142,14 @@ export async function loadCaseConfig(admin: Viewer, idParam: string, body: Body)
          section_id = EXCLUDED.section_id, ticket_price = EXCLUDED.ticket_price`,
       [id],
     );
-    // Cases made after the save: hidden, not deleted.
-    const hidden = await c.query(
-      `UPDATE cases SET status = 'hidden'
-       WHERE status <> 'hidden' AND id NOT IN (SELECT x.id FROM case_configs cc, jsonb_to_recordset(cc.data->'cases') AS x(id text) WHERE cc.id = $1)`,
-      [id],
-    );
+    // Cases made after the save: kept as they are, or (box unticked) hidden — never deleted.
+    const hidden = keepNew
+      ? { rowCount: 0 }
+      : await c.query(
+          `UPDATE cases SET status = 'hidden'
+           WHERE status <> 'hidden' AND id NOT IN (SELECT x.id FROM case_configs cc, jsonb_to_recordset(cc.data->'cases') AS x(id text) WHERE cc.id = $1)`,
+          [id],
+        );
     await c.query(
       `DELETE FROM case_items WHERE case_id IN (SELECT x.id FROM case_configs cc, jsonb_to_recordset(cc.data->'cases') AS x(id text) WHERE cc.id = $1)`,
       [id],

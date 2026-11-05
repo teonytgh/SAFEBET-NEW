@@ -12,6 +12,8 @@ import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { healCases } from './caseHealth';
+import { payMediaLossShare } from './mediaCoins';
+import { MC_LOSS_SHARE } from '../shared/mediaCoins';
 import { activeBrainrots, allBrainrots } from './catalog';
 import { MUTATIONS, autoMutantPrice, mutantArt, mutantId, mutantName, mutationMult, unpackBrainrots } from '../shared/mutations';
 import { useCryptoApi } from './crypto';
@@ -20,6 +22,7 @@ import { verifyLiveTicket, withLiveScope } from './live';
 import { dropsByIds } from './liveDrops';
 import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared/bonuses';
 import { MAX_UPGRADE_CHANCE, UPGRADE_RTP, upgradeTargets } from '../shared/upgrader';
+import { payoutFor } from '../shared/payout';
 import { currentPromo } from '../shared/promo';
 import { SUPPORT_URL } from './botWelcome';
 import { skyTick } from './sky';
@@ -244,8 +247,12 @@ describe('economy and games', () => {
     fixRandom(0.0, 0.5, 0.5, 0.5);
     const r = await ok(ALICE, 'POST', '/api/dice', { itemId: item, color: 'red' });
     expect(r.result).toMatchObject({ faces: ['red', 'green', 'green', 'green'], matches: 1, multiplier: 2 });
-    // 90 B: the dearest brainrot that fits (87.4) plus the rest in coins.
-    expect(r.result.payout).toMatchObject({ brainrotId: 'jolly-jolly-sahur', coins: 2.6 });
+    // The same brainrot back ×2 (2026-11-05, the owner: «закинул Гараму — выиграл 2 Гарамы»), never another one.
+    expect(r.result.payout).toMatchObject({ brainrotId: 'garama-and-madundung', coins: 0, count: 2 });
+    expect(r.me.inventory.filter((i: { id: number; brainrotId: string }) => i.brainrotId === 'garama-and-madundung' && i.id >= r.result.payout.itemId)).toHaveLength(2);
+    const drop = (await pool.query(`SELECT payout_value, brainrot_id FROM drops WHERE user_id = $1 AND game = 'dice' ORDER BY id DESC LIMIT 1`, [ALICE])).rows[0];
+    expect(drop).toMatchObject({ brainrot_id: 'garama-and-madundung' });
+    expect(Number(drop.payout_value)).toBe(90);
   });
 
   it('opens a paid case and enforces the free-case cooldown', async () => {
@@ -311,7 +318,9 @@ describe('economy and games', () => {
     await pool.query(`UPDATE crash_rounds SET started_at = now() - interval '7 seconds' WHERE id = $1`, [start.result.roundId]);
     const r = await ok(ALICE, 'POST', '/api/crash/wait', { roundId: start.result.roundId });
     expect(r.result).toMatchObject({ status: 'cashed', cashedAt: 2, crashPoint: 9.59 });
-    expect(r.result.payout.brainrotId).toBe('jolly-jolly-sahur');
+    // The dearest brainrot that fits 90 B — mutated ones count since 2026-11-05 — plus the change in coins.
+    const pool90 = (await allBrainrots()).filter((b) => b.status === 'active' && b.kind === 'brainrot');
+    expect(r.result.payout.brainrotId).toBe(payoutFor(90, pool90).brainrot!.id);
   });
 
   it('crash ends a round that blows up before the auto cash-out', async () => {
@@ -373,8 +382,8 @@ describe('economy and games', () => {
     expect(d.stakeValue).toBe(135);
     expect(d.hash).toBe(s.nextHash);
     expect(createHash('sha256').update(d.seed).digest('hex')).toBe(d.hash);
-    // What fuses hand out: regular brainrots that are on (never a coin prize or a mutated copy).
-    const catalog = (await pool.query(`SELECT id, price::float AS price FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND base_id IS NULL`)).rows;
+    // What fuses hand out: brainrots that are on, mutated ones too since 2026-11-05 (never a coin prize).
+    const catalog = (await pool.query(`SELECT id, price::float AS price FROM brainrots WHERE status = 'active' AND kind = 'brainrot'`)).rows;
     const table = fuseTable(135, catalog)!;
     const expected = pickFuse(table, createHash('sha256').update(fuseMessage(d.seed)).digest('hex'));
     expect(d.brainrotId).toBe(expected.id);
@@ -2573,7 +2582,14 @@ describe('iteration 33: anti-spam, case configs, staff are not players, search, 
     await pool.query(`UPDATE brainrots SET price = price + 7 WHERE id = $1`, [brainrot.id]);
     await pool.query(`INSERT INTO cases (id, name, price, image, kind, status, sort) VALUES ('tmp-case', 'Временный', 10, '/cases/free.svg', 'paid', 'active', 999)`);
     // Load without the brainrot prices.
-    const loaded = await ok(OWNER, 'POST', `/api/admin/case-configs/${saved.id}/load`, {});
+    // «Новые кейсы оставить» (default): the case made after the save stays as it is.
+    const kept = await ok(OWNER, 'POST', `/api/admin/case-configs/${saved.id}/load`, {});
+    expect((kept.result ?? kept).hidden).toBe(0);
+    expect((await pool.query(`SELECT status FROM cases WHERE id = 'tmp-case'`)).rows[0].status).toBe('active');
+    await pool.query(`UPDATE cases SET price = 999 WHERE id = 'toxic'`);
+    await pool.query(`UPDATE case_items SET fixed_chance = 0.5 WHERE case_id = 'toxic' AND brainrot_id = $1`, [item]);
+    // Unticked: it is hidden (never deleted).
+    const loaded = await ok(OWNER, 'POST', `/api/admin/case-configs/${saved.id}/load`, { keepNew: false });
     expect(loaded.result ?? loaded).toBeTruthy();
     const r = loaded.result ?? loaded;
     expect(r.hidden).toBe(1);
@@ -2587,7 +2603,7 @@ describe('iteration 33: anti-spam, case configs, staff are not players, search, 
     const backup = r.configs.find((c: { id: number }) => c.id === r.backup);
     expect(backup.auto).toBe(true);
     expect(backup.name).toMatch(/Автокопия перед «Базовый»/);
-    await ok(OWNER, 'POST', `/api/admin/case-configs/${r.backup}/load`, {});
+    await ok(OWNER, 'POST', `/api/admin/case-configs/${r.backup}/load`, { keepNew: false });
     expect(Number((await pool.query(`SELECT price FROM cases WHERE id = 'toxic'`)).rows[0].price)).toBe(999);
     // Load again, now with the brainrot prices.
     const withPrices = await ok(OWNER, 'POST', `/api/admin/case-configs/${saved.id}/load`, { prices: true });
@@ -4092,7 +4108,7 @@ describe('mutated brainrots (shared/mutations.ts)', () => {
     await ok(OWNER, 'DELETE', `/api/admin/brainrots/${b.id}`);
   });
 
-  it('an upgrade can aim at a mutated copy; payouts and fuses never hand one out', async () => {
+  it('an upgrade can aim at a mutated copy; games pay them, rank gifts and the pass do not', async () => {
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(MUT), type: 'coins', amount: 500 });
     const item = await buy(MUT, 'garama-and-madundung');
     const all = await allBrainrots();
@@ -4107,8 +4123,48 @@ describe('mutated brainrots (shared/mutations.ts)', () => {
     vi.restoreAllMocks();
     expect(r.result).toMatchObject({ win: true, targetId: target.id });
     expect(r.me.inventory.some((i: { brainrotId: string }) => i.brainrotId === target.id)).toBe(true);
+    // Rank gifts and the pass pay regular brainrots; the games (crash, mines, FUSE) mutated ones too.
     const pay = await activeBrainrots(pool as unknown as Parameters<typeof activeBrainrots>[0]);
     expect(pay.length).toBeGreaterThan(5);
     expect(pay.some((b) => b.mutation || b.id.includes('--'))).toBe(false);
+    const games = await activeBrainrots(pool as unknown as Parameters<typeof activeBrainrots>[0], { mutants: true });
+    expect(games.some((b) => b.mutation)).toBe(true);
+  });
+});
+
+describe('2026-11-05: the media piggy bank takes a share of friends\' losses', () => {
+  it('pays MC_LOSS_SHARE of yesterday\'s net loss in cases and battles to the media partner, once', async () => {
+    const PARTNER = 9401;
+    const FRIEND = 9402;
+    await ok(PARTNER, 'GET', '/api/me');
+    await ok(FRIEND, 'GET', '/api/me');
+    await pool.query(`UPDATE users SET media_platform = 'youtube' WHERE id = $1`, [PARTNER]);
+    await pool.query('UPDATE users SET referred_by = $1 WHERE id = $2', [PARTNER, FRIEND]);
+    const yesterday = new Date(Date.now() - 86_400_000);
+    // Lost 1 000 in cases, won 200 back in a battle, a demo loss and a crash loss that don't count.
+    const add = (game: string, stake: number, payout: number, demo = false) =>
+      pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, demo, created_at) VALUES ($1, $2, 'lose', $3, $4, $5, $6)`, [
+        FRIEND,
+        game,
+        stake,
+        payout,
+        demo,
+        yesterday,
+      ]);
+    await add('case', 1000, 0);
+    await add('battle', 100, 300);
+    await add('case', 5000, 0, true);
+    await add('crash', 5000, 0);
+    await pool.query(`DELETE FROM settings WHERE key = 'media_loss_day'`);
+    const before = Number((await pool.query('SELECT media_coins FROM users WHERE id = $1', [PARTNER])).rows[0].media_coins);
+    await payMediaLossShare();
+    const after = Number((await pool.query('SELECT media_coins FROM users WHERE id = $1', [PARTNER])).rows[0].media_coins);
+    expect(after - before).toBeCloseTo(800 * MC_LOSS_SHARE, 2);
+    // Once a day.
+    await pool.query(`DELETE FROM settings WHERE key = 'media_loss_day'`);
+    await payMediaLossShare();
+    expect(Number((await pool.query('SELECT media_coins FROM users WHERE id = $1', [PARTNER])).rows[0].media_coins)).toBe(after);
+    const panel = await ok(PARTNER, 'GET', '/api/media');
+    expect(JSON.stringify(panel)).toContain('fromLosses');
   });
 });

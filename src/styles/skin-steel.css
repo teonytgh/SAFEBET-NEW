@@ -770,6 +770,109 @@
   will-change: transform;
 }
 
+/* The lens, detailed (2026-11-05, the owner: «лупу более детализированной и задизайненной»): a machined gunmetal bezel
+   with four screws and ember sights, an engraved scale top and bottom, a depth vignette and a curved glare. Everything is
+   static gradients — painted once, nothing animates but the track inside. */
+:root[data-skin='steel'] .lens__vignette,
+:root[data-skin='steel'] .lens__glare,
+:root[data-skin='steel'] .lens__ticks {
+  position: absolute;
+  pointer-events: none;
+}
+
+:root[data-skin='steel'] .lens__vignette {
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 70% at 50% 50%, transparent 55%, oklch(0 0 0 / 0.55) 100%),
+    linear-gradient(90deg, oklch(0.75 0.15 45 / 0.07), transparent 18%, transparent 82%, oklch(0.7 0.12 230 / 0.07));
+}
+
+:root[data-skin='steel'] .lens__glare {
+  top: 6%;
+  left: 12%;
+  width: 46%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, oklch(1 0 0 / 0.16), oklch(1 0 0 / 0.04) 70%, transparent);
+  rotate: -18deg;
+}
+
+:root[data-skin='steel'] .lens__ticks {
+  left: 14%;
+  right: 14%;
+  height: 12px;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), oklch(0.74 0.17 45) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 0.38) 0 1px, transparent 1px 9px);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+}
+
+:root[data-skin='steel'] .lens__ticks--top {
+  top: 8px;
+}
+
+:root[data-skin='steel'] .lens__ticks--bottom {
+  bottom: 8px;
+  scale: 1 -1;
+}
+
+:root[data-skin='steel'] .reel__lens-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 200px;
+  height: 264px;
+  padding: 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 30px / 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 4px, oklch(0.82 0.01 250) 0 1.5px, oklch(0.32 0.01 250) 2.5px 3.5px, transparent 4px),
+    radial-gradient(circle at 50% calc(100% - 4px), oklch(0.82 0.01 250) 0 1.5px, oklch(0.32 0.01 250) 2.5px 3.5px, transparent 4px),
+    radial-gradient(circle at 4.5px 50%, oklch(0.82 0.01 250) 0 1.5px, oklch(0.32 0.01 250) 2.5px 3.5px, transparent 4px),
+    radial-gradient(circle at calc(100% - 4.5px) 50%, oklch(0.82 0.01 250) 0 1.5px, oklch(0.32 0.01 250) 2.5px 3.5px, transparent 4px),
+    conic-gradient(from 210deg, oklch(0.38 0.01 250), oklch(0.62 0.012 250), oklch(0.3 0.01 250), oklch(0.5 0.012 250), oklch(0.26 0.01 250), oklch(0.58 0.012 250), oklch(0.38 0.01 250));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: drop-shadow(0 10px 18px oklch(0 0 0 / 0.6));
+}
+
+/* Ember sights on the bezel, above and below the centre line (their own box: the bezel is masked to a ring). */
+:root[data-skin='steel'] .reel__lens-sights {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  width: 200px;
+  height: 264px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+:root[data-skin='steel'] .lens__sight {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  translate: -50% 0;
+}
+
+:root[data-skin='steel'] .lens__sight--top {
+  top: -2px;
+  border-top: 9px solid oklch(0.74 0.17 45);
+}
+
+:root[data-skin='steel'] .lens__sight--bottom {
+  bottom: -2px;
+  border-bottom: 9px solid oklch(0.74 0.17 45);
+}
+
 /* The marker sits over the lens. */
 :root[data-skin='steel'] .reel--lens .reel__marker {
   z-index: 3;
@@ -978,85 +1081,6 @@
   font-size: 12px;
   color: var(--text-3);
   text-align: center;
-}
-
-/* ---------- Upgrader, phones: the sticky mini bar «ставка — шанс — цель — ▶» ---------- */
-.up-mini {
-  display: none;
-}
-
-:root[data-skin='steel'][data-layout='phone'] .up-mini {
-  position: sticky;
-  top: calc(62px + env(safe-area-inset-top));
-  z-index: 6;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  margin: 12px calc(-1 * var(--gutter)) 0;
-  padding: 6px var(--gutter);
-  background: linear-gradient(180deg, oklch(0.25 0.009 250), oklch(0.2 0.008 250));
-  border-bottom: 1px solid oklch(0 0 0 / 0.5);
-  box-shadow: 0 8px 18px -12px oklch(0 0 0 / 0.9);
-}
-
-.up-mini__side {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  height: 46px;
-  padding: 0 8px;
-  border-radius: var(--r-sm);
-  background: oklch(0.16 0.006 250);
-  border: 1px solid oklch(1 0 0 / 0.06);
-}
-
-.up-mini__side.is-on {
-  border-color: var(--steel-cyan);
-}
-
-.up-mini__imgs {
-  display: flex;
-}
-
-.up-mini__imgs img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-}
-
-.up-mini__imgs img + img {
-  margin-left: -14px;
-}
-
-.up-mini__val {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font: 700 12px/1 var(--font-display);
-  white-space: nowrap;
-}
-
-.up-mini__hint {
-  font: 600 12px/1 var(--font-body);
-  color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.up-mini__chance {
-  min-width: 48px;
-  font: 700 13px/1 var(--font-display);
-  text-align: center;
-  color: var(--ember);
-}
-
-.up-mini__go {
-  width: 46px;
-  min-height: 46px;
-  padding: 0;
 }
 
 /* ---------- The gauge, polished: a machined rim, a glossy band, a lit edge on the fill ---------- */

@@ -381,6 +381,14 @@ export function Upgrader() {
             onClear={!busy && target ? () => setTargetId(null) : undefined}
           />
         </div>
+        {/* Right under the pair (2026-11-05, the owner: «кнопку апгрейд чуть сверху, чтоб телефонщики вниз не листали»). */}
+        <button type="button" className="btn btn--primary btn--lg btn--block up-go" disabled={!!hint || busy} onClick={start}>
+          {spinning ? 'Крутим…' : pending ? 'Секунду…' : (
+            <>
+              <Icon name="gauge" size={20} /> Апгрейд {liveChance !== null && <span className="up-go__chance">{formatChance(liveChance)}</span>}
+            </>
+          )}
+        </button>
         {stake && target && multiplier !== null && !result && (
           <dl className="up-summary">
             <div>
@@ -456,54 +464,7 @@ export function Upgrader() {
         <b>{sliderPct ?? (liveChance !== null ? Math.round(liveChance * 100) : '—')}%</b>
       </label>
 
-      <button type="button" className="btn btn--primary btn--lg btn--block up-go" disabled={!!hint || busy} onClick={start}>
-        {spinning ? 'Крутим…' : pending ? 'Секунду…' : (
-          <>
-            <Icon name="gauge" size={20} /> Апгрейд {liveChance !== null && <span className="up-go__chance">{formatChance(liveChance)}</span>}
-          </>
-        )}
-      </button>
 
-      {/* Phones («Сталь»): a slim bar that stays under the header while the lists below scroll — what you stake, what you
-          aim at, the chance and the spin button, without scrolling back up (the owner: «на телефоне удобно, не листая»). */}
-      {steel && (
-        <div className="up-mini" role="group" aria-label="Ставка и цель">
-          <button type="button" className={cx('up-mini__side', tab === 'mine' && 'is-on')} onClick={() => setTab('mine')}>
-            {stake ? (
-              <>
-                <span className="up-mini__imgs">
-                  {stake.items.slice(0, 3).map((b, i) => (
-                    <img key={i} src={b.image} alt="" />
-                  ))}
-                </span>
-                <span className="up-mini__val">
-                  <Coin size={11} /> {formatCoins(stakeValue)}
-                </span>
-              </>
-            ) : (
-              <span className="up-mini__hint">Ставка</span>
-            )}
-          </button>
-          <span className="up-mini__chance">{liveChance !== null ? <Rolling value={liveChance} format={formatChance} /> : '—'}</span>
-          <button type="button" className={cx('up-mini__side', tab === 'targets' && 'is-on')} onClick={() => setTab('targets')}>
-            {target ? (
-              <>
-                <span className="up-mini__imgs">
-                  <img src={target.image} alt="" />
-                </span>
-                <span className="up-mini__val">
-                  <Coin size={11} /> {formatCoins(target.price)}
-                </span>
-              </>
-            ) : (
-              <span className="up-mini__hint">Цель</span>
-            )}
-          </button>
-          <button type="button" className="btn btn--primary btn--sm up-mini__go" disabled={!!hint || busy} onClick={start} aria-label="Апгрейд">
-            <Icon name="gauge" size={16} />
-          </button>
-        </div>
-      )}
 
       <Tabs
         label="Предметы"

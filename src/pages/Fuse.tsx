@@ -92,14 +92,14 @@ export function Fuse() {
     const r = drop.result;
     Promise.all([sha256Hex(r.seed), sha256Hex(fuseMessage(r.seed))])
       .then(([h, k]) => {
-        const table = fuseTable(r.stakeValue, catalog.active);
+        const table = fuseTable(r.stakeValue, catalog.targets);
         if (alive) setVerified(h === r.hash && !!table && pickFuse(table, k).id === r.brainrotId);
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [drop, catalog.active]);
+  }, [drop, catalog.targets]);
 
   const busy = pending || (phase !== 'idle' && phase !== 'done');
   const frozen = !!me.user.frozen;
@@ -110,7 +110,7 @@ export function Fuse() {
     return item && b ? [{ item, b }] : [];
   });
   const stakeValue = round2(pickedItems.reduce((s, p) => s + p.b.price, 0));
-  const table = useMemo(() => (stakeValue > 0 ? fuseTable(stakeValue, catalog.active) : null), [stakeValue, catalog.active]);
+  const table = useMemo(() => (stakeValue > 0 ? fuseTable(stakeValue, catalog.targets) : null), [stakeValue, catalog.targets]);
   const problem = frozen
     ? 'Аккаунт заморожен — играть нельзя'
     : pickedItems.length < MIN_FUSE_ITEMS

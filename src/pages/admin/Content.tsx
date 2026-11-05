@@ -512,15 +512,16 @@ type CaseConfig = Data<typeof ConfigApi.listCaseConfigs>[number];
 /**
  * «Конфиги кейсов»: save everything about the cases under a name and load it back whenever («поменял шансы — не
  * зашло — вернул»). A load first saves the current state as an automatic copy (so it can be undone too); cases made
- * after the save are hidden, not deleted; brainrot prices come back only with the box ticked.
+ * after the save stay as they are (or, box unticked, are hidden — never deleted); brainrot prices come back only with the box ticked.
  */
 function CaseConfigs() {
   const list = useAdminQuery<CaseConfig[]>(['case-configs'], '/case-configs');
   const [name, setName] = useState('');
   const [prices, setPrices] = useState(false);
+  const [keepNew, setKeepNew] = useState(true);
   const save = useAdminAction((body: { name: string }) => adminApi('/case-configs', 'POST', body), { success: 'Конфиг сохранён' });
   const load = useAdminAction(
-    (id: number) => adminApi<{ name: string; cases: number; hidden: number; skipped: number; prices: number; healed: { name: string }[] }>(`/case-configs/${id}/load`, 'POST', { prices }),
+    (id: number) => adminApi<{ name: string; cases: number; hidden: number; skipped: number; prices: number; healed: { name: string }[] }>(`/case-configs/${id}/load`, 'POST', { prices, keepNew }),
     {
       success: (r) =>
         `Загружен «${r.name}»: кейсов ${r.cases}${r.hidden ? `, скрыто новых ${r.hidden}` : ''}${r.skipped ? `, пропущено удалённых брейнротов ${r.skipped}` : ''}${r.prices ? `, цен ${r.prices}` : ''}. Прошлое состояние — в автокопии${healedText(r)}`,
@@ -553,6 +554,12 @@ function CaseConfigs() {
       <label className="acheck">
         <input type="checkbox" checked={prices} onChange={(e) => setPrices(e.target.checked)} />
         <span>При загрузке вернуть и цены брейнротов (меняет апгрейдер, выводы и стоимость инвентарей)</span>
+      </label>
+      <label className="acheck">
+        <input type="checkbox" checked={keepNew} onChange={(e) => setKeepNew(e.target.checked)} />
+        <span>
+          Новые кейсы оставить как есть (созданные после сохранения конфига). Без галочки они скроются — не удалятся.
+        </span>
       </label>
       {!list.data ? (
         <Empty>Загружаем…</Empty>

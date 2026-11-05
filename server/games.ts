@@ -1,14 +1,13 @@
 import { MAX_OPEN_COUNT, OPEN_COUNTS, pickWeighted } from '../shared/cases';
 import { DICE_COLORS, countMatches, diceMultiplier, rollDice, type DiceColorId } from '../shared/dice';
 import { round2 } from '../shared/money';
-import { payoutFor } from '../shared/payout';
 import { currentPromo } from '../shared/promo';
 import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, maxUpgradeMultiplier, rollUpgrade, tooFar, upgradeChance } from '../shared/upgrader';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
-import { activeBrainrots, caseDropTable, rebalancing, toBrainrot } from './catalog';
+import { caseDropTable, rebalancing, toBrainrot } from './catalog';
 import { ms, num, one, q, tx } from './db';
-import { addCoins, addItemWager, addWager, deliverDrop, giveItems, payOut, recordDrop, spendCoins, stakeDemo, takeItem } from './economy';
+import { addCoins, addItemWager, addWager, deliverDrop, giveItems, recordDrop, spendCoins, stakeDemo, takeItem } from './economy';
 import { assertFreeGate } from './freeGate';
 import { grantConsolation, nickTagOk, takeNickCase } from './bonuses';
 import { bindReferral, notifyBound, referrerByCode } from './referrals';
@@ -76,24 +75,25 @@ export async function dice(v: Viewer, body: Body) {
     const faces = rollDice();
     const matches = countMatches(faces, color);
     const multiplier = diceMultiplier(matches);
-    const payout = multiplier ? payoutFor(stake.price * multiplier, await activeBrainrots(c)) : null;
-    const newItemId = payout ? await payOut(c, v.id, payout, 'dice', stake.demo) : null;
+    // A win pays the SAME brainrot back ×2 / ×3 (the owner, 2026-11-05: «закинул 45 Гарамы — выиграл, получил 2 Гарамы»),
+    // never another brainrot: the multiplier is a whole number of copies, so the value is exactly stake × multiplier.
+    const newItemIds = multiplier ? await giveItems(c, v.id, stake.brainrotId, 'dice', multiplier, stake.demo) : [];
     await c.query('UPDATE users SET dice_rolls = dice_rolls + 1 WHERE id = $1', [v.id]);
     await recordDrop(c, {
       userId: v.id,
       game: 'dice',
-      win: !!payout,
+      win: multiplier > 0,
       stakeValue: stake.price,
-      brainrotId: payout?.brainrot?.id,
-      coins: payout?.coins,
-      meta: { faces, color, multiplier },
+      brainrotId: multiplier ? stake.brainrotId : null,
+      payoutValue: round2(stake.price * multiplier),
+      meta: { faces, color, multiplier, count: multiplier },
       demo: stake.demo,
     });
     return {
       faces,
       matches,
       multiplier,
-      payout: payout ? { brainrotId: payout.brainrot?.id ?? null, coins: payout.coins, itemId: newItemId } : null,
+      payout: multiplier ? { brainrotId: stake.brainrotId, coins: 0, count: multiplier, itemId: newItemIds[0] ?? null } : null,
     };
   });
 }

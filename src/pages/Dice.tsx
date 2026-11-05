@@ -8,7 +8,6 @@ import { errorMessage } from '../api/client';
 import { act, holdMe, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { Brainrot } from '../../shared/types';
 import { DICE_COLORS, DICE_COUNT, DICE_RULES, type DiceColorId } from '../../shared/dice';
-import { payoutFor } from '../../shared/payout';
 import { cx, formatCoins, sleep } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -24,7 +23,7 @@ interface DiceResponse {
   faces: DiceColorId[];
   matches: number;
   multiplier: number;
-  payout: { brainrotId: string | null; coins: number; itemId: number | null } | null;
+  payout: { brainrotId: string | null; coins: number; count?: number; itemId: number | null } | null;
 }
 
 export function Dice() {
@@ -135,7 +134,9 @@ export function Dice() {
   function describe(o: DiceResponse): string {
     if (!o.payout) return `Совпадений: ${o.matches} — проигрыш`;
     const name = o.payout.brainrotId ? catalog.byId.get(o.payout.brainrotId)?.name : null;
-    const parts = [name, o.payout.coins ? `${formatCoins(o.payout.coins)} B` : null].filter(Boolean);
+    // The same brainrot ×2 / ×3 (older answers paid another brainrot + coins).
+    const count = o.payout.count ?? 1;
+    const parts = [name ? `${name}${count > 1 ? ` ×${count}` : ''}` : null, o.payout.coins ? `${formatCoins(o.payout.coins)} B` : null].filter(Boolean);
     return `x${o.multiplier}! Получено: ${parts.join(' + ')}`;
   }
 
@@ -208,7 +209,7 @@ export function Dice() {
         </button>
         <p className="hint">{hint ?? (fast ? 'Быстрый режим' : `Ставка на ${COLOR_LABEL[color!].toLowerCase()}`)}</p>
 
-        {stake && !rolling && !outcome && <PayoutPreview price={stake.price} catalog={catalog.active} />}
+        {stake && !rolling && !outcome && <PayoutPreview stake={stake} />}
 
         <p className={cx('result-line', outcome && (outcome.multiplier ? 'is-win' : 'is-lose'))} role="status">
           {outcome ? describe(outcome) : ' '}
@@ -243,25 +244,18 @@ export function Dice() {
   );
 }
 
-function PayoutPreview({ price, catalog }: { price: number; catalog: Brainrot[] }) {
+/** A win gives the staked brainrot back ×2 or ×3 — the same one, never another. */
+function PayoutPreview({ stake }: { stake: Brainrot }) {
   return (
     <ul className="preview">
-      {[2, 3].map((m) => {
-        const p = payoutFor(price * m, catalog);
-        return (
-          <li key={m}>
-            <span className="preview__mult">x{m}</span>
-            <span className="preview__value">
-              {p.brainrot?.name ?? 'монеты'}
-              {p.coins > 0 && (
-                <>
-                  {' '}+ <Coin size={12} /> {formatCoins(p.coins)}
-                </>
-              )}
-            </span>
-          </li>
-        );
-      })}
+      {[2, 3].map((m) => (
+        <li key={m}>
+          <span className="preview__mult">x{m}</span>
+          <span className="preview__value">
+            {stake.name} ×{m} · <Coin size={12} /> {formatCoins(stake.price * m)}
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }

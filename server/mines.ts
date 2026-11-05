@@ -166,7 +166,7 @@ async function cashOut(c: Queryable, r: RunRow): Promise<RunRow> {
   const userId = num(r.user_id);
   const stakeValue = num(r.stake_value);
   const multiplier = minesMultiplier(r.mines, r.picks.length);
-  const payout = payoutFor(stakeValue * multiplier, await activeBrainrots(c));
+  const payout = payoutFor(stakeValue * multiplier, await activeBrainrots(c, { mutants: true }));
   const itemId = await payOut(c, userId, payout, 'mines', r.demo);
   const paid = { brainrotId: payout.brainrot?.id ?? null, coins: payout.coins, itemId, value: payout.value };
   const { rows } = await c.query<RunRow>(

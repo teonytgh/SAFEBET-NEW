@@ -4,9 +4,10 @@ import { num, one, q, tx, type Queryable } from './db';
 import { addCoins, addItemWager, addWager, giveItems } from './economy';
 import { bad, forbidden, notFound } from './errors';
 import { setSetting } from './settings';
+import { notStaff } from './staff';
 import { notify } from './telegram';
 import { int, money, str } from './validate';
-import { MC_CASHOUT_MIN, MC_PER_ACTIVE_FRIEND, MC_RATE, isMskSaturday, mskDay, nextMskSaturday, type MerchantItem } from '../shared/mediaCoins';
+import { MC_CASHOUT_MIN, MC_LOSS_SHARE, MC_PER_ACTIVE_FRIEND, MC_RATE, isMskSaturday, mskDay, nextMskSaturday, type MerchantItem } from '../shared/mediaCoins';
 import { round2 } from '../shared/money';
 
 /**
@@ -57,8 +58,13 @@ export async function mediaCoinsInfo(userId: number) {
       [userId],
     ),
     one<{ n: string }>(`SELECT count(*) AS n FROM media_coin_log WHERE user_id = $1 AND reason = 'cashout' AND ref = $2`, [userId, mskDay()]),
-    // The piggy bank: what friends' first deposits have put in so far.
-    one<{ n: string; mc: string }>(`SELECT count(*) AS n, coalesce(sum(amount), 0) AS mc FROM media_coin_log WHERE user_id = $1 AND reason = 'friend'`, [userId]),
+    // The piggy bank: friends' first deposits (+5 MC each) and the share of what they lost (MC_LOSS_SHARE).
+    one<{ n: string; mc: string; loss: string }>(
+      `SELECT count(*) FILTER (WHERE reason = 'friend') AS n, coalesce(sum(amount) FILTER (WHERE reason = 'friend'), 0) AS mc,
+              coalesce(sum(amount) FILTER (WHERE reason = 'loss'), 0) AS loss
+       FROM media_coin_log WHERE user_id = $1 AND reason IN ('friend', 'loss')`,
+      [userId],
+    ),
     merchantHidden(),
   ]);
   return {
@@ -69,7 +75,7 @@ export async function mediaCoinsInfo(userId: number) {
     cashedToday: num(cashed?.n) > 0,
     nextSaturday: nextMskSaturday(),
     perFriend: MC_PER_ACTIVE_FRIEND,
-    piggy: { friends: num(piggy?.n), mc: num(piggy?.mc) },
+    piggy: { friends: num(piggy?.n), mc: round2(num(piggy?.mc) + num(piggy?.loss)), fromLosses: num(piggy?.loss), lossShare: MC_LOSS_SHARE },
     merchantHidden: hidden,
     log: log.map((l) => ({ amount: num(l.amount), reason: l.reason, at: Date.parse(l.created_at) })),
     chat: await mediaChatLink(),
@@ -299,3 +305,39 @@ export async function mediaCoinBalances() {
   return Object.fromEntries(rows.map((r) => [num(r.id), { mc: num(r.media_coins), active: num(r.active), deposits: num(r.deposits) }]));
 }
 
+
+/**
+ * The tick, once per MSK day: every media partner gets MC_LOSS_SHARE of the net loss of their friends (players bound to
+ * them) in cases and battles the day before — real stakes only, staff excluded. One set-based statement; the unique
+ * (user_id, ref) WHERE reason = 'loss' index and the `media_loss_day` setting make it once per day.
+ */
+export async function payMediaLossShare(now = Date.now()): Promise<number> {
+  const day = mskDay(now - 86_400_000);
+  const done = await one<{ v: string }>(`SELECT value #>> '{}' AS v FROM settings WHERE key = 'media_loss_day'`);
+  if (done?.v === day) return 0;
+  return tx(async (c) => {
+    const r = await c.query(
+      `WITH loss AS (
+         SELECT u.referred_by AS partner, sum(d.stake_value - d.payout_value) AS net
+         FROM drops d
+         JOIN users u ON u.id = d.user_id
+         JOIN users p ON p.id = u.referred_by AND p.media_platform IS NOT NULL
+         WHERE d.game IN ('case', 'battle') AND NOT d.demo
+           AND d.created_at >= ($1::date)::timestamp AT TIME ZONE 'Europe/Moscow'
+           AND d.created_at < ($1::date + 1)::timestamp AT TIME ZONE 'Europe/Moscow'
+           AND ${notStaff('d.user_id')}
+         GROUP BY u.referred_by
+       ),
+       pay AS (
+         INSERT INTO media_coin_log (user_id, amount, reason, ref)
+         SELECT partner, round(net * $2, 2), 'loss', $1 FROM loss WHERE round(net * $2, 2) > 0
+         ON CONFLICT (user_id, ref) WHERE reason = 'loss' DO NOTHING
+         RETURNING user_id, amount
+       )
+       UPDATE users u SET media_coins = media_coins + pay.amount FROM pay WHERE u.id = pay.user_id`,
+      [day, MC_LOSS_SHARE],
+    );
+    await setSetting(c, 'media_loss_day', day);
+    return r.rowCount ?? 0;
+  });
+}

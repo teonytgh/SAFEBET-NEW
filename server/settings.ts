@@ -108,6 +108,7 @@ export type SettingKey =
   | 'merchant_hidden'
   | 'crash_global'
   | 'mutation_power'
+  | 'media_loss_day'
   | 'tacos'
   | 'deposit_open'
   | 'announcement'

@@ -75,7 +75,7 @@ async function settle(c: Queryable, r: RoundRow, now: number, manual: boolean): 
     await recordDrop(c, { userId, game: 'crash', win: false, stakeValue: stake, meta: { crashPoint: t.crashPoint }, demo });
     return finished({ ...r, status: 'crashed' });
   }
-  const payout: Payout = payoutFor(stake * cashAt, await activeBrainrots(c));
+  const payout: Payout = payoutFor(stake * cashAt, await activeBrainrots(c, { mutants: true }));
   const itemId = await payOut(c, userId, payout, 'crash', demo);
   await c.query(`UPDATE crash_rounds SET status = 'cashed', cashed_at = $2, finished_at = now() WHERE id = $1`, [r.id, cashAt]);
   await recordDrop(c, {
