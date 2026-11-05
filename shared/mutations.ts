@@ -1,40 +1,46 @@
 import type { Brainrot } from './types';
 
 /**
- * Mutated brainrots (2026-11-05, the owner: «систему мутации … 15 мутаций, у всех свои брейнроты, сверху иконка»).
- * Every regular brainrot has one catalog row per mutation — a real item with its own id, price, name, status and
- * «в наличии» — whose name starts with the mutation («Candy Dragon Cannelloni») and whose picture is the base one
- * with the mutation's icon drawn over the head (`MutMark`; the picture is never copied). Prices follow the base by
- * the mutation's multiplier until an admin sets one by hand (`price_manual`). The multipliers are the competitor's
- * market ratios for Dragon Cannelloni (973 B → Gold 994, Crystal 2 027…) carried over to our prices; Rainbow ×1.5 and
- * Galaxy ×1.3 are the owner's.
+ * Mutated brainrots (2026-11-05, the owner: «систему мутации … 15 мутаций, у всех свои брейнроты»). Every regular
+ * brainrot has one catalog row per mutation — a real item with its own id, price, name, status and «в наличии» — whose
+ * name starts with the mutation («Candy Dragon Cannelloni») and whose picture is its own art or the base's.
+ *
+ * Price = base × the mutation's multiplier at the base's price × the admin's correction (default 1), until an admin sets
+ * one by hand (`price_manual`). As in the competitor's market (the owner's screenshots), a mutation adds more the dearer
+ * the brainrot: Lava is ×1.45 on Dragon Cannelloni (973 B), ×2.85 on Strawberry Elephant (42 509 B), ×5.25 on Headless
+ * Horseman (232 000 B). `curve` = the multiplier at those three prices (`CURVE_PRICES`), straight lines in log-price
+ * between them, flat outside. Points the screenshots don't show are estimated from the neighbouring mutations, in the
+ * order of the game's income multipliers. The same curve lives in SQL (`mutation_mult`, migration `mutation_prices`).
  */
 
+export const CURVE_PRICES = [973, 42509, 232000] as const;
+
 export const MUTATIONS = [
-  { id: 'candy', label: 'Candy', mult: 1.28 },
-  { id: 'gold', label: 'Gold', mult: 1.02 },
-  { id: 'diamond', label: 'Diamond', mult: 1.03 },
-  { id: 'rainbow', label: 'Rainbow', mult: 1.5 },
-  { id: 'bloodrot', label: 'Bloodrot', mult: 2.17 },
-  { id: 'lava', label: 'Lava', mult: 1.45 },
-  { id: 'galaxy', label: 'Galaxy', mult: 1.3 },
-  { id: 'yinyang', label: 'Yin Yang', mult: 1.62 },
-  { id: 'radioactive', label: 'Radioactive', mult: 1.57 },
-  { id: 'cursed', label: 'Cursed', mult: 1.59 },
-  { id: 'divine', label: 'Divine', mult: 1.59 },
-  { id: 'cyber', label: 'Cyber', mult: 1.65 },
-  { id: 'phantom', label: 'Phantom', mult: 1.73 },
-  { id: 'crystal', label: 'Crystal', mult: 2.08 },
-  { id: 'eclipse', label: 'Eclipse', mult: 2.15 },
+  { id: 'candy', label: 'Candy', curve: [1.28, 2.11, 3.65] },
+  { id: 'gold', label: 'Gold', curve: [1.02, 1.01, 1.01] },
+  { id: 'diamond', label: 'Diamond', curve: [1.03, 1.02, 1.02] },
+  { id: 'rainbow', label: 'Rainbow', curve: [1.62, 3.0, 5.8] },
+  { id: 'bloodrot', label: 'Bloodrot', curve: [2.17, 3.12, 6.08] },
+  { id: 'lava', label: 'Lava', curve: [1.45, 2.85, 5.25] },
+  { id: 'galaxy', label: 'Galaxy', curve: [1.61, 3.02, 5.86] },
+  { id: 'yinyang', label: 'Yin Yang', curve: [1.62, 2.86, 5.81] },
+  { id: 'radioactive', label: 'Radioactive', curve: [1.57, 2.98, 5.76] },
+  { id: 'cursed', label: 'Cursed', curve: [1.59, 2.74, 5.17] },
+  { id: 'divine', label: 'Divine', curve: [1.59, 2.95, 5.69] },
+  { id: 'cyber', label: 'Cyber', curve: [1.66, 3.15, 6.16] },
+  { id: 'phantom', label: 'Phantom', curve: [1.73, 3.4, 6.76] },
+  { id: 'crystal', label: 'Crystal', curve: [2.08, 3.6, 7.24] },
+  { id: 'eclipse', label: 'Eclipse', curve: [2.15, 3.9, 7.96] },
 ] as const;
 
 export type MutationId = (typeof MUTATIONS)[number]['id'];
-export type MutationMults = Record<MutationId, number>;
+/** The admin's correction per mutation (setting `mutation_power`): 1 = the market curve. */
+export type MutationPower = Record<MutationId, number>;
 
 export const MUTATION_IDS: readonly MutationId[] = MUTATIONS.map((m) => m.id);
-export const DEFAULT_MUTATION_MULTS = Object.fromEntries(MUTATIONS.map((m) => [m.id, m.mult])) as MutationMults;
-export const MIN_MUTATION_MULT = 0.5;
-export const MAX_MUTATION_MULT = 20;
+export const DEFAULT_MUTATION_POWER = Object.fromEntries(MUTATIONS.map((m) => [m.id, 1])) as MutationPower;
+export const MIN_MUTATION_POWER = 0.2;
+export const MAX_MUTATION_POWER = 5;
 
 const BY_ID = new Map<string, (typeof MUTATIONS)[number]>(MUTATIONS.map((m) => [m.id, m]));
 
@@ -47,19 +53,34 @@ export const mutantId = (baseId: string, mutation: MutationId): string => `${bas
 /** «Candy Dragon Cannelloni». */
 export const mutantName = (mutation: MutationId | string, baseName: string): string => `${mutationLabel(mutation)} ${baseName}`;
 
-/** Base price × multiplier: whole coins from 100 B, cents below (never zero). Same rule as the SQL in the migration. */
+/** The mutation's market multiplier for a base of this price (the SQL `mutation_mult` is the same). */
+export function mutationMult(mutation: MutationId, basePrice: number): number {
+  const c = BY_ID.get(mutation)!.curve;
+  const x = Math.log(Math.max(basePrice, 0.01));
+  const [x1, x2, x3] = CURVE_PRICES.map(Math.log) as [number, number, number];
+  if (x <= x1) return c[0];
+  if (x <= x2) return c[0] + ((c[1] - c[0]) * (x - x1)) / (x2 - x1);
+  if (x <= x3) return c[1] + ((c[2] - c[1]) * (x - x2)) / (x3 - x2);
+  return c[2];
+}
+
+/** Base price × multiplier: whole coins from 100 B, cents below (never zero). Same rule as the SQL. */
 export function mutantPrice(basePrice: number, mult: number): number {
   const raw = basePrice * mult;
   return raw >= 100 ? Math.round(raw) : Math.max(0.01, Math.round(raw * 100) / 100);
 }
 
-/** Saved multipliers over the defaults; anything unreadable falls back. */
-export function readMutationMults(v: unknown): MutationMults {
-  const out = { ...DEFAULT_MUTATION_MULTS };
+/** A copy's automatic price: base × curve × the admin's correction. */
+export const autoMutantPrice = (mutation: MutationId, basePrice: number, power = 1): number =>
+  mutantPrice(basePrice, mutationMult(mutation, basePrice) * power);
+
+/** Saved corrections over the defaults; anything unreadable falls back. */
+export function readMutationPower(v: unknown): MutationPower {
+  const out = { ...DEFAULT_MUTATION_POWER };
   if (v && typeof v === 'object') {
     for (const id of MUTATION_IDS) {
       const x = Number((v as Record<string, unknown>)[id]);
-      if (Number.isFinite(x) && x >= MIN_MUTATION_MULT && x <= MAX_MUTATION_MULT) out[id] = x;
+      if (Number.isFinite(x) && x >= MIN_MUTATION_POWER && x <= MAX_MUTATION_POWER) out[id] = x;
     }
   }
   return out;

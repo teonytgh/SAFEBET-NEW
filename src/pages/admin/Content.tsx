@@ -339,7 +339,7 @@ function MutantCatalog({ tabs }: { tabs: ReactNode }) {
             <span className="amut-tile__text">
               <span className="amut-tile__name">{m.label}</span>
               <span className="amut-tile__meta">
-                ×{String(m.mult).replace('.', ',')} · {m.total} шт.{m.inStock ? ` · в наличии ${m.inStock}` : ''}
+                {m.curve.map((x) => `×${String(x).replace('.', ',')}`).join(' → ')} · {m.total} шт.{m.inStock ? ` · в наличии ${m.inStock}` : ''}
               </span>
             </span>
           </button>
@@ -357,9 +357,9 @@ function MutantSection({ section, tabs, onBack }: { section: Data<typeof MutApi.
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'asc' | 'desc' | 'name'>('asc');
   const [editing, setEditing] = useState<EditRow | null>(null);
-  const [mult, setMult] = useState(String(section.mult).replace('.', ','));
-  const saveMult = useAdminAction((value: string) => adminApi<{ repriced: number }>(`/mutations/${section.id}/mult`, 'POST', { mult: value }), {
-    success: (r) => `Множитель сохранён · пересчитано цен: ${r.repriced}`,
+  const [mult, setMult] = useState(String(section.power).replace('.', ','));
+  const saveMult = useAdminAction((value: string) => adminApi<{ repriced: number }>(`/mutations/${section.id}/power`, 'POST', { power: value }), {
+    success: (r) => `Поправка сохранена · пересчитано цен: ${r.repriced}`,
     catalog: true,
   });
   const rows = useMemo(() => {
@@ -380,17 +380,19 @@ function MutantSection({ section, tabs, onBack }: { section: Data<typeof MutApi.
       <p className="acard__text amut-head">
         <MutIcon id={section.id} size={36} />
         <span>
-          Цена копии = обычный × множитель. Копии со своей ценой ({section.manual}) множитель не трогает.
+          Цена копии = обычный × множитель мутации, и чем дороже брейнрот, тем больше множитель (как на рынке): дешёвый ×
+          {String(section.curve[0]).replace('.', ',')}, около 42 000 B ×{String(section.curve[1]).replace('.', ',')}, от 232 000 B ×
+          {String(section.curve[2]).replace('.', ',')}. Копии со своей ценой ({section.manual}) это не трогает.
         </span>
       </p>
-      <Field label="Множитель мутации" hint="Например 1,28 — на 28% дороже обычного">
+      <Field label="Поправка" hint="1 — цены как на рынке; 1,2 — все цены этой мутации на 20% выше, 0,8 — на 20% ниже">
         <span className="ainput">
           ×
-          <input inputMode="decimal" value={mult} onChange={(e) => setMult(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))} aria-label="Множитель" />
+          <input inputMode="decimal" value={mult} onChange={(e) => setMult(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))} aria-label="Поправка" />
           <button
             type="button"
             className="btn btn--primary btn--sm"
-            disabled={saveMult.isPending || !(multValue > 0) || multValue === section.mult}
+            disabled={saveMult.isPending || !(multValue > 0) || multValue === section.power}
             onClick={() => saveMult.mutate(mult)}
           >
             Пересчитать

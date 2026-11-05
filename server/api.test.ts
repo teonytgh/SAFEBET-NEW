@@ -13,7 +13,7 @@ import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { healCases } from './caseHealth';
 import { activeBrainrots, allBrainrots } from './catalog';
-import { MUTATIONS, mutantArt, mutantId, mutantName, mutantPrice, unpackBrainrots } from '../shared/mutations';
+import { MUTATIONS, autoMutantPrice, mutantArt, mutantId, mutantName, mutationMult, unpackBrainrots } from '../shared/mutations';
 import { useCryptoApi } from './crypto';
 import { ensureSchema } from './autoMigrate';
 import { verifyLiveTicket, withLiveScope } from './live';
@@ -3963,13 +3963,25 @@ describe('mutated brainrots (shared/mutations.ts)', () => {
     const gold = mutantId(id, 'gold');
     const lava = mutantId(id, 'lava');
     expect(await row(candy)).toMatchObject({ name: 'Candy Mutant Test', image: url, withdrawable: false, price_manual: false });
-    expect(Number((await row(candy)).price)).toBe(mutantPrice(200, 1.28));
+    expect(Number((await row(candy)).price)).toBe(autoMutantPrice('candy', 200));
     const section = await ok(OWNER, 'GET', '/api/admin/mutations/candy');
     expect(section.find((m: { id: string }) => m.id === candy)).toMatchObject({ base: id, baseName: 'Mutant Test', basePrice: 200, priceManual: false });
     const tiles = await ok(OWNER, 'GET', '/api/admin/mutations');
     expect(tiles).toHaveLength(15);
-    expect(tiles.find((t: { id: string }) => t.id === 'rainbow')).toMatchObject({ mult: 1.5 });
-    expect(tiles.find((t: { id: string }) => t.id === 'galaxy')).toMatchObject({ mult: 1.3 });
+    expect(tiles.find((t: { id: string }) => t.id === 'lava')).toMatchObject({ power: 1, curve: [1.45, 2.85, 5.25] });
+    // The market curve (the owner's screenshots): the dearer the brainrot, the more a mutation adds.
+    expect(mutationMult('lava', 973)).toBeCloseTo(1.45, 5);
+    expect(mutationMult('lava', 42509)).toBeCloseTo(2.85, 5);
+    expect(mutationMult('lava', 232000)).toBeCloseTo(5.25, 5);
+    expect(mutationMult('lava', 5)).toBe(1.45);
+    expect(mutationMult('lava', 5_000_000)).toBe(5.25);
+    expect(mutationMult('lava', 10000)).toBeGreaterThan(1.45);
+    expect(mutationMult('lava', 10000)).toBeLessThan(2.85);
+    // The SQL curve is the same.
+    for (const [m, price] of [['lava', 973], ['candy', 10000], ['eclipse', 100000], ['gold', 1]] as const) {
+      const sqlMult = Number((await pool.query('SELECT mutation_mult($1, $2) AS v', [m, price])).rows[0].v);
+      expect(sqlMult).toBeCloseTo(mutationMult(m, price), 6);
+    }
     // The regular catalog list keeps only regular brainrots.
     expect((await ok(OWNER, 'GET', '/api/admin/brainrots')).some((b: { mutation?: string }) => b.mutation)).toBe(false);
     // An own price for one copy, an own name for another.
@@ -3979,19 +3991,19 @@ describe('mutated brainrots (shared/mutations.ts)', () => {
     const { url: url2 } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
     await ok(OWNER, 'PATCH', `/api/admin/brainrots/${id}`, { price: 300, name: 'Mutant Two', image: url2, status: 'hidden' });
     expect(await row(candy)).toMatchObject({ name: 'Candy Mutant Two', image: url2, status: 'hidden' });
-    expect(Number((await row(candy)).price)).toBe(mutantPrice(300, 1.28));
+    expect(Number((await row(candy)).price)).toBe(autoMutantPrice('candy', 300));
     expect(Number((await row(gold)).price)).toBe(999);
     expect((await row(lava)).name).toBe('Моя лава');
     // «Вернуть авто-цену».
     await ok(OWNER, 'PATCH', `/api/admin/brainrots/${gold}`, { priceAuto: true });
     expect(await row(gold)).toMatchObject({ price_manual: false });
-    expect(Number((await row(gold)).price)).toBe(mutantPrice(300, 1.02));
-    // A new multiplier re-prices the section's automatic copies.
-    await ok(OWNER, 'POST', '/api/admin/mutations/candy/mult', { mult: '2' });
-    expect(Number((await row(candy)).price)).toBe(600);
-    expect((await call(OWNER, 'POST', '/api/admin/mutations/candy/mult', { mult: 0 })).status).toBe(400);
-    await ok(OWNER, 'POST', '/api/admin/mutations/candy/mult', { mult: 1.28 });
-    expect(Number((await row(candy)).price)).toBe(mutantPrice(300, 1.28));
+    expect(Number((await row(gold)).price)).toBe(autoMutantPrice('gold', 300));
+    // A correction re-prices the section's automatic copies.
+    await ok(OWNER, 'POST', '/api/admin/mutations/candy/power', { power: '2' });
+    expect(Number((await row(candy)).price)).toBe(autoMutantPrice('candy', 300, 2));
+    expect((await call(OWNER, 'POST', '/api/admin/mutations/candy/power', { power: 0 })).status).toBe(400);
+    await ok(OWNER, 'POST', '/api/admin/mutations/candy/power', { power: 1 });
+    expect(Number((await row(candy)).price)).toBe(autoMutantPrice('candy', 300));
     // Players see none of it.
     expect((await call(ALICE, 'GET', '/api/admin/mutations')).status).toBe(403);
     // A copy in stock for withdrawals only when an admin says so.
