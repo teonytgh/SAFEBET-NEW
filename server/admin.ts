@@ -751,8 +751,8 @@ export async function updateSettings(admin: Viewer, body: Body) {
 
 export async function adminBrainrots() {
   // Counted once per table (not per catalog row): the inventory grows with every player.
-  const usage = await q<{ id: string; owned: string; in_cases: string }>(
-    `SELECT b.id, coalesce(i.n, 0) AS owned, coalesce(ci.n, 0) AS in_cases
+  const usage = await q<{ id: string; owned: string; in_cases: string; no_mutations: boolean }>(
+    `SELECT b.id, coalesce(i.n, 0) AS owned, coalesce(ci.n, 0) AS in_cases, b.no_mutations
      FROM brainrots b
      LEFT JOIN (SELECT brainrot_id, count(*) AS n FROM inventory GROUP BY brainrot_id) i ON i.brainrot_id = b.id
      LEFT JOIN (SELECT brainrot_id, count(*) AS n FROM case_items GROUP BY brainrot_id) ci ON ci.brainrot_id = b.id
@@ -762,7 +762,7 @@ export async function adminBrainrots() {
   // The mutated copies have their own section (GET /api/admin/mutations/:id), one mutation at a time.
   return (await allBrainrots())
     .filter((b) => b.status !== 'deleted' && !b.mutation)
-    .map((b) => ({ ...b, owned: num(map.get(b.id)?.owned), inCases: num(map.get(b.id)?.in_cases) }));
+    .map((b) => ({ ...b, owned: num(map.get(b.id)?.owned), inCases: num(map.get(b.id)?.in_cases), noMutations: map.get(b.id)?.no_mutations === true }));
 }
 
 function slugify(name: string): string {
@@ -798,8 +798,9 @@ export async function createBrainrot(admin: Viewer, body: Body) {
       kind === 'brainrot' && body.withdrawable !== false,
       kind,
     ]);
-    // A new regular brainrot comes with its 15 mutated copies (shared/mutations.ts).
-    const mutants = kind === 'brainrot' ? await createMutants(c, [id]) : 0;
+    // A new regular brainrot comes with its 15 mutated copies (shared/mutations.ts); a gear («Гирсы») gets none.
+    if (kind === 'brainrot' && body.noMutations === true) await c.query('UPDATE brainrots SET no_mutations = true WHERE id = $1', [id]);
+    const mutants = kind === 'brainrot' && body.noMutations !== true ? await createMutants(c, [id]) : 0;
     await log(c, admin, 'brainrot_create', null, { id, name, price, kind, mutants });
   });
   return { id };
@@ -831,6 +832,9 @@ export async function updateBrainrot(admin: Viewer, idParam: string, body: Body)
     // A coin prize never becomes withdrawable.
     sets[sets.length - 1] += ` AND kind = 'brainrot'`;
   }
+  // A gear («Гирсы») has no mutated copies: switching it on deletes them, off creates them.
+  const noMutations = body.noMutations === undefined ? undefined : bool(body.noMutations);
+  if (noMutations !== undefined) add('no_mutations', noMutations);
   if (!sets.length && !priceAuto) throw bad('invalid', 'Нечего менять');
   await tx(async (c) => {
     const { rows: was } = await c.query<{ name: string; image: string; status: string; price: string; base_id: string | null; kind: string }>(
@@ -848,7 +852,10 @@ export async function updateBrainrot(admin: Viewer, idParam: string, body: Body)
       changes.price = 'auto';
     }
     // A regular brainrot's copies follow its price, name, picture and status (where the admin didn't set their own).
-    const synced = !mutant && before.kind === 'brainrot' ? await syncMutants(c, idParam, before) : 0;
+    if (mutant && noMutations !== undefined) throw bad('invalid', 'Это уже мутация');
+    if (noMutations === true) await deleteMutants(c, idParam);
+    if (noMutations === false && before.kind === 'brainrot') await createMutants(c, [idParam]);
+    const synced = !mutant && before.kind === 'brainrot' && noMutations !== true ? await syncMutants(c, idParam, before) : 0;
     await log(c, admin, 'brainrot_update', null, { id: idParam, ...changes, ...(synced ? { mutants: synced } : {}) });
   });
   // A new price can leave a case without anything cheaper than itself; fix those right away.

@@ -38,8 +38,9 @@ export async function createMutants(c: Queryable, baseIds: string[]): Promise<nu
     `INSERT INTO brainrots (id, name, price, image, status, withdrawable, kind, base_id, mutation)
      SELECT b.id || '--' || m.id, m.label || ' ' || b.name, ${autoPriceSql('b.price', 'm.id', 'm.mult')}, b.image, b.status, false, 'brainrot', b.id, m.id
      FROM brainrots b CROSS JOIN unnest($2::text[], $3::text[], $4::numeric[]) AS m (id, label, mult)
-     WHERE b.id = ANY($1::text[]) AND b.base_id IS NULL AND b.kind = 'brainrot' AND b.status <> 'deleted'
-     ON CONFLICT DO NOTHING`,
+     WHERE b.id = ANY($1::text[]) AND b.base_id IS NULL AND b.kind = 'brainrot' AND b.status <> 'deleted' AND NOT b.no_mutations
+     ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, name = EXCLUDED.name, price = EXCLUDED.price, price_manual = false, updated_at = now()
+       WHERE brainrots.status = 'deleted'`,
     [baseIds, ids, labels, mults],
   );
   return r.rowCount ?? 0;
@@ -202,7 +203,7 @@ export async function setMutationPower(admin: Viewer, mutationParam: string, bod
 export async function fillMutants(admin: Viewer) {
   if (!admin.isAdmin) throw forbidden('Только для админов');
   return tx(async (c) => {
-    const { rows } = await c.query<{ id: string }>(`SELECT id FROM brainrots WHERE base_id IS NULL AND kind = 'brainrot' AND status <> 'deleted'`);
+    const { rows } = await c.query<{ id: string }>(`SELECT id FROM brainrots WHERE base_id IS NULL AND kind = 'brainrot' AND status <> 'deleted' AND NOT no_mutations`);
     const created = await createMutants(c, rows.map((r) => r.id));
     await c.query('INSERT INTO admin_log (admin_id, action, details) VALUES ($1, $2, $3::jsonb)', [admin.id, 'mutants_fill', JSON.stringify({ created })]);
     return { created };

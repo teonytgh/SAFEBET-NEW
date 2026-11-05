@@ -23,6 +23,7 @@ import mutations from '../netlify/database/migrations/20261127100000_mutations.s
 import mutationArt from '../netlify/database/migrations/20261128100000_mutation_art.sql';
 import mutationPrices from '../netlify/database/migrations/20261129100000_mutation_prices.sql';
 import caseMutants from '../netlify/database/migrations/20261130100000_case_mutants.sql';
+import gearsChances from '../netlify/database/migrations/20261201100000_gears_chances.sql';
 import { q, tx } from './db';
 
 /**
@@ -59,6 +60,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261128100000_mutation_art.sql', sql: mutationArt },
   { name: '20261129100000_mutation_prices.sql', sql: mutationPrices },
   { name: '20261130100000_case_mutants.sql', sql: caseMutants },
+  { name: '20261201100000_gears_chances.sql', sql: gearsChances },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

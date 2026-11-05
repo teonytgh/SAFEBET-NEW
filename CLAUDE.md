@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations, mutation_art, mutation_prices, case_mutants). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations, mutation_art, mutation_prices, case_mutants, gears_chances). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`, optional `YOUTUBE_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -280,7 +280,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   mutation at a time. The snapshot script carries the three columns. One-off Worker migration `case_mutants` (the owner: «на всех кейсах пару
   брейнротов заменить на мутационный, самый близкий по цене, шансы не менять»): in every case two regular items became
   the closest-priced mutated copy of ANOTHER brainrot (±3 %, own art first), keeping `fixed_chance`; guarded by the
-  setting `case_mutants_swap` (local dev applies files twice); the tests skip it like the snapshots and test it alone.
+  setting `case_mutants_swap` (local dev applies files twice); the tests skip it like the snapshots and test it alone. Gears («Гирсы»: the slaps, Bloodmoon Hammer, Cupid
+  Wings, Santa's Sleigh, Wave Rider, Witch Broom — the owner: «слепы это гирсы, они не брейнроты») have no copies:
+  `brainrots.no_mutations` (Worker migration `gears_chances`, admin brainrot editor «Гир — без мутаций»; on = copies
+  deleted and their case rows moved to the closest-priced real copy, off = copies made again); `createMutants` and «Создать
+  недостающие» skip them. The same migration turned «Невозможно» (fixed 0) into 0.00001 = 0,001 % — the owner wants such
+  prizes seen in the case; the editor's third chance button is now «Почти 0» (NEAR_ZERO in Content.tsx), 0 still reads as it.
 - Upgrader minimum stake: none since 2026-11-03 (the owner: «хоть от 1 монетного брейнрота»; it was 10 B since iteration
   38): `MIN_UPGRADE_STAKE` 0.01 B — any brainrot.
 - Wagering ×2 since iteration 38 (the owner: «отыгрыш до х2»): Worker migration `wager_x2` set `withdraw_rules`
@@ -719,8 +724,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   35 / 30 / 20 / 10 / 5 %), hand-set chances, brainrots picked by price when the migration ran. Opened for tickets only,
   one at a time (`no_tickets`), never in battles, ×3/×5, quests or cashback (the drop has stake 0 and `meta.tickets`);
   the healer skips them. The owner also asked for «крутые брейнроты» with chance «Невозможно» inside: they are there
-  (the three dearest brainrots, fixed 0) and, like every zero-chance item, players don't see them — showing a prize
-  that can't drop would mislead (same line as the FUSE decoration refusal). Art: `scripts/blender/ticket_cases.py`
+  (the three dearest brainrots, fixed 0 — since 2026-11-05 0.00001 = 0,001 %, a real tiny chance, so players see
+  them; a prize at exactly 0 would still be hidden — showing what can't drop would mislead). Art: `scripts/blender/ticket_cases.py`
   → `public/cases/eclipse|candy.webp`. «Экономика» shows tickets handed out and what ticket cases really dropped.
 - The Meowl tour (iteration 32; `src/components/Tour.tsx` — a lazy chunk —, state in `src/store/tour.ts`, Meowl in
   `Meowl.tsx` + `src/styles/meowl.css`): after the 18+ screen a new player (`users.onboarded_at` NULL; players who had

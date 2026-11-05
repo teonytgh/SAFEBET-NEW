@@ -2470,7 +2470,7 @@ describe('iteration 31: 18+, ranks, quests, partners, sources, economy, clean-up
 });
 
 describe('iteration 32: tickets, ticket cases, the Meowl tour', () => {
-  it('ticket cases: in «Бесплатные», opened for tickets only, one at a time; zero-chance items are hidden from players', { timeout: 30_000 }, async () => {
+  it('ticket cases: in «Бесплатные», opened for tickets only, one at a time; their «почти 0» prizes are shown', { timeout: 30_000 }, async () => {
     const U = 3701;
     await ok(U, 'GET', '/api/me');
     const cat = await ok(U, 'GET', '/api/catalog');
@@ -2485,11 +2485,13 @@ describe('iteration 32: tickets, ticket cases, the Meowl tour', () => {
     for (const id of ['eclipse', 'candy']) {
       const table = admin.find((c: { id: string }) => c.id === id).items as { brainrotId: string; weight: number; fixed: number | null }[];
       expect(table.every((i) => i.fixed !== null)).toBe(true);
-      expect(table.filter((i) => i.fixed === 0)).toHaveLength(3);
+      // The three «крутые» brainrots were «Невозможно» (0); since 2026-11-05 (migration `gears_chances`, the owner) they
+      // are 0.00001 = 0,001 %: a real, tiny chance, so players see them in the case.
+      expect(table.filter((i) => i.fixed === 0.00001)).toHaveLength(3);
+      expect(table.filter((i) => i.fixed === 0)).toHaveLength(0);
       expect(table.reduce((sum, i) => sum + i.weight, 0)).toBeCloseTo(1, 6);
       const shown = cat.cases.find((c: { id: string }) => c.id === id).items as { brainrotId: string }[];
-      expect(shown).toHaveLength(table.length - 3);
-      for (const z of table.filter((i) => i.fixed === 0)) expect(shown.some((i) => i.brainrotId === z.brainrotId)).toBe(false);
+      expect(shown).toHaveLength(table.length);
     }
     expect(admin.find((c: { id: string }) => c.id === 'eclipse').items.find((i: { brainrotId: string }) => i.brainrotId === 'coins-10').fixed).toBeCloseTo(0.68, 6);
     // No tickets — no case; coins don't help.
@@ -3918,7 +3920,7 @@ describe('mutated brainrots (shared/mutations.ts)', () => {
   const count = async (sql: string) => Number((await pool.query(sql)).rows[0].n);
 
   it('every regular brainrot has its 15 copies; the migration runs twice without duplicates and touches nothing else', async () => {
-    const bases = (await pool.query(`SELECT id, name, image, status FROM brainrots WHERE base_id IS NULL AND kind = 'brainrot' AND status <> 'deleted'`)).rows;
+    const bases = (await pool.query(`SELECT id, name, image, status FROM brainrots WHERE base_id IS NULL AND kind = 'brainrot' AND status <> 'deleted' AND NOT no_mutations`)).rows;
     expect(bases.length).toBeGreaterThan(5);
     const copies = (await pool.query(`SELECT * FROM brainrots WHERE base_id IS NOT NULL AND status <> 'deleted'`)).rows;
     expect(copies).toHaveLength(bases.length * MUTATIONS.length);
@@ -4069,6 +4071,25 @@ describe('mutated brainrots (shared/mutations.ts)', () => {
     await pool.query(sql);
     expect(await items()).toEqual(after);
     await ok(OWNER, 'DELETE', `/api/admin/cases/${kase.id}`);
+  });
+
+  it('gears have no mutated copies: switching «Гир» deletes them (and the case rows), switching back makes them again', async () => {
+    const { url } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
+    const gear = await ok(OWNER, 'POST', '/api/admin/brainrots', { name: 'Test Slap', price: 50, image: url, noMutations: true });
+    expect(await count(`SELECT count(*) AS n FROM brainrots WHERE base_id = '${gear.id}'`)).toBe(0);
+    const b = await ok(OWNER, 'POST', '/api/admin/brainrots', { name: 'Gear Later', price: 60, image: url });
+    const copies = `SELECT count(*) AS n FROM brainrots WHERE base_id = '${b.id}' AND status <> 'deleted'`;
+    expect(await count(copies)).toBe(15);
+    await ok(OWNER, 'PATCH', `/api/admin/brainrots/${b.id}`, { noMutations: true });
+    expect(await count(copies)).toBe(0);
+    expect((await ok(OWNER, 'GET', '/api/admin/brainrots')).find((x: { id: string }) => x.id === b.id)).toMatchObject({ noMutations: true });
+    // «Создать недостающие» leaves a gear alone.
+    await ok(OWNER, 'POST', '/api/admin/mutations/fill');
+    expect(await count(copies)).toBe(0);
+    await ok(OWNER, 'PATCH', `/api/admin/brainrots/${b.id}`, { noMutations: false });
+    expect(await count(copies)).toBe(15);
+    await ok(OWNER, 'DELETE', `/api/admin/brainrots/${gear.id}`);
+    await ok(OWNER, 'DELETE', `/api/admin/brainrots/${b.id}`);
   });
 
   it('an upgrade can aim at a mutated copy; payouts and fuses never hand one out', async () => {

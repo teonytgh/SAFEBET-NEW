@@ -59,7 +59,7 @@ const STATUS_HINT: Record<Exclude<BrainrotStatus, 'deleted'>, string> = {
 type AdminBrainrot = Data<typeof AdminApi.adminBrainrots>[number];
 type MutantRow = Data<typeof MutApi.adminMutants>[number];
 /** A catalog row in the editor: a regular brainrot, a coin prize or a mutated copy (with its base and price mode). */
-type EditRow = AdminBrainrot & { priceManual?: boolean; baseName?: string; basePrice?: number };
+type EditRow = Omit<AdminBrainrot, 'noMutations'> & { noMutations?: boolean; priceManual?: boolean; baseName?: string; basePrice?: number };
 
 type CatalogKind = 'brainrot' | 'coins';
 
@@ -163,7 +163,7 @@ function BrainrotEditor({ item, kind, onClose }: { item: EditRow | 'new' | null;
 }
 
 /** A coin prize: an amount (its price) that drops from cases and goes straight to the balance. */
-function CoinPrizeForm({ current, onDone }: { current: AdminBrainrot | null; onDone: () => void }) {
+function CoinPrizeForm({ current, onDone }: { current: EditRow | null; onDone: () => void }) {
   const [amount, setAmount] = useState(String(current?.price ?? ''));
   const [name, setName] = useState(current?.name ?? '');
   const [image, setImage] = useState<string | null>(current?.image ?? null);
@@ -225,6 +225,7 @@ function BrainrotForm({ current, onDone }: { current: EditRow | null; onDone: ()
   const [image, setImage] = useState<string | null>(current?.image ?? null);
   const [status, setStatus] = useState<Exclude<BrainrotStatus, 'deleted'>>((current?.status as 'active') ?? 'active');
   const [withdrawable, setWithdrawable] = useState(current?.withdrawable ?? true);
+  const [gear, setGear] = useState(current?.noMutations ?? false);
   const save = useAdminAction(
     (body: object) => (current ? adminApi(`/brainrots/${current.id}`, 'PATCH', body) : adminApi('/brainrots', 'POST', body)),
     { success: (r) => (current ? `Сохранено — изменения уже везде${healedText(r)}` : 'Брейнрот создан'), catalog: true },
@@ -238,7 +239,9 @@ function BrainrotForm({ current, onDone }: { current: EditRow | null; onDone: ()
   function submit(e: FormEvent) {
     e.preventDefault();
     const value = price.replace(',', '.');
-    const body = current ? { name, price: value, image, status, withdrawable } : { name, price: value, image, withdrawable };
+    const body = current
+      ? { name, price: value, image, status, withdrawable, ...(!mutant && gear !== (current.noMutations ?? false) ? { noMutations: gear } : {}) }
+      : { name, price: value, image, withdrawable, ...(gear ? { noMutations: true } : {}) };
     save.mutate(body, { onSuccess: onDone });
   }
 
@@ -288,6 +291,17 @@ function BrainrotForm({ current, onDone }: { current: EditRow | null; onDone: ()
         </div>
         <Switch on={withdrawable} onChange={setWithdrawable} label="В наличии для вывода" />
       </div>
+      {!mutant && (
+        <div className="arow">
+          <div>
+            <p className="arow__title">Гир — без мутаций</p>
+            <p className="acard__text">
+              {gear ? 'Слэпы, крылья, мётлы и прочие гирсы — не брейнроты: мутационных копий у него нет.' : 'Обычный брейнрот: у него 15 мутационных копий.'}
+            </p>
+          </div>
+          <Switch on={gear} onChange={setGear} label="Гир — без мутаций" />
+        </div>
+      )}
       {current && (
         <>
           <Segmented label="Статус" value={status} onChange={setStatus} options={(['active', 'hidden', 'disabled'] as const).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
@@ -739,7 +753,12 @@ function SectionRowEditor(props: {
 
 type EditItem = { brainrotId: string; weight: number; fixed?: number | null };
 type ChanceMode = 'auto' | 'fixed' | 'never';
-const modeOf = (f: number | null | undefined): ChanceMode => (f === null || f === undefined ? 'auto' : f === 0 ? 'never' : 'fixed');
+/**
+ * «Почти 0» (the owner, 2026-11-05: «вместо невозможно поставь 0.00001 — чтоб виден был»): a hand-set chance of
+ * 0.00001 = 0,001 %, so players see the item in the case but it practically never drops. Exactly 0 (old rows) reads the same.
+ */
+const NEAR_ZERO = 0.00001;
+const modeOf = (f: number | null | undefined): ChanceMode => (f === null || f === undefined ? 'auto' : f === 0 || f === NEAR_ZERO ? 'never' : 'fixed');
 /** «12,5» (percent) → 0.125; NaN when unreadable. */
 const percentToChance = (s: string) => Number(s.replace(',', '.')) / 100;
 const chanceToPercent = (f: number) => String(Math.round(f * 100 * 1e6) / 1e6).replace('.', ',');
@@ -888,7 +907,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
   // The fixed chance of each item as the admin has it now (a half-typed «Свой %» counts once it reads).
   const fixedOf = (it: EditItem): number | null => {
     const mode = modeOf(it.fixed);
-    if (mode !== 'fixed') return mode === 'never' ? 0 : null;
+    if (mode !== 'fixed') return mode === 'never' ? NEAR_ZERO : null;
     const v = percentToChance(typed[it.brainrotId] ?? '');
     return Number.isFinite(v) ? v : it.fixed!;
   };
@@ -948,7 +967,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
       list.map((x) => {
         if (x.brainrotId !== id) return x;
         if (mode === 'auto') return { ...x, fixed: null };
-        if (mode === 'never') return { ...x, fixed: 0 };
+        if (mode === 'never') return { ...x, fixed: NEAR_ZERO };
         // Start from the chance it has now, so switching to «Свой %» changes nothing until edited.
         const k = priced.findIndex((it) => it.brainrotId === id);
         const start = Math.max(MIN_FIXED_CHANCE, chances[k] ?? MIN_FIXED_CHANCE);
@@ -1102,7 +1121,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
         </div>
       )}
       <div className="afield">
-        <span className="afield__label">Предметы и шансы (игроки шансы не видят; «Невозможно» не показывается в кейсе)</span>
+        <span className="afield__label">Предметы и шансы (игроки шансы не видят; «Почти 0» = 0,001%: виден в кейсе, но почти никогда не выпадает)</span>
         <ul className="aitems">
           {priced.map((it, k) => {
             const b = catalog.byId.get(it.brainrotId);
@@ -1113,7 +1132,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
                 <span className="aitems__name">
                   {b?.name ?? it.brainrotId}
                   <small>
-                    {formatCoins(it.price)} B · <b className={cx('achance__now', mode !== 'auto' && 'is-manual')}>{mode === 'never' ? 'невозможно' : formatAdminChance(real.probs[k]!)}</b>
+                    {formatCoins(it.price)} B · <b className={cx('achance__now', mode !== 'auto' && 'is-manual')}>{mode === 'never' ? 'почти 0 (0,001%)' : formatAdminChance(real.probs[k]!)}</b>
                     {mode === 'fixed' && cut < 1 && it.price > p && p > 0 && <> · задан {formatAdminChance(chances[k]!)}</>}
                   </small>
                 </span>
@@ -1128,7 +1147,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
                 <span className="achance" role="radiogroup" aria-label={`Шанс: ${b?.name ?? it.brainrotId}`}>
                   {(['auto', 'fixed', 'never'] as const).map((m) => (
                     <button key={m} type="button" role="radio" aria-checked={mode === m} className={cx('achance__mode', mode === m && 'is-on', m === 'never' && 'achance__mode--never')} onClick={() => setMode(it.brainrotId, m)}>
-                      {m === 'auto' ? 'Авто' : m === 'fixed' ? 'Свой %' : 'Невозможно'}
+                      {m === 'auto' ? 'Авто' : m === 'fixed' ? 'Свой %' : 'Почти 0'}
                     </button>
                   ))}
                   {mode === 'fixed' && (
