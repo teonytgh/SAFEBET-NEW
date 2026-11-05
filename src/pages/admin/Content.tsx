@@ -1,5 +1,5 @@
 import type * as ConfigApi from '../../../server/caseConfigs';
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { PromoAnnounce, promoAnnouncement, promoRewardText } from '../../components/PromoAnnounce';
 import { BrainrotThumb } from '../../components/BrainrotCard';
 import { Coin } from '../../components/Coin';
@@ -15,9 +15,15 @@ import { Switch } from '../../components/Toggle';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { BOT_USERNAME } from '../../lib/telegram';
 import { useNow } from '../../lib/useNow';
+import type * as MutApi from '../../../server/mutations';
+import { MutIcon } from '../../components/MutMark';
+import { mutationLabel, type MutationId } from '../../../shared/mutations';
 import {
   BrainrotPicker,
   Card,
+  MutationChips,
+  mutFilterMatch,
+  type MutFilter,
   ConfirmButton,
   Empty,
   Field,
@@ -51,12 +57,31 @@ const STATUS_HINT: Record<Exclude<BrainrotStatus, 'deleted'>, string> = {
 // ---------- Catalog ----------
 
 type AdminBrainrot = Data<typeof AdminApi.adminBrainrots>[number];
+type MutantRow = Data<typeof MutApi.adminMutants>[number];
+/** A catalog row in the editor: a regular brainrot, a coin prize or a mutated copy (with its base and price mode). */
+type EditRow = AdminBrainrot & { priceManual?: boolean; baseName?: string; basePrice?: number };
 
 type CatalogKind = 'brainrot' | 'coins';
 
 export function Catalog() {
+  const [section, setSection] = useState<CatalogKind | 'mutants'>('brainrot');
+  const tabs = (
+    <Segmented
+      label="Раздел каталога"
+      value={section}
+      onChange={setSection}
+      options={[
+        { value: 'brainrot', label: 'Брейнроты' },
+        { value: 'mutants', label: 'Мутационные' },
+        { value: 'coins', label: 'Монеты' },
+      ]}
+    />
+  );
+  return section === 'mutants' ? <MutantCatalog tabs={tabs} /> : <RegularCatalog key={section} kind={section} tabs={tabs} />;
+}
+
+function RegularCatalog({ kind, tabs }: { kind: CatalogKind; tabs: ReactNode }) {
   const list = useAdminQuery<AdminBrainrot[]>(['brainrots'], '/brainrots');
-  const [kind, setKind] = useState<CatalogKind>('brainrot');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'asc' | 'desc' | 'name'>('asc');
   const [editing, setEditing] = useState<AdminBrainrot | 'new' | null>(null);
@@ -77,18 +102,8 @@ export function Catalog() {
         </button>
       }
     >
-      <Segmented
-        label="Раздел каталога"
-        value={kind}
-        onChange={(k) => {
-          setKind(k);
-          setQ('');
-        }}
-        options={[
-          { value: 'brainrot', label: 'Брейнроты' },
-          { value: 'coins', label: 'Монеты' },
-        ]}
-      />
+      {tabs}
+      {!coins && <p className="acard__text">Новый брейнрот сразу получает 15 мутационных копий — они в разделе «Мутационные».</p>}
       {coins && (
         <p className="acard__text">
           Монетный приз кладётся в кейс как брейнрот — с шансом от цены или своим шансом. Выпал — сумма сразу на баланс игрока. В апгрейдер, выплаты и вывод
@@ -136,7 +151,7 @@ export function Catalog() {
   );
 }
 
-function BrainrotEditor({ item, kind, onClose }: { item: AdminBrainrot | 'new' | null; kind: CatalogKind; onClose: () => void }) {
+function BrainrotEditor({ item, kind, onClose }: { item: EditRow | 'new' | null; kind: CatalogKind; onClose: () => void }) {
   const isNew = item === 'new';
   const current = item && item !== 'new' ? item : null;
   const coins = (current?.kind ?? kind) === 'coins';
@@ -203,7 +218,8 @@ function CoinPrizeForm({ current, onDone }: { current: AdminBrainrot | null; onD
   );
 }
 
-function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDone: () => void }) {
+function BrainrotForm({ current, onDone }: { current: EditRow | null; onDone: () => void }) {
+  const mutant = !!current?.mutation;
   const [name, setName] = useState(current?.name ?? '');
   const [price, setPrice] = useState(String(current?.price ?? ''));
   const [image, setImage] = useState<string | null>(current?.image ?? null);
@@ -213,7 +229,11 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
     (body: object) => (current ? adminApi(`/brainrots/${current.id}`, 'PATCH', body) : adminApi('/brainrots', 'POST', body)),
     { success: (r) => (current ? `Сохранено — изменения уже везде${healedText(r)}` : 'Брейнрот создан'), catalog: true },
   );
-  const remove = useAdminAction(() => adminApi(`/brainrots/${current!.id}`, 'DELETE'), { success: 'Удалён из каталога и кейсов', catalog: true });
+  const remove = useAdminAction(() => adminApi(`/brainrots/${current!.id}`, 'DELETE'), {
+    success: mutant ? 'Мутация удалена из каталога и кейсов' : 'Удалён из каталога и кейсов (вместе с его мутациями)',
+    catalog: true,
+  });
+  const autoPrice = useAdminAction(() => adminApi(`/brainrots/${current!.id}`, 'PATCH', { priceAuto: true }), { success: 'Цена снова считается по множителю', catalog: true });
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -224,18 +244,41 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
 
   return (
     <form className="aform" onSubmit={submit}>
+      {current?.mutation && (
+        <p className="acard__text amut-head">
+          <MutIcon id={current.mutation} size={28} />
+          <span>
+            Мутация <b>{mutationLabel(current.mutation)}</b> от «{current.baseName}» ({formatCoins(current.basePrice ?? 0)} B). Фото без своего — фото обычного, иконка
+            рисуется сверху сама.
+          </span>
+        </p>
+      )}
       <ImageInput value={image} onChange={setImage} stage />
       <Field label="Название">
         <span className="ainput">
-          <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Например, Capitano Moby" />
+          <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Например, Capitano Moby" />
         </span>
       </Field>
-      <Field label="Цена" hint="Каталог сортируется по цене автоматически">
+      <Field
+        label="Цена"
+        hint={
+          mutant
+            ? current?.priceManual
+              ? 'Своя цена: обычный брейнрот и множитель её не меняют'
+              : 'Авто: обычный × множитель мутации. Поменяешь — станет своей'
+            : 'Каталог сортируется по цене автоматически; мутации пересчитаются сами'
+        }
+      >
         <span className="ainput">
           <Coin size={18} />
           <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))} />
         </span>
       </Field>
+      {mutant && current?.priceManual && (
+        <button type="button" className="btn btn--ghost btn--sm" disabled={autoPrice.isPending} onClick={() => autoPrice.mutate(undefined, { onSuccess: onDone })}>
+          <Icon name="reset" size={14} /> Вернуть авто-цену
+        </button>
+      )}
       <div className="arow">
         <div>
           <p className="arow__title">В наличии для вывода</p>
@@ -255,11 +298,145 @@ function BrainrotForm({ current, onDone }: { current: AdminBrainrot | null; onDo
         {current ? 'Сохранить' : 'Создать'}
       </button>
       {current && (
-        <ConfirmButton className="btn btn--danger btn--block" onConfirm={() => remove.mutate(undefined, { onSuccess: onDone })} confirmText="Удалить навсегда?">
+        <ConfirmButton
+          className="btn btn--danger btn--block"
+          onConfirm={() => remove.mutate(undefined, { onSuccess: onDone })}
+          confirmText={mutant ? 'Удалить эту мутацию?' : 'Удалить навсегда вместе с 15 мутациями?'}
+        >
           Удалить из каталога
         </ConfirmButton>
       )}
     </form>
+  );
+}
+
+/**
+ * «Мутационные брейнроты»: the 15 mutations as tiles (icon, multiplier, how many copies); a tile opens that mutation's
+ * copies of every regular brainrot — same editor as the regular catalog, plus the multiplier for the whole section.
+ */
+function MutantCatalog({ tabs }: { tabs: ReactNode }) {
+  const sections = useAdminQuery<Data<typeof MutApi.adminMutations>>(['mutations'], '/mutations');
+  const [open, setOpen] = useState<MutationId | null>(null);
+  const fill = useAdminAction(() => adminApi<{ created: number }>('/mutations/fill', 'POST'), {
+    success: (r) => (r.created ? `Создано копий: ${r.created}` : 'Все копии на месте'),
+    catalog: true,
+  });
+  const current = open ? sections.data?.find((m) => m.id === open) : null;
+  if (open && current) return <MutantSection key={open} section={current} tabs={tabs} onBack={() => setOpen(null)} />;
+  const total = (sections.data ?? []).reduce((s, m) => s + m.total, 0);
+  return (
+    <Card title={`Мутационные · ${total}`}>
+      {tabs}
+      <p className="acard__text">
+        У каждого обычного брейнрота 15 мутаций. Цена копии — обычный × множитель (пока не поставишь свою), название начинается с мутации, иконка
+        мутации видна у брейнрота над головой. В кейсы их добавляешь сам; в выплаты и FUSE они не попадают.
+      </p>
+      {sections.isPending && <Empty>Загружаем…</Empty>}
+      <div className="amut-grid">
+        {(sections.data ?? []).map((m) => (
+          <button key={m.id} type="button" className="amut-tile" onClick={() => setOpen(m.id)}>
+            <MutIcon id={m.id} size={40} />
+            <span className="amut-tile__text">
+              <span className="amut-tile__name">{m.label}</span>
+              <span className="amut-tile__meta">
+                ×{String(m.mult).replace('.', ',')} · {m.total} шт.{m.inStock ? ` · в наличии ${m.inStock}` : ''}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <ConfirmButton className="btn btn--ghost btn--block" disabled={fill.isPending} onConfirm={() => fill.mutate(undefined)} confirmText="Создать недостающие копии?">
+        <Icon name="plus" size={16} /> Создать недостающие мутации
+      </ConfirmButton>
+    </Card>
+  );
+}
+
+function MutantSection({ section, tabs, onBack }: { section: Data<typeof MutApi.adminMutations>[number]; tabs: ReactNode; onBack: () => void }) {
+  const list = useAdminQuery<MutantRow[]>(['mutants', section.id], `/mutations/${section.id}`);
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState<'asc' | 'desc' | 'name'>('asc');
+  const [editing, setEditing] = useState<EditRow | null>(null);
+  const [mult, setMult] = useState(String(section.mult).replace('.', ','));
+  const saveMult = useAdminAction((value: string) => adminApi<{ repriced: number }>(`/mutations/${section.id}/mult`, 'POST', { mult: value }), {
+    success: (r) => `Множитель сохранён · пересчитано цен: ${r.repriced}`,
+    catalog: true,
+  });
+  const rows = useMemo(() => {
+    const items = (list.data ?? []).filter((b) => !q || b.name.toLowerCase().includes(q.toLowerCase()));
+    return items.sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : sort === 'asc' ? a.price - b.price : b.price - a.price));
+  }, [list.data, q, sort]);
+  const multValue = Number(mult.replace(',', '.'));
+  return (
+    <Card
+      title={`${section.label} · ${list.data?.length ?? section.total}`}
+      actions={
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onBack}>
+          <Icon name="chevronLeft" size={16} /> Все мутации
+        </button>
+      }
+    >
+      {tabs}
+      <p className="acard__text amut-head">
+        <MutIcon id={section.id} size={36} />
+        <span>
+          Цена копии = обычный × множитель. Копии со своей ценой ({section.manual}) множитель не трогает.
+        </span>
+      </p>
+      <Field label="Множитель мутации" hint="Например 1,28 — на 28% дороже обычного">
+        <span className="ainput">
+          ×
+          <input inputMode="decimal" value={mult} onChange={(e) => setMult(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))} aria-label="Множитель" />
+          <button
+            type="button"
+            className="btn btn--primary btn--sm"
+            disabled={saveMult.isPending || !(multValue > 0) || multValue === section.mult}
+            onClick={() => saveMult.mutate(mult)}
+          >
+            Пересчитать
+          </button>
+        </span>
+      </Field>
+      <span className="ainput ainput--icon">
+        <Icon name="sparkle" size={16} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по названию" aria-label="Поиск" />
+      </span>
+      <Segmented
+        label="Сортировка"
+        value={sort}
+        onChange={setSort}
+        options={[
+          { value: 'asc', label: 'Цена ↑' },
+          { value: 'desc', label: 'Цена ↓' },
+          { value: 'name', label: 'А–Я' },
+        ]}
+      />
+      {list.isPending && <Empty>Загружаем…</Empty>}
+      <ul className="alist">
+        {rows.map((b) => (
+          <li key={b.id}>
+            <button type="button" className={cx('alist__btn acat-row', b.status !== 'active' && 'is-dim')} onClick={() => setEditing(b)}>
+              <BrainrotThumb brainrot={b} size={44} />
+              <span className="acat-row__text">
+                <span className="acat-row__name">{b.name}</span>
+                <span className="acat-row__meta">
+                  у игроков: {b.owned} · в кейсах: {b.inCases}
+                  {b.priceManual ? ' · своя цена' : ''}
+                </span>
+              </span>
+              <span className="acat-row__right">
+                <span className="acat-row__price">
+                  {formatCoins(b.price)} <Coin size={12} />
+                </span>
+                {b.status !== 'active' && <span className={cx('pill', b.status === 'disabled' && 'pill--red')}>{STATUS_LABEL[b.status as 'hidden']}</span>}
+                {b.withdrawable && <span className="pill pill--green">в наличии</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <BrainrotEditor item={editing} kind="brainrot" onClose={() => setEditing(null)} />
+    </Card>
   );
 }
 
@@ -574,9 +751,11 @@ function CaseItemsPicker({ inCase, onAdd, onRemove }: { inCase: string[]; onAdd:
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [kind, setKind] = useState<'brainrot' | 'coins'>('brainrot');
+  const [mut, setMut] = useState<MutFilter>('none');
   const has = new Set(inCase);
   const list = catalog.brainrots
     .filter((b) => b.status !== 'deleted' && (b.kind ?? 'brainrot') === kind)
+    .filter((b) => kind === 'coins' || mutFilterMatch(b, mut))
     .filter((b) => !q || b.name.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => a.price - b.price);
   return (
@@ -594,6 +773,7 @@ function CaseItemsPicker({ inCase, onAdd, onRemove }: { inCase: string[]; onAdd:
             { value: 'coins', label: 'Монеты' },
           ]}
         />
+        {kind === 'brainrot' && <MutationChips value={mut} onChange={setMut} />}
         <span className="ainput ainput--icon">
           <Icon name="sparkle" size={16} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по названию" aria-label="Поиск" />
@@ -628,6 +808,41 @@ function CaseItemsPicker({ inCase, onAdd, onRemove }: { inCase: string[]; onAdd:
         </button>
       </Sheet>
     </>
+  );
+}
+
+/**
+ * «Мутация» on a case item: swap it for the same brainrot without a mutation or with any of the 15 (its chance mode —
+ * Авто / Свой % / Невозможно — stays with the row). Copies already in the case are greyed out.
+ */
+function MutationSwap({ itemId, inCase, onSwap, onClose }: { itemId: string | null; inCase: ReadonlySet<string>; onSwap: (to: string) => void; onClose: () => void }) {
+  const catalog = useCatalog();
+  const item = itemId ? catalog.byId.get(itemId) : null;
+  const baseId = item ? item.base ?? item.id : null;
+  const variants = baseId ? catalog.brainrots.filter((b) => b.status !== 'deleted' && (b.id === baseId || b.base === baseId)).sort((a, b) => a.price - b.price) : [];
+  return (
+    <Sheet open={!!item} onClose={onClose} title="Заменить на мутацию">
+      <ul className="mut-list">
+        {variants.map((b) => {
+          const here = b.id === itemId;
+          const taken = !here && inCase.has(b.id);
+          return (
+            <li key={b.id}>
+              <button type="button" className={cx('mut-row', here && 'is-on')} aria-pressed={here} disabled={taken} onClick={() => (here ? onClose() : onSwap(b.id))}>
+                <BrainrotThumb brainrot={b} size={44} />
+                <span className="mut-row__text">
+                  <span className="mut-row__name">{b.mutation ? mutationLabel(b.mutation) : 'Без мутации'}</span>
+                  <span className="mut-row__price">
+                    {formatCoins(b.price)} <Coin size={12} />
+                  </span>
+                </span>
+                <span className="mut-row__side">{here ? 'сейчас' : taken ? 'уже в кейсе' : b.status !== 'active' ? STATUS_LABEL[b.status as 'hidden'] : ''}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Sheet>
   );
 }
 
@@ -711,6 +926,19 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
   // What still keeps the button grey, said in words.
   const missing = [!image && 'картинку', !name.trim() && 'название', !free && !p && 'цену', !free && floating && cyclePrices.length < 2 && 'хотя бы 2 плавающие цены', tickets && !Number(ticketPrice) && 'цену в тикетах', items.length < 2 && `${items.length ? 'ещё 1 предмет' : 'минимум 2 предмета'}`].filter(Boolean);
   const [fresh, setFresh] = useState<string[]>([]);
+  const [swapping, setSwapping] = useState<string | null>(null);
+
+  /** One case item becomes another variant of the same brainrot; the chance mode (and a typed «Свой %») goes along. */
+  function swapItem(from: string, to: string) {
+    setItems((list) => (list.some((x) => x.brainrotId === to) ? list : list.map((x) => (x.brainrotId === from ? { ...x, brainrotId: to } : x))));
+    setTyped((t) => {
+      if (t[from] === undefined) return t;
+      const { [from]: v, ...rest } = t;
+      return { ...rest, [to]: v! };
+    });
+    setFresh((list) => [...list, to]);
+    setSwapping(null);
+  }
   const suggested = current && p === current.price ? current.health?.suggestedPrice : null;
 
   function setMode(id: string, mode: ChanceMode) {
@@ -887,6 +1115,11 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
                     {mode === 'fixed' && cut < 1 && it.price > p && p > 0 && <> · задан {formatAdminChance(chances[k]!)}</>}
                   </small>
                 </span>
+                {b && b.kind !== 'coins' && (
+                  <button type="button" className="btn btn--ghost btn--sm aitems__mut" onClick={() => setSwapping(it.brainrotId)} aria-label={`Мутация: ${b.name}`}>
+                    {b.mutation ? <MutIcon id={b.mutation} size={18} /> : <Icon name="sparkle" size={14} />} Мутация
+                  </button>
+                )}
                 <button type="button" className="icon-btn icon-btn--ghost" aria-label="Убрать" onClick={() => setItems((list) => list.filter((x) => x.brainrotId !== it.brainrotId))}>
                   <Icon name="close" size={16} />
                 </button>
@@ -912,6 +1145,7 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
             );
           })}
         </ul>
+        <MutationSwap itemId={swapping} inCase={new Set(items.map((i) => i.brainrotId))} onSwap={(to) => swapItem(swapping!, to)} onClose={() => setSwapping(null)} />
         <CaseItemsPicker
           inCase={items.map((i) => i.brainrotId)}
           onAdd={(id) => {

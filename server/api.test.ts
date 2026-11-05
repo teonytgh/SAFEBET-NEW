@@ -12,12 +12,14 @@ import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { healCases } from './caseHealth';
+import { activeBrainrots, allBrainrots } from './catalog';
+import { MUTATIONS, mutantId, mutantName, mutantPrice, unpackBrainrots } from '../shared/mutations';
 import { useCryptoApi } from './crypto';
 import { ensureSchema } from './autoMigrate';
 import { verifyLiveTicket, withLiveScope } from './live';
 import { dropsByIds } from './liveDrops';
 import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared/bonuses';
-import { MAX_UPGRADE_CHANCE, UPGRADE_RTP } from '../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, UPGRADE_RTP, upgradeTargets } from '../shared/upgrader';
 import { currentPromo } from '../shared/promo';
 import { SUPPORT_URL } from './botWelcome';
 import { skyTick } from './sky';
@@ -369,7 +371,8 @@ describe('economy and games', () => {
     expect(d.stakeValue).toBe(135);
     expect(d.hash).toBe(s.nextHash);
     expect(createHash('sha256').update(d.seed).digest('hex')).toBe(d.hash);
-    const catalog = (await pool.query(`SELECT id, price::float AS price FROM brainrots WHERE status = 'active'`)).rows;
+    // What fuses hand out: regular brainrots that are on (never a coin prize or a mutated copy).
+    const catalog = (await pool.query(`SELECT id, price::float AS price FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND base_id IS NULL`)).rows;
     const table = fuseTable(135, catalog)!;
     const expected = pickFuse(table, createHash('sha256').update(fuseMessage(d.seed)).digest('hex'));
     expect(d.brainrotId).toBe(expected.id);
@@ -3903,5 +3906,140 @@ describe('iteration 38: crypto deposits (@CryptoBot)', () => {
     const admin = await ok(OWNER, 'GET', '/api/admin/crypto');
     expect(admin.totals).toMatchObject({ count: 2, rub: 350 });
     expect(admin.webhook).toContain('/api/crypto/webhook');
+  });
+});
+
+describe('mutated brainrots (shared/mutations.ts)', () => {
+  const MUT = 9301;
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex').toString('base64');
+  const row = async (id: string) => (await pool.query('SELECT * FROM brainrots WHERE id = $1', [id])).rows[0];
+  const count = async (sql: string) => Number((await pool.query(sql)).rows[0].n);
+
+  it('every regular brainrot has its 15 copies; the migration runs twice without duplicates and touches nothing else', async () => {
+    const bases = (await pool.query(`SELECT id, name, image, status FROM brainrots WHERE base_id IS NULL AND kind = 'brainrot' AND status <> 'deleted'`)).rows;
+    expect(bases.length).toBeGreaterThan(5);
+    const copies = (await pool.query(`SELECT * FROM brainrots WHERE base_id IS NOT NULL AND status <> 'deleted'`)).rows;
+    expect(copies).toHaveLength(bases.length * MUTATIONS.length);
+    const byId = new Map(copies.map((c) => [c.id, c]));
+    for (const b of bases) {
+      for (const m of MUTATIONS) {
+        const c = byId.get(mutantId(b.id, m.id));
+        expect(c).toMatchObject({ base_id: b.id, mutation: m.id, name: mutantName(m.id, b.name), image: b.image, status: b.status, withdrawable: false, kind: 'brainrot' });
+      }
+    }
+    // Run again: nothing new, nothing that exists changes.
+    const before = await Promise.all([
+      count('SELECT count(*) AS n FROM brainrots'),
+      count('SELECT count(*) AS n FROM inventory'),
+      count('SELECT count(*) AS n FROM case_items'),
+    ]);
+    await pool.query(readFileSync('./netlify/database/migrations/20261127100000_mutations.sql', 'utf8'));
+    expect(
+      await Promise.all([count('SELECT count(*) AS n FROM brainrots'), count('SELECT count(*) AS n FROM inventory'), count('SELECT count(*) AS n FROM case_items')]),
+    ).toEqual(before);
+    // The healer never puts a copy into a case by itself.
+    await healCases();
+    expect(await count('SELECT count(*) AS n FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id WHERE b.base_id IS NOT NULL')).toBe(0);
+  });
+
+  it('the catalog sends the copies in short form and the app gets them back in full', async () => {
+    const cat = await ok(ALICE, 'GET', '/api/catalog');
+    expect(cat.brainrots.some((b: { mutation?: string }) => b.mutation)).toBe(false);
+    const full = await allBrainrots();
+    const got = new Map(unpackBrainrots(cat.brainrots, cat.mutants).map((b) => [b.id, b]));
+    expect(got.size).toBe(full.length);
+    for (const b of full) expect(got.get(b.id)).toEqual(b);
+    // A few KB, not the whole rows again.
+    const mutants = full.filter((b) => b.mutation);
+    expect(JSON.stringify(cat.mutants).length).toBeLessThan(JSON.stringify(mutants).length / 3);
+  });
+
+  it('a new brainrot gets 15 copies that follow its price, name, picture and status unless an admin set their own', async () => {
+    const { url } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
+    const { id } = await ok(OWNER, 'POST', '/api/admin/brainrots', { name: 'Mutant Test', price: 200, image: url });
+    const candy = mutantId(id, 'candy');
+    const gold = mutantId(id, 'gold');
+    const lava = mutantId(id, 'lava');
+    expect(await row(candy)).toMatchObject({ name: 'Candy Mutant Test', image: url, withdrawable: false, price_manual: false });
+    expect(Number((await row(candy)).price)).toBe(mutantPrice(200, 1.28));
+    const section = await ok(OWNER, 'GET', '/api/admin/mutations/candy');
+    expect(section.find((m: { id: string }) => m.id === candy)).toMatchObject({ base: id, baseName: 'Mutant Test', basePrice: 200, priceManual: false });
+    const tiles = await ok(OWNER, 'GET', '/api/admin/mutations');
+    expect(tiles).toHaveLength(15);
+    expect(tiles.find((t: { id: string }) => t.id === 'rainbow')).toMatchObject({ mult: 1.5 });
+    expect(tiles.find((t: { id: string }) => t.id === 'galaxy')).toMatchObject({ mult: 1.3 });
+    // The regular catalog list keeps only regular brainrots.
+    expect((await ok(OWNER, 'GET', '/api/admin/brainrots')).some((b: { mutation?: string }) => b.mutation)).toBe(false);
+    // An own price for one copy, an own name for another.
+    await ok(OWNER, 'PATCH', `/api/admin/brainrots/${gold}`, { price: 999 });
+    await ok(OWNER, 'PATCH', `/api/admin/brainrots/${lava}`, { name: 'Моя лава' });
+    expect(await row(gold)).toMatchObject({ price_manual: true });
+    const { url: url2 } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
+    await ok(OWNER, 'PATCH', `/api/admin/brainrots/${id}`, { price: 300, name: 'Mutant Two', image: url2, status: 'hidden' });
+    expect(await row(candy)).toMatchObject({ name: 'Candy Mutant Two', image: url2, status: 'hidden' });
+    expect(Number((await row(candy)).price)).toBe(mutantPrice(300, 1.28));
+    expect(Number((await row(gold)).price)).toBe(999);
+    expect((await row(lava)).name).toBe('Моя лава');
+    // «Вернуть авто-цену».
+    await ok(OWNER, 'PATCH', `/api/admin/brainrots/${gold}`, { priceAuto: true });
+    expect(await row(gold)).toMatchObject({ price_manual: false });
+    expect(Number((await row(gold)).price)).toBe(mutantPrice(300, 1.02));
+    // A new multiplier re-prices the section's automatic copies.
+    await ok(OWNER, 'POST', '/api/admin/mutations/candy/mult', { mult: '2' });
+    expect(Number((await row(candy)).price)).toBe(600);
+    expect((await call(OWNER, 'POST', '/api/admin/mutations/candy/mult', { mult: 0 })).status).toBe(400);
+    await ok(OWNER, 'POST', '/api/admin/mutations/candy/mult', { mult: 1.28 });
+    expect(Number((await row(candy)).price)).toBe(mutantPrice(300, 1.28));
+    // Players see none of it.
+    expect((await call(ALICE, 'GET', '/api/admin/mutations')).status).toBe(403);
+    // A copy in stock for withdrawals only when an admin says so.
+    await ok(OWNER, 'PATCH', `/api/admin/brainrots/${candy}`, { withdrawable: true });
+    expect((await row(candy)).withdrawable).toBe(true);
+    // Deleting the brainrot deletes its copies; a player who owns one keeps it.
+    await ok(MUT, 'GET', '/api/me');
+    await pool.query(`INSERT INTO inventory (user_id, brainrot_id, source) VALUES ($1, $2, 'admin')`, [MUT, candy]);
+    await ok(OWNER, 'DELETE', `/api/admin/brainrots/${id}`);
+    expect(await count(`SELECT count(*) AS n FROM brainrots WHERE base_id = '${id}' AND status <> 'deleted'`)).toBe(0);
+    expect(await count(`SELECT count(*) AS n FROM inventory WHERE user_id = ${MUT} AND brainrot_id = '${candy}'`)).toBe(1);
+    // «Создать недостающие» puts back nothing for a deleted brainrot.
+    expect((await ok(OWNER, 'POST', '/api/admin/mutations/fill')).created).toBe(0);
+  });
+
+  it('a case can hold mutated copies with their own chances; they drop like any brainrot and the healer keeps them', async () => {
+    const { url } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
+    const copy = mutantId('garama-and-madundung', 'rainbow');
+    const kase = await ok(OWNER, 'POST', '/api/admin/cases', {
+      name: 'Мутации',
+      price: 100,
+      image: url,
+      items: [{ brainrotId: copy, chance: 1 }, { brainrotId: 'meowl', chance: 0 }],
+    });
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(MUT), type: 'case', caseId: kase.id, amount: 1 });
+    const r = await ok(MUT, 'POST', '/api/case/open', { caseId: kase.id, useKey: true });
+    expect(r.result.brainrotId).toBe(copy);
+    expect(r.me.inventory.some((i: { brainrotId: string }) => i.brainrotId === copy)).toBe(true);
+    await healCases();
+    const items = (await pool.query('SELECT brainrot_id FROM case_items WHERE case_id = $1 ORDER BY brainrot_id', [kase.id])).rows.map((x) => x.brainrot_id);
+    expect(items).toEqual([copy, 'meowl'].sort());
+  });
+
+  it('an upgrade can aim at a mutated copy; payouts and fuses never hand one out', async () => {
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(MUT), type: 'coins', amount: 500 });
+    const item = await buy(MUT, 'garama-and-madundung');
+    const all = await allBrainrots();
+    const stake = all.find((b) => b.id === 'garama-and-madundung')!.price;
+    const target = upgradeTargets(
+      stake,
+      all.filter((b) => b.mutation),
+    )[0]!;
+    expect(target.mutation).toBeTruthy();
+    fixRandom(0);
+    const r = await ok(MUT, 'POST', '/api/upgrade', { itemIds: [item], targetId: target.id });
+    vi.restoreAllMocks();
+    expect(r.result).toMatchObject({ win: true, targetId: target.id });
+    expect(r.me.inventory.some((i: { brainrotId: string }) => i.brainrotId === target.id)).toBe(true);
+    const pay = await activeBrainrots(pool as unknown as Parameters<typeof activeBrainrots>[0]);
+    expect(pay.length).toBeGreaterThan(5);
+    expect(pay.some((b) => b.mutation || b.id.includes('--'))).toBe(false);
   });
 });

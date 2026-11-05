@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`, optional `YOUTUBE_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -256,6 +256,21 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   under the header until 1 Dec (`AutumnGarland`), dice are pumpkins (SVG in Dice.tsx), the news channel strip on home
   (`ChannelStrip`), demo brainrots hidden on public profiles and the profile's best drop, a new «Сталь» case intro
   (two knocks, an ember seam, a dive into the reel; no flash/particles).
+- Mutated brainrots (2026-11-05, the owner's 15 icons: Candy, Gold, Diamond, Rainbow, Bloodrot, Lava, Galaxy, Yin Yang,
+  Radioactive, Cursed, Divine, Cyber, Phantom, Crystal, Eclipse — `shared/mutations.ts`, `server/mutations.ts`, Worker
+  migration `mutations`, icons `public/mutations/*.webp`): every regular brainrot has one catalog row per mutation
+  (`brainrots.base_id`, `mutation`, `price_manual`; id `<base>--<mutation>`, name «Candy Dragon Cannelloni», the base's
+  picture — never copied — with `MutMark` drawn over the head, top centre, on every card/reel/LIVE/history/upgrader
+  slot). Price = base × multiplier (the competitor's Dragon ratios: Gold 1.02 … Bloodrot 2.17; the owner set Rainbow 1.5,
+  Galaxy 1.3; setting `mutation_mults`, admin Каталог → «Мутационные» → a tile → «Пересчитать»), whole coins from 100 B.
+  Copies follow the base's price / name / picture / status where the admin didn't set their own (`syncMutants`; an own
+  price = `price_manual`, «Вернуть авто-цену»); a new brainrot gets its 15 at once (`createMutants`), a deleted one takes
+  them along (players keep theirs). Not in stock by default (`withdrawable`, switched per copy). Cases take them only
+  from an admin (picker chips, «Мутация» swap on an item keeps its chance mode); the healer, payouts (crash, mines,
+  dice, rank gifts, pass) and FUSE never use them (`base_id IS NULL`, `catalog.active`); upgrades may aim at them
+  (`catalog.targets`; a target card with mutations opens `MutationPicker` with each copy's price and real chance). The
+  catalog ships them in short form (`packBrainrots` → `mutants`, expanded once in `fetchCatalog`); the admin loads one
+  mutation at a time. The snapshot script carries the three columns.
 - Upgrader minimum stake: none since 2026-11-03 (the owner: «хоть от 1 монетного брейнрота»; it was 10 B since iteration
   38): `MIN_UPGRADE_STAKE` 0.01 B — any brainrot.
 - Wagering ×2 since iteration 38 (the owner: «отыгрыш до х2»): Worker migration `wager_x2` set `withdraw_rules`

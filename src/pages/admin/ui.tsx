@@ -11,6 +11,8 @@ import type { Brainrot } from '../../../shared/types';
 import { cx, formatCoins } from '../../lib/format';
 import { sfx } from '../../lib/sound';
 import { toast } from '../../store/toast';
+import { MutIcon } from '../../components/MutMark';
+import { MUTATIONS, type MutationId } from '../../../shared/mutations';
 
 export type { AdminApi };
 export type Data<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
@@ -196,9 +198,11 @@ export function BrainrotPicker({
   const catalog = useCatalog();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
+  const [mut, setMut] = useState<MutFilter>('none');
   const selected = value ? catalog.byId.get(value) : null;
   const list = catalog.brainrots
     .filter((b) => b.status !== 'deleted' && (includeHidden || b.status === 'active') && (coins || b.kind !== 'coins') && !exclude?.has(b.id))
+    .filter((b) => (b.kind === 'coins' ? mut === 'none' : mutFilterMatch(b, mut)))
     .filter((b) => !q || b.name.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="afield">
@@ -218,6 +222,7 @@ export function BrainrotPicker({
         <Icon name="chevronDown" size={18} />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Каталог">
+        <MutationChips value={mut} onChange={setMut} />
         <span className="ainput ainput--icon">
           <Icon name="sparkle" size={16} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по названию" aria-label="Поиск" />
@@ -368,4 +373,25 @@ export const formatWhen = (ms: number | null | undefined) => (ms ? when.format(m
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="aempty">{children}</p>;
+}
+
+/** «Обычные» or one of the 15 mutations: which brainrots a catalog picker lists (shared/mutations.ts). */
+export type MutFilter = 'none' | MutationId;
+
+export const mutFilterMatch = (b: Brainrot, f: MutFilter) => (f === 'none' ? !b.mutation : b.mutation === f);
+
+export function MutationChips({ value, onChange }: { value: MutFilter; onChange: (v: MutFilter) => void }) {
+  return (
+    <div className="amut-chips" role="group" aria-label="Мутация">
+      <button type="button" className="amut-chip" aria-pressed={value === 'none'} onClick={() => onChange('none')}>
+        Обычные
+      </button>
+      {MUTATIONS.map((m) => (
+        <button key={m.id} type="button" className="amut-chip" aria-pressed={value === m.id} onClick={() => onChange(m.id)}>
+          <MutIcon id={m.id} size={18} />
+          {m.label}
+        </button>
+      ))}
+    </div>
+  );
 }

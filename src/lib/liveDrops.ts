@@ -35,7 +35,9 @@ export function receiveDrops(drops: LiveDrop[]) {
   queryClient.setQueryData<LiveDrop[]>(liveDropsQuery.queryKey, (old) => mergeDrops(drops, old ?? []));
   queryClient.setQueryData<CatalogResponse>(['catalog'], (cat) => {
     if (!cat) return cat;
-    const price = (id: string) => cat.brainrots.find((b) => b.id === id)?.price ?? 0;
+    const ids = new Set([...drops.map((d) => d.brainrotId), cat.topDrop?.brainrotId]);
+    const prices = new Map(cat.brainrots.filter((b) => ids.has(b.id)).map((b) => [b.id, b.price]));
+    const price = (id: string) => prices.get(id) ?? 0;
     const best = [...drops].sort((a, b) => price(b.brainrotId) - price(a.brainrotId))[0]!;
     if (cat.topDrop && price(cat.topDrop.brainrotId) >= price(best.brainrotId)) return cat;
     return { ...cat, topDrop: { brainrotId: best.brainrotId, player: best.player.name, playerId: best.player.publicId, photo: best.player.photo, at: best.at } };

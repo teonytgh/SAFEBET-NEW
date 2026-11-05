@@ -3,6 +3,7 @@ import { solveCaseChances } from '../shared/cases';
 import { bad } from './errors';
 import type { Brainrot, BrainrotStatus, CaseDef, CaseItem, CaseSection } from '../shared/types';
 import { getSettings, luckMultiplier } from './settings';
+import { isMutation } from '../shared/mutations';
 import { notStaff } from './staff';
 
 interface BrainrotRow {
@@ -13,6 +14,9 @@ interface BrainrotRow {
   status: BrainrotStatus;
   withdrawable: boolean;
   kind?: 'brainrot' | 'coins';
+  /** Mutated copies (shared/mutations.ts); absent in queries that don't select them. */
+  base_id?: string | null;
+  mutation?: string | null;
 }
 
 export const toBrainrot = (r: BrainrotRow): Brainrot => ({
@@ -23,17 +27,23 @@ export const toBrainrot = (r: BrainrotRow): Brainrot => ({
   status: r.status,
   withdrawable: r.withdrawable !== false,
   kind: r.kind === 'coins' ? 'coins' : 'brainrot',
+  ...(r.base_id && isMutation(r.mutation) ? { base: r.base_id, mutation: r.mutation } : {}),
 });
 
 export async function allBrainrots(db?: Queryable): Promise<Brainrot[]> {
-  const sql = 'SELECT id, name, price, image, status, withdrawable, kind FROM brainrots ORDER BY price, name';
+  const sql = 'SELECT id, name, price, image, status, withdrawable, kind, base_id, mutation FROM brainrots ORDER BY price, name';
   const rows = db ? (await db.query<BrainrotRow>(sql)).rows : await q<BrainrotRow>(sql);
   return rows.map(toBrainrot);
 }
 
-/** Brainrots that payouts, the shop, upgrades and fuses may hand out (coin prizes only ever drop from cases). */
+/**
+ * Brainrots that payouts (crash, mines, dice, rank gifts, the pass) and fuses may hand out: coin prizes only ever drop
+ * from cases, and mutated copies only from the cases an admin put them in and from upgrades a player aimed at them.
+ */
 export async function activeBrainrots(db: Queryable): Promise<Brainrot[]> {
-  const { rows } = await db.query<BrainrotRow>(`SELECT id, name, price, image, status, withdrawable, kind FROM brainrots WHERE status = 'active' AND kind = 'brainrot'`);
+  const { rows } = await db.query<BrainrotRow>(
+    `SELECT id, name, price, image, status, withdrawable, kind FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND base_id IS NULL`,
+  );
   return rows.map(toBrainrot);
 }
 

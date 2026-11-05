@@ -107,6 +107,7 @@ export type SettingKey =
   | 'media_chat'
   | 'merchant_hidden'
   | 'crash_global'
+  | 'mutation_mults'
   | 'tacos'
   | 'deposit_open'
   | 'announcement'

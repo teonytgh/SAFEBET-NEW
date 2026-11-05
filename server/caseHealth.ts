@@ -26,7 +26,7 @@ async function load(c: Queryable) {
     `SELECT ci.case_id, ci.brainrot_id, b.price, ci.fixed_chance, b.kind, b.status FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
      ORDER BY b.price`,
   );
-  const catalog = await c.query<{ id: string; price: string }>(`SELECT id, price FROM brainrots WHERE status = 'active' AND kind = 'brainrot'`);
+  const catalog = await c.query<{ id: string; price: string }>(`SELECT id, price FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND base_id IS NULL`);
   const pool: PricedItem[] = catalog.rows.map((b) => ({ id: b.id, price: num(b.price) }));
   return {
     pool,

@@ -54,7 +54,11 @@ async function keepImage(url) {
 }
 
 mkdirSync(UPLOADS, { recursive: true });
-const brainrots = await query('SELECT id, name, price::text AS price, image, status, withdrawable, kind FROM brainrots ORDER BY id');
+// Mutated copies (base_id, mutation, price_manual — migration 20261127100000_mutations.sql) go along: bases first, so
+// a copy's base already exists when the row is read back.
+const brainrots = await query(
+  'SELECT id, name, price::text AS price, image, status, withdrawable, kind, base_id, mutation, price_manual FROM brainrots ORDER BY base_id IS NOT NULL, id',
+);
 const sections = await query('SELECT id::int AS id, title, sort FROM case_sections ORDER BY id');
 const cases = await query('SELECT id, name, price::text AS price, image, kind, status, sort, mystery, bonus, section_id::int AS section_id, ticket_price FROM cases ORDER BY id');
 const items = await query('SELECT case_id, brainrot_id, weight, fixed_chance::text AS fixed_chance FROM case_items ORDER BY case_id, brainrot_id');
@@ -68,9 +72,10 @@ num(items, 'fixed_chance');
 num(deposit, 'price');
 
 const body = [
-  `INSERT INTO brainrots (id, name, price, image, status, withdrawable, kind) VALUES\n${values(brainrots, ['id', 'name', 'price', 'image', 'status', 'withdrawable', 'kind'])}
+  `INSERT INTO brainrots (id, name, price, image, status, withdrawable, kind, base_id, mutation, price_manual) VALUES\n${values(brainrots, ['id', 'name', 'price', 'image', 'status', 'withdrawable', 'kind', 'base_id', 'mutation', 'price_manual'])}
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price, image = EXCLUDED.image, status = EXCLUDED.status,
-  withdrawable = EXCLUDED.withdrawable, kind = EXCLUDED.kind, updated_at = now();`,
+  withdrawable = EXCLUDED.withdrawable, kind = EXCLUDED.kind, base_id = EXCLUDED.base_id, mutation = EXCLUDED.mutation,
+  price_manual = EXCLUDED.price_manual, updated_at = now();`,
   `DELETE FROM case_sections WHERE id NOT IN (${sections.map((s) => s.id).join(', ') || 'NULL'});`,
   sections.length
     ? `INSERT INTO case_sections (id, title, sort) VALUES\n${values(sections, ['id', 'title', 'sort'])}

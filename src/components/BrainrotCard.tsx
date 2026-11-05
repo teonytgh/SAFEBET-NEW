@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MutMark } from './MutMark';
 import { Coin } from './Coin';
 import type { Brainrot } from '../../shared/types';
 import { cx, formatCoins } from '../lib/format';
@@ -30,6 +31,7 @@ export function BrainrotCard({ brainrot, selected, disabled, muted, meta, badge,
     >
       <span className="bcard__art">
         <img src={brainrot.image} alt="" loading="lazy" decoding="async" />
+        <MutMark b={brainrot} />
         {demo && <DemoTag corner />}
       </span>
       <span className="bcard__name">{brainrot.name}</span>
@@ -48,6 +50,7 @@ export function BrainrotThumb({ brainrot, size = 40 }: { brainrot: Brainrot; siz
   return (
     <span className={cx('bthumb', `tier-${tierOf(brainrot.price)}`)} style={{ width: size, height: size }}>
       <img src={brainrot.image} alt="" decoding="async" />
+      <MutMark b={brainrot} />
     </span>
   );
 }

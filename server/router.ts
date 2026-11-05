@@ -9,6 +9,8 @@ import * as admin from './admin';
 import * as cryptoPay from './crypto';
 import * as audit from './audit';
 import { authenticate, type Viewer } from './auth';
+import * as mutations from './mutations';
+import { packBrainrots } from '../shared/mutations';
 import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections, topDrop24h } from './catalog';
 import { cancelCrash, cashOutCrash, startCrash, waitCrash } from './crash';
 import { crashRoundView, waitCrashRound } from './crashRound';
@@ -71,8 +73,11 @@ const routes: Route[] = [
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
         const [settings, brainrots, cases, sections, topDrop, liveNow] = await Promise.all([getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia()]);
+        // Mutated copies go in short form (~1 800 rows → a few KB); the app expands them (shared/mutations.ts).
+        const packed = packBrainrots(brainrots);
         return {
-          brainrots,
+          brainrots: packed.brainrots,
+          mutants: packed.mutants,
           cases,
           sections,
           topDrop,
@@ -263,6 +268,10 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/admin/brainrots', access: 'admin', handler: ({ v, body }) => admin.createBrainrot(v, body) },
   { method: 'PATCH', path: '/api/admin/brainrots/:id', access: 'admin', handler: ({ v, params, body }) => admin.updateBrainrot(v, params.id!, body) },
   { method: 'DELETE', path: '/api/admin/brainrots/:id', access: 'admin', handler: ({ v, params }) => admin.deleteBrainrot(v, params.id!) },
+  { method: 'GET', path: '/api/admin/mutations', access: 'admin', handler: () => mutations.adminMutations() },
+  { method: 'POST', path: '/api/admin/mutations/fill', access: 'admin', handler: ({ v }) => mutations.fillMutants(v) },
+  { method: 'GET', path: '/api/admin/mutations/:id', access: 'admin', handler: ({ params }) => mutations.adminMutants(params.id!) },
+  { method: 'POST', path: '/api/admin/mutations/:id/mult', access: 'admin', handler: ({ v, params, body }) => mutations.setMutationMult(v, params.id!, body) },
   { method: 'POST', path: '/api/admin/upload', access: 'admin', handler: ({ v, body }) => admin.upload(v, body) },
   { method: 'GET', path: '/api/admin/titles', access: 'admin', handler: () => admin.titles() },
   { method: 'POST', path: '/api/admin/titles', access: 'admin', handler: ({ v, body }) => admin.createTitle(v, body) },

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { MutMark } from './MutMark';
 import { Avatar } from './Avatar';
 import { BrainrotThumb } from './BrainrotCard';
 import { Coin } from './Coin';
@@ -55,7 +56,10 @@ export function PlayerSheet() {
 
           {best && (
             <div className={cx('best-drop', `tier-${tierOf(best.price)}`)}>
-              <img src={best.image} alt="" />
+              <span className="mut-host">
+                <img src={best.image} alt="" />
+                <MutMark b={best} />
+              </span>
               <div>
                 <p className="player__label">Лучший дроп</p>
                 <p className="best-drop__name">{best.name}</p>

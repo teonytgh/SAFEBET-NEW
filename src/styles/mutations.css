@@ -1,0 +1,227 @@
+/*
+ * Mutated brainrots (shared/mutations.ts): the mutation's icon over the head, top centre of the card or picture frame.
+ * Static (no animation), never takes a tap. The boxes it sits in become positioned only where nothing else positions
+ * them (`:where` has no weight, so a box that is absolute/sticky/fixed keeps that).
+ */
+:where(
+    .bcard__art,
+    .bthumb,
+    .reel__card,
+    .win-grid__item,
+    .win-card__stage,
+    .case-strip__item,
+    .topdrop__art,
+    .inv-card,
+    .best-drop__art,
+    .mut-host
+  ) {
+  position: relative;
+}
+
+.mut-mark {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  z-index: 2;
+  width: clamp(12px, 28%, 44px);
+  aspect-ratio: 1;
+  translate: -50% 0;
+  background: center / contain no-repeat;
+  pointer-events: none;
+  font-style: normal;
+}
+
+/* A thumbnail is tiny: the icon sits on its top edge so the brainrot stays visible. */
+.bthumb > .mut-mark {
+  top: -10%;
+  width: 44%;
+}
+
+/* Rows with the picture on the left: a frame just around the picture. */
+.mut-host {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.mut-icon {
+  display: block;
+  flex: none;
+  object-fit: contain;
+}
+
+/* «есть мутации» on an upgrade target's card (in the corner badge). */
+.mut-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- «Мутация»: a brainrot and its mutated copies ---------- */
+.mut-sheet__base {
+  margin: -4px 0 10px;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.mut-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mut-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+}
+
+.mut-row.is-on {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.mut-row:disabled {
+  opacity: 0.45;
+}
+
+.mut-row__text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.mut-row__name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mut-row__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.mut-row__side {
+  color: var(--text-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mut-row__side.is-blocked {
+  font-weight: 500;
+}
+
+.mut-sheet__note {
+  margin: 12px 0 0;
+  color: var(--text-3);
+  font-size: 0.82rem;
+}
+
+/* ---------- Admin: the 15 mutation sections and the filter chips ---------- */
+.amut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.amut-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+}
+
+.amut-tile__text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.amut-tile__name {
+  font-weight: 700;
+}
+
+.amut-tile__meta {
+  color: var(--text-3);
+  font-size: 0.78rem;
+}
+
+.amut-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.amut-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.amut-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.amut-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.aitems__mut {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 8px;
+}
+
+/* The upgrader's «Ставишь» / «Получишь» cards carry the rarity label on top: the icon sits under it, on the head. */
+.slot > .mut-mark {
+  top: 17%;
+  width: clamp(18px, 20%, 34px);
+}
+
+/* The win card's big picture: the icon floats just above the head. */
+.win-card__stage > .mut-mark {
+  top: -6%;
+  width: clamp(28px, 18%, 48px);
+}

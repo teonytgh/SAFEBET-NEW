@@ -6,6 +6,7 @@ import { CRYPTO_RATE_MAX, CRYPTO_RATE_MIN } from '../shared/crypto';
 import { MEDIA_PLATFORMS, type MediaPlatform } from '../shared/types';
 import type { Viewer } from './auth';
 import { allBrainrots, allCases, caseSections } from './catalog';
+import { autoPriceMutant, createMutants, deleteMutants, syncMutants } from './mutations';
 import { ensureSchema } from './autoMigrate';
 import { caseReport, healCases, SYSTEM_ADMIN_ID } from './caseHealth';
 import { priceCycleOf, setPriceCycle } from './floatingPrice';
@@ -754,11 +755,13 @@ export async function adminBrainrots() {
     `SELECT b.id, coalesce(i.n, 0) AS owned, coalesce(ci.n, 0) AS in_cases
      FROM brainrots b
      LEFT JOIN (SELECT brainrot_id, count(*) AS n FROM inventory GROUP BY brainrot_id) i ON i.brainrot_id = b.id
-     LEFT JOIN (SELECT brainrot_id, count(*) AS n FROM case_items GROUP BY brainrot_id) ci ON ci.brainrot_id = b.id`,
+     LEFT JOIN (SELECT brainrot_id, count(*) AS n FROM case_items GROUP BY brainrot_id) ci ON ci.brainrot_id = b.id
+     WHERE b.base_id IS NULL`,
   );
   const map = new Map(usage.map((u) => [u.id, u]));
+  // The mutated copies have their own section (GET /api/admin/mutations/:id), one mutation at a time.
   return (await allBrainrots())
-    .filter((b) => b.status !== 'deleted')
+    .filter((b) => b.status !== 'deleted' && !b.mutation)
     .map((b) => ({ ...b, owned: num(map.get(b.id)?.owned), inCases: num(map.get(b.id)?.in_cases) }));
 }
 
@@ -781,7 +784,7 @@ export const COIN_PRIZE_IMAGE = '/brainrots/coin-prize.webp';
 export async function createBrainrot(admin: Viewer, body: Body) {
   const kind = body.kind === undefined ? 'brainrot' : oneOf(body.kind, 'тип', ['brainrot', 'coins'] as const);
   const price = money(body.price, kind === 'coins' ? 'сумма' : 'цена');
-  const name = kind === 'coins' && (body.name === undefined || body.name === '') ? `${formatAmount(price)} B` : str(body.name, 'название', 2, 60);
+  const name = kind === 'coins' && (body.name === undefined || body.name === '') ? `${formatAmount(price)} B` : str(body.name, 'название', 2, 80);
   const image = kind === 'coins' && (body.image === undefined || body.image === '') ? COIN_PRIZE_IMAGE : body.image;
   if (!isImageUrl(image)) throw bad('invalid', 'Загрузи картинку');
   let id = kind === 'coins' ? `coins-${slugify(String(price))}` : slugify(name);
@@ -795,7 +798,9 @@ export async function createBrainrot(admin: Viewer, body: Body) {
       kind === 'brainrot' && body.withdrawable !== false,
       kind,
     ]);
-    await log(c, admin, 'brainrot_create', null, { id, name, price, kind });
+    // A new regular brainrot comes with its 15 mutated copies (shared/mutations.ts).
+    const mutants = kind === 'brainrot' ? await createMutants(c, [id]) : 0;
+    await log(c, admin, 'brainrot_create', null, { id, name, price, kind, mutants });
   });
   return { id };
 }
@@ -813,8 +818,9 @@ export async function updateBrainrot(admin: Viewer, idParam: string, body: Body)
     sets.push(`${col} = $${params.length}`);
     changes[col] = value;
   };
-  if (body.name !== undefined) add('name', str(body.name, 'название', 2, 60));
+  if (body.name !== undefined) add('name', str(body.name, 'название', 2, 80));
   if (body.price !== undefined) add('price', money(body.price, 'цена'));
+  const priceAuto = body.priceAuto === true;
   if (body.image !== undefined) {
     if (!isImageUrl(body.image)) throw bad('invalid', 'Неверная картинка');
     add('image', body.image);
@@ -825,11 +831,25 @@ export async function updateBrainrot(admin: Viewer, idParam: string, body: Body)
     // A coin prize never becomes withdrawable.
     sets[sets.length - 1] += ` AND kind = 'brainrot'`;
   }
-  if (!sets.length) throw bad('invalid', 'Нечего менять');
+  if (!sets.length && !priceAuto) throw bad('invalid', 'Нечего менять');
   await tx(async (c) => {
-    const { rows } = await c.query(`UPDATE brainrots SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 AND status <> 'deleted' RETURNING id`, params);
-    if (!rows[0]) throw notFound('Брейнрот не найден');
-    await log(c, admin, 'brainrot_update', null, { id: idParam, ...changes });
+    const { rows: was } = await c.query<{ name: string; image: string; status: string; price: string; base_id: string | null; kind: string }>(
+      `SELECT name, image, status, price, base_id, kind FROM brainrots WHERE id = $1 AND status <> 'deleted' FOR UPDATE`,
+      [idParam],
+    );
+    const before = was[0];
+    if (!before) throw notFound('Брейнрот не найден');
+    const mutant = before.base_id !== null;
+    // A copy's price typed by hand stays its own until «Вернуть авто-цену».
+    if (mutant && changes.price !== undefined && num(before.price) !== changes.price) sets.push('price_manual = true');
+    if (sets.length) await c.query(`UPDATE brainrots SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, params);
+    if (mutant && priceAuto) {
+      await autoPriceMutant(c, idParam);
+      changes.price = 'auto';
+    }
+    // A regular brainrot's copies follow its price, name, picture and status (where the admin didn't set their own).
+    const synced = !mutant && before.kind === 'brainrot' ? await syncMutants(c, idParam, before) : 0;
+    await log(c, admin, 'brainrot_update', null, { id: idParam, ...changes, ...(synced ? { mutants: synced } : {}) });
   });
   // A new price can leave a case without anything cheaper than itself; fix those right away.
   const healed = changes.price !== undefined || changes.status !== undefined ? await healCases({ adminId: admin.id }) : [];
@@ -842,7 +862,9 @@ export async function deleteBrainrot(admin: Viewer, idParam: string) {
     const { rows } = await c.query(`UPDATE brainrots SET status = 'deleted', updated_at = now() WHERE id = $1 AND status <> 'deleted' RETURNING id`, [idParam]);
     if (!rows[0]) throw notFound('Брейнрот не найден');
     await c.query('DELETE FROM case_items WHERE brainrot_id = $1', [idParam]);
-    await log(c, admin, 'brainrot_delete', null, { id: idParam });
+    // A regular brainrot takes its mutated copies with it (players keep the ones they own).
+    const mutants = await deleteMutants(c, idParam);
+    await log(c, admin, 'brainrot_delete', null, { id: idParam, ...(mutants ? { mutants } : {}) });
   });
   return { ok: true };
 }

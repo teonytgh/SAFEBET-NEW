@@ -1,3 +1,5 @@
+import type { MutationId } from './mutations';
+
 export type BrainrotStatus = 'active' | 'hidden' | 'disabled' | 'deleted';
 
 export interface Brainrot {
@@ -10,6 +12,9 @@ export interface Brainrot {
   withdrawable: boolean;
   /** 'coins': a coin prize — drops from cases like a brainrot, but its price goes straight to the balance. */
   kind: 'brainrot' | 'coins';
+  /** A mutated copy: the regular brainrot it was made from and the mutation (shared/mutations.ts). */
+  base?: string | null;
+  mutation?: MutationId | null;
 }
 
 export interface CaseItem {

@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import type { MutationId } from '../../shared/mutations';
+import { MutMark } from '../components/MutMark';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../components/Avatar';
 import { BrainrotThumb } from '../components/BrainrotCard';
@@ -418,7 +420,7 @@ function BattleRoom({ id }: { id: string }) {
   );
 }
 
-function Side({ label, player, you, winner, loser, reel, drop }: { label: string; player: Player | null; you: boolean; winner: boolean; loser: boolean; reel: ReactNode; drop: { name: string; image: string; price: number } | null }) {
+function Side({ label, player, you, winner, loser, reel, drop }: { label: string; player: Player | null; you: boolean; winner: boolean; loser: boolean; reel: ReactNode; drop: { name: string; image: string; price: number; mutation?: MutationId | null } | null }) {
   return (
     <div className={cx('battle-side', winner && 'is-winner', loser && 'is-loser')}>
       <div className="battle-side__head">
@@ -435,7 +437,10 @@ function Side({ label, player, you, winner, loser, reel, drop }: { label: string
       {reel}
       {!reel && drop && (
         <div className="battle-side__drop">
-          <img src={drop.image} alt="" />
+          <span className="mut-host">
+            <img src={drop.image} alt="" />
+            <MutMark b={drop} />
+          </span>
           <span>
             {drop.name}
             <b>

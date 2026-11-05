@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { MutIcon, MutMark } from '../components/MutMark';
+import { MutationPicker } from '../components/MutationPicker';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { ConsolationSheet } from '../components/ConsolationSheet';
@@ -10,7 +12,7 @@ import { UpgradeRing, type UpgradeRingHandle } from '../components/UpgradeRing';
 import { errorMessage } from '../api/client';
 import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { Brainrot } from '../../shared/types';
-import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, maxUpgradeMultiplier, pointerAngle, tooFar, targetForChance, targetForMultiplier, upgradeChance, upgradeTargets } from '../../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, maxUpgradeMultiplier, pointerAngle, tooFar, targetForChance, targetForMultiplier, upgradeChance } from '../../shared/upgrader';
 import { useNow } from '../lib/useNow';
 import { cx, formatChance, formatCoins } from '../lib/format';
 import { SOUND_EVENT, isMuted, setMuted, sfx } from '../lib/sound';
@@ -135,7 +137,19 @@ export function Upgrader() {
   // While the needle turns the arc keeps the chance that is being played.
   const ringChance = liveChance ?? spinChance ?? (result && !stake ? result.chance : null);
   const multiplier = stake && target && target.price > stakeValue ? target.price / stakeValue : null;
-  const targets = stake ? upgradeTargets(stakeValue, catalog.active) : catalog.active.slice(1);
+  // A stake can aim at a regular brainrot or at one of its mutated copies (shared/mutations.ts).
+  const blockReason = (b: Brainrot): string | null =>
+    !stake ? null : b.price <= stakeValue ? 'дешевле ставки' : upgradeChance(stakeValue, b.price) > MAX_UPGRADE_CHANCE ? `шанс > ${MAX_UPGRADE_CHANCE * 100}%` : tooFar(stakeValue, b.price) ? 'слишком далеко' : null;
+  // The grid shows regular brainrots; one is listed while it or any of its mutations can be the target.
+  const targets = stake
+    ? catalog.active.filter((b) => !blockReason(b) || (catalog.mutantsOf.get(b.id) ?? []).some((m) => !blockReason(m))).sort((a, b) => a.price - b.price)
+    : catalog.active.slice(1);
+  const [mutBase, setMutBase] = useState<Brainrot | null>(null);
+  const mutOptions = mutBase
+    ? [mutBase, ...(catalog.mutantsOf.get(mutBase.id) ?? [])]
+        .sort((a, b) => a.price - b.price)
+        .map((b) => ({ b, blocked: blockReason(b), chance: stake && b.price > stakeValue ? upgradeChance(stakeValue, b.price) : null }))
+    : [];
 
   /**
    * After the stake changes: keep a target that still makes sense, else drop it — the player picks the target
@@ -184,7 +198,8 @@ export function Upgrader() {
       setTab('mine');
       return;
     }
-    const found = multiplier ? targetForMultiplier(stakeValue, multiplier, catalog.active) : targetForChance(stakeValue, chance, catalog.active);
+    // Mutated copies count too: more prices, so the real chance lands closer to the one asked for.
+    const found = multiplier ? targetForMultiplier(stakeValue, multiplier, catalog.targets) : targetForChance(stakeValue, chance, catalog.targets);
     if (!found) {
       toast('Дороже брейнрота пока нет');
       return;
@@ -473,8 +488,9 @@ export function Upgrader() {
           <button type="button" className={cx('up-mini__side', tab === 'targets' && 'is-on')} onClick={() => setTab('targets')}>
             {target ? (
               <>
-                <span className="up-mini__imgs">
+                <span className="up-mini__imgs mut-host">
                   <img src={target.image} alt="" />
+                  <MutMark b={target} />
                 </span>
                 <span className="up-mini__val">
                   <Coin size={11} /> {formatCoins(target.price)}
@@ -516,21 +532,49 @@ export function Upgrader() {
       {tab === 'targets' &&
         (targets.length ? (
           <div className="grid">
-            {targets.map((b) => (
-              <BrainrotCard
-                key={b.id}
-                brainrot={b}
-                selected={targetId === b.id}
-                disabled={busy}
-                meta={stake ? formatChance(upgradeChance(stakeValue, b.price)) : undefined}
-                onClick={() => pickTarget(b)}
-              />
-            ))}
+            {targets.map((b) => {
+              // The chosen target stands in for its regular brainrot's card when it is one of its mutations.
+              const shown = target && target.base === b.id ? target : b;
+              const muts = catalog.mutantsOf.get(b.id)?.length ?? 0;
+              return (
+                <BrainrotCard
+                  key={b.id}
+                  brainrot={shown}
+                  selected={targetId === shown.id}
+                  disabled={busy}
+                  meta={stake && !blockReason(shown) ? formatChance(upgradeChance(stakeValue, shown.price)) : undefined}
+                  badge={
+                    muts ? (
+                      <span className="mut-count" title="Есть мутации">
+                        <MutIcon id="rainbow" size={12} />
+                        {muts}
+                      </span>
+                    ) : undefined
+                  }
+                  onClick={() => {
+                    if (!muts) return pickTarget(b);
+                    if (busy) return;
+                    sfx.tap();
+                    setMutBase(b);
+                  }}
+                />
+              );
+            })}
           </div>
         ) : (
           <p className="hint">Дороже твоей ставки брейнротов нет — апгрейдить некуда.</p>
         ))}
       <ConsolationSheet id={consolation} onClose={() => setConsolation(null)} />
+      <MutationPicker
+        base={mutBase}
+        options={mutOptions}
+        selectedId={targetId}
+        onPick={(b) => {
+          pickTarget(b);
+          setMutBase(null);
+        }}
+        onClose={() => setMutBase(null)}
+      />
     </section>
   );
 }
@@ -569,7 +613,10 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
                 ))}
               </span>
             ) : (
-              <img src={top.image} alt="" />
+              <>
+                <img src={top.image} alt="" />
+                <MutMark b={top} />
+              </>
             )}
             <span className="slot__name">{many ? `${stake.items.length} ${stake.items.length < 5 ? 'брейнрота' : 'брейнротов'}` : top.name}</span>
             <span className="slot__price">
@@ -613,6 +660,7 @@ function Slot({ label, brainrot, won, empty, emptyIcon, active, onClick, onClear
           <>
             <span className="slot__tier">{TIER_LABEL[tierOf(brainrot.price)]}</span>
             <img src={brainrot.image} alt="" />
+            <MutMark b={brainrot} />
             <span className="slot__name">{brainrot.name}</span>
             <span className="slot__price">
               <Coin size={14} /> {formatCoins(brainrot.price)}

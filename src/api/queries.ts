@@ -7,13 +7,17 @@ import type { EventsState, Snap } from '../../shared/events';
 import type { SkyRun } from '../../shared/sky';
 import type { SquidGameView } from '../../shared/squid';
 import type { Shout } from '../../shared/shout';
+import { unpackBrainrots, type PackedMutants } from '../../shared/mutations';
 import { ApiError, api } from './client';
 import { liveSocketOpen } from '../lib/socketState';
 
 export type { Me };
 
 export interface CatalogResponse {
+  /** Regular brainrots and coin prizes, then every mutated copy in full (expanded from `mutants` on arrival). */
   brainrots: Brainrot[];
+  /** The server's short form of the mutated copies (shared/mutations.ts); empty once expanded. */
+  mutants?: PackedMutants;
   cases: CaseDef[];
   sections: CaseSection[];
   topDrop: { brainrotId: string; player: string; playerId: string; photo?: string | null; at: number } | null;
@@ -37,7 +41,12 @@ export interface CatalogResponse {
 
 export interface CatalogView extends CatalogResponse {
   byId: Map<string, Brainrot>;
+  /** Regular brainrots that are on: what payouts, fuses and previews may hand out (never a mutated copy). */
   active: Brainrot[];
+  /** Every brainrot that is on, mutated copies too: upgrade targets. */
+  targets: Brainrot[];
+  /** A regular brainrot's mutated copies that are on, cheapest first. */
+  mutantsOf: Map<string, Brainrot[]>;
   caseById: Map<string, CaseDef>;
 }
 
@@ -78,18 +87,30 @@ export function meIsHeld() {
 }
 
 function buildCatalog(c: CatalogResponse): CatalogView {
+  // Coin prizes only drop from cases: never a shop item, an upgrade target or a payout.
+  const targets = c.brainrots.filter((b) => b.status === 'active' && b.kind !== 'coins');
+  const mutantsOf = new Map<string, Brainrot[]>();
+  for (const b of targets) if (b.base) mutantsOf.set(b.base, [...(mutantsOf.get(b.base) ?? []), b]);
+  for (const list of mutantsOf.values()) list.sort((a, b) => a.price - b.price);
   return {
     ...c,
     byId: new Map(c.brainrots.map((b) => [b.id, b])),
-    // Coin prizes only drop from cases: never a shop item, an upgrade target or a payout.
-    active: c.brainrots.filter((b) => b.status === 'active' && b.kind !== 'coins'),
+    active: targets.filter((b) => !b.mutation),
+    targets,
+    mutantsOf,
     caseById: new Map(c.cases.map((k) => [k.id, k])),
   };
 }
 
+/** The mutated copies arrive in short form: expanded once per fetch, so every reader sees full brainrots. */
+async function fetchCatalog(): Promise<CatalogResponse> {
+  const c = await api<CatalogResponse>('/api/catalog');
+  return { ...c, brainrots: unpackBrainrots(c.brainrots, c.mutants), mutants: {} };
+}
+
 export const catalogQuery = queryOptions({
   queryKey: ['catalog'],
-  queryFn: () => api<CatalogResponse>('/api/catalog'),
+  queryFn: fetchCatalog,
   staleTime: 60_000,
   refetchInterval: 120_000,
 });
