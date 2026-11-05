@@ -22,6 +22,7 @@ import crashShared from '../netlify/database/migrations/20261126100000_crash_sha
 import mutations from '../netlify/database/migrations/20261127100000_mutations.sql';
 import mutationArt from '../netlify/database/migrations/20261128100000_mutation_art.sql';
 import mutationPrices from '../netlify/database/migrations/20261129100000_mutation_prices.sql';
+import caseMutants from '../netlify/database/migrations/20261130100000_case_mutants.sql';
 import { q, tx } from './db';
 
 /**
@@ -57,6 +58,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261127100000_mutations.sql', sql: mutations },
   { name: '20261128100000_mutation_art.sql', sql: mutationArt },
   { name: '20261129100000_mutation_prices.sql', sql: mutationPrices },
+  { name: '20261130100000_case_mutants.sql', sql: caseMutants },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

@@ -129,7 +129,8 @@ beforeAll(async () => {
   // Schema and seed only: the *_admin_snapshot.sql files carry production's catalog and cases, which the owner
   // reshapes at will (whole cases deleted) — the tests need the stable seed lineup.
   const dir = mkdtempSync(path.join(tmpdir(), 'brc-migrations-'));
-  for (const f of readdirSync('./netlify/database/migrations')) if (!f.endsWith('_admin_snapshot.sql')) copyFileSync(path.join('./netlify/database/migrations', f), path.join(dir, f));
+  // The one-off swap of production's case items (`case_mutants`) is a catalog edit like the snapshots: not here.
+  for (const f of readdirSync('./netlify/database/migrations')) if (!f.endsWith('_admin_snapshot.sql') && !f.endsWith('_case_mutants.sql')) copyFileSync(path.join('./netlify/database/migrations', f), path.join(dir, f));
   await db.applyMigrations(dir);
   pool = new pg.Pool({ connectionString: cs, max: 1 });
   // 18+: the test players have accepted the consent (the iteration 31 tests check the gate with a player who hasn't).
@@ -137,6 +138,7 @@ beforeAll(async () => {
   usePool(pool as unknown as PoolLike);
   // The Worker's own migrations run once here (as on the first request), then: iteration 38 switched «Окуп ×0.5» on
   // for production; the tests check the usual model unless they turn it on.
+  await pool.query(`INSERT INTO settings (key, value) VALUES ('case_mutants_swap', '"tests"')`).catch(() => null);
   await ensureSchema();
   await pool.query(`DELETE FROM settings WHERE key = 'okup_cut'`);
   // The first-deposit bonus (+20 %) is checked by its own test; every other test player has had it.
@@ -4035,6 +4037,38 @@ describe('mutated brainrots (shared/mutations.ts)', () => {
     await healCases();
     const items = (await pool.query('SELECT brainrot_id FROM case_items WHERE case_id = $1 ORDER BY brainrot_id', [kase.id])).rows.map((x) => x.brainrot_id);
     expect(items).toEqual([copy, 'meowl'].sort());
+  });
+
+  it('the one-off case swap: two items per case become the closest mutated copy, hand-set chances kept, once', async () => {
+    const { url } = await ok(OWNER, 'POST', '/api/admin/upload', { dataUrl: `data:image/png;base64,${png}` });
+    const kase = await ok(OWNER, 'POST', '/api/admin/cases', {
+      name: 'Своп',
+      price: 100,
+      image: url,
+      items: [{ brainrotId: 'garama-and-madundung', chance: 0.4 }, { brainrotId: 'meowl', chance: null }, { brainrotId: 'capitano-moby', chance: 0 }],
+    });
+    const items = async () =>
+      (await pool.query('SELECT ci.brainrot_id, ci.fixed_chance, b.price, b.base_id FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id WHERE ci.case_id = $1', [kase.id])).rows;
+    const before = await items();
+    const sql = readFileSync('./netlify/database/migrations/20261130100000_case_mutants.sql', 'utf8');
+    await pool.query(`DELETE FROM settings WHERE key = 'case_mutants_swap'`);
+    await pool.query(sql);
+    const after = await items();
+    expect(after).toHaveLength(before.length);
+    const swapped = after.filter((r) => r.base_id);
+    expect(swapped.length).toBe(2);
+    // Every swapped row: a copy of another brainrot within ±3 % of the one it replaced, same hand-set chance.
+    const fixedBefore = before.map((r) => (r.fixed_chance === null ? null : Number(r.fixed_chance))).sort();
+    expect(after.map((r) => (r.fixed_chance === null ? null : Number(r.fixed_chance))).sort()).toEqual(fixedBefore);
+    for (const r of swapped) {
+      const was = before.find((x) => !after.some((y) => y.brainrot_id === x.brainrot_id) && Math.abs(Math.log(Number(r.price) / Number(x.price))) <= Math.log(1.03) + 1e-9);
+      expect(was).toBeTruthy();
+      expect(r.base_id).not.toBe(was!.brainrot_id);
+    }
+    // Twice is once.
+    await pool.query(sql);
+    expect(await items()).toEqual(after);
+    await ok(OWNER, 'DELETE', `/api/admin/cases/${kase.id}`);
   });
 
   it('an upgrade can aim at a mutated copy; payouts and fuses never hand one out', async () => {

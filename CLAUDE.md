@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations, mutation_art, mutation_prices). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations, mutation_art, mutation_prices, case_mutants). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`, optional `YOUTUBE_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -277,7 +277,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   dice, rank gifts, pass) and FUSE never use them (`base_id IS NULL`, `catalog.active`); upgrades may aim at them
   (`catalog.targets`; a target card with mutations opens `MutationPicker` with each copy's price and real chance). The
   catalog ships them in short form (`packBrainrots` → `mutants`, expanded once in `fetchCatalog`); the admin loads one
-  mutation at a time. The snapshot script carries the three columns.
+  mutation at a time. The snapshot script carries the three columns. One-off Worker migration `case_mutants` (the owner: «на всех кейсах пару
+  брейнротов заменить на мутационный, самый близкий по цене, шансы не менять»): in every case two regular items became
+  the closest-priced mutated copy of ANOTHER brainrot (±3 %, own art first), keeping `fixed_chance`; guarded by the
+  setting `case_mutants_swap` (local dev applies files twice); the tests skip it like the snapshots and test it alone.
 - Upgrader minimum stake: none since 2026-11-03 (the owner: «хоть от 1 монетного брейнрота»; it was 10 B since iteration
   38): `MIN_UPGRADE_STAKE` 0.01 B — any brainrot.
 - Wagering ×2 since iteration 38 (the owner: «отыгрыш до х2»): Worker migration `wager_x2` set `withdraw_rules`
