@@ -78,7 +78,7 @@ const cents = (x: number) => Math.floor(x * 100 + 1e-6) / 100;
 export function Upgrader() {
   const me = useMe();
   const catalog = useCatalog();
-  const upgradeEvent = useEvents(useNow(5000)).some((e) => e.id === 'upgrade');
+  const upgradeEvent = useEvents(useNow(30_000)).some((e) => e.id === 'upgrade');
   const [steel] = useState(steelSkin);
   const [picked, setPicked] = useState<number[]>([]);
   const [targetId, setTargetId] = useState<string | null>(null);
@@ -176,6 +176,7 @@ export function Upgrader() {
     setResult(null);
   }
 
+  const [sliderPct, setSliderPct] = useState<number | null>(null);
   function quickPick(chance: number, multiplier?: number) {
     if (busy) return;
     if (!stake) {
@@ -416,6 +417,29 @@ export function Upgrader() {
           );
         })}
       </div>
+
+      {/* Pick the chance itself (2026-11-05, the owner: «в апгрейде можно было выбрать»): the target whose REAL chance
+          is closest is taken — the shown chance stays the rolled one. */}
+      <label className={cx('up-slider', !stake && 'is-off')}>
+        <span>Шанс</span>
+        <input
+          type="range"
+          min={1}
+          max={Math.round(MAX_UPGRADE_CHANCE * 100)}
+          step={1}
+          value={sliderPct ?? (liveChance !== null ? Math.round(liveChance * 100) : 50)}
+          disabled={busy}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            setSliderPct(v);
+            if (stake) quickPick(v / 100);
+          }}
+          onPointerUp={() => setSliderPct(null)}
+          onBlur={() => setSliderPct(null)}
+          aria-label="Выбрать шанс апгрейда"
+        />
+        <b>{sliderPct ?? (liveChance !== null ? Math.round(liveChance * 100) : '—')}%</b>
+      </label>
 
       <button type="button" className="btn btn--primary btn--lg btn--block up-go" disabled={!!hint || busy} onClick={start}>
         {spinning ? 'Крутим…' : pending ? 'Секунду…' : (

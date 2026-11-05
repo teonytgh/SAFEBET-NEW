@@ -30,3 +30,7 @@ export function parseAutoCashout(input: string): number | null {
   if (!Number.isFinite(value) || value < AUTO_MIN || value > CRASH_MAX) return null;
   return floor2(value);
 }
+
+/** Shared rounds (2026-11-05): a 10-second countdown for bets, then the flight; the result shows for 4 s. */
+export const CRASH_BET_MS = 10_000;
+export const CRASH_PAUSE_MS = 4_000;

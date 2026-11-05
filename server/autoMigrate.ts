@@ -18,6 +18,7 @@ import mediaLevels from '../netlify/database/migrations/20261122100000_media_lev
 import mediaChannels from '../netlify/database/migrations/20261123100000_media_channels.sql';
 import mediaCoins from '../netlify/database/migrations/20261124100000_media_coins.sql';
 import mediaBatch from '../netlify/database/migrations/20261125100000_media_batch.sql';
+import crashShared from '../netlify/database/migrations/20261126100000_crash_shared.sql';
 import { q, tx } from './db';
 
 /**
@@ -49,6 +50,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261123100000_media_channels.sql', sql: mediaChannels },
   { name: '20261124100000_media_coins.sql', sql: mediaCoins },
   { name: '20261125100000_media_batch.sql', sql: mediaBatch },
+  { name: '20261126100000_crash_shared.sql', sql: crashShared },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

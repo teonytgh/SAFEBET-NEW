@@ -238,3 +238,25 @@
 .nav__link--bonus { box-shadow: inset 0 0 0 1px #ff5ec4 !important; }
 @keyframes nav-rainbow { from { transform: translateX(0); } to { transform: translateX(33.3%); } }
 @media (prefers-reduced-motion: reduce) { .nav__link--bonus::after { animation: none; } }
+
+/* The upgrader's needle and trail turn on the compositor (WAAPI in UpgradeRing): keep them on their own layers. */
+.uring__needle,
+.uring__trail { will-change: transform; backface-visibility: hidden; }
+
+/* Press and hover feel everywhere (2026-11-05): a lift under the cursor, a squeeze on press, a light sheen sweeping
+   over menu items — transform/opacity only. */
+.btn, .chip, .icon-btn, .tabs__btn, .nav__link, .case-card, .mshop__price, .inv-filter__btn {
+  transition: transform 0.18s cubic-bezier(0.34, 1.45, 0.5, 1), opacity 0.2s, color 0.2s, background-color 0.2s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled), .chip:hover:not(:disabled), .icon-btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .nav__link--item::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--item-c) 30%, transparent) 50%, transparent 80%);
+    transform: translateX(-60%); transition: transform 0.45s var(--ease-out), opacity 0.2s;
+  }
+  .nav__link--item:hover::after { opacity: 1; transform: translateX(60%); }
+  .nav__link--bonus:hover::after { transform: none; }
+}
+.btn:active:not(:disabled), .chip:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: scale(0.95); }
+:where(.btn, .chip, .icon-btn, .nav__link, .tabs__btn):focus-visible { outline: 2px solid var(--ember, var(--accent)); outline-offset: 2px; }

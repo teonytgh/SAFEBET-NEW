@@ -75,6 +75,7 @@ function useGlide(value: number | null, ms = 380) {
  */
 export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function UpgradeRing({ chance, multiplier, result }, ref) {
   const needle = useRef<HTMLDivElement>(null);
+  const trail = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const shownChance = useGlide(chance);
   const angle = useRef(0);
@@ -83,11 +84,20 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
   const [art] = useState(skin);
   const [steel] = useState(steelOn);
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(() => () => {
+    cancelAnimationFrame(frame.current);
+    anims.current.forEach((a) => a.cancel());
+  }, []);
 
+  // Spins run on the compositor (2026-11-05, the owner: «у всех лагает — плавно ценой всего»): the needle and its
+  // trail are turned by the Web Animations API (transform only), so a busy main thread can't make them stutter. The
+  // old version wrote two CSS variables on the whole ring every frame — a style recalc and a conic-gradient repaint 60
+  // times a second. The rAF loop below only times the ticks' sound and haptics; it writes nothing to the DOM.
+  const anims = useRef<Animation[]>([]);
   useImperativeHandle(ref, () => ({
     spin(target, ms, turns) {
       cancelAnimationFrame(frame.current);
+      anims.current.forEach((a) => a.cancel());
       const from = angle.current;
       const base = from - (from % 360);
       const to = base + turns * 360 + target;
@@ -95,10 +105,16 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       let lastTick = Math.floor(from / TICK_DEG);
       let lastA = from;
       let lastT = started;
-      // Fastest at the start: 3 × the distance per duration with this easing.
-      const top = (3 * (to - from)) / ms;
+      const top = (4 * (to - from)) / ms;
       spinning.current = true;
       root.current?.classList.add('is-spinning');
+      const turn = [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }];
+      // easeOutQuart as a curve the compositor knows (the JS easeOut below follows it for the ticks).
+      const opts: KeyframeAnimationOptions = { duration: ms, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'forwards' };
+      const els = [needle.current, trail.current].filter((e): e is HTMLElement => !!e);
+      anims.current = els.map((e) => e.animate(turn, opts));
+      // The trail fades as the wheel slows (opacity — also on the compositor).
+      if (trail.current) anims.current.push(trail.current.animate([{ opacity: 1 }, { opacity: 0.85, offset: 0.4 }, { opacity: 0 }], { duration: ms, easing: 'ease-in', fill: 'forwards' }));
       return new Promise((resolve) => {
         const step = (now: number) => {
           const t = Math.min(1, (now - started) / ms);
@@ -106,11 +122,6 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           const speed = Math.min(1, (a - lastA) / Math.max(1, now - lastT) / top);
           lastA = a;
           lastT = now;
-          angle.current = a;
-          if (needle.current) needle.current.style.transform = `rotate(${a}deg)`;
-          // The glowing trail behind the needle stretches with the speed.
-          root.current?.style.setProperty('--needle', `${a % 360}deg`);
-          root.current?.style.setProperty('--trail', `${8 + speed * 120}deg`);
           const tick = Math.floor(a / TICK_DEG);
           if (tick !== lastTick) {
             lastTick = tick;
@@ -119,6 +130,11 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           }
           if (t < 1) frame.current = requestAnimationFrame(step);
           else {
+            angle.current = to;
+            // Pin the end pose in plain style and drop the animations (no fill left running).
+            for (const e of els) e.style.transform = `rotate(${to}deg)`;
+            anims.current.forEach((x) => x.cancel());
+            anims.current = [];
             spinning.current = false;
             root.current?.classList.remove('is-spinning');
             resolve();
@@ -129,7 +145,8 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
     },
   }));
 
-  const style = { '--chance': `${(chance ?? 0) * 360}deg` } as CSSProperties;
+  // The trail is a fixed comet behind 0°; the spin turns its element with the needle.
+  const style = { '--chance': `${(chance ?? 0) * 360}deg`, '--needle': '0deg', '--trail': '70deg' } as CSSProperties;
 
   return (
     <div className={cx('uring', steel && 'uring--steel', chance === null && 'is-empty', result && `is-${result}`)} style={style} ref={root}>
@@ -139,7 +156,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       <span className="uring__track" aria-hidden="true" />
       <span className="uring__bezel" aria-hidden="true" />
       <span className="uring__arc" aria-hidden="true" />
-      <span className="uring__trail" aria-hidden="true" />
+      <span className="uring__trail" ref={trail} aria-hidden="true" />
       <span className="uring__ticks" aria-hidden="true" />
       {steel ? (
         <span className="uring__marks uring__marks--steel" aria-hidden="true">

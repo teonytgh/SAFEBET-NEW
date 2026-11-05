@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`, optional `YOUTUBE_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -230,7 +230,18 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   drops / games / balance tiles removed. Merchant: owner can hide it (setting `merchant_hidden`, stock kept) and
   save/load named configs (`media_merchant_configs`). Menu: per-item colours, red admin/media panels, a rainbow
   «Бонусы» sheen (transform-only). Case walkers removed from the cards. Streamer mode NOT extended to blur the
-  upgrader/dice/crash (same line as before: no hiding gambling from stream moderation). Referral codes are permanent: no player route to change them. Liquid
+  upgrader/dice/crash (same line as before: no hiding gambling from stream moderation). 2026-11-05: the upgrader's
+  needle and trail turn on the compositor (WAAPI `element.animate` in `UpgradeRing`, easeOutQuart; the trail is a fixed
+  comet turned with the needle — no per-frame CSS variables), the rAF loop only times tick sounds; a chance slider
+  (1–75 %, picks the target with the closest REAL chance). Crash is ONE shared round (`server/crashRound.ts`, setting
+  `crash_global`, migration `crash_shared`, `crash_rounds.round_no`): 10 s countdown (`CRASH_BET_MS`), the flight,
+  4 s result (`CRASH_PAUSE_MS`); the next round's start and crash point are fixed when the round is created, so a bet
+  during a flight goes to the next round; each bet row keeps its start + crash point and settles as before; cash-out
+  before the start → `not_started`; `POST /api/crash/cancel` during the countdown returns the brainrot;
+  `GET /api/crash/round?wait=1` long-polls (next phase change or 3 s) with everybody's bets (no demo, no staff, others'
+  auto cash-out hidden). No fake bots: an empty round just flies («никто не поставил»). `CrashStage` writes the
+  multiplier/countdown and the rocket's transform straight to the DOM (no React render per frame), the flame is its
+  own HTML layer. Hover/press feel for buttons and menu items in perf.css. Referral codes are permanent: no player route to change them. Liquid
   glass bottom bar (a translucent pill + a drop sliding by transform, `sfx.liquid`; in perf.css), an autumn garland
   under the header until 1 Dec (`AutumnGarland`), dice are pumpkins (SVG in Dice.tsx), the news channel strip on home
   (`ChannelStrip`), demo brainrots hidden on public profiles and the profile's best drop, a new «Сталь» case intro

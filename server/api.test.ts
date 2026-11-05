@@ -292,9 +292,16 @@ describe('economy and games', () => {
     expect((await call(ALICE, 'POST', '/api/inventory/sell', { all: true })).data.error).toBe('no_item');
   });
 
+  // Shared rounds (2026-11-05): a test pins the round's crash point and starts its flight by hand.
+  const setCrash = (cp: number) =>
+    pool.query(`INSERT INTO settings (key, value) VALUES ('crash_global', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [
+      JSON.stringify({ k: Math.floor(Date.now() / 1000), flightStart: Date.now() + 10_000, cp, nextCp: cp, history: [] }),
+    ]);
+
   it('crash auto cash-out at x2 pays the dearest brainrot that fits', async () => {
     const item = await buy(ALICE, 'garama-and-madundung');
-    fixRandom(0.9); // crash point 0.96 / 0.1 → 9.59 after 32-bit rounding
+    await setCrash(9.59);
+    fixRandom(0.9);
     const start = await ok(ALICE, 'POST', '/api/crash/start', { itemId: item, auto: 2 });
     vi.restoreAllMocks();
     await pool.query(`UPDATE crash_rounds SET started_at = now() - interval '7 seconds' WHERE id = $1`, [start.result.roundId]);
@@ -305,9 +312,9 @@ describe('economy and games', () => {
 
   it('crash ends a round that blows up before the auto cash-out', async () => {
     const item = await buy(ALICE, 'garama-and-madundung');
-    fixRandom(0.0); // 0.96 → floored to 1.00, instant crash
+    await setCrash(1);
     const start = await ok(ALICE, 'POST', '/api/crash/start', { itemId: item, auto: 2 });
-    vi.restoreAllMocks();
+    await pool.query(`UPDATE crash_rounds SET started_at = now() WHERE id = $1`, [start.result.roundId]);
     const r = await ok(ALICE, 'POST', '/api/crash/wait', { roundId: start.result.roundId });
     expect(r.result).toMatchObject({ status: 'crashed', crashPoint: 1 });
     expect(r.me.crash).toBeNull();
@@ -315,16 +322,34 @@ describe('economy and games', () => {
 
   it('manual cash-out uses the server clock', async () => {
     const item = await buy(ALICE, 'capitano-moby');
-    fixRandom(0.9);
+    await setCrash(9.59);
     const start = await ok(ALICE, 'POST', '/api/crash/start', { itemId: item, auto: null });
-    vi.restoreAllMocks();
     expect((await call(ALICE, 'POST', '/api/crash/start', { itemId: item, auto: null })).data.error).toBe('active_round');
+    // Before the countdown ends there is nothing to cash out.
+    expect((await call(ALICE, 'POST', '/api/crash/cashout', { roundId: start.result.roundId })).data.error).toBe('not_started');
     await pool.query(`UPDATE crash_rounds SET started_at = now() - interval '3 seconds' WHERE id = $1`, [start.result.roundId]);
     const r = await ok(ALICE, 'POST', '/api/crash/cashout', { roundId: start.result.roundId });
     expect(r.result.status).toBe('cashed');
     // x2 takes 8 s, so 3 s in is about x1.3.
     expect(r.result.cashedAt).toBeGreaterThan(1.28);
     expect(r.result.cashedAt).toBeLessThan(1.36);
+  });
+
+  it('crash is one shared round: a countdown, everybody sees the bets, a bet can be taken back before the start', async () => {
+    await setCrash(9.59);
+    const item = await buy(ALICE, 'garama-and-madundung');
+    const view0 = await ok(BOB, 'GET', '/api/crash/round');
+    expect(view0).toMatchObject({ phase: 'betting', crashPoint: null });
+    const start = await ok(ALICE, 'POST', '/api/crash/start', { itemId: item, auto: 3 });
+    expect(start.result.round).toBe(view0.k);
+    const seen = await ok(BOB, 'GET', '/api/crash/round');
+    const bet = seen.bets.find((b: { me: boolean; brainrotId: string }) => !b.me && b.brainrotId === 'garama-and-madundung');
+    expect(bet).toBeTruthy();
+    expect(bet.auto).toBeNull(); // someone else's auto cash-out stays private
+    // Taken back during the countdown: the brainrot returns.
+    const back = await ok(ALICE, 'POST', '/api/crash/cancel', { roundId: start.result.roundId });
+    expect(back.me.inventory.some((i: { brainrotId: string }) => i.brainrotId === 'garama-and-madundung')).toBe(true);
+    expect((await ok(BOB, 'GET', '/api/crash/round')).bets).toHaveLength(0);
   });
 
   it('Haunted Fuse: 3–4 brainrots in, one random brainrot out, picked by the pre-committed key', async () => {

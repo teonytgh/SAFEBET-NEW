@@ -2611,3 +2611,9 @@ i.mod-chip { min-height: 22px; padding: 0 7px; font-size: 11px; }
 }
 .profile__demo { margin-left: 6px; font-size: 10px; font-weight: 900; color: var(--demo, #a46bff); }
 .topbar__inner:has(.wallet-switch) .balance-chip__cta { display: none; }
+
+/* Upgrader: pick the chance with a slider (Upgrader.tsx). */
+.up-slider { display: grid; grid-template-columns: auto minmax(0, 1fr) 52px; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 8px 12px; border-radius: var(--r-md); background: var(--surface-1); border: 1px solid var(--line); font-weight: 800; font-size: 13px; color: var(--text-2); }
+.up-slider.is-off { opacity: 0.55; }
+.up-slider b { text-align: right; font: 900 16px/1 var(--font-display); color: var(--ember, var(--accent)); font-variant-numeric: tabular-nums; }
+.up-slider input { width: 100%; accent-color: var(--ember, var(--accent)); height: 28px; }

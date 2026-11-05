@@ -106,6 +106,7 @@ export type SettingKey =
   | 'deposit_mods'
   | 'media_chat'
   | 'merchant_hidden'
+  | 'crash_global'
   | 'tacos'
   | 'deposit_open'
   | 'announcement'

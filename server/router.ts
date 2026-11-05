@@ -10,7 +10,8 @@ import * as cryptoPay from './crypto';
 import * as audit from './audit';
 import { authenticate, type Viewer } from './auth';
 import { allBrainrots, allCases, bumpCatalogVersion, cachedCatalog, caseSections, topDrop24h } from './catalog';
-import { cashOutCrash, startCrash, waitCrash } from './crash';
+import { cancelCrash, cashOutCrash, startCrash, waitCrash } from './crash';
+import { crashRoundView, waitCrashRound } from './crashRound';
 import { fuseState, runFuse } from './fuse';
 import * as tacos from './tacos';
 import { cashoutMines, minesState, pickMines, startMines } from './mines';
@@ -110,6 +111,8 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/crash/start', access: 'user', withMe: true, handler: ({ v, body }) => startCrash(v, body) },
   { method: 'POST', path: '/api/crash/wait', access: 'user', withMe: true, handler: ({ v, body }) => waitCrash(v, body) },
   { method: 'POST', path: '/api/crash/cashout', access: 'user', withMe: true, handler: ({ v, body }) => cashOutCrash(v, body) },
+  { method: 'POST', path: '/api/crash/cancel', access: 'user', withMe: true, handler: ({ v, body }) => cancelCrash(v, body) },
+  { method: 'GET', path: '/api/crash/round', access: 'user', handler: ({ v, url }) => (url.searchParams.get('wait') ? waitCrashRound(v.id) : crashRoundView(v.id)) },
   { method: 'GET', path: '/api/tacos', access: 'user', handler: ({ v }) => tacos.tacosState(v) },
   { method: 'POST', path: '/api/tacos/catch', access: 'user', withMe: true, handler: ({ v }) => tacos.catchTaco(v) },
   { method: 'GET', path: '/api/squid', access: 'user', handler: ({ v }) => squid.squidState(v) },

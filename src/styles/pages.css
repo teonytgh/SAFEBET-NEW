@@ -1175,7 +1175,6 @@
 @keyframes uring-gulp {
   40% {
     transform: scale(1.09);
-    box-shadow: 0 0 0 2px var(--accent-line), 0 0 40px -4px var(--accent-glow);
   }
 }
 
@@ -5557,3 +5556,50 @@ button.history-row {
     animation: none;
   }
 }
+
+/* ---------- Crash 2.0: the shared round's stage (CrashStage.tsx) ---------- */
+.stage2 { height: clamp(260px, 72vw, 340px); }
+.stage2__curve { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage2__curve path {
+  fill: none; stroke: color-mix(in srgb, var(--ember, var(--accent)) 70%, transparent); stroke-width: 0.9; stroke-linecap: round;
+  stroke-dasharray: 2 1.6; opacity: 0.55; transition: opacity 0.4s;
+}
+.stage--betting .stage2__curve path { opacity: 0.18; }
+.stage2__pad {
+  position: absolute; left: 3%; bottom: 4%; width: 22%; height: 5%; border-radius: 6px;
+  background: linear-gradient(180deg, #5d687f, #2c3342); box-shadow: 0 6px 14px oklch(0 0 0 / 0.5);
+}
+.stage2__rocket {
+  position: absolute; left: 4%; bottom: 7%; width: 20%; aspect-ratio: 120 / 150; transform-origin: 50% 70%;
+  will-change: transform; filter: drop-shadow(0 10px 16px oklch(0.05 0.03 264 / 0.75));
+}
+.stage2__rocket > svg, .stage2__flame { position: absolute; inset: 0; }
+.stage2__flame { opacity: 0; transform-origin: 50% 70%; transition: opacity 0.25s; }
+.stage--flying .stage2__flame { opacity: 1; animation: r2-flame 0.9s ease-in-out infinite; }
+/* Several flickers in one long cycle (smoothness rule: long infinite cycles). */
+@keyframes r2-flame { 0%, 100% { transform: scaleY(1); } 20% { transform: scaleY(1.16); } 40% { transform: scaleY(0.9); } 60% { transform: scaleY(1.12); } 80% { transform: scaleY(0.94); } }
+.stage--betting .stage2__rocket { animation: r2-idle 3s ease-in-out infinite; }
+@keyframes r2-idle { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+.stage2 .stage__boom { position: absolute; inset: -60%; width: auto; }
+.stage--betting .stage__readout .stage__mult { color: var(--gold); }
+.crash-mybet { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.crash-mybet > span { display: grid; gap: 2px; }
+.crash-mybet small { color: var(--text-3); font-size: 12px; }
+.crash-bets ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.crash-bets .section-title small { color: var(--text-3); font-size: 0.7em; }
+.crash-bet {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto 64px; align-items: center; gap: 8px; padding: 6px 10px;
+  border-radius: var(--r-md); background: var(--surface-1); border: 1px solid var(--line); font-size: 13px;
+  animation: row-in 0.3s var(--ease-out) backwards;
+}
+.crash-bet__name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crash-bet__img { width: 30px; height: 30px; object-fit: contain; }
+.crash-bet__stake { display: inline-flex; align-items: center; gap: 3px; color: var(--text-2); font-weight: 700; }
+.crash-bet__res { text-align: right; font-family: var(--font-display); color: var(--text-3); }
+.crash-bet.is-cashed { border-color: color-mix(in srgb, var(--green) 50%, var(--line)); }
+.crash-bet.is-cashed .crash-bet__res { color: var(--green); }
+.crash-bet.is-lost { opacity: 0.6; }
+.crash-bet.is-me { box-shadow: inset 3px 0 0 var(--gold); }
+@media (prefers-reduced-motion: reduce) { .stage--flying .stage2__flame, .stage--betting .stage2__rocket { animation: none; } }
+.stage2__readout { left: 16px; right: auto; top: 14px; transform: none; justify-items: start; text-align: left; }
+.crash .bet-panel .btn { white-space: normal; }

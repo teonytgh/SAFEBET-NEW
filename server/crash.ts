@@ -1,9 +1,11 @@
-import { floor2, generateCrashPoint, msToReach, multiplierAt, parseAutoCashout } from '../shared/crash';
+import { floor2, msToReach, multiplierAt, parseAutoCashout } from '../shared/crash';
+import { ensureSchema } from './autoMigrate';
+import { betTarget, crashState } from './crashRound';
 import { payoutFor, type Payout } from '../shared/payout';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots } from './catalog';
 import { num, ms, one, tx, type Queryable } from './db';
-import { payOut, recordDrop, takeItem } from './economy';
+import { giveItems, payOut, recordDrop, takeItem } from './economy';
 import { bad, notFound } from './errors';
 import { int, type Body } from './validate';
 
@@ -61,6 +63,7 @@ async function settle(c: Queryable, r: RoundRow, now: number, manual: boolean): 
   let cashAt: number | null = null;
   if (t.autoAt <= elapsed) cashAt = t.auto;
   else if (t.crashAt <= elapsed) cashAt = null;
+  else if (manual && elapsed < 0) throw bad('not_started', 'Ракета ещё не взлетела — дождись старта');
   else if (manual) cashAt = Math.max(1, floor2(multiplierAt(elapsed)));
   else return { status: 'flying', roundId: num(r.id) };
 
@@ -111,18 +114,21 @@ export async function startCrash(v: Viewer, body: Body) {
   const auto = body.auto === null || body.auto === undefined ? null : parseAutoCashout(String(body.auto));
   if (body.auto !== null && body.auto !== undefined && auto === null) throw bad('invalid', 'Авто-вывод: от 1.01 до 100');
   await resolveStaleCrash(v.id);
+  await ensureSchema();
+  const round = await crashState();
   return tx(async (c) => {
     const flying = await c.query(`SELECT 1 FROM crash_rounds WHERE user_id = $1 AND status = 'flying'`, [v.id]);
     if (flying.rows.length) throw bad('active_round', 'Сначала дождись конца текущего полёта');
     const stake = await takeItem(c, v.id, itemId);
-    const crashPoint = generateCrashPoint();
+    // The shared round (server/crashRound.ts): this one while its countdown runs, else the next one.
+    const target = betTarget(round);
     const { rows } = await c.query<{ id: string; started_at: string }>(
-      `INSERT INTO crash_rounds (user_id, brainrot_id, stake_value, crash_point, auto_cashout, demo)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, started_at`,
-      [v.id, stake.brainrotId, stake.price, crashPoint, auto, stake.demo],
+      `INSERT INTO crash_rounds (user_id, brainrot_id, stake_value, crash_point, auto_cashout, demo, started_at, round_no)
+       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7::double precision / 1000), $8) RETURNING id, started_at`,
+      [v.id, stake.brainrotId, stake.price, target.cp, auto, stake.demo, target.flightStart, target.k],
     );
     await c.query('UPDATE users SET crash_rounds = crash_rounds + 1 WHERE id = $1', [v.id]);
-    return { roundId: num(rows[0]!.id), startedAt: ms(rows[0]!.started_at)!, serverNow: Date.now(), auto };
+    return { roundId: num(rows[0]!.id), round: target.k, startedAt: ms(rows[0]!.started_at)!, serverNow: Date.now(), auto };
   });
 }
 
@@ -151,4 +157,18 @@ export async function waitCrash(v: Viewer, body: Body, sleep = (ms: number) => n
     // most once a second instead of four times — under a crowd those reads held the database's connections.
     await sleep(Math.max(20, Math.min(1000, nextEvent - now)));
   }
+}
+
+/** Takes a bet back before its rocket starts (the countdown): the same brainrot returns, nothing is recorded. */
+export async function cancelCrash(v: Viewer, body: Body) {
+  assertActive(v);
+  const roundId = int(body.roundId, 'раунд');
+  return tx(async (c) => {
+    const r = await lockRound(c, v.id, roundId);
+    if (r.status !== 'flying' || Date.now() >= ms(r.started_at)! - 300) throw bad('started', 'Ракета уже взлетает — отменить нельзя');
+    await c.query('DELETE FROM crash_rounds WHERE id = $1', [r.id]);
+    await giveItems(c, v.id, r.brainrot_id, 'crash_refund', 1, r.demo === true);
+    await c.query('UPDATE users SET crash_rounds = greatest(0, crash_rounds - 1) WHERE id = $1', [v.id]);
+    return { ok: true };
+  });
 }
