@@ -171,22 +171,20 @@
 .garland__bulb::after {
   content: '';
   position: absolute;
-  inset: -9px -10px;
+  inset: -7px -8px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 60%, transparent), transparent);
-  animation: garland-glow 5s ease-in-out var(--d) infinite;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 45%, transparent), transparent);
 }
-/* Several beats in one cycle (the smoothness rules: long infinite cycles). */
-@keyframes garland-glow {
-  0%, 100% { opacity: 0.9; }
-  20% { opacity: 0.35; }
-  35% { opacity: 1; }
-  60% { opacity: 0.55; }
-  80% { opacity: 0.95; }
+/* The twinkle: every other bulb's extra glow, in two layers that fade in turn. */
+.garland__twinkle {
+  position: absolute; left: 0; top: 0; width: 100%; height: 30px; pointer-events: none; will-change: opacity;
+  background: radial-gradient(circle 16px at 36px 15px, rgb(255 200 110 / 0.6), transparent) 0 0 / 288px 30px repeat-x;
+  animation: garland-a 7s ease-in-out infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  .garland__bulb::after { animation: none; }
-}
+.garland__twinkle--b { background-position: 144px 0; animation-name: garland-b; }
+@keyframes garland-a { 0%, 100% { opacity: 0.9; } 25% { opacity: 0.2; } 50% { opacity: 1; } 75% { opacity: 0.35; } }
+@keyframes garland-b { 0%, 100% { opacity: 0.25; } 25% { opacity: 1; } 50% { opacity: 0.3; } 75% { opacity: 0.95; } }
+@media (prefers-reduced-motion: reduce) { .garland__twinkle { animation: none; opacity: 0.6; } }
 /* Room for the garland above every page's title. */
 :root:has(.garland) .page { padding-top: 30px; }
 
@@ -260,3 +258,6 @@
 }
 .btn:active:not(:disabled), .chip:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: scale(0.95); }
 :where(.btn, .chip, .icon-btn, .nav__link, .tabs__btn):focus-visible { outline: 2px solid var(--ember, var(--accent)); outline-offset: 2px; }
+
+/* «Батл пасс»: off-screen level columns aren't laid out or painted until scrolled to (30 × 2 cards with pictures). */
+.pass-col { content-visibility: auto; contain-intrinsic-size: auto 86px auto 250px; }

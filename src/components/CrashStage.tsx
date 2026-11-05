@@ -34,8 +34,9 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame }: Props) {
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: 0.25 + Math.random() * 0.75 }));
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    // z follows the bucket (i % 3), so speed and look match the bucket a star is drawn in.
+    const stars = Array.from({ length: 60 }, (_, i) => ({ x: Math.random(), y: Math.random(), z: 0.35 + (i % 3) * 0.3 }));
     let w = 0;
     let h = 0;
     const resize = () => {
@@ -53,6 +54,7 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame }: Props) {
     let last = performance.now();
     let lastText = '';
     let lastTf = '';
+    let idleFrame = 0;
     const draw = (t: number) => {
       const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
@@ -80,23 +82,31 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame }: Props) {
       // Written only when it moved (on the pad it never does).
       if (tf !== lastTf && rocketRef.current) rocketRef.current.style.transform = lastTf = tf;
       if (ph === 'flying') L.onFrame?.(m);
-      // Stars streak with the speed.
+      // Stars streak with the speed; between flights they drift slowly, so every other frame is enough.
+      if (ph !== 'flying' && ++idleFrame % 2) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
       const speed = reduceMotion ? 0 : speedRef.current;
       ctx.clearRect(0, 0, w, h);
       ctx.lineCap = 'round';
-      for (const s of stars) {
-        s.x -= speed * s.z * dt * 0.45;
-        s.y += speed * s.z * dt * 0.45;
-        if (s.x < -0.05) s.x += 1.1;
-        if (s.y > 1.05) s.y -= 1.1;
-        const len = 1 + speed * s.z * 14;
-        const x = s.x * w;
-        const y = s.y * h;
-        ctx.strokeStyle = `rgba(214, 226, 255, ${0.2 + s.z * 0.6})`;
-        ctx.lineWidth = 0.6 + s.z * 1.4;
+      // Three depth buckets, one path and one stroke each (was one stroke per star).
+      for (let bucket = 0; bucket < 3; bucket++) {
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + len * 0.7, y - len * 0.7);
+        for (let i = bucket; i < stars.length; i += 3) {
+          const s = stars[i]!;
+          s.x -= speed * s.z * dt * 0.45;
+          s.y += speed * s.z * dt * 0.45;
+          if (s.x < -0.05) s.x += 1.1;
+          if (s.y > 1.05) s.y -= 1.1;
+          const len = 1 + speed * s.z * 14;
+          const x = s.x * w;
+          const y = s.y * h;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + len * 0.7, y - len * 0.7);
+        }
+        ctx.strokeStyle = `rgba(214, 226, 255, ${0.35 + bucket * 0.25})`;
+        ctx.lineWidth = 0.8 + bucket * 0.6;
         ctx.stroke();
       }
       frame = requestAnimationFrame(draw);

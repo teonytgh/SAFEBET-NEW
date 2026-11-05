@@ -66,9 +66,13 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
 
     const lensTrack = lens?.current ?? null;
     const lensWidth = lensTrack?.parentElement?.clientWidth ?? 0;
-    const place = (x: number, speed: number, sound: boolean) => {
-      el.style.transform = `translate3d(${x}px, 0, 0)`;
-      if (lensTrack) lensTrack.style.transform = `translate3d(${lensWidth / 2 + (x - width / 2) * lensScale}px, 0, 0) scale(${lensScale})`;
+    const lensAt = (x: number) => `translate3d(${lensWidth / 2 + (x - width / 2) * lensScale}px, 0, 0) scale(${lensScale})`;
+    let anims: Animation[] = [];
+    const place = (x: number, speed: number, sound: boolean, move = true) => {
+      if (move) {
+        el.style.transform = `translate3d(${x}px, 0, 0)`;
+        if (lensTrack) lensTrack.style.transform = lensAt(x);
+      }
       const index = Math.floor((-x + width / 2) / step);
       if (index !== center && cards[index]) {
         cards[center]?.classList.remove('is-center');
@@ -90,6 +94,8 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
       finished = true;
       cancelAnimationFrame(frame);
       place(end, 0, false);
+      anims.forEach((a) => a.cancel());
+      anims = [];
       if (!instant && ticks) {
         haptic('land');
         sfx.land();
@@ -107,17 +113,26 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     const started = performance.now();
     let lastX = 0;
     let lastT = started;
+    // The flight itself runs on the compositor (2026-11-05: «фпс везде максимум»): the track and the lens copy are
+    // moved by the Web Animations API with easeOutQuart; the loop below only follows the card under the marker for
+    // the highlight, the ticks and the haptics — it doesn't move anything.
+    const opts: KeyframeAnimationOptions = { duration: durationMs, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'forwards' };
+    anims = [el.animate([{ transform: 'translate3d(0px, 0, 0)' }, { transform: `translate3d(${end}px, 0, 0)` }], opts)];
+    if (lensTrack) anims.push(lensTrack.animate([{ transform: lensAt(0) }, { transform: lensAt(end) }], opts));
     const loop = (now: number) => {
       const t = Math.min(1, (now - started) / durationMs);
       const x = reelX(t, end);
       const speed = Math.abs(x - lastX) / Math.max(1, now - lastT) / topSpeed;
       lastX = x;
       lastT = now;
-      place(x, speed, true);
+      place(x, speed, true, false);
       if (t >= 1) finish();
       else frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      anims.forEach((a) => a.cancel());
+    };
   }, [running, instant, viewport, track, stage, marker, lens, lensScale, winIndex, step, durationMs, ticks]);
 }

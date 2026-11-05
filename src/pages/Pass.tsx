@@ -178,7 +178,14 @@ function Track({ state: s, claimed, busy, onClaim }: { state: PassState; claimed
   // Scroll so the current level is in view.
   useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>('.pass-col.is-next') ?? ref.current?.querySelector<HTMLElement>('.pass-col:last-child');
-    el?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    // Only the track scrolls (scrollIntoView also nudged the page and forced a full layout on open), after the
+    // first paint so the page shows at once.
+    const track = ref.current;
+    if (!el || !track) return;
+    const id = requestAnimationFrame(() => {
+      track.scrollLeft = el.offsetLeft - (track.clientWidth - el.clientWidth) / 2;
+    });
+    return () => cancelAnimationFrame(id);
   }, []);
   return (
     <div className="pass-track" ref={ref}>

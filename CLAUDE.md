@@ -241,7 +241,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `GET /api/crash/round?wait=1` long-polls (next phase change or 3 s) with everybody's bets (no demo, no staff, others'
   auto cash-out hidden). No fake bots: an empty round just flies («никто не поставил»). `CrashStage` writes the
   multiplier/countdown and the rocket's transform straight to the DOM (no React render per frame), the flame is its
-  own HTML layer. Hover/press feel for buttons and menu items in perf.css. Referral codes are permanent: no player route to change them. Liquid
+  own HTML layer. Hover/press feel for buttons and menu items in perf.css. Perf audit (2026-11-05, production build at
+  4× CPU throttle — the local dev server is Vite DEV, measure `dist` instead): the garland's 13 pseudo-element
+  animations were ~75 % of idle CPU → two full-width glow layers fading in turn; the case reel and its lens copy now move
+  by WAAPI too (the rAF loop only follows the centre card for highlight/ticks); «Батл пасс» opened with a page-wide
+  `scrollIntoView` (1.5 s blocked) → the track's own `scrollLeft` after the first frame + `content-visibility` on level
+  columns; crash stars drawn in 3 batched paths, every other frame between flights. Referral codes are permanent: no player route to change them. Liquid
   glass bottom bar (a translucent pill + a drop sliding by transform, `sfx.liquid`; in perf.css), an autumn garland
   under the header until 1 Dec (`AutumnGarland`), dice are pumpkins (SVG in Dice.tsx), the news channel strip on home
   (`ChannelStrip`), demo brainrots hidden on public profiles and the profile's best drop, a new «Сталь» case intro
