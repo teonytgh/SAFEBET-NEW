@@ -323,7 +323,9 @@
  */
 :root[data-skin='steel'] .uring--steel {
   --size: min(68vw, 270px);
-  --dial-turn: calc(180deg - var(--chance) / 2);
+  /* 2026-11-05 (the owner's drawing): the win zone starts at the very top and grows clockwise — 1 % is a sliver
+     right of 12 o'clock, 25 % reaches 3 o'clock. Same as the server's roll (pointerAngle: 0° = top). */
+  --dial-turn: 0deg;
 }
 
 :root[data-skin='steel'] .uring--steel .uring__arc,

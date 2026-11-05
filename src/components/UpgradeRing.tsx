@@ -16,12 +16,12 @@ export function chanceWord(chance: number): string {
   return 'высокий шанс';
 }
 
-/** «Сталь»: where the marks sit (degrees from the top, clockwise) — the fill level read from the bottom up. */
+/** «Сталь»: where the marks sit (degrees from the top, clockwise) — the zone grows clockwise from the top. */
 const STEEL_MARKS = [
-  { label: '100%', at: 0 },
-  { label: '50%', at: 90 },
-  { label: '0%', at: 180 },
-  { label: '50%', at: 270 },
+  { label: '0%', at: 0 },
+  { label: '25%', at: 90 },
+  { label: '50%', at: 180 },
+  { label: '75%', at: 270 },
 ];
 
 export interface UpgradeRingHandle {

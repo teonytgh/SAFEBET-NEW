@@ -246,7 +246,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   animations were ~75 % of idle CPU → two full-width glow layers fading in turn; the case reel and its lens copy now move
   by WAAPI too (the rAF loop only follows the centre card for highlight/ticks); «Батл пасс» opened with a page-wide
   `scrollIntoView` (1.5 s blocked) → the track's own `scrollLeft` after the first frame + `content-visibility` on level
-  columns; crash stars drawn in 3 batched paths, every other frame between flights. Referral codes are permanent: no player route to change them. Liquid
+  columns; crash stars drawn in 3 batched paths, every other frame between flights. «Сталь» upgrader zone (the owner's
+  drawing, 2026-11-05): it starts at the very TOP and grows clockwise (`--dial-turn: 0deg`, marks 0/25/50/75 %) — the
+  same frame as the server's roll; the bottom-centred fill is gone. The owner asked to make upgrades «анрил» to win
+  while the gauge shows more: refused (shown chance = rolled chance). Production check that day: expected vs actual
+  win rates match per chance bucket; the last 24 h kept 21 %; a big-stake player's luck moved the 7-day number.
+  Referral codes are permanent: no player route to change them. Liquid
   glass bottom bar (a translucent pill + a drop sliding by transform, `sfx.liquid`; in perf.css), an autumn garland
   under the header until 1 Dec (`AutumnGarland`), dice are pumpkins (SVG in Dice.tsx), the news channel strip on home
   (`ChannelStrip`), demo brainrots hidden on public profiles and the profile's best drop, a new «Сталь» case intro
