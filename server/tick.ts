@@ -17,6 +17,7 @@ import { settleSquid } from './squid';
 import { checkCryptoOrders } from './crypto';
 import { mediaChannelsTick } from './mediaChannels';
 import { payMediaLossShare } from './mediaCoins';
+import { swapGaramaForCash } from './caseSwap';
 
 /** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
 const NOTIFY_UNTIL_MS = 20_000;
@@ -75,6 +76,12 @@ export async function runTick() {
   const crypto = await job('crypto', () => checkCryptoOrders());
   const mediaChannels = await job('media_channels', () => mediaChannelsTick());
   await job('media_loss', () => payMediaLossShare());
+  // One-off: Garama and Madundung → Cash or Card in every case, chances kept (server/caseSwap.ts).
+  await job('case_swap', async () => {
+    const n = await swapGaramaForCash();
+    if (n) await bumpCatalogVersion();
+    return n;
+  });
   // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
   await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));

@@ -12,6 +12,7 @@ import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { settleRevShare } from './referrals';
+import { swapGaramaForCash } from './caseSwap';
 import { healCases } from './caseHealth';
 import { payMediaLossShare } from './mediaCoins';
 import { MC_LOSS_SHARE } from '../shared/mediaCoins';
@@ -143,6 +144,7 @@ beforeAll(async () => {
   // The Worker's own migrations run once here (as on the first request), then: iteration 38 switched «Окуп ×0.5» on
   // for production; the tests check the usual model unless they turn it on.
   await pool.query(`INSERT INTO settings (key, value) VALUES ('case_mutants_swap', '"tests"')`).catch(() => null);
+  await pool.query(`INSERT INTO settings (key, value) VALUES ('case_swap_garama', '"tests"')`).catch(() => null);
   await ensureSchema();
   await pool.query(`DELETE FROM settings WHERE key = 'okup_cut'`);
   // The first-deposit bonus (+20 %) is checked by its own test; every other test player has had it.
@@ -4220,3 +4222,29 @@ describe('2026-11-05: the media piggy bank takes a share of friends\' losses', (
     expect(JSON.stringify(panel)).toContain('fromLosses');
   });
 });
+
+describe('2026-11-06: Garama and Madundung → Cash or Card in every case', () => {
+  it('swaps the brainrot and keeps every chance exactly', { timeout: 60_000 }, async () => {
+    const chances = async () => {
+      const list = (await ok(OWNER, 'GET', '/api/admin/cases')) as { id: string; items: { brainrotId: string; weight: number }[] }[];
+      return new Map(list.map((c) => [c.id, c.items.map((i) => [i.brainrotId, Math.round(i.weight * 1e8) / 1e8] as const)]));
+    };
+    // Make the prices differ so the hard path (chances written down) runs too.
+    await pool.query(`UPDATE brainrots SET price = price + 7 WHERE id = 'cash-or-card'`);
+    const before = await chances();
+    const touched = [...before].filter(([, items]) => items.some(([id]) => id === 'garama-and-madundung')).map(([id]) => id);
+    expect(touched.length).toBeGreaterThan(0);
+    await pool.query(`DELETE FROM settings WHERE key = 'case_swap_garama'`);
+    expect(await swapGaramaForCash()).toBe(touched.length);
+    expect(await swapGaramaForCash()).toBeNull(); // once
+    const after = await chances();
+    for (const id of touched) {
+      const b = new Map<string, number>();
+      for (const [bid, w] of before.get(id)!) b.set(bid === 'garama-and-madundung' ? 'cash-or-card' : bid, (b.get(bid === 'garama-and-madundung' ? 'cash-or-card' : bid) ?? 0) + w);
+      const a = new Map(after.get(id)!);
+      expect(a.has('garama-and-madundung')).toBe(false);
+      for (const [bid, w] of b) expect(a.get(bid)).toBeCloseTo(w, 6);
+    }
+  });
+});
+
