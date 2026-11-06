@@ -195,7 +195,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   3 Стример (25 + 10 000) / 4 Звезда (100 + 50 000), raised by the audience when the panel is read (never lowered by
   it) or set by an admin (Медиа-партнёры list, `POST /api/admin/media/:id/level`). Opens: L2 demo brainrots to
   oneself up to Dragon Cannelloni's price, 10 a day; L3 demo coins up to 100 000 held; L4 «⭐ медиа» first in the
-  withdrawal queue; referral percent 5/6/8/10 (max with the usual level, a partner's own percent wins); one-time
+  withdrawal queue; (the referral percent 5/6/8/10 by level ended with RevShare on 2026-11-06: 15 % for all); one-time
   rewards 50 tickets / 10 B + 150 / 80 B + 300 / 400 B + 600 (coins wagered) — each ≤ 1 % of the deposits the level
   needs. Media channels (`shared/mediaChannels.ts`, `server/mediaChannels.ts`, migration `media_channels`, tab «Каналы»):
   a media links YouTube/Twitch/TikTok by a code (`BC-XXXX`) in the channel description; YouTube Data API v3
@@ -440,6 +440,18 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   when I skip is what drops» — the drop is rolled by the server when the case is paid for (`pickWeighted`, the client
   sends only caseId/count/requestId/expectedPrice/useKey); the reel only shows it, and with the ease-out it is already a
   card or two from the drop after a couple of seconds, so a skip used to snap onto a neighbour. No reel landing on a skip.
+- 2026-11-06 (the owner's competitor screenshots): the upgrader fits one phone screen — no title (visually hidden h1) and
+  no top HUD; ring (`--size: min(58vw, 232px)` in crash-theme, empty: «0%» + `idle` «выбери брейнрота / выбери цель»),
+  two dashed slots that say what goes in («Твоя ставка — выбери до 5 своих брейнротов», «Цель — появится после выбора
+  ставки»), quick picks x1.25 / x2 / x3 / x5 / x10 each with its REAL chance at that multiplier (`UPGRADE_RTP / x`: 64 /
+  40 / 26,7 / 16 / 8 % — the reference's 75 / 50 / 30 / 20 / 10 would lie), one row «Быстро» · chance slider · sound,
+  the big button, tabs «Мои брейнроты / Брейнроты», empty state «Пока нечего апгрейдить» + «К кейсам». Buttons
+  (`components.css`, steel in `skin-steel.css`): every filled button is a plate — a gloss on its upper half (`::before`,
+  static), a light top edge and a darker lip it sinks into on press; chips and icon buttons get a thin plate too; the
+  press lands at once (`transition-duration: 0s` on :active in perf.css) and springs back; `touch-action: manipulation`;
+  a no-op touchstart listener so iOS shows :active. Press sounds (`sfx.press(kind)`, chosen in `lib/feedback.ts` on
+  pointerdown): a rounded pop for buttons, a deeper «thock» with a glint for `.btn--primary/.btn--green`, a light tick
+  for chips/tabs/switches.
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones). No motion blur and no
   animated `filter` (the owner disliked the blur at the start, and it cost frames): only transform/opacity animate; the
@@ -475,22 +487,35 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   non-partner's custom code to a random one; old codes stay the owner's in `ref_code_history`, so shared links work), partner code in «Бонус-код»,
   players' own promo codes (paid up front, only after a real deposit). One referrer per account, forever
   (`bindReferral`: row locks, self/loop refused); a player already bound who follows someone else's link counts for
-  nobody — no case, no invite, not even a click (`recordClick`). The referrer gets 5 / 7 / 10 / 12 / 15 % (levels at
-  0 / 10 / 30 / 100 / 250 active friends = first deposit ≥ 10 B) of every friend deposit (what was paid for, the promo
-  bonus aside) at once on the referral balance (`payDepositShare`, called by `stars.ts` and `itemDeposits.ts`), never
-  from bets; there is no weekly payout any more. Risk to keep in mind: at 12–15 % a deposit cycled back out through
-  cases (~12 % loss) pays the referrer about as much as it costs — don't raise the levels. The free case share message
-  carries the sharer's referral link. Partners (bloggers): an owner sets `users.ref_percent` (5–15, never above the top
-  level; admin player card → «Партнёр», `setPartner` in `server/growth.ts`) — it replaces the level percent from the
-  first friend on.
+  nobody — no case, no invite, not even a click (`recordClick`). The free case share message carries the sharer's
+  referral link. RevShare since 2026-11-06 (the owner's competitor page: «сделай такой реферал такими правилами»;
+  replaced the instant 5–15 % of every friend deposit, `payDepositShare` is gone): every Friday 17:00 MSK
+  (`lastRevShareMoment`) the tick's `settleRevShare` credits `REF_REVSHARE_PERCENT` (15 %, everybody — no levels, no
+  partner percent: the «Партнёр %» admin field and `/api/admin/users/:id/partner` are gone, media levels no longer
+  raise it) of each friend's net loss of the week in `REVSHARE_GAMES` (case, battle, upgrade: paid stakes − payout,
+  non-demo, since binding, staff friends never), held within ± that friend's deposits of the same week (Stars, crypto,
+  brainrots; no deposit → 0; a win lowers it). Worker migration `revshare`: `ref_revshare` (friend + week = the key, once),
+  `ref_revshare_weeks` (per referrer: total, balance after, `notified_at` — the bot's «Реферальный доход за неделю»
+  goes out in `runNotifications` within the tick budget, positive weeks only), setting `ref_revshare` {since, until}
+  (counting began at the migration — nothing retroactive; one week per tick). A losing week takes the referral balance
+  below zero: `users.ref_carry` ≤ 0 holds the minus, `creditRefSql` pays it off first from any later credit
+  (milestones too), so `ref_balance` stays ≥ 0 and only it moves to the main balance (`ref_minus` while below zero);
+  the page shows ref_balance + ref_carry. Why it can't cost the house: it is a share of what the house actually won from
+  those friends; even a colluding friend who walks away from every winning week makes the referrer at most 15 % of a
+  stake, under the upgrader's 20 % and the cases' edge, and the income is wagered ×bonus — never raise it above 15 %
+  with the upgrader in the list. Page (`Referrals.tsx`, the owner's reference): code card (+15 % for the friend's
+  Stars deposits with the code, the 15 % rule, link + «Копировать», «Отправить ссылку друзьям», «Как стать партнёром?»
+  sheet → support), «Предварительный доход» with the «?» sheet «Как считается доход» (the rules in the competitor's
+  words, adapted) and the last weeks, the referral balance with «Перевести на баланс», friends / earned, the friends
+  list with each friend's week, big invites, own promo codes folded under one row.
 - «Крупные приглашения» (`REF_MILESTONES` in `shared/bonuses.ts`, `payDue` in `server/referrals.ts`, table
   `ref_milestones`, `ref_payouts.kind = 'milestone'`): when a friend's net deposits since binding (deposits − done
   withdrawals) pass 1 000 / 5 000 / 20 000 / 50 000 B AND the friend has played `REF_MILESTONE_TURNOVER` (3) × that in
   cases and battles since binding, the referrer gets +100 / +500 / +2 000 / +5 000 B (10 %, the owner's «друг пополнил
   1000 — ему 100») once per threshold, plus a bot message. Paid in the deposit's transaction (`payMilestones`) and by
   the tick for friends who played in the last 10 min (`payPlayedMilestones`, one set-based statement). The turnover is
-  what keeps it from bankrupting the house: 3× played at 12 % edge ≈ 36 % of the threshold, more than 10 % + the 5–15 %
-  deposit share — never drop it or lower it below ~2.5. Net deposits, so depositing and withdrawing again never pays
+  what keeps it from bankrupting the house: 3× played at 12 % edge ≈ 36 % of the threshold, more than 10 % + RevShare
+  (15 % of a loss capped by the deposits) — never drop it or lower it below ~2.5. Net deposits, so depositing and withdrawing again never pays
   twice. The «Рефералы» page shows the ladder (reward first), the rule, each friend's progress on both conditions and
   running invite races.
 - «Дорога» was REMOVED on 2026-11-03 (the owner: «дорогу удали»): no page, menu item, routes or quest template; the

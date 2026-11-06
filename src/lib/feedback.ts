@@ -2,6 +2,9 @@ import { sfx } from './sound';
 import { haptic } from './telegram';
 
 const PRESSABLE = 'button, a[href], [role="tab"], [role="radio"], [role="switch"], summary, label.chip';
+/** The big filled buttons click deeper; chips, tabs and switches lighter (sfx.press). */
+const CTA = '.btn--primary, .btn--green';
+const SOFT = '[role="tab"], [role="radio"], [role="switch"], .chip, .tabs__tab, .segmented__opt';
 
 /**
  * Every press of a button, link, tab or switch gets a soft click and a light tick of vibration, so the whole
@@ -20,9 +23,11 @@ export function installPressFeedback() {
       const now = performance.now();
       if (now - last < 70) return;
       last = now;
-      sfx.press();
-      haptic('select');
+      sfx.press(el.matches(CTA) ? 'cta' : el.matches(SOFT) ? 'soft' : 'click');
+      haptic(el.matches(CTA) ? 'tap' : 'select');
     },
     { capture: true, passive: true },
   );
+  // iOS WebViews show :active (the pressed-in look) only when the page listens to touches.
+  document.addEventListener('touchstart', () => {}, { passive: true });
 }

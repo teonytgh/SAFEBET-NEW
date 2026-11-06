@@ -7,7 +7,7 @@ import { addCoins, addWager } from './economy';
 import { OWNER_IDS, env, siteUrl } from './env';
 import { HttpError, bad, notFound } from './errors';
 import { afterResponse } from './live';
-import { markActiveReferral, notifyActiveFriend, notifyDepositShare, notifyMilestones, payDepositShare, payMilestones } from './referrals';
+import { markActiveReferral, notifyActiveFriend, notifyMilestones, payMilestones } from './referrals';
 import { getSettings } from './settings';
 import { escapeHtml, notify, safeEqual } from './telegram';
 import { int, type Body } from './validate';
@@ -196,19 +196,17 @@ async function settleInvoice(inv: CryptoInvoice): Promise<'credited' | 'duplicat
     // A deposit: played through before a withdrawal, counts for the referrer and the big-invite ladder.
     await addWager(c, userId, coins, 'deposit');
     const referrer = await markActiveReferral(c, userId, coins);
-    const share = await payDepositShare(c, userId, coins);
     await payFirstDepositBonus(c, userId, coins);
     const milestones = await payMilestones(c, userId);
     const mismatch = (inv.fiat && inv.fiat !== CRYPTO_FIAT) || Math.abs(Number(inv.amount) - num(o.rub)) > 0.001;
-    return { userId, coins, rub: num(o.rub), referrer, share, milestones, mismatch };
+    return { userId, coins, rub: num(o.rub), referrer, milestones, mismatch };
   });
   if ('unknown' in r) {
     await afterResponse(() => alertOwners(`⚠️ Крипто-оплата по неизвестному счёту CryptoBot #${inv.invoice_id}: ${escapeHtml(inv.amount)} ${escapeHtml(inv.fiat ?? '')}`));
     return 'unknown';
   }
   if ('duplicate' in r) return 'duplicate';
-  if (r.share) await afterResponse(() => notifyDepositShare(r.share!, r.referrer !== null));
-  else if (r.referrer !== null) await afterResponse(() => notifyActiveFriend(r.referrer!));
+  if (r.referrer !== null) await afterResponse(() => notifyActiveFriend(r.referrer!));
   if (r.milestones.length) await afterResponse(() => notifyMilestones(r.milestones));
   if (r.mismatch) await afterResponse(() => alertOwners(`⚠️ Крипто-счёт #${inv.invoice_id}: оплачено ${escapeHtml(inv.amount)} ${escapeHtml(inv.fiat ?? '')}, заказ был на ${r.rub} ₽`));
   await afterResponse(() =>

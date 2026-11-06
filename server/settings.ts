@@ -102,6 +102,7 @@ export type SettingKey =
   | 'trade_bots'
   | 'free_case_gate'
   | 'ref_settled_until'
+  | 'ref_revshare'
   | 'withdraw_rules'
   | 'deposit_mods'
   | 'media_chat'

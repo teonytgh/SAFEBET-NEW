@@ -680,139 +680,6 @@
 }
 
 /* ---------- Upgrader ---------- */
-.up-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.up-head .page-title {
-  margin-bottom: 8px;
-}
-
-/* The HUD on top of the stage: sound and «быстро» on the left, what is being played on the right. */
-.up-hud {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
-  width: 100%;
-}
-
-.up-hud__tools {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line);
-  background: var(--bg-glass);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-.up-hud__btn {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-sm);
-  color: var(--text-3);
-  transition:
-    color 0.2s,
-    background 0.2s,
-    transform 0.15s;
-}
-
-.up-hud__btn:active {
-  transform: scale(0.92);
-}
-
-.up-hud__btn.is-on {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.up-hud__btn:disabled {
-  opacity: 0.45;
-}
-
-.up-hud__info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 6px 12px 6px 8px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line);
-  background: var(--bg-glass);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-.up-hud__info.is-set {
-  border-color: var(--accent-line);
-  background: linear-gradient(90deg, var(--accent-soft), var(--bg-glass) 70%);
-}
-
-.up-hud__x {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  height: 40px;
-  padding: 0 6px;
-  border-radius: var(--r-sm);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
-  font: 800 14px/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  color: var(--accent);
-}
-
-.up-hud__flow {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  flex: 1;
-}
-
-.up-hud__flow > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-  font: 800 13px/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* How much of the 75 % cap the chance takes. */
-.up-hud__bar {
-  display: block;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--surface-3);
-}
-
-.up-hud__bar i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--green-strong), var(--green));
-  transform-origin: left;
-  transition: transform 0.4s var(--ease-out);
-}
-
-.up-hud__hint {
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Skins that light the stage (crash-theme.css) show this. */
 .up-stage__light {
   display: none;
@@ -1532,6 +1399,141 @@
   gap: 8px;
 }
 
+/*
+ * 2026-11-06 (the owner's reference): the whole upgrader on one phone screen — the ring, the two dashed slots with what
+ * goes in them, x-picks with their real chances, the slider, «Быстро» and sound, the button. No title, no top HUD.
+ */
+.up-stage {
+  gap: 10px;
+}
+
+.up-pair .slot {
+  aspect-ratio: auto;
+  height: 118px;
+  gap: 4px;
+  padding: 8px;
+}
+
+.up-pair .slot img:not(.coin) {
+  width: auto;
+  max-width: 72%;
+  height: 54px;
+}
+
+.up-pair .slot:not(.slot--filled) > svg {
+  margin-bottom: 2px;
+  color: var(--text-3);
+}
+
+.up-pair .slot.is-active:not(.slot--filled) > svg {
+  color: var(--accent);
+}
+
+.slot__title {
+  font: 800 13px/1.1 var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.slot__sub {
+  max-width: 17ch;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--text-3);
+}
+
+.up-pair__arrow {
+  margin-top: 0;
+}
+
+.up-stage .up-quick {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+}
+
+.up-quick__chip {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 46px;
+  padding: 4px 2px;
+}
+
+.up-quick__chip b {
+  font: 800 14px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.up-quick__chip small {
+  font: 700 10.5px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+}
+
+/* «Быстро» · the chance slider · sound: one row. */
+.up-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.up-stage .up-slider {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  gap: 6px;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+}
+
+.up-stage .up-slider b {
+  font-size: 14px;
+}
+
+.up-tool {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  font: 700 13px/1 var(--font-body);
+  color: var(--text-2);
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.up-tool--icon {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+.up-tool.is-on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.up-tool:disabled {
+  opacity: 0.5;
+}
+
+.up-stage .up-go {
+  margin-top: 0;
+}
+
 .slot-wrap__label {
   font-size: 11px;
   font-weight: 800;
@@ -1637,7 +1639,7 @@
 
 .slot__clear {
   position: absolute;
-  top: 24px;
+  top: 2px;
   right: 2px;
   display: grid;
   place-items: center;
@@ -4048,73 +4050,6 @@
   gap: 14px;
 }
 
-.refs-level {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-  padding: 16px;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--line);
-  background:
-    radial-gradient(90% 140% at 0% 0%, var(--red-soft), transparent 55%),
-    radial-gradient(90% 140% at 100% 100%, var(--blue-soft), transparent 55%),
-    var(--surface-1);
-}
-
-.refs-level__ring {
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: conic-gradient(var(--green) var(--p), var(--surface-3) 0);
-  animation: value-pop 0.6s var(--ease-out);
-}
-
-.refs-level__ring > span {
-  display: grid;
-  place-items: center;
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  background: var(--bg-deep);
-}
-
-.refs-level__ring b {
-  font: 800 22px/1 var(--font-display);
-}
-
-.refs-level__ring small {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text-3);
-}
-
-.refs-level__copy {
-  display: grid;
-  gap: 4px;
-}
-
-.refs-level__title {
-  font: 800 18px/1.1 var(--font-display);
-}
-
-.refs-level__text {
-  font-size: 14px;
-  color: var(--text-2);
-}
-
-.refs-level__text b {
-  color: var(--text);
-}
-
-.refs-level__hint {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-3);
-}
-
 .refs-link {
   display: grid;
   gap: 8px;
@@ -4162,39 +4097,388 @@
   margin-top: 4px;
 }
 
-.refs-wallet {
+/*
+ * The RevShare page (2026-11-06, the owner's reference): the code card leads, then the running week, the balance and
+ * two big numbers. Everything sits on the palette's tokens, so every skin restyles it.
+ */
+.refs-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong, var(--line));
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--accent-soft), transparent 60%),
+    linear-gradient(180deg, var(--surface-2), var(--surface-1));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 24px -18px oklch(0 0 0 / 0.8);
+}
+
+.refs-hero__kicker {
+  font: 800 11px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.refs-hero__code {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.refs-hero__code strong {
+  flex: 1;
+  min-width: 0;
+  font: 900 30px/1 var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.refs-hero__rules {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.refs-hero__rules b {
+  color: var(--accent);
+}
+
+.refs-hero__link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--bg-deep);
+}
+
+.refs-hero__link code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 700 13px/1.3 var(--font-body);
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.refs-hero__link .btn {
+  flex: none;
+}
+
+.refs-hero > .btn--lg {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  white-space: normal;
+  text-align: center;
+}
+
+.refs-hero__partner {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font: 700 13px/1 var(--font-body);
+  color: var(--text-3);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.refs-income,
+.refs-balance {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--green-line);
+  background: linear-gradient(180deg, var(--green-soft), var(--surface-1) 70%);
+}
+
+.refs-income.is-minus,
+.refs-balance.is-minus {
+  border-color: var(--red-line, var(--line));
+  background: linear-gradient(180deg, var(--red-soft), var(--surface-1) 70%);
+}
+
+.refs-income__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 13px/1 var(--font-body);
+  color: var(--text-2);
+}
+
+/* «?»: a small round button with a full-size touch target around it. */
+.refs-q {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong, var(--line));
+  background: var(--surface-3);
+  font: 800 12px/1 var(--font-display);
+  color: var(--text-2);
+}
+
+.refs-q::after {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+
+.refs-income__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 900 32px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+}
+
+.refs-income.is-minus .refs-income__value {
+  color: var(--red);
+}
+
+.refs-income__when {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.refs-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.refs-weeks li {
+  display: inline-flex;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.refs-weeks b {
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+}
+
+.refs-weeks li.is-minus b {
+  color: var(--red);
+}
+
+.refs-balance {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  border-color: var(--line);
+  background: var(--surface-1);
+}
+
+.refs-balance .btn {
+  width: 100%;
+}
+
+.refs-balance__copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.refs-balance__copy strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 900 24px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.refs-balance.is-minus .refs-balance__copy strong {
+  color: var(--red);
+}
+
+.refs-balance__copy small {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.refs-nums {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
-.refs-wallet__cell {
+.refs-num {
   display: grid;
-  align-content: start;
   gap: 6px;
   padding: 14px;
   border-radius: var(--r-md);
-  border: 1px solid var(--green-line);
-  background: linear-gradient(180deg, var(--green-soft), var(--surface-1));
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.refs-num strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 900 24px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.refs-nums__more {
+  margin: -6px 0 0;
+  font-size: 12px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.refs-section .section-title {
+  margin-bottom: 10px;
+}
+
+.refs-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 16px;
+  border-radius: var(--r-lg);
+  border: 1px dashed var(--line-strong, var(--line));
+  background: var(--surface-1);
+  text-align: center;
+}
+
+.refs-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.refs-empty p {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.refs-friend__week {
+  font-weight: 700;
+}
+
+.refs-friend__week.is-plus {
+  color: var(--green);
+}
+
+.refs-friend__week.is-minus,
+.refs-friend__brought.is-minus {
+  color: var(--red);
+}
+
+/* Own promo codes: folded away under one row, the page is about friends. */
+.refs-more {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+}
+
+.refs-more > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.refs-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.refs-more > summary span {
+  display: grid;
+  gap: 3px;
+}
+
+.refs-more > summary small {
   font-size: 12px;
   color: var(--text-3);
 }
 
-.refs-wallet__cell strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 800 22px/1 var(--font-display);
+.refs-more__chev {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.refs-more[open] .refs-more__chev {
+  transform: rotate(180deg);
+}
+
+.refs-more .refs-promo {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+
+.refs-more .refs-mypromos {
+  padding: 0 14px 14px;
+}
+
+.refs-sheet p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.refs-sheet b {
   color: var(--text);
 }
 
-.refs-wallet__cell--soon {
-  border-color: var(--gold-line);
-  background: linear-gradient(180deg, var(--gold-soft), var(--surface-1));
+.refs-sheet ul {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-2);
 }
 
-.refs-wallet__cell small {
-  line-height: 1.35;
+.refs-sheet__small {
+  font-size: 12.5px !important;
+  color: var(--text-3) !important;
+}
+
+.refs-sheet .btn {
+  margin-top: 6px;
 }
 
 /* «Крупные приглашения»: a ladder of thresholds a friend's net deposits pass. */
@@ -4371,52 +4655,6 @@
   margin-top: -2px;
   font-size: 10.5px;
   color: var(--text-3);
-}
-
-.refs-levels {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(104px, 1fr);
-  gap: 8px;
-  margin: 0;
-  padding: 2px 2px 6px;
-  list-style: none;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-}
-
-.refs-levels__item {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  scroll-snap-align: start;
-}
-
-.refs-levels__item b {
-  font: 800 20px/1 var(--font-display);
-}
-
-.refs-levels__item small {
-  font-size: 11px;
-  color: var(--text-3);
-}
-
-.refs-levels__n {
-  font: 800 11px/1 var(--font-body);
-  color: var(--text-3);
-}
-
-.refs-levels__item.is-current {
-  border-color: var(--green);
-  background: linear-gradient(180deg, var(--green-soft), var(--surface-2));
-}
-
-.refs-levels__item.is-current b,
-.refs-levels__item.is-done b {
-  color: var(--green);
 }
 
 .refs-friends,

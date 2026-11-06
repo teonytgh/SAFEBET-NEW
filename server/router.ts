@@ -17,7 +17,7 @@ import { crashRoundView, waitCrashRound } from './crashRound';
 import { fuseState, runFuse } from './fuse';
 import * as tacos from './tacos';
 import { cashoutMines, minesState, pickMines, startMines } from './mines';
-import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, setPartner, setPartnerCode, shareWin } from './growth';
+import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, setPartnerCode, shareWin } from './growth';
 import { claimQuest, questsState } from './quests';
 import { claimRankGift, rankState } from './ranks';
 import * as giveaways from './giveaways';
@@ -212,7 +212,6 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/users/:id', access: 'admin', handler: ({ params }) => admin.userDetail(params.id!) },
   { method: 'GET', path: '/api/admin/users/:id/audit', access: 'admin', handler: ({ v, params }) => audit.playerAudit(v, params.id!) },
   { method: 'POST', path: '/api/admin/give', access: 'admin', handler: ({ v, body }) => admin.give(v, body) },
-  { method: 'POST', path: '/api/admin/users/:id/partner', access: 'admin', handler: ({ v, params, body }) => setPartner(v, params.id!, body) },
   { method: 'POST', path: '/api/admin/users/:id/ref-code', access: 'admin', handler: ({ v, params, body }) => setPartnerCode(v, params.id!, body) },
   { method: 'GET', path: '/api/pass', access: 'user', handler: ({ v }) => pass.passState(v) },
   { method: 'POST', path: '/api/pass/claim', access: 'user', withMe: true, handler: ({ v, body }) => pass.claimPass(v, body) },

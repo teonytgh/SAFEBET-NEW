@@ -13,7 +13,8 @@
  * middle with the chance under it. No stage light any more: «везде без фона».
  */
 :root[data-palette='crash'] .uring {
-  --size: min(66vw, 252px);
+  /* 2026-11-06: a bit smaller still, so the slots, picks and the button fit under it on one phone screen. */
+  --size: min(58vw, 232px);
 }
 
 /* ---------- The stage: nothing behind the gauge ---------- */

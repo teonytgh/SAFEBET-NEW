@@ -5,7 +5,7 @@ import { depositMods, depositPrices } from './depositList';
 import { partnerStillBound, resolveDepositPromo, spendDepositPromo } from './depositPromo';
 import { addCoins, addWager } from './economy';
 import { afterResponse, touch } from './live';
-import { bindReferral, markActiveReferral, notifyBound, notifyActiveFriend, notifyDepositShare, notifyMilestones, payDepositShare, payMilestones, type MilestonePaid } from './referrals';
+import { bindReferral, markActiveReferral, notifyBound, notifyActiveFriend, notifyMilestones, payMilestones, type MilestonePaid } from './referrals';
 import { OWNER_IDS, isOwnerId, siteUrl } from './env';
 import { HttpError, bad } from './errors';
 import { getSettings, setSetting } from './settings';
@@ -313,7 +313,6 @@ async function assignBot(id: number, adminId: number, nick: string): Promise<Out
 
 async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
   let referrer: number | null = null;
-  let share: Awaited<ReturnType<typeof payDepositShare>> = null;
   let milestones: MilestonePaid[] = [];
   const row = await tx(async (c) => {
     const { rows } = await c.query<DepositRow>(
@@ -336,9 +335,8 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
     // «Отыгрыш»: deposited brainrots are played through before anything goes out (no swap of one brainrot for
     // another at catalog price without playing).
     await addWager(c, num(d.user_id), total(d), 'deposit');
+    // The referrer earns from this friend's losses (weekly RevShare), not from the deposit itself.
     referrer = await markActiveReferral(c, num(d.user_id), total(d));
-    // The referrer's share: of the brainrots' value (the promo bonus on top doesn't count).
-    share = await payDepositShare(c, num(d.user_id), num(d.value));
     // +20 % on an account's first deposit (wagered; shared/firstDeposit.ts).
     await payFirstDepositBonus(c, num(d.user_id), num(d.value));
     milestones = await payMilestones(c, num(d.user_id));
@@ -353,10 +351,8 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
   if (!row) return { ok: false, reason: 'Заявка уже закрыта' };
   touch(num(row.user_id), 'itemDeposit', 'me');
   const becameActive = referrer as number | null;
-  const paid = share as Awaited<ReturnType<typeof payDepositShare>>;
   await afterResponse(async () => {
-    if (paid) await notifyDepositShare(paid, becameActive !== null);
-    else if (becameActive !== null) await notifyActiveFriend(becameActive);
+    if (becameActive !== null) await notifyActiveFriend(becameActive);
     await notifyMilestones(milestones);
     await botApi('sendMessage', {
       chat_id: num(row.user_id),

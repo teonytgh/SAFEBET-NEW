@@ -9,7 +9,7 @@ import { RankBadge } from '../components/RankBadge';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
 import type { bonusSummary } from '../../server/bonuses';
-import { NICK_TAG, REF_LEVELS } from '../../shared/bonuses';
+import { NICK_TAG, REF_REVSHARE_PERCENT } from '../../shared/bonuses';
 import { RANKS } from '../../shared/ranks';
 import { FREE_CASE_COOLDOWN_MS, type CaseDef } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
@@ -21,7 +21,6 @@ import { toast } from '../store/toast';
 
 type Summary = Awaited<ReturnType<typeof bonusSummary>>;
 
-const TOP_REVSHARE = REF_LEVELS[REF_LEVELS.length - 1]!.percent;
 
 /** «Бонусы»: a bonus code, three free cases with their own rules, weekly cashback and the referral programme. */
 export function Bonuses() {
@@ -132,7 +131,7 @@ export function Bonuses() {
         <span className="binvite__copy">
           <span className="bnc__kicker">Рефералы</span>
           <b>Приглашай друзей</b>
-          <small>До {TOP_REVSHARE}% с каждого их пополнения и кейс вам обоим</small>
+          <small>{REF_REVSHARE_PERCENT}% от их проигрышей каждую неделю, другу — реферальный кейс</small>
         </span>
         {art('los-amigos') && <img className="binvite__art" src={art('los-amigos')} alt="" />}
         <Icon name="chevronRight" size={22} className="binvite__go" />

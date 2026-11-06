@@ -44,6 +44,8 @@ interface ToneOptions {
   dur?: number;
   vol?: number;
   delay?: number;
+  /** Seconds to full volume (a crisp click wants ~2 ms; the default 8 ms is softer). */
+  attack?: number;
   /** Where it plays into (a score's own gain, so it can be cut short); the speakers by default. */
   out?: AudioNode;
 }
@@ -52,7 +54,7 @@ interface ToneOptions {
 const DIAL_SCALE = [523, 587, 659, 784, 880, 1047, 880, 784, 659, 587];
 let dialStep = 0;
 
-function tone({ freq, to, type = 'sine', dur = 0.12, vol = 0.12, delay = 0, out }: ToneOptions) {
+function tone({ freq, to, type = 'sine', dur = 0.12, vol = 0.12, delay = 0, attack = 0.008, out }: ToneOptions) {
   const ac = audio();
   if (!ac) return;
   const t = ac.currentTime + delay;
@@ -62,7 +64,7 @@ function tone({ freq, to, type = 'sine', dur = 0.12, vol = 0.12, delay = 0, out 
   osc.frequency.setValueAtTime(freq, t);
   if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  gain.gain.exponentialRampToValueAtTime(vol, t + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   osc.connect(gain).connect(out ?? ac.destination);
   osc.start(t);
@@ -140,10 +142,24 @@ export const sfx = {
     if (performance.now() - lastPress < 160) return;
     tone({ freq: 620, type: 'triangle', dur: 0.05, vol: 0.06 });
   },
-  /** The soft click every button, tab and switch makes. */
-  press: () => {
+  /**
+   * The click every button, tab and switch makes (2026-11-06, the owner: «приятные звуки»): a rounded «pop» — a sine
+   * falling fast in pitch, with a tiny tick of filtered noise on top for definition. The big filled buttons get a deeper
+   * «thock» with a glint, chips/tabs/switches a light tick.
+   */
+  press: (kind: 'click' | 'cta' | 'soft' = 'click') => {
     lastPress = performance.now();
-    tone({ freq: 540, to: 660, type: 'sine', dur: 0.045, vol: 0.045 });
+    if (kind === 'cta') {
+      tone({ freq: 340, to: 150, type: 'sine', dur: 0.075, vol: 0.085, attack: 0.002 });
+      tone({ freq: 1180, to: 980, type: 'triangle', dur: 0.03, vol: 0.014, attack: 0.002, delay: 0.004 });
+      burst({ dur: 0.014, vol: 0.03, from: 5200, to: 2600, type: 'bandpass' });
+    } else if (kind === 'soft') {
+      tone({ freq: 760, to: 520, type: 'sine', dur: 0.032, vol: 0.04, attack: 0.002 });
+      burst({ dur: 0.008, vol: 0.018, from: 6400, to: 3800, type: 'bandpass' });
+    } else {
+      tone({ freq: 640, to: 280, type: 'sine', dur: 0.045, vol: 0.06, attack: 0.002 });
+      burst({ dur: 0.01, vol: 0.024, from: 5000, to: 2800, type: 'bandpass' });
+    }
   },
   /** The bottom bar's liquid glass moving to another tab: a soft water «bloop» (a quick rising sine + a tiny drip). */
   liquid: () => {

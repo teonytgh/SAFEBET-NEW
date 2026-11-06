@@ -101,6 +101,9 @@ async function wipe(c: Queryable, userIds: number[] | null) {
     await c.query(`DELETE FROM ${table} ${only('user_id')}`, p);
   }
   await c.query(`DELETE FROM ref_payouts ${only('referrer_id')}`, p);
+  // RevShare history goes with the referral balance it fed (weeks before the last crediting are never recounted).
+  await c.query(`DELETE FROM ref_revshare ${only('referrer_id')}`, p);
+  await c.query(`DELETE FROM ref_revshare_weeks ${only('referrer_id')}`, p);
   // ref_milestones and rank_gifts stay: a threshold already paid (ranks come from deposits, which stay) never pays twice.
   // A battle is shared history: a reset player loses only the ones nobody joined yet.
   await c.query(userIds === null ? 'DELETE FROM battles' : `DELETE FROM battles WHERE status = 'waiting' AND creator_id = ANY($1::bigint[])`, p);

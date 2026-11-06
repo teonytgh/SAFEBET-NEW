@@ -9,7 +9,7 @@ import { settleDueGiveaways } from './giveaways';
 import { closeIdleRoads } from './road';
 import { closeIdleMines } from './mines';
 import { ensureSchema } from './autoMigrate';
-import { payPlayedMilestones } from './referrals';
+import { payPlayedMilestones, settleRevShare } from './referrals';
 import { q } from './db';
 import { rotateFloatingPrices } from './floatingPrice';
 import { skyTick } from './sky';
@@ -65,6 +65,8 @@ export async function runTick() {
   const mines = await job('mines', () => closeIdleMines());
   const giveaways = await job('giveaways', () => settleDueGiveaways());
   const milestones = await job('milestones', () => payPlayedMilestones());
+  // RevShare: the week before a Friday 17:00 MSK onto the referral balances (once; the bot tells them in `notify`).
+  const revshare = await job('revshare', () => settleRevShare());
   // «Небо Meowl» with auto-repeat: the next flight once its interval since the last start has passed.
   const sky = await job('sky', () => skyTick());
   // «Игра Кальмара»: the results once the room says it is over (players' apps usually get there first).
@@ -76,5 +78,5 @@ export async function runTick() {
   // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
   await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, sky, squid, crypto, mediaChannels, notified };
+  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
 }

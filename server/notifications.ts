@@ -215,18 +215,22 @@ const COMEBACK_TEXTS = [
 
 const firstName = (name: string) => escapeHtml((name || 'Игрок').split(/\s+/)[0]!.slice(0, 32));
 
-type Claim = (limit: number) => Promise<{ id: string; first_name: string }[]>;
+type Claim<R extends { id: string } = { id: string; first_name: string }> = (limit: number) => Promise<R[]>;
 
 /**
  * Claims a few players at a time (marking them first, so overlapping ticks never double-send), messages
  * them, and repeats until the budget or the deadline runs out.
  */
-async function remind(claim: Claim, message: (row: { id: string; first_name: string }) => Outgoing, budget: number, deadline: number): Promise<number> {
+async function remind<R extends { id: string }>(claim: Claim<R>, message: (row: R) => Outgoing | null, budget: number, deadline: number): Promise<number> {
   let reached = 0;
   while (reached < budget && Date.now() < deadline) {
     const rows = await claim(Math.min(CHUNK, budget - reached));
     if (!rows.length) break;
-    const r = await sendChunk(rows.map((row) => ({ id: num(row.id), message: message(row) })));
+    // A row with no message (nothing worth saying any more) is claimed and skipped.
+    const r = await sendChunk(rows.flatMap((row) => {
+      const m = message(row);
+      return m ? [{ id: num(row.id), message: m }] : [];
+    }));
     reached += rows.length;
     if (r.throttled) break;
     await pause(CHUNK_PAUSE_MS);
@@ -264,12 +268,34 @@ const claimComeback: Claim = (limit) =>
     [limit],
   );
 
+/**
+ * «Реферальный доход за неделю»: one message per referrer whose Friday crediting brought something (weeks that
+ * brought nothing were marked sent when settled). A message more than 3 days late, or to a player who blocked the
+ * bot, is skipped.
+ */
+const claimRevShare: Claim<{ id: string; amount: string; friends: number; late: boolean; blocked: boolean }> = (limit) =>
+  q(
+    `UPDATE ref_revshare_weeks w SET notified_at = now()
+     FROM (SELECT referrer_id, week_end FROM ref_revshare_weeks WHERE notified_at IS NULL ORDER BY week_end, referrer_id LIMIT $1 FOR UPDATE SKIP LOCKED) x, users u
+     WHERE w.referrer_id = x.referrer_id AND w.week_end = x.week_end AND u.id = w.referrer_id
+     RETURNING w.referrer_id AS id, w.amount, w.friends, w.week_end < now() - interval '3 days' AS late, u.bot_blocked_at IS NOT NULL AS blocked`,
+    [limit],
+  );
+
+export const revShareMessage = (amount: number, friends: number): Outgoing => ({
+  html: `💸 <b>Реферальный доход за неделю: +${amount.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} B</b>\n${
+    friends === 1 ? 'Твой друг играл' : `Друзья играли (${friends})`
+  } — уже на реферальном балансе. Переведи его на основной в «Рефералах».`,
+  button: { text: '👥 Рефералы', open: 'referrals' },
+});
+
 /** One tick of all bot notifications; returns how many players each job reached. */
 export async function runNotifications(now = new Date(), deadline = Date.now() + 20_000) {
   const broadcast = await runBroadcast(TICK_BUDGET, deadline);
-  if (isQuietHours(now)) return { broadcast, free: 0, comeback: 0, quiet: true };
+  if (isQuietHours(now)) return { broadcast, revshare: 0, free: 0, comeback: 0, quiet: true };
   const day = dayNumber();
-  const left = TICK_BUDGET - broadcast;
+  const revshare = await remind(claimRevShare, (r) => (r.late || r.blocked ? null : revShareMessage(num(r.amount), r.friends)), TICK_BUDGET - broadcast, deadline);
+  const left = TICK_BUDGET - broadcast - revshare;
   const comeback = await remind(
     claimComeback,
     (r) => ({
@@ -290,7 +316,7 @@ export async function runNotifications(now = new Date(), deadline = Date.now() +
     left - comeback,
     deadline,
   );
-  return { broadcast, free, comeback, quiet: false };
+  return { broadcast, revshare, free, comeback, quiet: false };
 }
 
 // ---------- x2 luck ----------

@@ -69,7 +69,8 @@ export async function auditOf(id: number) {
     ),
     q<{ cashback: string; ref_paid: string; sky: string; pass: string; rank: string; consolation: string; giveaways: number; squid: number }>(
       `SELECT (SELECT coalesce(sum(amount), 0) FROM cashback_claims WHERE user_id = $1) AS cashback,
-              (SELECT coalesce(sum(amount), 0) FROM ref_payouts WHERE referrer_id = $1) AS ref_paid,
+              (SELECT coalesce(sum(amount), 0) FROM ref_payouts WHERE referrer_id = $1)
+                + (SELECT coalesce(sum(amount), 0) FROM ref_revshare WHERE referrer_id = $1) AS ref_paid,
               (SELECT coalesce(sum(value), 0) FROM sky_picks WHERE user_id = $1) AS sky,
               (SELECT coalesce(sum(value), 0) FROM pass_claims WHERE user_id = $1) AS pass,
               (SELECT coalesce(sum(value), 0) FROM rank_gifts WHERE user_id = $1) AS rank,

@@ -17,7 +17,7 @@ const PERIODS: { value: Period; label: string }[] = [
 ];
 
 const BONUS_LABEL: Record<keyof Economy['all']['bonuses'], string> = {
-  referral: 'Рефералам (% с пополнений)',
+  referral: 'Рефералам (RevShare; до 06.11 — % с пополнений)',
   milestones: 'Крупные приглашения',
   cashback: 'Кэшбэк',
   quests: 'Задания (монеты, до тикетов)',

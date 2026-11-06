@@ -156,8 +156,6 @@ export async function userDetail(idParam: string) {
       rank: rankOf(deposited).level,
       /** The traffic source's tag (owner «Источники») this player came with. */
       source: growth?.source ?? null,
-      /** The partner's own referral percent (owners set it), null = the usual levels. */
-      refPercent: user.ref_percent == null ? null : num(user.ref_percent),
       /** The demo part of the balance (iteration 35: «для демо» gifts and what demo games paid in coins). */
       demoBalance: num(user.demo_balance ?? 0),
       /** «Отыгрыш» (iteration 36): left to play before a withdrawal, of the current round. */

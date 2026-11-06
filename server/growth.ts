@@ -1,7 +1,6 @@
 import { TERMS_VERSION } from '../shared/legal';
 import { round2 } from '../shared/money';
-import { REF_LEVELS } from '../shared/bonuses';
-import { HttpError, bad, forbidden, notFound } from './errors';
+import { HttpError, bad, forbidden } from './errors';
 import { type Viewer } from './auth';
 import { ensureSchema } from './autoMigrate';
 import { getSettings } from './settings';
@@ -88,25 +87,6 @@ export async function shareWin(v: Viewer) {
 
 function ownerOnly(v: Viewer) {
   if (!v.isOwner) throw forbidden('Это раздел владельца');
-}
-
-const TOP_PERCENT = REF_LEVELS[REF_LEVELS.length - 1]!.percent;
-
-/**
- * A partner (a creator who brings players): the owner gives them their own referral percent — from the first friend
- * on, never above the top level's (the deposit share is what can cost the house, see CLAUDE.md). null takes it back.
- */
-export async function setPartner(v: Viewer, idParam: string, body: Body) {
-  ownerOnly(v);
-  await ensureSchema();
-  const id = int(idParam, 'игрок');
-  const percent = body.percent === null || body.percent === undefined ? null : Number(body.percent);
-  if (percent !== null && (!Number.isFinite(percent) || percent < REF_LEVELS[0]!.percent || percent > TOP_PERCENT)) {
-    throw bad('invalid', `Процент партнёра — от ${REF_LEVELS[0]!.percent} до ${TOP_PERCENT}`);
-  }
-  const rows = await q('UPDATE users SET ref_percent = $2 WHERE id = $1 RETURNING id', [id, percent === null ? null : round2(percent)]);
-  if (!rows.length) throw notFound('Игрок не найден');
-  return { percent };
 }
 
 /** An admin gives a player (a partner, a blogger) a chosen referral code; players themselves only get random ones. */
@@ -220,7 +200,8 @@ const ECONOMY_SQL = (since: string) => `
     (SELECT coalesce(sum(value), 0) FROM pass_claims WHERE reward->>'kind' IN ('brainrot', 'coins', 'case') AND created_at >= ${since} AND ${notStaff('user_id')}) AS pass_rewards,
     (SELECT coalesce(sum(credited), 0) FROM item_deposits WHERE status = 'credited' AND updated_at >= ${since}) AS item_deposits,
     (SELECT coalesce(sum(value), 0) FROM withdrawals WHERE status = 'done' AND processed_at >= ${since}) AS withdrawals,
-    (SELECT coalesce(sum(amount), 0) FROM ref_payouts WHERE kind <> 'milestone' AND created_at >= ${since}) AS referral,
+    (SELECT coalesce(sum(amount), 0) FROM ref_payouts WHERE kind <> 'milestone' AND created_at >= ${since})
+      + (SELECT coalesce(sum(amount), 0) FROM ref_revshare WHERE created_at >= ${since}) AS referral,
     (SELECT coalesce(sum(amount), 0) FROM ref_milestones WHERE created_at >= ${since}) AS milestones,
     (SELECT coalesce(sum(amount), 0) FROM cashback_claims WHERE created_at >= ${since}) AS cashback,
     (SELECT coalesce(sum(reward), 0) FROM quest_claims WHERE currency = 'coins' AND created_at >= ${since}) AS quests,

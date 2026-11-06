@@ -83,7 +83,7 @@ function Kpis({ r }: { r: Report }) {
   const tiles: [string, number, boolean, string?][] = [
     ['Друзей', r.refs.invited, false, `с пополнением: ${r.refs.active}`],
     ['Они пополнили', r.refs.deposits, true],
-    ['Твой доход', r.refs.earned, true, `${r.refs.percent}% с пополнений`],
+    ['Твой доход', r.refs.earned, true, `${r.refs.percent}% от проигрышей друзей`],
     ['Переходы', r.refs.clicks, false],
   ];
   return (

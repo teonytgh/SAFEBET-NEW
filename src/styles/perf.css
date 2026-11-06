@@ -8,8 +8,6 @@
   .topbar,
   .tabbar,
   .action-bar,
-  .up-hud__tools,
-  .up-hud__info,
   .ev-hud__chip {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -256,7 +254,9 @@
   .nav__link--item:hover::after { opacity: 1; transform: translateX(60%); }
   .nav__link--bonus:hover::after { transform: none; }
 }
-.btn:active:not(:disabled), .chip:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: scale(0.95); }
+/* The press lands at once (no transition in) and springs back on release (2026-11-06, «чтоб прям быстро нажался»). */
+.btn:active:not(:disabled) { transform: translateY(2px) scale(0.985); transition-duration: 0s; }
+.chip:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: translateY(1px) scale(0.95); transition-duration: 0s; }
 :where(.btn, .chip, .icon-btn, .nav__link, .tabs__btn):focus-visible { outline: 2px solid var(--ember, var(--accent)); outline-offset: 2px; }
 
 /* «Батл пасс»: off-screen level columns aren't laid out or painted until scrolled to (30 × 2 cards with pictures). */

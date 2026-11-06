@@ -1,5 +1,7 @@
 /* ---------- Buttons ---------- */
 .btn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -12,6 +14,10 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
   transition:
     transform 0.15s var(--ease-out),
     background-color 0.2s,
@@ -33,8 +39,9 @@
   color: var(--accent-ink);
   background: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
   box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.22),
-    inset 0 -1px 0 oklch(0 0 0 / 0.12),
+    inset 0 1px 0 oklch(1 0 0 / 0.26),
+    inset 0 -3px 0 oklch(0 0 0 / 0.2),
+    0 1px 0 oklch(0 0 0 / 0.35),
     0 10px 26px -12px var(--accent-glow);
 }
 
@@ -42,12 +49,56 @@
   background: var(--surface-2);
   border-color: var(--line);
   color: var(--text);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.06),
+    inset 0 -2px 0 oklch(0 0 0 / 0.25);
 }
 
 .btn--green {
   color: var(--ink-on-bright);
   background: linear-gradient(180deg, var(--green), var(--green-strong));
-  box-shadow: 0 10px 26px -12px var(--green-glow);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.26),
+    inset 0 -3px 0 oklch(0 0 0 / 0.2),
+    0 1px 0 oklch(0 0 0 / 0.35),
+    0 10px 26px -12px var(--green-glow);
+}
+
+/*
+ * 2026-11-06 (the owner: «кнопки приятные, детализированные, чтоб прям быстро нажимались»): a filled button is a small
+ * plate — a gloss over its upper half, a light top edge and a darker lip at the bottom that it sinks into when pressed.
+ * The press shows at once and the release springs back (perf.css); the click and the vibration come on pointerdown
+ * (lib/feedback.ts). Static layers only — nothing here animates by itself.
+ */
+.btn--primary::before,
+.btn--green::before,
+.btn--ghost::before {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 50%;
+  z-index: -1;
+  border-radius: inherit;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.2), oklch(1 0 0 / 0.03));
+  pointer-events: none;
+}
+
+.btn--ghost::before {
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.07), transparent);
+}
+
+.btn--primary:active:not(:disabled),
+.btn--green:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.12),
+    inset 0 -1px 0 oklch(0 0 0 / 0.2),
+    inset 0 3px 8px oklch(0 0 0 / 0.22),
+    0 2px 10px -8px var(--accent-glow);
+}
+
+.btn--ghost:active:not(:disabled) {
+  box-shadow: inset 0 2px 6px oklch(0 0 0 / 0.3);
 }
 
 /* Primary buttons are red now: destructive ones read as an outlined warning instead. */
@@ -82,7 +133,15 @@
   background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--text-2);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.05),
+    inset 0 -2px 0 oklch(0 0 0 / 0.22);
+  touch-action: manipulation;
   transition: color 0.2s, border-color 0.2s;
+}
+
+.icon-btn:active:not(:disabled) {
+  box-shadow: inset 0 2px 5px oklch(0 0 0 / 0.3);
 }
 
 .icon-btn:active {
@@ -93,6 +152,7 @@
 .icon-btn--ghost {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
 }
 
 /* ---------- Badges, pills, chips ---------- */
@@ -161,9 +221,17 @@
   border-radius: var(--r-xs);
   background: var(--surface-2);
   border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.05),
+    inset 0 -2px 0 oklch(0 0 0 / 0.2);
   font: 700 14px/1 var(--font-body);
   color: var(--text-2);
+  touch-action: manipulation;
   transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+}
+
+.chip:active:not(:disabled) {
+  box-shadow: inset 0 2px 5px oklch(0 0 0 / 0.28);
 }
 
 .chip:active:not(:disabled) {

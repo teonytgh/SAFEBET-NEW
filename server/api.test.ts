@@ -11,6 +11,7 @@ import { useImageStore, type StoredImage } from './storage';
 import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
+import { settleRevShare } from './referrals';
 import { healCases } from './caseHealth';
 import { payMediaLossShare } from './mediaCoins';
 import { MC_LOSS_SHARE } from '../shared/mediaCoins';
@@ -1467,7 +1468,7 @@ describe('referrals and bonuses', () => {
     const mine = await ok(FRANK, 'GET', '/api/referrals');
     firstCode = mine.code;
     expect(mine.link).toBe(`https://t.me/braincrashbot?start=r-${mine.code}`);
-    expect(mine).toMatchObject({ invited: 0, active: 0, percent: 5, level: 1 });
+    expect(mine).toMatchObject({ invited: 0, active: 0, percent: 15 });
     botCalls.length = 0;
     const r = await start(NEW1, `/start r-${mine.code}`);
     expect(r.data.caption).toContain('реферальный кейс');
@@ -1506,7 +1507,7 @@ describe('referrals and bonuses', () => {
     expect((await ok(FRANK, 'GET', '/api/referrals')).invited).toBe(3);
     const friends = await ok(FRANK, 'GET', '/api/referrals/friends');
     expect(friends).toHaveLength(3);
-    expect(Object.keys(friends[0]).sort()).toEqual(['bets', 'brought', 'deposits', 'name', 'net', 'nextMilestone', 'photo', 'played', 'since']); // no IDs or balances
+    expect(Object.keys(friends[0]).sort()).toEqual(['bets', 'brought', 'deposits', 'name', 'net', 'nextMilestone', 'photo', 'played', 'since', 'week']); // no IDs or balances
   });
 
   it('one referral per account: another link later, a bot restart, two links at once or your own link give nobody anything', async () => {
@@ -1551,24 +1552,18 @@ describe('referrals and bonuses', () => {
     expect(await stats(FRANK)).toEqual(own);
   }, 20_000);
 
-  it('referrers earn their level % of every friend deposit at once (stars or brainrots, the promo bonus aside), never from bets', async () => {
+  it('a friend deposit pays the referrer nothing at once (RevShare comes on Fridays); the first one makes the friend active', async () => {
     const before = await refBalance(FRANK);
-    // Bets earn the referrer nothing any more, however much the friend loses.
-    await addDrop(NEW1, 'case', 1000, 0);
-    await addDrop(NEW1, 'battle', 500, 0);
-    expect(await refBalance(FRANK)).toBeCloseTo(before, 2);
-    // A brainrot deposit: 5 % (level 1) of the brainrots' value, straight onto the referral balance.
+    // A brainrot deposit: the friend gets the coins, the referrer only hears the friend is active now.
     const d = await ok(NEW1, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung' }], robloxNick: 'New_One' });
     botCalls.length = 0;
     await ok(OWNER, 'POST', `/api/admin/item-deposits/${d.id}`, { action: 'credit' });
-    const value = Number((await pool.query('SELECT value FROM item_deposits WHERE id = $1', [d.id])).rows[0].value);
-    const share1 = Math.floor(value * 5) / 100;
-    expect(await refBalance(FRANK)).toBeCloseTo(before + share1, 2);
-    const told = botCalls.find((c) => c.method === 'sendMessage' && c.params.chat_id === FRANK);
-    expect(String(told?.params.text)).toContain('первое пополнение');
-    expect(String(told?.params.text)).toContain('(5%)');
-    // A stars deposit: 5 % of the coins bought.
+    expect(await refBalance(FRANK)).toBeCloseTo(before, 2);
+    const told = botCalls.filter((c) => c.method === 'sendMessage' && c.params.chat_id === FRANK).map((c) => String(c.params.text));
+    expect(told.some((t) => t.includes('первое пополнение') && t.includes('15%') && t.includes('проигрышей'))).toBe(true);
+    // A stars deposit: nothing either.
     const inv = await ok(NEW1, 'POST', '/api/stars/invoice', { stars: 100 });
+    botCalls.length = 0;
     await hook({
       update_id: 77,
       message: {
@@ -1578,38 +1573,100 @@ describe('referrals and bonuses', () => {
         successful_payment: { currency: 'XTR', total_amount: 100, invoice_payload: `stars:${inv.orderId}`, telegram_payment_charge_id: 'ref-share-1', provider_payment_charge_id: '' },
       },
     });
-    const share2 = Math.floor(inv.coins * 5) / 100;
-    expect(await refBalance(FRANK)).toBeCloseTo(before + share1 + share2, 2);
-    const rows = await pool.query(`SELECT referral_id, amount FROM ref_payouts WHERE referrer_id = $1 AND kind = 'deposit_bonus' ORDER BY id`, [FRANK]);
-    expect(rows.rows.map((r) => [Number(r.referral_id), Number(r.amount)])).toEqual([
-      [NEW1, share1],
-      [NEW1, share2],
-    ]);
+    expect(await refBalance(FRANK)).toBeCloseTo(before, 2);
+    expect(botCalls.some((c) => c.params.chat_id === FRANK)).toBe(false); // «active» once
+    expect((await pool.query(`SELECT count(*)::int AS n FROM ref_payouts WHERE referrer_id = $1 AND kind = 'deposit_bonus'`, [FRANK])).rows[0].n).toBe(0);
     const summary = await ok(FRANK, 'GET', '/api/referrals');
-    expect(summary.earned).toBeCloseTo(share1 + share2, 2);
-    expect(summary).not.toHaveProperty('pending');
-    // Moved to the main balance in one tap.
-    const bal = (await ok(FRANK, 'GET', '/api/me')).user.balance;
-    const moved = await ok(FRANK, 'POST', '/api/referrals/transfer');
-    expect(moved.me.user.balance).toBeCloseTo(bal + before + share1 + share2, 2);
+    expect(summary).toMatchObject({ percent: 15, active: 1 });
+    expect(summary.pending.at).toBeGreaterThan(Date.now());
+    expect(new Date(summary.pending.at + 3 * 3600_000).getUTCDay()).toBe(5); // a Friday…
+    expect(new Date(summary.pending.at + 3 * 3600_000).getUTCHours()).toBe(17); // …at 17:00 MSK
+    expect(before).toBe(0);
     expect((await call(FRANK, 'POST', '/api/referrals/transfer')).data.error).toBe('empty');
   });
 
-  it('the first real deposit of a friend makes them active for the level; every deposit pays the share', async () => {
-    const d = await ok(NEW2, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung' }], robloxNick: 'New_Two' });
-    const before = await refBalance(FRANK);
+  it('RevShare: 15 % of each friend\'s net loss of the week in cases, battles and upgrades, capped by that week\'s deposits, credited once; a winning week carries a minus', { timeout: 30_000 }, async () => {
+    const R = 2101;
+    const [A, B, C, D, E, S] = [2102, 2103, 2104, 2105, 2106, 2107];
+    for (const u of [R, A, B, C, D, E, S]) await ok(u, 'GET', '/api/me');
+    await pool.query(`UPDATE users SET referred_by = $1, referred_at = now() - interval '1 hour' WHERE id = ANY($2::bigint[])`, [R, [A, B, C, D, E, S]]);
+    // S became an admin after joining: staff never count.
+    await pool.query('INSERT INTO admins (user_id, added_by) VALUES ($1, $2) ON CONFLICT DO NOTHING', [S, OWNER]);
+    const T0 = Date.now() - 1000;
+    await pool.query(`INSERT INTO settings (key, value) VALUES ('ref_revshare', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify({ since: T0, until: T0 })]);
+    let k = 0;
+    const deposit = (user: number, coins: number, at = new Date()) =>
+      pool.query(`INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited, created_at) VALUES ($1, NULL, $2, 0, $3, $4)`, [`rs-${user}-${++k}`, user, coins, at]);
+    const drop = (user: number, game: string, stake: number, payout: number, at = new Date(), demo = false) =>
+      pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, demo, created_at) VALUES ($1, $2, 'lose', $3, $4, $5, $6)`, [user, game, stake, payout, demo, at]);
+    // A: deposited 100, lost 250 in a case → counts 100 → +15.
+    await deposit(A, 100);
+    await drop(A, 'case', 300, 50);
+    // B: deposited 200, won 400 in an upgrade → counts −200 → −30.
+    await deposit(B, 200);
+    await drop(B, 'upgrade', 100, 500);
+    // C: lost 1 000 but deposited nothing this week → nothing.
+    await drop(C, 'case', 1000, 0);
+    // D: deposited 50, lost only in demo and in mines → nothing.
+    await deposit(D, 50);
+    await drop(D, 'case', 100, 0, new Date(), true);
+    await drop(D, 'mines', 40, 0);
+    // S: staff → nothing.
+    await deposit(S, 100);
+    await drop(S, 'case', 100, 0);
+    const running = await ok(R, 'GET', '/api/referrals');
+    expect(running.pending.amount).toBeCloseTo(15 - 30, 2);
+    expect(running.pending.friends).toBe(4); // A, B, C, D (S is staff)
+    const end1 = running.pending.at as number;
+    const friends = await ok(R, 'GET', '/api/referrals/friends');
+    const weeks = friends.map((f: { week: { deposits: number; amount: number } | null }) => f.week).filter(Boolean);
+    expect(weeks.map((w: { amount: number }) => w.amount).sort((x: number, y: number) => x - y)).toEqual([-30, 0, 0, 15]);
+    expect(Object.keys(friends[0]).sort()).toEqual(['bets', 'brought', 'deposits', 'name', 'net', 'nextMilestone', 'photo', 'played', 'since', 'week']);
+    // Not before Friday 17:00 MSK.
+    expect(await settleRevShare(end1 - 60_000)).toBeNull();
+    expect(await settleRevShare(end1 + 60_000)).toEqual({ week: end1, referrers: 1 });
+    expect(await settleRevShare(end1 + 120_000)).toBeNull(); // once
+    const rows = await pool.query('SELECT referral_id, deposits, result, counted, amount FROM ref_revshare WHERE referrer_id = $1 ORDER BY referral_id', [R]);
+    expect(rows.rows.map((r) => [Number(r.referral_id), Number(r.deposits), Number(r.result), Number(r.counted), Number(r.amount)])).toEqual([
+      [A, 100, 250, 100, 15],
+      [B, 200, -400, -200, -30],
+    ]);
+    const money = async () => (await pool.query('SELECT ref_balance, ref_carry FROM users WHERE id = $1', [R])).rows.map((r) => [Number(r.ref_balance), Number(r.ref_carry)])[0];
+    expect(await money()).toEqual([0, -15]);
+    const after1 = await ok(R, 'GET', '/api/referrals');
+    expect(after1).toMatchObject({ balance: -15, movable: 0, earned: -15 });
+    expect(after1.weeks).toEqual([{ at: end1, amount: -15, friends: 2 }]);
+    expect((await call(R, 'POST', '/api/referrals/transfer')).data.error).toBe('ref_minus');
+    // Week two: A loses again (+15), E deposits 80 and loses 30 in a case and 50 in a battle (+12); a free opening
+    // (stake 0) is no loss and no win. The minus is paid off first.
+    const w2 = new Date(end1 + 3600_000);
+    await deposit(A, 100, w2);
+    await drop(A, 'case', 300, 0, w2);
+    await deposit(E, 80, w2);
+    await drop(E, 'case', 100, 70, w2);
+    await drop(E, 'battle', 50, 0, w2);
+    await drop(E, 'case', 0, 500, w2);
+    const end2 = end1 + 7 * 86_400_000;
+    expect(await settleRevShare(end2 + 60_000)).toEqual({ week: end2, referrers: 1 });
+    expect(await money()).toEqual([12, 0]);
+    const week2 = await pool.query('SELECT amount, friends, balance, notified_at FROM ref_revshare_weeks WHERE referrer_id = $1 AND week_end = $2', [R, new Date(end2)]);
+    expect(week2.rows.map((r) => [Number(r.amount), r.friends, Number(r.balance), r.notified_at])).toEqual([[27, 2, 12, null]]);
+    // The bot tells the referrer once (the week that went negative was never announced).
     botCalls.length = 0;
-    await ok(OWNER, 'POST', `/api/admin/item-deposits/${d.id}`, { action: 'credit' });
-    expect(await refBalance(FRANK)).toBeGreaterThan(before);
-    expect(botCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === FRANK && String(c.params.text).includes('активный'))).toBe(true);
-    expect((await ok(FRANK, 'GET', '/api/referrals')).active).toBe(2);
+    await runNotifications(new Date('2026-11-13T14:05:00Z'));
+    const told = botCalls.filter((c) => c.params.chat_id === R).map((c) => String(c.params.text));
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain('Реферальный доход за неделю: +27 B');
     botCalls.length = 0;
-    const d2 = await ok(NEW2, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'garama-and-madundung' }], robloxNick: 'New_Two' });
-    await ok(OWNER, 'POST', `/api/admin/item-deposits/${d2.id}`, { action: 'credit' });
-    const told = botCalls.filter((c) => c.params.chat_id === FRANK).map((c) => String(c.params.text));
-    expect(told.some((t) => t.includes('активный'))).toBe(false); // «active» once
-    expect(told.some((t) => t.includes('Друг пополнил баланс'))).toBe(true);
-    expect((await pool.query(`SELECT count(*)::int AS n FROM ref_payouts WHERE referrer_id = $1 AND referral_id = $2 AND kind = 'deposit_bonus'`, [FRANK, NEW2])).rows[0].n).toBe(2);
+    await runNotifications(new Date('2026-11-13T14:06:00Z'));
+    expect(botCalls.some((c) => c.params.chat_id === R)).toBe(false);
+    // Moved to the main balance, wagered like any bonus.
+    const me = await ok(R, 'GET', '/api/me');
+    const moved = await ok(R, 'POST', '/api/referrals/transfer');
+    expect(moved.result.moved).toBe(12);
+    expect(moved.me.user.balance).toBeCloseTo(me.user.balance + 12, 2);
+    expect((await pool.query('SELECT wager_left FROM users WHERE id = $1', [R])).rows.map((r) => Number(r.wager_left))[0]).toBeGreaterThanOrEqual(12);
+    expect((await ok(R, 'GET', '/api/referrals')).earned).toBeCloseTo(12, 2);
   });
 
   it('players create their own promo codes (after a real deposit, paid up front, refunded on delete); activators become referrals', { timeout: 30_000 }, async () => {
@@ -2084,9 +2141,9 @@ describe('iteration 27: road, giveaways, big invites', () => {
     botCalls.length = 0;
     const c1 = await pay(1000);
     expect(c1).toBeGreaterThanOrEqual(1000);
-    // Deposited 1 000, played nothing yet: only the deposit share.
+    // Deposited 1 000, played nothing yet: nothing (a deposit pays no share since RevShare, 2026-11-06).
     expect(await milestones()).toEqual([]);
-    expect(await refBalance(M1)).toBeCloseTo(before + Math.floor(c1 * 5) / 100, 2);
+    expect(await refBalance(M1)).toBeCloseTo(before, 2);
     await play('upgrade', 5000);
     await play('case', REF_MILESTONES[0].from * REF_MILESTONE_TURNOVER - 1);
     await runTick();
@@ -2094,7 +2151,7 @@ describe('iteration 27: road, giveaways, big invites', () => {
     await play('battle', 1);
     await runTick();
     expect(await milestones()).toEqual([[1, 100]]);
-    expect(await refBalance(M1)).toBeCloseTo(before + Math.floor(c1 * 5) / 100 + 100, 2);
+    expect(await refBalance(M1)).toBeCloseTo(before + 100, 2);
     expect(botCalls.some((c) => c.params.chat_id === M1 && String(c.params.text).includes('Крупное приглашение'))).toBe(true);
     await runTick();
     expect(await milestones()).toEqual([[1, 100]]); // once
@@ -2411,23 +2468,19 @@ describe('iteration 31: 18+, ranks, quests, partners, sources, economy, clean-up
     expect((await ok(U, 'GET', '/api/quests')).tickets).toBe(27 + DEPOSIT_QUEST.reward + FRIEND_QUEST_REWARD);
   });
 
-  it('partners get their own percent from an owner (5–15); sources mark new players and count them', { timeout: 30_000 }, async () => {
+  it('everybody earns the same RevShare (the partner percent is gone); sources mark new players and count them', { timeout: 30_000 }, async () => {
     const P = 3606;
     const FR = 3607;
     const AD = 3608;
     for (const u of [P, FR, AD]) await ok(u, 'GET', '/api/me');
     await pool.query('INSERT INTO admins (user_id, added_by) VALUES ($1, $2) ON CONFLICT DO NOTHING', [AD, OWNER]);
-    expect((await call(AD, 'POST', `/api/admin/users/${P}/partner`, { percent: 15 })).status).toBe(403);
-    expect((await call(OWNER, 'POST', `/api/admin/users/${P}/partner`, { percent: 20 })).data.error).toBe('invalid');
-    await ok(OWNER, 'POST', `/api/admin/users/${P}/partner`, { percent: 15 });
+    expect((await call(OWNER, 'POST', `/api/admin/users/${P}/partner`, { percent: 15 })).status).toBe(404);
     expect((await ok(P, 'GET', '/api/referrals')).percent).toBe(15);
     await pool.query('UPDATE users SET referred_by = $2, referred_at = now() WHERE id = $1', [FR, P]);
     const before = Number((await pool.query('SELECT ref_balance FROM users WHERE id = $1', [P])).rows[0].ref_balance);
-    const credited = await payStars(FR, 200);
-    const after = Number((await pool.query('SELECT ref_balance FROM users WHERE id = $1', [P])).rows[0].ref_balance);
-    // 15 % of what was paid for (the promo bonus aside) — at least 15 % of 200 stars' worth.
-    expect(after - before).toBeGreaterThan(0);
-    expect(after - before).toBeLessThanOrEqual(credited * 0.15 + 0.01);
+    await payStars(FR, 200);
+    // A deposit pays the partner nothing at once: RevShare comes from the friend's losses on Fridays.
+    expect(Number((await pool.query('SELECT ref_balance FROM users WHERE id = $1', [P])).rows[0].ref_balance)).toBeCloseTo(before, 2);
 
     expect((await call(AD, 'GET', '/api/admin/sources')).status).toBe(403);
     expect((await call(OWNER, 'POST', '/api/admin/sources', { tag: 'Bad Tag', title: 'x' })).data.error).toBe('invalid');
@@ -2715,7 +2768,7 @@ describe('iteration 35: fresh profile, safe openings, partner codes, x4/x8 luck,
     expect((await call(3903, 'GET', `/api/case/opened/${requestId}`)).status).toBe(404);
   });
 
-  it('a partner code at a Stars deposit: +15 %, binds a player without a partner, the partner gets the usual share', { timeout: 30_000 }, async () => {
+  it('a partner code at a Stars deposit: +15 %, binds a player without a partner, the partner earns RevShare later', { timeout: 30_000 }, async () => {
     const P = 3910;
     const F = 3911;
     const OTHER = 3912;
@@ -2737,10 +2790,9 @@ describe('iteration 35: fresh profile, safe openings, partner codes, x4/x8 luck,
     expect(inv.bonus).toBe(Math.floor((inv.coins * 15) / 100));
     expect(Number((await pool.query('SELECT referred_by FROM users WHERE id = $1', [F])).rows[0].referred_by)).toBe(P);
     expect((await ok(F, 'GET', '/api/me')).user.balance).toBeCloseTo(balBefore + inv.coins + inv.bonus, 2);
-    // The partner's share is of what was paid for, not of the bonus.
+    // Nothing for the partner at the deposit: RevShare is paid from the friend's losses on Fridays.
     const refAfter = Number((await pool.query('SELECT ref_balance FROM users WHERE id = $1', [P])).rows[0].ref_balance);
-    expect(refAfter - refBefore).toBeGreaterThan(0);
-    expect(refAfter - refBefore).toBeLessThanOrEqual(inv.coins * 0.15 + 0.01);
+    expect(refAfter).toBeCloseTo(refBefore, 2);
     // Bound to someone else: only that partner's code gives the bonus.
     await pool.query('UPDATE users SET referred_by = $2, referred_at = now() WHERE id = $1', [BOUND, OTHER]);
     const other = await call(BOUND, 'POST', '/api/stars/invoice', { stars: 100, promo: code });
@@ -3655,8 +3707,8 @@ describe('2026-11-04: media panel', () => {
     expect(r.media).toMatchObject({ level: 3, demoBalance: 99_000 });
     expect((await ok(M, 'POST', '/api/media/claim', { level: 3 })).result).toMatchObject({ mc: 50 });
     expect((await ok(M, 'GET', '/api/media')).mc.balance).toBe(50);
-    // Level 3 pays 8 % of a friend's deposit (instead of the usual 5 %).
-    expect((await ok(M, 'GET', '/api/referrals')).percent).toBe(8);
+    // Since 2026-11-06 every referrer earns the same RevShare (15 % of friends' losses); media levels don't change it.
+    expect((await ok(M, 'GET', '/api/referrals')).percent).toBe(15);
   });
 });
 

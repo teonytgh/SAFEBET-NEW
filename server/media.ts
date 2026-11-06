@@ -56,7 +56,8 @@ export async function mediaReport(v: Viewer) {
          (SELECT count(*)::int FROM users f WHERE f.referred_by = $1 AND (f.referred_at AT TIME ZONE 'Europe/Moscow')::date = d.day) AS joined,
          (SELECT coalesce(sum(p.credited), 0) FROM star_payments p JOIN users f ON f.id = p.user_id WHERE f.referred_by = $1 AND (p.created_at AT TIME ZONE 'Europe/Moscow')::date = d.day)
            + (SELECT coalesce(sum(x.credited), 0) FROM item_deposits x JOIN users f ON f.id = x.user_id WHERE f.referred_by = $1 AND x.status = 'credited' AND (x.updated_at AT TIME ZONE 'Europe/Moscow')::date = d.day) AS deposits,
-         (SELECT coalesce(sum(r.amount), 0) FROM ref_payouts r WHERE r.referrer_id = $1 AND (r.created_at AT TIME ZONE 'Europe/Moscow')::date = d.day) AS earned
+         (SELECT coalesce(sum(r.amount), 0) FROM ref_payouts r WHERE r.referrer_id = $1 AND (r.created_at AT TIME ZONE 'Europe/Moscow')::date = d.day)
+           + (SELECT coalesce(sum(r.amount), 0) FROM ref_revshare r WHERE r.referrer_id = $1 AND (r.week_end AT TIME ZONE 'Europe/Moscow')::date = d.day) AS earned
        FROM d ORDER BY d.day`,
       [v.id],
     ),

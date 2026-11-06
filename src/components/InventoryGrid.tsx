@@ -33,10 +33,13 @@ interface Props {
   meta?: (item: InventoryItem) => ReactNode;
   /** Sort chips above the grid. */
   sortable?: boolean;
+  /** The empty state's words (the upgrader: «Пока нечего апгрейдить»). */
+  emptyTitle?: string;
+  emptyText?: string;
 }
 
 /** Brainrots on a withdrawal are shown last, greyed out with «НА ВЫВОДЕ», and can't be picked. */
-export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, meta, sortable }: Props) {
+export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, meta, sortable, emptyTitle, emptyText }: Props) {
   const catalog = useCatalog();
   const [sort, setSort] = useState<Sort>(savedSort);
   const known = items.filter((i) => catalog.byId.has(i.brainrotId));
@@ -44,8 +47,8 @@ export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, 
     return (
       <EmptyState
         icon="box"
-        title="Инвентарь пуст"
-        text="Открой кейс — брейнроты из него сразу появятся здесь."
+        title={emptyTitle ?? 'Инвентарь пуст'}
+        text={emptyText ?? 'Открой кейс — брейнроты из него сразу появятся здесь.'}
         action={
           <a className="btn btn--primary" href="#/">
             К кейсам

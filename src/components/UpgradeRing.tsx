@@ -33,6 +33,8 @@ interface Props {
   chance: number | null;
   multiplier: number | null;
   result: 'win' | 'lose' | null;
+  /** Under «0%» while nothing is set: what to do next («выбери брейнрота», «выбери цель»). */
+  idle?: string;
 }
 
 const TICK_DEG = 7.5;
@@ -73,7 +75,7 @@ function useGlide(value: number | null, ms = 380) {
  * Plain HTML ring: a conic-gradient arc for the win chance and a needle turned frame by frame.
  * (The previous SVG version animated a CSS transform on an SVG group, which stutters in Android WebView.)
  */
-export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function UpgradeRing({ chance, multiplier, result }, ref) {
+export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function UpgradeRing({ chance, multiplier, result, idle }, ref) {
   const needle = useRef<HTMLDivElement>(null);
   const trail = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -193,7 +195,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
         {/* Crash: our BC mark in the middle (the owner's reference gauge), the chance under it. */}
         {art === 'crash' && <img className="uring__logo" src="/logo-bc-256.webp" alt="" aria-hidden="true" />}
         <span className="uring__chance" aria-live="polite">
-          {shownChance === null ? (art === 'crash' ? '?%' : '—') : formatChance(shownChance)}
+          {shownChance === null ? (art === 'crash' ? '0%' : '—') : formatChance(shownChance)}
         </span>
         <span className="uring__label">
           {result === 'win'
@@ -201,7 +203,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
             : result === 'lose'
               ? steel ? 'проигрыш' : 'не повезло'
               : shownChance === null && art === 'crash'
-                ? 'ожидание ставки'
+                ? idle ?? 'ожидание ставки'
                 : steel && shownChance !== null
                   ? chanceWord(shownChance)
                   : 'шанс'}

@@ -23,25 +23,23 @@ export interface MediaLevel {
   needApproved: number;
   /** One-time reward in media coins. */
   rewardMc: number;
-  /** Referral percent from this level on (the usual level percent if that is higher; a partner's own percent wins). */
-  refPercent: number;
   perks: string[];
 }
 
 /** Video/stream creators (YouTube, Twitch, TikTok). */
 const VIDEO_LEVELS: MediaLevel[] = [
-  { level: 1, name: 'Новичок', needActive: 0, needDeposits: 0, needApproved: 0, rewardMc: 0, refPercent: 5, perks: ['Медиа-панель, медиа-мерчант, чат персонала', '+5 MC за каждого друга с первым пополнением', 'Приоритет в очереди выводов'] },
-  { level: 2, name: 'Автор', needActive: 5, needDeposits: 1_000, needApproved: 2, rewardMc: 10, refPercent: 6, perks: ['Демо-брейнроты себе — до Dragon Cannelloni, 10 в день', '6% с пополнений друзей', '10 MC'] },
-  { level: 3, name: 'Стример', needActive: 25, needDeposits: 10_000, needApproved: 6, rewardMc: 50, refPercent: 8, perks: ['Демо-баланс себе — до 100 000 B', '8% с пополнений друзей', '50 MC'] },
-  { level: 4, name: 'Звезда', needActive: 100, needDeposits: 50_000, needApproved: 15, rewardMc: 200, refPercent: 10, perks: ['Первым в очереди выводов (⭐ медиа)', '10% с пополнений друзей', '200 MC'] },
+  { level: 1, name: 'Новичок', needActive: 0, needDeposits: 0, needApproved: 0, rewardMc: 0, perks: ['Медиа-панель, медиа-мерчант, чат персонала', '+5 MC за каждого друга с первым пополнением', 'Приоритет в очереди выводов'] },
+  { level: 2, name: 'Автор', needActive: 5, needDeposits: 1_000, needApproved: 2, rewardMc: 10, perks: ['Демо-брейнроты себе — до Dragon Cannelloni, 10 в день', '10 MC'] },
+  { level: 3, name: 'Стример', needActive: 25, needDeposits: 10_000, needApproved: 6, rewardMc: 50, perks: ['Демо-баланс себе — до 100 000 B', '50 MC'] },
+  { level: 4, name: 'Звезда', needActive: 100, needDeposits: 50_000, needApproved: 15, rewardMc: 200, perks: ['Первым в очереди выводов (⭐ медиа)', '200 MC'] },
 ];
 
 /** Telegram channel owners: referrals only, so the audience tasks are larger and there are no video tasks. */
 const TELEGRAM_LEVELS: MediaLevel[] = [
-  { level: 1, name: 'Канал', needActive: 0, needDeposits: 0, needApproved: 0, rewardMc: 0, refPercent: 5, perks: ['Медиа-панель, медиа-мерчант, чат персонала', '+5 MC за каждого друга с первым пополнением', 'Приоритет в очереди выводов'] },
-  { level: 2, name: 'Паблик', needActive: 10, needDeposits: 2_000, needApproved: 0, rewardMc: 10, refPercent: 6, perks: ['6% с пополнений друзей', '10 MC'] },
-  { level: 3, name: 'Сеть', needActive: 40, needDeposits: 15_000, needApproved: 0, rewardMc: 50, refPercent: 8, perks: ['8% с пополнений друзей', '50 MC'] },
-  { level: 4, name: 'Медиахолдинг', needActive: 150, needDeposits: 75_000, needApproved: 0, rewardMc: 200, refPercent: 10, perks: ['Первым в очереди выводов (⭐ медиа)', '10% с пополнений друзей', '200 MC'] },
+  { level: 1, name: 'Канал', needActive: 0, needDeposits: 0, needApproved: 0, rewardMc: 0, perks: ['Медиа-панель, медиа-мерчант, чат персонала', '+5 MC за каждого друга с первым пополнением', 'Приоритет в очереди выводов'] },
+  { level: 2, name: 'Паблик', needActive: 10, needDeposits: 2_000, needApproved: 0, rewardMc: 10, perks: ['10 MC'] },
+  { level: 3, name: 'Сеть', needActive: 40, needDeposits: 15_000, needApproved: 0, rewardMc: 50, perks: ['50 MC'] },
+  { level: 4, name: 'Медиахолдинг', needActive: 150, needDeposits: 75_000, needApproved: 0, rewardMc: 200, perks: ['Первым в очереди выводов (⭐ медиа)', '200 MC'] },
 ];
 
 export const mediaLevels = (kind: MediaKind) => (kind === 'telegram' ? TELEGRAM_LEVELS : VIDEO_LEVELS);

@@ -15,7 +15,7 @@
 }
 
 :root[data-streamer~='balance'] :is([data-private~='balance'], .balance-chip__value, .profile__coins, .pcard__coins, .history-row, .stats dd),
-:root[data-streamer~='stakes'] :is([data-private~='stakes'], .hw-stake .select__price, .up-hud__flow, .up-summary dd, .fuse-sum),
+:root[data-streamer~='stakes'] :is([data-private~='stakes'], .hw-stake .select__price, .up-summary dd, .fuse-sum),
 :root[data-streamer~='account'] :is([data-private~='account'], .pcard__id, .profile__name),
 :root[data-streamer~='money'] :is([data-private~='money'], .balance-chip__plus, .wallet-btn, .case-page__short, .promo-strip__go) {
   filter: blur(var(--sm-blur));
@@ -28,7 +28,7 @@
 }
 
 :root[data-sm-reveal] :is([data-private], .balance-chip__value, .profile__coins, .pcard__coins, .history-row, .stats dd, .hw-stake .select__price,
-  .up-hud__flow, .up-summary dd, .fuse-sum, .pcard__id, .profile__name):hover {
+  .up-summary dd, .fuse-sum, .pcard__id, .profile__name):hover {
   filter: none;
 }
 

@@ -1,44 +1,53 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Avatar } from '../components/Avatar';
 import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
-import { Tabs } from '../components/Tabs';
+import { Sheet } from '../components/Sheet';
 import { PromoAnnounce, promoAnnouncement, promoRewardText } from '../components/PromoAnnounce';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { referralFriends, referralSummary, userPromos } from '../../server/referrals';
-import { PARTNER_DEPOSIT_PERCENT, REF_DEPOSIT_MIN, REF_LEVELS, REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../../shared/bonuses';
+import { MEDIA_PROMO_PERCENT, PARTNER_DEPOSIT_PERCENT, REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../../shared/bonuses';
 import type { GiveawayCard } from '../../shared/giveaways';
+import { SUPPORT_URL } from '../../shared/links';
 import { round2 } from '../../shared/money';
-import { cx, formatCoins } from '../lib/format';
+import { cx, formatCoins, plural } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { haptic, share } from '../lib/telegram';
+import { haptic, openTelegramLink, share } from '../lib/telegram';
 import { toast } from '../store/toast';
 
 type Summary = Awaited<ReturnType<typeof referralSummary>>;
 type Friend = Awaited<ReturnType<typeof referralFriends>>[number];
 type MyPromo = Awaited<ReturnType<typeof userPromos>>[number];
-type Tab = 'stats' | 'friends' | 'promos';
 
 const day = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+/** «13 ноября» in Moscow time — the crediting moment is always a Friday at 17:00 MSK. */
+const dayMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
+const shortDay = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'Europe/Moscow' });
 
 const SUMMARY_KEY = ['referrals'] as const;
+const SHARE_TEXT = '🎁 Залетай в BrainrotCrash: бесплатный кейс каждые 12 часов, а по моей ссылке — ещё и реферальный кейс!';
+
+/** «+12,5» / «−3» / «0»: the sign is part of the number here (a week can go either way). */
+const signed = (n: number) => (n > 0 ? `+${formatCoins(n)}` : n < 0 ? `−${formatCoins(-n)}` : '0');
 
 function copy(text: string, what: string) {
   void navigator.clipboard?.writeText(text).then(
-    () => toast(`${what} скопирован`, 'success'),
+    () => toast(`${what} скопирован${what === 'Ссылка' ? 'а' : ''}`, 'success'),
     () => toast(text),
   );
   haptic('tap');
 }
 
-/** «Рефералы»: your link and code, level (your % of friends' deposits) and wallet, stats, friends and your own promo codes. */
+/**
+ * «Рефералы» (2026-11-06, the owner's reference): the code and the link, the running week's RevShare («Предварительный
+ * доход», with how it is counted), the referral balance, friends, big invites and own promo codes.
+ */
 export function Referrals() {
   const summary = useQuery({ queryKey: SUMMARY_KEY, queryFn: () => api<Summary>('/api/referrals'), staleTime: 15_000 });
-  const [tab, setTab] = useState<Tab>('stats');
   const s = summary.data;
 
   return (
@@ -53,93 +62,147 @@ export function Referrals() {
         <p className="hint">{summary.isError ? errorMessage(summary.error) : 'Загружаем…'}</p>
       ) : (
         <>
-          <Level s={s} />
-          <LinkCard s={s} />
-          <Wallet s={s} />
-          <BigInvites s={s} />
-          <Tabs<Tab>
-            label="Разделы рефералов"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'stats', label: 'Статистика' },
-              { value: 'friends', label: `Друзья${s.invited ? ` · ${s.invited}` : ''}` },
-              { value: 'promos', label: 'Промокоды' },
-            ]}
-          />
-          <div className="refs__panel" key={tab}>
-            {tab === 'stats' && <Stats s={s} />}
-            {tab === 'friends' && <Friends />}
-            {tab === 'promos' && <Promos />}
+          <CodeCard s={s} />
+          <Income s={s} />
+          <Balance s={s} />
+          <div className="refs-nums">
+            <div className="refs-num">
+              <strong>{formatCoins(s.invited)}</strong>
+              <span>{plural(s.invited, 'друг', 'друга', 'друзей')}</span>
+            </div>
+            <div className="refs-num" data-private="balance">
+              <strong>
+                {signed(s.earned)} <Coin size={18} />
+              </strong>
+              <span>заработано</span>
+            </div>
           </div>
+          <p className="refs-nums__more">
+            Переходов по ссылке: {formatCoins(s.clicks)} · пополнили: {formatCoins(s.active)}
+          </p>
+          <section className="refs-section" aria-labelledby="refs-friends-title">
+            <h2 id="refs-friends-title" className="section-title">
+              Друзья
+            </h2>
+            <Friends percent={s.percent} />
+          </section>
+          <BigInvites s={s} />
+          <details className="refs-more">
+            <summary>
+              <Icon name="tag" size={18} />
+              <span>
+                <b>Свой промокод для друзей</b>
+                <small>Монеты или открытие кейса за твой счёт</small>
+              </span>
+              <Icon name="chevronDown" size={18} className="refs-more__chev" />
+            </summary>
+            <Promos />
+          </details>
         </>
       )}
     </section>
   );
 }
 
-function Level({ s }: { s: Summary }) {
-  const progress = s.next ? Math.min(1, s.active / s.next.from) : 1;
+function CodeCard({ s }: { s: Summary }) {
+  const [partner, setPartner] = useState(false);
   return (
-    <div className="refs-level" data-tour="refs">
-      <div className="refs-level__ring" style={{ '--p': `${progress * 360}deg` } as CSSProperties}>
-        <span>
-          <b>{s.percent}%</b>
-          <small>с пополнений</small>
-        </span>
-      </div>
-      <div className="refs-level__copy">
-        <p className="refs-level__title">Уровень {s.level}</p>
-        <p className="refs-level__text">
-          {s.next ? (
-            <>
-              Ещё <b>{s.next.from - s.active}</b> друзей с пополнением до <b>{s.next.percent}%</b>
-            </>
-          ) : (
-            'Максимальный уровень — ты легенда'
-          )}
-        </p>
-        <p className="refs-level__hint">
-          Получаешь {s.percent}% с каждого пополнения приглашённых друзей — сразу на реферальный баланс — а за первого друга реферальный кейс (он даётся один раз на аккаунт). Со ставок
-          ничего не начисляется. Уровень растёт с числом активных друзей: тех, кто пополнил баланс от {REF_DEPOSIT_MIN} B.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function LinkCard({ s }: { s: Summary }) {
-  return (
-    <div className="refs-link">
-      <span className="refs-link__label">Твоя ссылка</span>
-      <div className="refs-link__row">
-        <code className="refs-link__url">{s.link.replace('https://', '')}</code>
-        <button type="button" className="icon-btn" aria-label="Скопировать ссылку" onClick={() => copy(s.link, 'Ссылка')}>
+    <div className="refs-hero" data-tour="refs">
+      <span className="refs-hero__kicker">Твой код</span>
+      <div className="refs-hero__code">
+        <strong>{s.code}</strong>
+        <button type="button" className="icon-btn" aria-label="Скопировать код" onClick={() => copy(s.code, 'Код')}>
           <Icon name="copy" size={18} />
         </button>
       </div>
-      <span className="refs-link__label">Партнёрский код — друг вводит его в «Бонус-код». Код постоянный, сменить его нельзя</span>
-      <div className="refs-link__row">
-          <code className="refs-link__code">{s.code}</code>
-          <button type="button" className="icon-btn" aria-label="Скопировать код" onClick={() => copy(s.code, 'Код')}>
-            <Icon name="copy" size={18} />
-          </button>
-      </div>
-      <p className="refs-link__hint">
-        Это и код партнёра: друг вводит его при пополнении звёздами — получает <b>+{PARTNER_DEPOSIT_PERCENT}%</b> к депозиту, а ты свой процент.
+      <p className="refs-hero__rules">
+        Друг получает <b>+{PARTNER_DEPOSIT_PERCENT}%</b> к каждому пополнению звёздами с твоим кодом. Ты получаешь <b>{s.percent}%</b> от его проигрышей каждую
+        неделю.
       </p>
-      <button
-        type="button"
-        className="btn btn--primary btn--lg btn--block"
-        onClick={() => share('🎁 Залетай в BrainrotCrash: бесплатный кейс каждые 12 часов, а по моей ссылке — ещё и реферальный кейс!', s.link)}
-      >
-        <Icon name="arrowRight" size={18} /> Отправить друзьям
+      <div className="refs-hero__link">
+        <code>{s.link.replace('https://', '')}</code>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => copy(s.link, 'Ссылка')}>
+          <Icon name="copy" size={16} /> Копировать
+        </button>
+      </div>
+      <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => share(SHARE_TEXT, s.link)}>
+        <Icon name="send" size={18} /> Отправить ссылку друзьям
       </button>
+      <button type="button" className="refs-hero__partner" onClick={() => setPartner(true)}>
+        Как стать партнёром? <Icon name="chevronRight" size={14} />
+      </button>
+      <Sheet open={partner} onClose={() => setPartner(false)} title="Как стать партнёром?" className="refs-sheet">
+        <p>Ведёшь YouTube, TikTok, Twitch или Telegram-канал? Стань медиа-партнёром BrainrotCrash:</p>
+        <ul>
+          <li>
+            свой код — зрителям <b>+{MEDIA_PROMO_PERCENT}%</b> к пополнениям звёздами и брейнротами;
+          </li>
+          <li>медиа-панель со статистикой и уровнями;</li>
+          <li>медиа-коины за ролики и стримы, которые одобрил админ.</li>
+        </ul>
+        <p>Напиши в поддержку: ссылка на канал и пара слов о себе.</p>
+        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openTelegramLink(SUPPORT_URL)}>
+          <Icon name="chat" size={18} /> Написать в поддержку
+        </button>
+      </Sheet>
     </div>
   );
 }
 
-function Wallet({ s }: { s: Summary }) {
+/** When the running week is credited: «в пятницу, 13 ноября, в 17:00 МСК» (or «прямо сейчас» while the tick catches up). */
+function creditText(at: number) {
+  if (at <= Date.now()) return 'Начисляется прямо сейчас — загляни через минуту';
+  return `Начислится в пятницу, ${dayMonth.format(at)}, в 17:00 МСК`;
+}
+
+function Income({ s }: { s: Summary }) {
+  const [help, setHelp] = useState(false);
+  const p = s.pending;
+  return (
+    <div className={cx('refs-income', p.amount < 0 && 'is-minus')}>
+      <div className="refs-income__head">
+        <span>Предварительный доход</span>
+        <button type="button" className="refs-q" aria-label="Как считается доход" onClick={() => setHelp(true)}>
+          ?
+        </button>
+      </div>
+      <strong className="refs-income__value" data-private="balance">
+        {signed(p.amount)} <Coin size={24} />
+      </strong>
+      <small className="refs-income__when">{creditText(p.at)}</small>
+      {s.weeks.length > 0 && (
+        <ul className="refs-weeks" aria-label="Прошлые недели" data-private="balance">
+          {s.weeks.map((w) => (
+            <li key={w.at} className={cx(w.amount < 0 && 'is-minus')}>
+              <span>{shortDay.format(w.at)}</span>
+              <b>{signed(w.amount)}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Sheet open={help} onClose={() => setHelp(false)} title="Как считается доход" className="refs-sheet">
+        <p>
+          Каждую неделю ты получаешь <b>{s.percent}%</b> от того, сколько проиграли приглашённые тобой друзья: сколько они потратили на кейсы, батлы и апгрейды
+          минус стоимость того, что им выпало.
+        </p>
+        <p>Засчитывается не больше, чем друг пополнил за эту неделю. Если он играет без пополнений, на доход это не влияет.</p>
+        <p>
+          Если друг выиграл, его выигрыш (тоже не больше его пополнений) уменьшает доход. Если за неделю друзья в плюсе, реферальный баланс уходит в минус, и
+          этот минус гасится доходом следующих недель.
+        </p>
+        <p>
+          Каждую пятницу в 17:00 МСК доход за неделю переходит на реферальный баланс. Оттуда его можно перевести на основной баланс в любой момент.
+        </p>
+        <p className="refs-sheet__small">Демо-игры и бесплатные кейсы не считаются. Переведённые монеты перед выводом отыгрываются, как любой бонус.</p>
+        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => setHelp(false)}>
+          Понятно
+        </button>
+      </Sheet>
+    </div>
+  );
+}
+
+function Balance({ s }: { s: Summary }) {
   const [busy, setBusy] = useState(false);
   async function transfer() {
     setBusy(true);
@@ -157,29 +220,27 @@ function Wallet({ s }: { s: Summary }) {
       setBusy(false);
     }
   }
+  const note =
+    s.balance < 0 ? 'Минус погасится доходом следующих недель' : s.movable <= 0 ? 'Пока пусто — доход приходит по пятницам' : 'Можно перевести в любой момент';
   return (
-    <div className="refs-wallet" data-private="balance">
-      <div className="refs-wallet__cell">
+    <div className={cx('refs-balance', s.balance < 0 && 'is-minus')} data-private="balance">
+      <div className="refs-balance__copy">
         <span>Реферальный баланс</span>
         <strong>
-          {formatCoins(s.balance)} <Coin size={20} />
+          {s.balance < 0 ? signed(s.balance) : formatCoins(s.balance)} <Coin size={20} />
         </strong>
-        <button type="button" className="btn btn--green btn--sm" disabled={busy || s.balance <= 0} onClick={() => void transfer()}>
-          На баланс
-        </button>
+        <small>{note}</small>
       </div>
-      <div className="refs-wallet__cell refs-wallet__cell--soon">
-        <span>Твой процент</span>
-        <strong>{s.percent}%</strong>
-        <small>с каждого пополнения друга — сразу</small>
-      </div>
+      <button type="button" className="btn btn--green" disabled={busy || s.movable <= 0} onClick={() => void transfer()}>
+        Перевести на баланс
+      </button>
     </div>
   );
 }
 
 /**
  * «Крупные приглашения»: a friend whose net deposits pass a threshold pays the referrer once per threshold, on top of
- * the share of every deposit; running invite races are one tap away.
+ * RevShare; running invite races are one tap away.
  */
 function BigInvites({ s }: { s: Summary }) {
   const races = useQuery({ queryKey: ['giveaways'], queryFn: () => api<{ active: GiveawayCard[]; finished: GiveawayCard[] }>('/api/giveaways'), staleTime: 30_000 });
@@ -198,7 +259,7 @@ function BigInvites({ s }: { s: Summary }) {
       </div>
       <p className="refs-big__text">
         Друг пополнил на {formatCoins(REF_MILESTONES[0].from)} — тебе +{formatCoins(REF_MILESTONES[0].reward)} B, на {formatCoins(REF_MILESTONES[1].from)} — ещё +
-        {formatCoins(REF_MILESTONES[1].reward)} B, и так дальше. Это сверх процента с каждого пополнения.
+        {formatCoins(REF_MILESTONES[1].reward)} B, и так дальше. Это сверх дохода с проигрышей друзей.
       </p>
       <ol className="refs-big__ladder">
         {REF_MILESTONES.map((m) => (
@@ -232,46 +293,30 @@ function BigInvites({ s }: { s: Summary }) {
   );
 }
 
-function Stats({ s }: { s: Summary }) {
-  const tiles: [string, number, boolean, string?][] = [
-    ['Переходы', s.clicks, false],
-    ['Друзей', s.invited, false, `с пополнением: ${s.active}`],
-    ['Пополнили', s.deposits, true],
-    ['Вывели', s.withdrawals, true],
-    ['Твой доход', s.earned, true],
-  ];
-  return (
-    <>
-      <div className="refs-stats">
-        {tiles.map(([label, value, coins, note]) => (
-          <div key={label} className="refs-stat">
-            <span>{label}</span>
-            <strong>
-              {formatCoins(value)}
-              {coins && <Coin size={16} />}
-            </strong>
-            {note && <small>{note}</small>}
-          </div>
-        ))}
-      </div>
-      <h2 className="section-title">Уровни</h2>
-      <ol className="refs-levels">
-        {REF_LEVELS.map((l) => (
-          <li key={l.level} className={cx('refs-levels__item', l.level === s.level && 'is-current', l.level < s.level && 'is-done')}>
-            <span className="refs-levels__n">{l.level}</span>
-            <b>{l.percent}%</b>
-            <small>{l.from ? `от ${l.from} активных` : 'сразу'}</small>
-          </li>
-        ))}
-      </ol>
-    </>
-  );
+/** A friend's running week in words: what it adds (or takes), or why it doesn't count. */
+function weekLine(w: NonNullable<Friend['week']>) {
+  if (w.deposits <= 0) return 'за неделю без пополнений — не считается';
+  if (w.amount === 0) return 'за неделю пока 0';
+  return `за неделю ${signed(w.amount)} B`;
 }
 
-function Friends() {
+function Friends({ percent }: { percent: number }) {
   const list = useQuery({ queryKey: ['referrals', 'friends'], queryFn: () => api<Friend[]>('/api/referrals/friends'), staleTime: 30_000 });
   if (list.isPending) return <p className="hint">Загружаем…</p>;
-  if (!list.data?.length) return <p className="hint">Пока никого. Отправь ссылку — друг получит реферальный кейс, и ты тоже, если он у тебя ещё не был: один на аккаунт.</p>;
+  if (list.isError) return <p className="hint">{errorMessage(list.error)}</p>;
+  if (!list.data?.length)
+    return (
+      <div className="refs-empty">
+        <span className="refs-empty__icon" aria-hidden="true">
+          <Icon name="users" size={26} />
+        </span>
+        <b>Друзей пока нет</b>
+        <p>
+          Отправь ссылку — друг получит реферальный кейс (и ты тоже, если он у тебя ещё не был: один на аккаунт), а ты — {percent}% от его проигрышей каждую
+          неделю.
+        </p>
+      </div>
+    );
   return (
     <ul className="refs-friends">
       {list.data.map((f, i) => (
@@ -282,6 +327,7 @@ function Friends() {
             <small>
               с {f.since ? day.format(f.since) : '—'} · пополнил {formatCoins(f.deposits)}
             </small>
+            {f.week && <small className={cx('refs-friend__week', f.week.amount > 0 && 'is-plus', f.week.amount < 0 && 'is-minus')}>{weekLine(f.week)}</small>}
             {f.nextMilestone && (
               <span className="refs-friend__goal" title="До следующего бонуса за крупное приглашение">
                 <span className="refs-friend__bar">
@@ -295,8 +341,8 @@ function Friends() {
               </span>
             )}
           </span>
-          <span className={cx('refs-friend__brought', f.brought > 0 && 'is-plus')}>
-            +{formatCoins(f.brought)}
+          <span className={cx('refs-friend__brought', f.brought > 0 && 'is-plus', f.brought < 0 && 'is-minus')} data-private="balance">
+            {signed(f.brought)}
             <small>принёс</small>
           </span>
         </li>

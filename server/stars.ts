@@ -8,9 +8,7 @@ import {
   markActiveReferral,
   notifyActiveFriend,
   notifyBound,
-  notifyDepositShare,
   notifyMilestones,
-  payDepositShare,
   payMilestones,
   recordClick,
   referrerByCode,
@@ -259,12 +257,11 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     await addCoins(c, userId, total);
     // «Отыгрыш»: a deposit is played through before a withdrawal (the promo bonus on top with it).
     await addWager(c, userId, total, 'deposit');
+    // The referrer earns from this friend's losses (weekly RevShare), not from the deposit itself.
     const referrer = await markActiveReferral(c, userId, total);
-    // The referrer's share: of what was paid for (the promo bonus on top doesn't count).
-    const share = await payDepositShare(c, userId, exact ? num(o.coins) : total);
     await payFirstDepositBonus(c, userId, exact ? num(o.coins) : total);
     const milestones = await payMilestones(c, userId);
-    return { userId, total, bonus: bonusOk ? num(o.bonus) : 0, percent: bonusOk ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id, referrer, share, milestones };
+    return { userId, total, bonus: bonusOk ? num(o.bonus) : 0, percent: bonusOk ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id, referrer, milestones };
   });
 
   if ('unknown' in credited) {
@@ -272,9 +269,8 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     return null;
   }
   if ('duplicate' in credited) return null;
-  const { referrer: becameActive, share } = credited;
-  if (share) await afterResponse(() => notifyDepositShare(share, becameActive !== null));
-  else if (becameActive !== null) await afterResponse(() => notifyActiveFriend(becameActive));
+  const { referrer: becameActive } = credited;
+  if (becameActive !== null) await afterResponse(() => notifyActiveFriend(becameActive));
   if (credited.milestones.length) await afterResponse(() => notifyMilestones(credited.milestones));
   if (credited.mismatch) {
     await alertOwners(`⚠️ Нестандартная оплата счёта #${m[1]}: ${sp.total_amount} ⭐ от ID ${from.id}, зачислено ${fmt(credited.total)} B`);

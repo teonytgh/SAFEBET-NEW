@@ -11,7 +11,6 @@ import { Switch } from '../../components/Toggle';
 import { DemoTag } from '../../components/DemoTag';
 import { RankBadge } from '../../components/RankBadge';
 import { RANKS } from '../../../shared/ranks';
-import { REF_LEVELS } from '../../../shared/bonuses';
 import { useCatalog, useMe } from '../../api/queries';
 import type { MediaPlatform } from '../../../shared/types';
 import { cx, formatCoins } from '../../lib/format';
@@ -326,38 +325,6 @@ export function Users() {
   );
 }
 
-/**
- * A partner (a blogger who brings players) gets their own referral percent from the first friend on, within the usual
- * levels' range (server/growth.ts setPartner). Owners only.
- */
-function PartnerField({ userId, percent }: { userId: number; percent: number | null }) {
-  const [value, setValue] = useState(percent === null ? '' : String(percent));
-  useEffect(() => setValue(percent === null ? '' : String(percent)), [userId, percent]);
-  const save = useAdminAction((body: { percent: number | null }) => adminApi<{ percent: number | null }>(`/users/${userId}/partner`, 'POST', body), {
-    success: (r) => (r.percent === null ? 'Партнёрский процент снят — обычные уровни' : `Партнёр: ${r.percent}% с пополнений друзей`),
-  });
-  const min = REF_LEVELS[0]!.percent;
-  const max = REF_LEVELS[REF_LEVELS.length - 1]!.percent;
-  const n = Number(value.replace(',', '.'));
-  const valid = value !== '' && Number.isFinite(n) && n >= min && n <= max;
-  return (
-    <Field label="Партнёр (процент с пополнений друзей)" hint={`${min}–${max} %: сразу, без набора друзей. Пусто — обычные уровни. Выше ${max} % нельзя: депозит, прокрученный через кейсы, начнёт стоить больше, чем приносит.`}>
-      <span className="ainput">
-        <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, '').slice(0, 5))} placeholder={percent === null ? 'Обычный игрок' : ''} aria-label="Процент партнёра" />
-        <span className="ainput__suffix">%</span>
-        <button type="button" className="btn btn--primary btn--sm" disabled={!valid || save.isPending || n === percent} onClick={() => save.mutate({ percent: n })}>
-          Сохранить
-        </button>
-        {percent !== null && (
-          <ConfirmButton className="btn btn--ghost btn--sm" disabled={save.isPending} onConfirm={() => save.mutate({ percent: null })}>
-            Снять
-          </ConfirmButton>
-        )}
-      </span>
-    </Field>
-  );
-}
-
 /** A partner's chosen referral code (players themselves only get random ones). Old codes keep working. */
 function RefCodeField({ userId }: { userId: number }) {
   const [value, setValue] = useState('');
@@ -490,7 +457,6 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
             )}
           </dl>
           {d.user.media && <MediaBadge platform={d.user.media} />}
-          {me.user.isOwner && <PartnerField userId={d.user.id} percent={d.user.refPercent} />}
           <RefCodeField userId={d.user.id} />
           <ClearDemo userId={d.user.id} demo={d.user.demoBalance ?? 0} />
           {me.user.isOwner && d.user.wager.left > 0 && <ClearWager userId={d.user.id} left={d.user.wager.left} />}
