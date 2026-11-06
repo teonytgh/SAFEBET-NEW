@@ -452,8 +452,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   a no-op touchstart listener so iOS shows :active. Press sounds (`sfx.press(kind)`, chosen in `lib/feedback.ts` on
   pointerdown): a rounded pop for buttons, a deeper «thock» with a glint for `.btn--primary/.btn--green`, a light tick
   for chips/tabs/switches. Spin (same day, the owner: «сначала очень быстро, на последних 2 секундах медленно, +2 сек»):
-  8.5 s / 14 turns (`SPIN.normal`), `spinCurve` in UpgradeRing — steady full speed, then an ease-out cubic over the last
-  2 s whose first speed equals the steady one (WAAPI keyframes with an offset); the sound is a «гррр» ratchet loop
+  8.5 s / 12 turns (`SPIN.normal`); then «заметно каждой секундой медленно остановился, честно»: one ease-out cubic over
+  the whole spin (`spinAt` in UpgradeRing, speed ∝ (1 − t)²: full speed at the tap, visibly slower every second, a long
+  crawl at the end — no steady phase, no sudden brake); the sound is a «гррр» ratchet loop
   (`sfx.spinGrowl`, pitch/rattle/volume follow the speed) plus pawl knocks only as it brakes (`sfx.dialTick`).
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones). No motion blur and no

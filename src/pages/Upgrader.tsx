@@ -37,9 +37,9 @@ const MAX_ITEMS = 5;
  * The owner's spin: done within 4 s of the tap (iteration 39: 3.5 s of turning + the server's answer), 5 turns, slowing
  * down all the way; «быстро» stays for those in a hurry.
  */
-/** 2026-11-06 (the owner: «сначала очень быстро, на последних 2 секундах медленно остановился, +2 сек»): 8.5 s. */
+/** 2026-11-06 (the owner: «сначала очень быстро… медленно остановился, +2 сек», then «заметно каждой секундой»): 8.5 s. */
 const SPIN = {
-  normal: { ms: 8500, turns: 14 },
+  normal: { ms: 8500, turns: 12 },
   fast: { ms: 1600, turns: 3 },
 };
 

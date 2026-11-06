@@ -40,20 +40,11 @@ interface Props {
 const TICK_DEG = 7.5;
 
 /**
- * The spin's curve (2026-11-06, the owner: «сначала очень быстро раскрутил и на последних 2 секундах медленно
- * остановился»): full speed at once and steady, then the last `slow` ms brake on an ease-out cubic whose first speed
- * equals the steady one (3R/S = (D − R)/(T − S) → R = D·S / (3(T − S) + S)), so there is no jolt between the two.
+ * The spin's curve (2026-11-06, the owner: «заметно каждой секундой медленно остановился, честно выглядел»): one
+ * ease-out cubic over the whole spin — the needle starts at full speed and loses speed steadily, visibly slower every
+ * second (speed ∝ (1 − t)²), with a long slow crawl over the last two seconds. No steady phase, no sudden brake.
  */
-function spinCurve(ms: number, slow = 2000) {
-  const s = Math.min(slow, ms * 0.45);
-  const split = (ms - s) / ms;
-  const tail = s / (3 * (ms - s) + s);
-  return {
-    split,
-    tail,
-    at: (t: number) => (t <= split ? (t / split) * (1 - tail) : 1 - tail + tail * (1 - (1 - (t - split) / (1 - split)) ** 3)),
-  };
-}
+const spinAt = (t: number) => 1 - (1 - t) ** 3;
 
 /** A number that glides to its new value instead of jumping (the chance in the middle of the ring). */
 function useGlide(value: number | null, ms = 380) {
@@ -119,18 +110,13 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       let lastTick = Math.floor(from / TICK_DEG);
       let lastA = from;
       let lastT = started;
-      const curve = spinCurve(ms);
-      const top = (to - from) * (1 - curve.tail) / (ms * curve.split);
+      const top = (3 * (to - from)) / ms;
       spinning.current = true;
       root.current?.classList.add('is-spinning');
       // Linear at full speed, then the ease-out cubic (cubic-bezier(0.33, 1, 0.68, 1)) for the last two seconds.
-      const mid = from + (to - from) * (1 - curve.tail);
-      const turn: Keyframe[] = [
-        { transform: `rotate(${from}deg)`, offset: 0, easing: 'linear' },
-        { transform: `rotate(${mid}deg)`, offset: curve.split, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' },
-        { transform: `rotate(${to}deg)`, offset: 1 },
-      ];
-      const opts: KeyframeAnimationOptions = { duration: ms, fill: 'forwards' };
+      // The same cubic as cubic-bezier for the compositor; spinAt below follows it for the ticks and the growl.
+      const turn: Keyframe[] = [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }];
+      const opts: KeyframeAnimationOptions = { duration: ms, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'forwards' };
       growlRef.current?.stop();
       const growl = sfx.spinGrowl();
       growlRef.current = growl;
@@ -141,7 +127,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       return new Promise((resolve) => {
         const step = (now: number) => {
           const t = Math.min(1, (now - started) / ms);
-          const a = from + (to - from) * curve.at(t);
+          const a = from + (to - from) * spinAt(t);
           const speed = Math.min(1, (a - lastA) / Math.max(1, now - lastT) / top);
           lastA = a;
           lastT = now;
