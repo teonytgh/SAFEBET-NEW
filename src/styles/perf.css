@@ -261,3 +261,11 @@
 
 /* «Батл пасс»: off-screen level columns aren't laid out or painted until scrolled to (30 × 2 cards with pictures). */
 .pass-col { content-visibility: auto; contain-intrinsic-size: auto 86px auto 250px; }
+
+/* 3D menu icons (2026-11-06, Blender): the picture itself, bigger, no coloured box behind it. */
+.nav__link--item .nav__icon--3d {
+  width: 34px; height: 34px; padding: 0; margin: -6px 0; border-radius: 0;
+  background: none; box-shadow: none; object-fit: contain;
+  filter: drop-shadow(0 3px 4px oklch(0 0 0 / 0.45));
+}
+.nav__link--item[aria-current='page'] .nav__icon--3d { background: none; transform: scale(1.1); }

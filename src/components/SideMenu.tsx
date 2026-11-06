@@ -124,7 +124,8 @@ function MenuContent() {
                 aria-current={route.name === item.route ? 'page' : undefined}
                 onClick={closeMenu}
               >
-                <Icon name={item.icon} className="nav__icon" />
+                {/* 3D icons rendered in Blender (scripts/blender/menu_icons.py, 2026-11-06). */}
+                <img className="nav__icon nav__icon--3d" src={`/menu/${item.route}.webp`} alt="" width={34} height={34} />
                 <span>{item.label}</span>
                 {item.soon && <span className="nav__soon">скоро</span>}
                 {item.tag && <span className="nav__soon nav__tag">{item.tag}</span>}
