@@ -443,15 +443,18 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - 2026-11-06 (the owner's competitor screenshots): the upgrader fits one phone screen — no title (visually hidden h1) and
   no top HUD; ring (`--size: min(58vw, 232px)` in crash-theme, empty: «0%» + `idle` «выбери брейнрота / выбери цель»),
   two dashed slots that say what goes in («Твоя ставка — выбери до 5 своих брейнротов», «Цель — появится после выбора
-  ставки»), quick picks x1.25 / x2 / x3 / x5 / x10 each with its REAL chance at that multiplier (`UPGRADE_RTP / x`: 64 /
-  40 / 26,7 / 16 / 8 % — the reference's 75 / 50 / 30 / 20 / 10 would lie), one row «Быстро» · chance slider · sound,
+  ставки»), quick picks x2 / x5 / x10 + 75 / 50 / 30 / 10 % (the owner had the x1.25…x10 row taken back the same day;
+  % picks the target with the closest REAL chance), one row «Быстро» · chance slider · sound,
   the big button, tabs «Мои брейнроты / Брейнроты», empty state «Пока нечего апгрейдить» + «К кейсам». Buttons
   (`components.css`, steel in `skin-steel.css`): every filled button is a plate — a gloss on its upper half (`::before`,
   static), a light top edge and a darker lip it sinks into on press; chips and icon buttons get a thin plate too; the
   press lands at once (`transition-duration: 0s` on :active in perf.css) and springs back; `touch-action: manipulation`;
   a no-op touchstart listener so iOS shows :active. Press sounds (`sfx.press(kind)`, chosen in `lib/feedback.ts` on
   pointerdown): a rounded pop for buttons, a deeper «thock» with a glint for `.btn--primary/.btn--green`, a light tick
-  for chips/tabs/switches.
+  for chips/tabs/switches. Spin (same day, the owner: «сначала очень быстро, на последних 2 секундах медленно, +2 сек»):
+  8.5 s / 14 turns (`SPIN.normal`), `spinCurve` in UpgradeRing — steady full speed, then an ease-out cubic over the last
+  2 s whose first speed equals the steady one (WAAPI keyframes with an offset); the sound is a «гррр» ratchet loop
+  (`sfx.spinGrowl`, pitch/rattle/volume follow the speed) plus pawl knocks only as it brakes (`sfx.dialTick`).
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones). No motion blur and no
   animated `filter` (the owner disliked the blur at the start, and it cost frames): only transform/opacity animate; the

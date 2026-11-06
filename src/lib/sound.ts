@@ -50,9 +50,6 @@ interface ToneOptions {
   out?: AudioNode;
 }
 
-// C major pentatonic, two octaves (the upgrader's dial).
-const DIAL_SCALE = [523, 587, 659, 784, 880, 1047, 880, 784, 659, 587];
-let dialStep = 0;
 
 function tone({ freq, to, type = 'sine', dur = 0.12, vol = 0.12, delay = 0, attack = 0.008, out }: ToneOptions) {
   const ac = audio();
@@ -363,14 +360,65 @@ export const sfx = {
    * The upgrader needle passing a mark (2026-11-04, the owner: «приятный звук»): a soft music-box pluck walking a
    * pentatonic scale, so a fast spin sounds like a gentle run of notes and the slow end like single drops.
    */
+  /**
+   * A pawl of the upgrader's ratchet (2026-11-06, the owner: «звук крутки гррр»): while the wheel flies the growl loop
+   * carries the sound, so a tick is quiet; as it brakes each pawl knocks louder and lower — «тррр… тр… тк».
+   */
   dialTick: (speed: number) => {
     const now = performance.now();
     if (now - lastTick < 45) return;
     lastTick = now;
     const v = Math.max(0, Math.min(1, speed));
-    const note = DIAL_SCALE[dialStep++ % DIAL_SCALE.length]!;
-    tone({ freq: note, type: 'triangle', dur: 0.16 + (1 - v) * 0.14, vol: 0.045 + (1 - v) * 0.03 });
-    tone({ freq: note * 2, type: 'sine', dur: 0.08, vol: 0.012 });
+    if (v > 0.6) return;
+    burst({ dur: 0.02, vol: 0.05 + (1 - v) * 0.05, from: 3200, to: 900, type: 'bandpass' });
+    tone({ freq: 150 + v * 120, to: 90, type: 'square', dur: 0.03, vol: 0.02 + (1 - v) * 0.02, attack: 0.002 });
+  },
+  /**
+   * The upgrader's «гррр» while it spins: a low sawtooth chopped by a fast square LFO (a ratchet rattling) through a
+   * low-pass; `set(speed 0…1)` raises the pitch, the rattle rate and the volume with the speed, `stop()` fades it.
+   */
+  spinGrowl: (): WindLoop => {
+    const ac = audio();
+    if (!ac) return { set: () => {}, stop: () => {} };
+    const osc = ac.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = 70;
+    const lfo = ac.createOscillator();
+    lfo.type = 'square';
+    lfo.frequency.value = 30;
+    const chop = ac.createGain();
+    chop.gain.value = 0.5;
+    const depth = ac.createGain();
+    depth.gain.value = 0.5;
+    lfo.connect(depth).connect(chop.gain);
+    const filter = ac.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 600;
+    filter.Q.value = 2;
+    const gain = ac.createGain();
+    gain.gain.value = 0.0001;
+    osc.connect(chop).connect(filter).connect(gain).connect(ac.destination);
+    osc.start();
+    lfo.start();
+    let stopped = false;
+    return {
+      set(level: number) {
+        if (stopped) return;
+        const v = Math.max(0, Math.min(1, level));
+        const t = ac.currentTime;
+        gain.gain.setTargetAtTime(0.0001 + v * 0.07, t, 0.08);
+        osc.frequency.setTargetAtTime(55 + v * 75, t, 0.1);
+        lfo.frequency.setTargetAtTime(9 + v * 34, t, 0.1);
+        filter.frequency.setTargetAtTime(300 + v * 900, t, 0.1);
+      },
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        gain.gain.setTargetAtTime(0.0001, ac.currentTime, 0.06);
+        osc.stop(ac.currentTime + 0.4);
+        lfo.stop(ac.currentTime + 0.4);
+      },
+    };
   },
   /**
    * A reel card passing the marker: a short woody click. `speed` 0…1 brightens it while the reel flies and

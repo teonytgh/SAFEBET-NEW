@@ -38,12 +38,22 @@ interface Props {
 }
 
 const TICK_DEG = 7.5;
+
 /**
- * Cubic ease-out, like a wheel that is braking: the needle still covers most of a turn in the last half of the spin,
- * so it crawls past the marks to the very end instead of stopping dead early.
+ * The spin's curve (2026-11-06, the owner: «сначала очень быстро раскрутил и на последних 2 секундах медленно
+ * остановился»): full speed at once and steady, then the last `slow` ms brake on an ease-out cubic whose first speed
+ * equals the steady one (3R/S = (D − R)/(T − S) → R = D·S / (3(T − S) + S)), so there is no jolt between the two.
  */
-/** Quartic ease-out: a heavy wheel — fast start, a long braking crawl to the end (2026-11-04, the owner: «чуть тяжелее»). */
-const easeOut = (t: number) => 1 - (1 - t) ** 4;
+function spinCurve(ms: number, slow = 2000) {
+  const s = Math.min(slow, ms * 0.45);
+  const split = (ms - s) / ms;
+  const tail = s / (3 * (ms - s) + s);
+  return {
+    split,
+    tail,
+    at: (t: number) => (t <= split ? (t / split) * (1 - tail) : 1 - tail + tail * (1 - (1 - (t - split) / (1 - split)) ** 3)),
+  };
+}
 
 /** A number that glides to its new value instead of jumping (the chance in the middle of the ring). */
 function useGlide(value: number | null, ms = 380) {
@@ -86,7 +96,9 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
   const [art] = useState(skin);
   const [steel] = useState(steelOn);
 
+  const growlRef = useRef<{ stop(): void } | null>(null);
   useEffect(() => () => {
+    growlRef.current?.stop();
     cancelAnimationFrame(frame.current);
     anims.current.forEach((a) => a.cancel());
   }, []);
@@ -107,12 +119,21 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       let lastTick = Math.floor(from / TICK_DEG);
       let lastA = from;
       let lastT = started;
-      const top = (4 * (to - from)) / ms;
+      const curve = spinCurve(ms);
+      const top = (to - from) * (1 - curve.tail) / (ms * curve.split);
       spinning.current = true;
       root.current?.classList.add('is-spinning');
-      const turn = [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }];
-      // easeOutQuart as a curve the compositor knows (the JS easeOut below follows it for the ticks).
-      const opts: KeyframeAnimationOptions = { duration: ms, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'forwards' };
+      // Linear at full speed, then the ease-out cubic (cubic-bezier(0.33, 1, 0.68, 1)) for the last two seconds.
+      const mid = from + (to - from) * (1 - curve.tail);
+      const turn: Keyframe[] = [
+        { transform: `rotate(${from}deg)`, offset: 0, easing: 'linear' },
+        { transform: `rotate(${mid}deg)`, offset: curve.split, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' },
+        { transform: `rotate(${to}deg)`, offset: 1 },
+      ];
+      const opts: KeyframeAnimationOptions = { duration: ms, fill: 'forwards' };
+      growlRef.current?.stop();
+      const growl = sfx.spinGrowl();
+      growlRef.current = growl;
       const els = [needle.current, trail.current].filter((e): e is HTMLElement => !!e);
       anims.current = els.map((e) => e.animate(turn, opts));
       // The trail fades as the wheel slows (opacity — also on the compositor).
@@ -120,10 +141,11 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       return new Promise((resolve) => {
         const step = (now: number) => {
           const t = Math.min(1, (now - started) / ms);
-          const a = from + (to - from) * easeOut(t);
+          const a = from + (to - from) * curve.at(t);
           const speed = Math.min(1, (a - lastA) / Math.max(1, now - lastT) / top);
           lastA = a;
           lastT = now;
+          growl.set(speed);
           const tick = Math.floor(a / TICK_DEG);
           if (tick !== lastTick) {
             lastTick = tick;
@@ -132,6 +154,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           }
           if (t < 1) frame.current = requestAnimationFrame(step);
           else {
+            growl.stop();
             angle.current = to;
             // Pin the end pose in plain style and drop the animations (no fill left running).
             for (const e of els) e.style.transform = `rotate(${to}deg)`;

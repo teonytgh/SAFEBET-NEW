@@ -1450,7 +1450,7 @@
 
 .up-stage .up-quick {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
   width: 100%;
   margin: 0;

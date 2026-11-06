@@ -12,7 +12,7 @@ import { UpgradeRing, type UpgradeRingHandle } from '../components/UpgradeRing';
 import { errorMessage } from '../api/client';
 import { act, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import type { Brainrot } from '../../shared/types';
-import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, UPGRADE_RTP, maxUpgradeMultiplier, pointerAngle, tooFar, targetForChance, targetForMultiplier, upgradeChance } from '../../shared/upgrader';
+import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, maxUpgradeMultiplier, pointerAngle, tooFar, targetForChance, targetForMultiplier, upgradeChance } from '../../shared/upgrader';
 import { useNow } from '../lib/useNow';
 import { cx, formatChance, formatCoins } from '../lib/format';
 import { SOUND_EVENT, isMuted, setMuted, sfx } from '../lib/sound';
@@ -25,11 +25,11 @@ import { MIXED_DEMO, mixesDemo } from '../lib/demo';
 type Tab = 'mine' | 'targets';
 
 /**
- * Quick picks (2026-11-06, the owner's reference «x1.25 · x2 · x3 · x5 · x10»): the target closest to that multiplier.
- * Each chip shows the real chance at exactly that multiplier (UPGRADE_RTP / x: 64 / 40 / 26.7 / 16 / 8 %), not the
- * reference's 75 / 50 / 30 / 20 / 10 — the ring then shows the chosen target's own chance, the one the server rolls.
+ * Quick picks (back at the owner's word, 2026-11-06): x2 / x5 / x10 take the target closest to that multiplier, 75 / 50 /
+ * 30 / 10 % the target whose REAL chance is closest — the ring then shows that target's own chance, the one rolled.
  */
-const QUICK_X = [1.25, 2, 3, 5, 10];
+const QUICK_X = [2, 5, 10];
+const QUICK = [0.75, 0.5, 0.3, 0.1];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
 
@@ -37,8 +37,9 @@ const MAX_ITEMS = 5;
  * The owner's spin: done within 4 s of the tap (iteration 39: 3.5 s of turning + the server's answer), 5 turns, slowing
  * down all the way; «быстро» stays for those in a hurry.
  */
+/** 2026-11-06 (the owner: «сначала очень быстро, на последних 2 секундах медленно остановился, +2 сек»): 8.5 s. */
 const SPIN = {
-  normal: { ms: 6500, turns: 8 },
+  normal: { ms: 8500, turns: 14 },
   fast: { ms: 1600, turns: 3 },
 };
 
@@ -352,16 +353,16 @@ export function Upgrader() {
           {QUICK_X.map((x) => {
             const on = multiplier !== null && Math.abs(Math.log(multiplier / x)) < 0.08;
             return (
-              <button
-                key={x}
-                type="button"
-                className={cx('chip', 'up-quick__chip', on && 'is-active')}
-                onClick={() => quickPick(0, x)}
-                disabled={busy}
-                aria-label={`Цель примерно x${x}: шанс ${formatChance(UPGRADE_RTP / x)}`}
-              >
-                <b>x{x}</b>
-                <small>{formatChance(UPGRADE_RTP / x)}</small>
+              <button key={`x${x}`} type="button" className={cx('chip', 'chip--x', on && 'is-active')} onClick={() => quickPick(0, x)} disabled={busy}>
+                x{x}
+              </button>
+            );
+          })}
+          {QUICK.map((c) => {
+            const on = liveChance !== null && Math.abs(Math.log(liveChance / c)) < 0.15;
+            return (
+              <button key={c} type="button" className={cx('chip', on && 'is-active')} onClick={() => quickPick(c)} disabled={busy}>
+                {Math.round(c * 100)}%
               </button>
             );
           })}

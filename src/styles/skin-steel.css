@@ -488,8 +488,15 @@
 /* Quick picks: multipliers in green outline, chances plain, all one steel row. */
 /* Quick picks: the multiplier in steel capitals, its real chance in green under it. */
 :root[data-skin='steel'] .up-quick .chip {
-  min-height: 46px;
+  min-height: 42px;
+  padding: 0 2px;
   border-radius: var(--r-sm);
+  font: 700 12px/1 var(--font-display);
+}
+
+:root[data-skin='steel'] .up-quick .chip--x {
+  color: var(--green);
+  border-color: oklch(0.72 0.17 148 / 0.35);
 }
 
 :root[data-skin='steel'] .up-quick__chip b {
