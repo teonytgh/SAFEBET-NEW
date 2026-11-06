@@ -295,8 +295,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `media_loss_day`). Case configs: «Новые кейсы оставить как есть» (`keepNew`, default on) — unticked hides the cases made
   after the save, as before. «Что нового» sheet once per device per `NEWS_ID` (`WhatsNew.tsx`,
   `brainrotcrash:news-seen`). The upgrader's sticky mini bar `.up-mini` is gone; the «Апгрейд» button sits right under the
-  stake/target pair. The «Сталь» case lens got a machined bezel with screws and ember sights, an engraved scale, a depth
-  vignette and a glare (static gradients). The admin pickers' mutation chips are `flex: none` (they were squeezed to
+  stake/target pair. The «Сталь» case lens is a plain 1.3× zoom (2026-11-06, the owner: «полноценную лупу, просто зумер без лишних»):
+  a 210×264 glass with a thin rim — the bezel, screws, sights, scale, vignette and glare are gone. The admin pickers' mutation chips are `flex: none` (they were squeezed to
   nothing inside the sheet's column).
 - Upgrader minimum stake: none since 2026-11-03 (the owner: «хоть от 1 монетного брейнрота»; it was 10 B since iteration
   38): `MIN_UPGRADE_STAKE` 0.01 B — any brainrot.

@@ -765,15 +765,15 @@
   top: 50%;
   left: 50%;
   z-index: 1;
-  width: 186px;
-  height: 252px;
+  width: 210px;
+  height: 264px;
   transform: translate(-50%, -50%);
   overflow: hidden;
-  border-radius: 22px / 50%;
+  border-radius: 18px;
   background: oklch(0.16 0.006 250);
+  /* Just the glass: a thin light rim and a shadow, nothing else (2026-11-06, the owner: «просто зумер без лишних»). */
   box-shadow:
-    inset 0 0 0 2px oklch(1 0 0 / 0.14),
-    inset 0 0 24px oklch(0 0 0 / 0.55),
+    inset 0 0 0 2px oklch(1 0 0 / 0.22),
     0 14px 30px -10px oklch(0 0 0 / 0.8);
   contain: strict;
   pointer-events: none;
@@ -781,6 +781,7 @@
 
 /* A glassy sheen on top of the lens (static: painted once). */
 :root[data-skin='steel'] .reel__lens::after {
+  display: none;
   content: '';
   position: absolute;
   inset: 0;
