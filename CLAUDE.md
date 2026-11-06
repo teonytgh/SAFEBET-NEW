@@ -455,7 +455,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   8.5 s / 12 turns (`SPIN.normal`); then «заметно каждой секундой медленно остановился, честно»: one ease-out cubic over
   the whole spin (`spinAt` in UpgradeRing, speed ∝ (1 − t)²: full speed at the tap, visibly slower every second, a long
   crawl at the end — no steady phase, no sudden brake); the sound is a «гррр» ratchet loop
-  (`sfx.spinGrowl`, pitch/rattle/volume follow the speed) plus pawl knocks only as it brakes (`sfx.dialTick`).
+  (`sfx.spinGrowl`) plus pawl knocks (`sfx.dialTick`) — both fixed at the low braking sound for the whole spin (the owner: the fast version «газонокосилка», the end one good).
 - Case reels (`src/lib/useReelSpin.ts`) are driven frame by frame (speed-aware ticks, centre highlight, overshoot);
   effects in `src/components/Fx.tsx`; keep them CSS/DOM only (Telegram webviews on weak phones). No motion blur and no
   animated `filter` (the owner disliked the blur at the start, and it cost frames): only transform/opacity animate; the

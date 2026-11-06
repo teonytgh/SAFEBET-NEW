@@ -368,10 +368,10 @@ export const sfx = {
     const now = performance.now();
     if (now - lastTick < 45) return;
     lastTick = now;
-    const v = Math.max(0, Math.min(1, speed));
-    if (v > 0.6) return;
-    burst({ dur: 0.02, vol: 0.05 + (1 - v) * 0.05, from: 3200, to: 900, type: 'bandpass' });
-    tone({ freq: 150 + v * 120, to: 90, type: 'square', dur: 0.03, vol: 0.02 + (1 - v) * 0.02, attack: 0.002 });
+    // 2026-11-06, the owner: the braking «грр» is the good one — the same knock for the whole spin.
+    void speed;
+    burst({ dur: 0.02, vol: 0.085, from: 3200, to: 900, type: 'bandpass' });
+    tone({ freq: 180, to: 90, type: 'square', dur: 0.03, vol: 0.034, attack: 0.002 });
   },
   /**
    * The upgrader's «гррр» while it spins: a low sawtooth chopped by a fast square LFO (a ratchet rattling) through a
@@ -404,12 +404,13 @@ export const sfx = {
     return {
       set(level: number) {
         if (stopped) return;
-        const v = Math.max(0, Math.min(1, level));
+        // The low braking growl all the way (the fast one sounded like a lawnmower): fixed pitch and rattle.
+        void level;
         const t = ac.currentTime;
-        gain.gain.setTargetAtTime(0.0001 + v * 0.07, t, 0.08);
-        osc.frequency.setTargetAtTime(55 + v * 75, t, 0.1);
-        lfo.frequency.setTargetAtTime(9 + v * 34, t, 0.1);
-        filter.frequency.setTargetAtTime(300 + v * 900, t, 0.1);
+        gain.gain.setTargetAtTime(0.035, t, 0.08);
+        osc.frequency.setTargetAtTime(62, t, 0.1);
+        lfo.frequency.setTargetAtTime(13, t, 0.1);
+        filter.frequency.setTargetAtTime(450, t, 0.1);
       },
       stop() {
         if (stopped) return;
