@@ -8,11 +8,14 @@ const UNTIL = Date.UTC(2026, 10, 30, 21);
 const COLORS = ['#ffb347', '#ff6b2c', '#ffd25e', '#e2462b', '#ff9a3c', '#c9d74f'];
 const SEGMENTS = 26;
 
-export function AutumnGarland() {
+/** `reel`: the same string over a case reel's frame, with a heap of fallen leaves along its bottom (2026-11-06). */
+export function AutumnGarland({ reel = false }: { reel?: boolean }) {
   if (Date.now() >= UNTIL) return null;
   return (
-    <div className="garland" aria-hidden="true">
-      {Array.from({ length: SEGMENTS }, (_, i) => (
+    <>
+    {reel && <span className="reel__leaves" aria-hidden="true" />}
+    <div className={reel ? 'garland garland--reel' : 'garland'} aria-hidden="true">
+      {Array.from({ length: reel ? 8 : SEGMENTS }, (_, i) => (
         <span key={i} className="garland__seg" style={{ '--c': COLORS[i % COLORS.length] } as React.CSSProperties}>
           <svg viewBox="0 0 72 26" width="72" height="26">
             <path d="M0 3 Q36 17 72 3" fill="none" stroke="#3a2a1c" strokeWidth="1.6" />
@@ -24,5 +27,6 @@ export function AutumnGarland() {
       <span className="garland__twinkle garland__twinkle--a" />
       <span className="garland__twinkle garland__twinkle--b" />
     </div>
+    </>
   );
 }

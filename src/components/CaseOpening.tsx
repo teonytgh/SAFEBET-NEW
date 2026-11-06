@@ -1,3 +1,4 @@
+import { AutumnGarland } from './AutumnGarland';
 import { steelSkin } from '../lib/season';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { CaseArt } from './CaseArt';
@@ -444,6 +445,7 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
     <div className={cx('reel reel--case', compact && 'reel--compact', compact && done && 'is-done', lens && 'reel--lens', done && 'is-landed')} ref={root}>
       <span className="reel__glow" aria-hidden="true" />
       <span className="reel__marker" ref={marker} aria-hidden="true" />
+      <AutumnGarland reel />
       {/* A fixed window with faded edges; the track moves inside it. */}
       <div className="reel__window" ref={viewport}>
         <div className="reel__track" ref={track}>
