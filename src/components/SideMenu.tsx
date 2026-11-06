@@ -41,6 +41,22 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'referrals', label: 'Рефералы', icon: 'users' },
 ];
 
+const MENU_ART: Partial<Record<RouteName, string>> = {
+  home: 'meowl',
+  upgrader: 'kraken',
+  battle: 'guest-666',
+  dice: 'rubiko-and-kubiko',
+  crash: 'los-hackers',
+  mines: 'nuclearo-dinossauro',
+  fuse: 'la-supreme-combinasion',
+  bonuses: 'bunny-and-eggy',
+  quests: 'los-sekolahs',
+  pass: 'dragon-cannelloni',
+  giveaways: 'money-money-bros',
+  faq: 'tralaledon',
+  referrals: 'los-amigos',
+};
+
 export function SideMenu() {
   const { menuOpen } = useUi();
   return (
@@ -124,8 +140,8 @@ function MenuContent() {
                 aria-current={route.name === item.route ? 'page' : undefined}
                 onClick={closeMenu}
               >
-                {/* 3D icons rendered in Blender (scripts/blender/menu_icons.py, 2026-11-06). */}
-                <img className="nav__icon nav__icon--3d" src={`/menu/${item.route}.webp`} alt="" width={34} height={34} />
+                {/* A brainrot per menu item (2026-11-06, the owner: «брейны поставь в меню»). */}
+                <img className="nav__icon nav__icon--3d" src={`/brainrots/${MENU_ART[item.route] ?? 'meowl'}.webp`} alt="" width={34} height={34} />
                 <span>{item.label}</span>
                 {item.soon && <span className="nav__soon">скоро</span>}
                 {item.tag && <span className="nav__soon nav__tag">{item.tag}</span>}
