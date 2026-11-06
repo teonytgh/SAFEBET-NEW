@@ -1,3 +1,4 @@
+import { AutumnGarland } from './AutumnGarland';
 import { Avatar } from './Avatar';
 import { Coin } from './Coin';
 import { Icon, type IconName } from './Icon';
@@ -84,7 +85,8 @@ function MenuContent() {
 
   return (
     <>
-      <div className="profile">
+      <div className="profile profile--garland">
+        <AutumnGarland card />
         <a className="profile__row" href={routeHref('profile')} onClick={closeMenu}>
           <Avatar user={user} size={56} />
           <span className="profile__who">
