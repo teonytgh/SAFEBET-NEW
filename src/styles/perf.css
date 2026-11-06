@@ -278,5 +278,5 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='24'%3E%3Cg%3E%3Cpath fill='%23b5501f' d='M10 18l-5 2 3-4-5-1 5-2-2-4 4 2 1-5 2 5 4-2-2 4 5 2-5 1 3 4-5-2-1 5z'/%3E%3Cpath fill='%23e08a2c' d='M38 20l-4 1 2-3-4-1 4-2-1-3 3 2 1-4 1 4 3-2-1 3 4 2-4 1 2 3-4-1-1 4z'/%3E%3Cpath fill='%23c9d74f' d='M60 19c6-8 14-8 16 0-5 4-11 4-16 0z'/%3E%3Cpath fill='%23e2462b' d='M80 21l-3 1 2-3-3-1 3-1-1-3 3 2 1-3 1 3 2-2-1 3 3 1-3 1 2 3-3-1-1 3z'/%3E%3C/g%3E%3C/svg%3E") repeat-x left bottom / 90px 24px; filter: drop-shadow(0 2px 2px oklch(0 0 0 / 0.5)); }
 .reel--compact .reel__leaves { height: 18px; bottom: 0; background-size: 68px 18px; }
 /* The same garland along the top of the menu's profile card (2026-11-06, the owner). */
-.profile--garland { position: relative; overflow: hidden; padding-top: 24px; }
+.profile--garland { position: relative; overflow: hidden; flex-shrink: 0; padding-top: 24px; }
 .profile--garland .garland--reel { top: -6px; left: 0; right: 0; }
