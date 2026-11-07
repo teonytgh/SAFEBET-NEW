@@ -305,6 +305,8 @@ async function schedule(id: number, adminId: number, change: { at?: number; botN
         text: [
           `📅 <b>Вывод #${row.id} назначен</b> на ${formatMsk(ms(row.scheduled_at)!)}.`,
           `Бот для трейда: <code>${escapeHtml(row.bot_nick ?? '')}</code>`,
+          `Твой ник: <code>${escapeHtml(row.roblox_nick)}</code>`,
+          ...itemLines(row),
           'За 5 минут пришлём напоминание, в назначенное время на трейд будет 5 минут.',
         ].join('\n'),
         reply_markup: playButton(),
@@ -413,7 +415,8 @@ async function remind(w: WithdrawalRow) {
     parse_mode: 'HTML',
     text: [
       `⏰ <b>Через 5 минут вывод #${w.id}</b> (${at}).`,
-      `Будь в Roblox и готовься кинуть трейд на <code>${escapeHtml(w.bot_nick ?? '')}</code>.`,
+      `Будь в Roblox и готовься кинуть трейд на <code>${escapeHtml(w.bot_nick ?? '')}</code> со своего ника <code>${escapeHtml(w.roblox_nick)}</code>.`,
+      ...itemLines(w),
       'Когда подойдёт время, на трейд будет 5 минут.',
     ].join('\n'),
     reply_markup: playButton(),
@@ -431,7 +434,8 @@ async function openWindow(w: WithdrawalRow) {
       `🔔 <b>Твоя очередь — вывод #${w.id}!</b>`,
       `Кинь трейд на <code>${escapeHtml(w.bot_nick ?? '')}</code> со своего ника <code>${escapeHtml(w.roblox_nick)}</code>.`,
       ...itemLines(w),
-      'На трейд 5 минут.',
+      `⏱ На трейд 5 минут — до ${formatMsk(Date.now() + WITHDRAW_TRADE_MS)}.`,
+      'Приложение открывать не нужно — когда админ закончит, пришлём сообщение.',
     ].join('\n'),
     reply_markup: playButton(),
   });

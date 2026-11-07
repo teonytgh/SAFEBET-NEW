@@ -304,7 +304,16 @@ async function assignBot(id: number, adminId: number, nick: string): Promise<Out
     botApi('sendMessage', {
       chat_id: num(row.user_id),
       parse_mode: 'HTML',
-      text: `🔔 <b>Твоя очередь!</b> Заявка #${row.id}: открой BrainrotCrash — там ник, на который нужно отправить трейд.\nНа отправку трейда 5 минут.`,
+      // Everything for the trade right here, so the player never has to open the app (the owner, 2026-11-07).
+      text: [
+        `🔔 <b>Твоя очередь — пополнение #${row.id}!</b>`,
+        `Отправь трейд в Roblox на ник: <code>${escapeHtml(row.bot_nick ?? '')}</code>`,
+        `Со своего ника: <code>${escapeHtml(row.roblox_nick)}</code>`,
+        'Что положить в трейд:',
+        ...row.items.map((i) => `• ${escapeHtml(i.name)}${i.count > 1 ? ` ×${i.count}` : ''}${i.mods?.length ? ` (${i.mods.map((m) => escapeHtml(m.name)).join(', ')})` : ''}`),
+        `⏱ На трейд 5 минут — до ${mskTime.format(ms(row.trade_deadline)!)} МСК.`,
+        'Как админ примет трейд, монеты придут на баланс — пришлём сообщение.',
+      ].join('\n'),
       reply_markup: playButton(),
     }),
   );
