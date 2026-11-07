@@ -1,3 +1,5 @@
+import { leagueCoolTick } from './mediaLeague';
+import { achievementsTick } from './achievements';
 import { resolveStaleBattles } from './battles';
 import { healCases } from './caseHealth';
 import { expireOverdue } from './itemDeposits';
@@ -68,6 +70,10 @@ export async function runTick() {
   const milestones = await job('milestones', () => payPlayedMilestones());
   // RevShare: the week before a Friday 17:00 MSK onto the referral balances (once; the bot tells them in `notify`).
   const revshare = await job('revshare', () => settleRevShare());
+  // Achievements of everybody who played since the last pass, and the bot's «Новое достижение» (server/achievements.ts).
+  const achievements = await job('achievements', () => achievementsTick());
+  // Media league: cooling warnings (3 / 7 / 14 days without content), twice an hour.
+  if (new Date().getUTCMinutes() % 30 === 7) await job('media_league', () => leagueCoolTick());
   // «Небо Meowl» with auto-repeat: the next flight once its interval since the last start has passed.
   const sky = await job('sky', () => skyTick());
   // «Игра Кальмара»: the results once the room says it is over (players' apps usually get there first).
@@ -85,5 +91,5 @@ export async function runTick() {
   // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
   await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
+  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
 }

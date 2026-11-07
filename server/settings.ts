@@ -103,6 +103,7 @@ export type SettingKey =
   | 'free_case_gate'
   | 'ref_settled_until'
   | 'ref_revshare'
+  | 'ach_cursor'
   | 'withdraw_rules'
   | 'deposit_mods'
   | 'media_chat'

@@ -4248,3 +4248,67 @@ describe('2026-11-06: Garama and Madundung → Cash or Card in every case', () =
   });
 });
 
+
+describe('2026-11-07: achievements → titles', () => {
+  it('counts the history, hides secrets, lets a player wear an earned title and tells them in the bot', { timeout: 60_000 }, async () => {
+    // A paid case in ALICE's history (the danger-zone tests above may have wiped hers).
+    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, meta) VALUES ($1, 'case', 'lose', 55, 20, '{"caseId": "noobini"}')`, [ALICE]);
+    const st = await ok(ALICE, 'GET', '/api/achievements');
+    expect(st.items.length).toBeGreaterThanOrEqual(100);
+    const byId = new Map(st.items.map((a: { id: string }) => [a.id, a]));
+    // ALICE has opened cases in the tests above.
+    expect((byId.get('case-1') as { at: number | null }).at).not.toBeNull();
+    const secret = st.items.find((a: { secret: boolean; at: number | null }) => a.secret && a.at === null);
+    expect(secret).toMatchObject({ title: '???', icon: null, value: null });
+    // Only an earned one can be worn.
+    expect((await call(ALICE, 'POST', '/api/achievements/wear', { id: 'crashx-50' })).status).toBe(400);
+    const worn = await ok(ALICE, 'POST', '/api/achievements/wear', { id: 'case-1' });
+    expect(worn.me.user.achTitle).toMatchObject({ id: 'case-1', title: 'Первооткрыватель' });
+    const pub = await ok(BOB, 'GET', `/api/players/${worn.me.user.publicId}`);
+    expect(pub.achTitle).toMatchObject({ title: 'Первооткрыватель' });
+    expect((await ok(ALICE, 'POST', '/api/achievements/wear', { id: null })).me.user.achTitle).toBeNull();
+
+    // The tick: a crash cashed out at x20 makes a «Космонавт», and the bot says so once.
+    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, meta) VALUES ($1, 'crash', 'win', 10, 200, '{"cashedAt": 20, "crashPoint": 31}')`, [BOB]);
+    botCalls.length = 0;
+    await runTick();
+    const bob = (await pool.query(`SELECT ach FROM user_achievements WHERE user_id = $1`, [BOB])).rows.map((r) => r.ach);
+    expect(bob).toContain('crashx-20');
+    const msg = botCalls.find((c) => c.method === 'sendMessage' && c.params.chat_id === BOB && String(c.params.text).includes('Космонавт'));
+    expect(msg).toBeTruthy();
+    botCalls.length = 0;
+    await runTick();
+    expect(botCalls.some((c) => c.params.chat_id === BOB && String(c.params.text).includes('Космонавт'))).toBe(false);
+  });
+});
+
+describe('2026-11-07: media league (rating only)', () => {
+  const LG_A = 7701;
+  const LG_B = 7702;
+  it('ranks media partners by approved content, only media and admins see it, the tick warns a cooling partner once', { timeout: 60_000 }, async () => {
+    await ok(LG_A, 'GET', '/api/me');
+    await ok(LG_B, 'GET', '/api/me');
+    expect((await call(LG_A, 'GET', '/api/media/league')).status).toBe(403);
+    await pool.query(`UPDATE users SET media_platform = 'youtube', media_cool_stage = 0 WHERE id IN ($1, $2)`, [LG_A, LG_B]);
+    await pool.query(
+      `INSERT INTO media_videos (user_id, platform, video_id, url, status, views, decided_at, kind) VALUES
+       ($1, 'youtube', 'lg-a', 'https://youtu.be/lg-a', 'approved', 5000, now() - interval '1 day', 'video'),
+       ($2, 'youtube', 'lg-b', 'https://youtu.be/lg-b', 'approved', 0, now() - interval '9 days', 'video')`,
+      [LG_A, LG_B],
+    );
+    const r = await ok(LG_A, 'GET', '/api/media/league');
+    const me = r.rows.find((x: { me: boolean }) => x.me);
+    expect(me).toMatchObject({ rp: 15, state: 'hot', place: 1, week: expect.any(Number) });
+    // LG_B's only video is 9 days old: cooling, 10 RP × 0.98⁴ (days 4–7) × 0.95² (days 8–9) ≈ 8.3.
+    const dave = r.rows.find((x: { rp: number; state: string; me: boolean }) => !x.me && x.state === 'cooling' && Math.abs(x.rp - 8.3) < 0.1);
+    expect(dave).toBeTruthy();
+    expect(Object.keys(dave)).not.toContain('id');
+    const { leagueCoolTick } = await import('./mediaLeague');
+    sent.length = 0;
+    await leagueCoolTick();
+    expect(sent.filter((m) => m.chatId === LG_B && m.html.includes('Медиа-лига'))).toHaveLength(1);
+    await leagueCoolTick();
+    expect(sent.filter((m) => m.chatId === LG_B && m.html.includes('Медиа-лига'))).toHaveLength(1);
+    await pool.query(`UPDATE users SET media_platform = NULL WHERE id IN ($1, $2)`, [LG_A, LG_B]);
+  });
+});

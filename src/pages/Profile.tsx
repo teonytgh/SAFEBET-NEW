@@ -1,3 +1,4 @@
+import { AchPill } from '../components/AchPill';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { RankBadge } from '../components/RankBadge';
@@ -198,6 +199,10 @@ export function Profile() {
               <TitleBadges titles={user.titles} owner={display} />
             </span>
             {user.media && <MediaBadge platform={user.media} />}
+            <AchPill t={user.achTitle} />
+            <a className="pcard__ach" href={routeHref('achievements')}>
+              🏆 Достижения
+            </a>
             <button
               type="button"
               className="pcard__id"

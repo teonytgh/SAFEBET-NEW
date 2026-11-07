@@ -1,0 +1,109 @@
+/* «Достижения» (2026-11-07): achievement cards, the worn title pill. Tier colours come from the --tier-* tokens. */
+.ach-tier--common { --t: var(--tier-common); }
+.ach-tier--rare { --t: var(--tier-rare); }
+.ach-tier--epic { --t: var(--tier-epic); }
+.ach-tier--legend { --t: var(--tier-legendary); }
+.ach-tier--mythic { --t: var(--tier-mythic); }
+
+.ach { display: flex; flex-direction: column; gap: 14px; }
+
+.ach-head {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 14px;
+  padding: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-1);
+}
+.ach-head__count { display: flex; align-items: baseline; gap: 6px; }
+.ach-head__count b { font-size: 30px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ach-head__count span { color: var(--text-2); font-size: 14px; }
+.ach-head__bar { height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.ach-head__bar i, .ach-card__track i {
+  display: block; height: 100%; background: var(--accent); transform-origin: left center; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ach-head__note { grid-column: 1 / -1; margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.4; }
+
+.ach-worn {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 1px solid color-mix(in oklch, var(--t) 50%, transparent); border-radius: var(--r-sm);
+  background: color-mix(in oklch, var(--t) 12%, transparent);
+}
+.ach-worn img { width: 40px; height: 40px; object-fit: contain; }
+.ach-worn span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ach-worn small { color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.ach-worn b { color: var(--t); font-size: 16px; }
+
+.ach-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.ach-filters::-webkit-scrollbar { display: none; }
+.ach-filters .chip { flex: none; }
+
+.ach-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .ach-grid { grid-template-columns: 1fr 1fr; } }
+
+.ach-card {
+  display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px;
+  border: 1px solid var(--line); border-left: 3px solid color-mix(in oklch, var(--t) 45%, transparent);
+  border-radius: var(--r-sm); background: var(--surface-1);
+}
+.ach-card.is-done {
+  border-color: color-mix(in oklch, var(--t) 40%, var(--line)); border-left-color: var(--t);
+  background: linear-gradient(100deg, color-mix(in oklch, var(--t) 14%, var(--surface-1)), var(--surface-1) 60%);
+}
+.ach-card.is-worn { box-shadow: inset 0 0 0 1px var(--t); }
+.ach-card__art {
+  width: 56px; height: 56px; display: grid; place-items: center; border-radius: var(--r-sm);
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--t) 22%, transparent), transparent);
+}
+.ach-card__art img { width: 52px; height: 52px; object-fit: contain; }
+.ach-card:not(.is-done) .ach-card__art img { opacity: 0.38; filter: grayscale(1); }
+.ach-card__art b { font-size: 26px; color: var(--text-3); }
+.ach-card__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ach-card__tier { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--t); }
+.ach-card__title { font-size: 15px; line-height: 1.2; }
+.ach-card:not(.is-done) .ach-card__title { color: var(--text-2); }
+.ach-card__desc { font-size: 12.5px; color: var(--text-2); line-height: 1.35; }
+.ach-card__meta { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+.ach-card__prog { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.ach-card__track { height: 5px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.ach-card__track i { background: var(--t); }
+.ach-card__prog small { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ach-card.is-secret { border-style: dashed; }
+
+/* The worn title under a name. */
+.ach-pill-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ach-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; border-radius: 99px;
+  border: 1px solid color-mix(in oklch, var(--t) 55%, transparent); background: color-mix(in oklch, var(--t) 14%, transparent);
+  color: var(--t); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.ach-pill img { width: 20px; height: 20px; object-fit: contain; }
+.ach-pill__desc { font-size: 12px; color: var(--text-2); }
+.pcard__ach { font-size: 12.5px; font-weight: 700; color: var(--accent); text-decoration: none; }
+
+/* «Медиа-лига» in the media panel (2026-11-07): the rating only. League colours reuse the tier tokens. */
+.mleague--bronze { --t: var(--tier-common); }
+.mleague--silver { --t: var(--tier-rare); }
+.mleague--gold { --t: var(--tier-legendary); }
+.mleague--diamond { --t: var(--tier-epic); }
+.mleague--storm { --t: var(--tier-mythic); }
+.mleague { display: flex; flex-direction: column; gap: 12px; }
+.mleague__me {
+  display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-md);
+  border: 1px solid color-mix(in oklch, var(--t) 50%, transparent);
+  background: linear-gradient(100deg, color-mix(in oklch, var(--t) 16%, var(--surface-1)), var(--surface-1));
+}
+.mleague__me .mleague__place { font-size: 28px; }
+.mleague__me b { color: var(--t); font-size: 18px; }
+.mleague__rules { font-size: 13px; color: var(--text-2); }
+.mleague__rules summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+.mleague__rules p { margin: 8px 0 0; line-height: 1.45; }
+.mleague__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mleague__row {
+  display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px; padding: 8px 12px;
+  border: 1px solid var(--line); border-left: 3px solid var(--t); border-radius: var(--r-sm); background: var(--surface-1);
+}
+.mleague__row.is-me { box-shadow: inset 0 0 0 1px var(--accent); }
+.mleague__row.is-frozen { opacity: 0.6; }
+.mleague__place { font-weight: 800; color: var(--t); font-variant-numeric: tabular-nums; text-align: center; }
+.mleague__who { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.mleague__who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mleague__who small { color: var(--text-3); font-size: 11.5px; }
+.mleague__rp { display: flex; flex-direction: column; align-items: flex-end; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mleague__rp small { font-weight: 400; color: var(--text-3); font-size: 11px; }

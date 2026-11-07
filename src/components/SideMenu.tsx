@@ -36,6 +36,7 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
   { route: 'bonuses', label: 'Бонусы', icon: 'gift' },
   { route: 'quests', label: 'Задания', icon: 'quests', fresh: true },
+  { route: 'achievements', label: 'Достижения', icon: 'trophy', fresh: true },
   { route: 'pass', label: 'Батл пасс', icon: 'trophy', fresh: true },
   { route: 'giveaways', label: 'Розыгрыши', icon: 'trophy', fresh: true },
   { route: 'faq', label: 'FAQ', icon: 'help' },
@@ -44,6 +45,7 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
 
 const MENU_ART: Partial<Record<RouteName, string>> = {
   home: 'meowl',
+  achievements: 'celestial-pegasus',
   upgrader: 'kraken',
   battle: 'guest-666',
   dice: 'rubiko-and-kubiko',

@@ -19,7 +19,7 @@ import { share } from '../lib/telegram';
 import { toast } from '../store/toast';
 
 type Report = Awaited<ReturnType<typeof mediaReport>>;
-type Tab = 'overview' | 'channels' | 'promo' | 'gifts' | 'audience';
+type Tab = 'overview' | 'league' | 'channels' | 'promo' | 'gifts' | 'audience';
 
 const DAY = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
 const WHEN = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -60,6 +60,7 @@ export function Media() {
             onChange={setTab}
             options={[
               { value: 'overview', label: 'Обзор' },
+              { value: 'league', label: 'Рейтинг' },
               ...(r.kind === 'video' ? [{ value: 'channels' as Tab, label: `Каналы${r.channels.length ? ` · ${r.channels.length}` : ''}` }] : []),
               { value: 'promo', label: 'Промокод' },
               { value: 'gifts', label: `Получено${r.gifts.length ? ` · ${r.gifts.length}` : ''}` },
@@ -68,6 +69,7 @@ export function Media() {
           />
           <div className="refs__panel" key={tab}>
             {tab === 'overview' && <Overview r={r} />}
+            {tab === 'league' && <League />}
             {tab === 'channels' && <Channels r={r} />}
             {tab === 'gifts' && <Gifts r={r} />}
             {tab === 'audience' && <Audience r={r} />}
@@ -706,5 +708,81 @@ function PromoRequest({ r }: { r: Report }) {
         </ul>
       )}
     </>
+  );
+}
+
+interface LeagueRow {
+  place: number;
+  name: string;
+  platform: string;
+  rp: number;
+  week: number;
+  league: string;
+  leagueLabel: string;
+  next: { label: string; need: number } | null;
+  idle: number | null;
+  state: 'hot' | 'cooling' | 'frozen' | 'new';
+  me: boolean;
+}
+
+const STATE_LABEL: Record<LeagueRow['state'], string> = { hot: '🔥 в деле', cooling: '🧊 остывает', frozen: '❄️ заморожен', new: '· без контента' };
+
+/** «Медиа-лига»: the rating of every media partner — only a rating, no rewards (the owner, 2026-11-07). */
+function League() {
+  const q = useQuery({ queryKey: ['media-league'], queryFn: () => api<{ rows: LeagueRow[] }>('/api/media/league'), staleTime: 30_000 });
+  if (!q.data) return <p className="hint">{q.isError ? errorMessage(q.error) : 'Загружаем…'}</p>;
+  const mine = q.data.rows.find((x) => x.me);
+  return (
+    <div className="mleague">
+      {mine && (
+        <div className={cx('mleague__me', `mleague--${mine.league}`)}>
+          <span className="mleague__place">#{mine.place}</span>
+          <span className="mleague__who">
+            <b>{mine.leagueLabel}</b>
+            <small>
+              {mine.rp} RP · за неделю +{mine.week} · {STATE_LABEL[mine.state]}
+            </small>
+            {mine.next && (
+              <small>
+                До лиги «{mine.next.label}» — {mine.next.need} RP
+              </small>
+            )}
+          </span>
+        </div>
+      )}
+      <details className="mleague__rules">
+        <summary>Как считается рейтинг</summary>
+        <p>
+          Видео, одобренное админом: 10 RP + 1 за каждые 1 000 просмотров (до +30). Стрим: 15 RP + 1 за каждые 10 зрителей на
+          пике (до +30). Друг по твоей ссылке, который сыграл на 50 B: 3 RP.
+        </p>
+        <p>
+          Без нового контента рейтинг остывает: с 4-го дня −2% в день, с 8-го — −5% в день. Упал рейтинг — опустилась и лига.
+          Любое одобренное видео или стрим сразу останавливает остывание. Лиги: Бронза, Серебро (50), Золото (150), Алмаз (400),
+          Шторм (1000). Это только рейтинг, наград за него нет.
+        </p>
+      </details>
+      {!q.data.rows.length && <p className="hint">В лиге пока никого — она появится, когда у медиа будет одобренный контент.</p>}
+      <ol className="mleague__list">
+        {q.data.rows.map((x) => (
+          <li key={x.place} className={cx('mleague__row', `mleague--${x.league}`, x.me && 'is-me', x.state === 'frozen' && 'is-frozen')}>
+            <span className="mleague__place">{x.place}</span>
+            <span className="mleague__who">
+              <b>
+                {x.name} {x.me && <small>(ты)</small>}
+              </b>
+              <small>
+                {x.leagueLabel} · {STATE_LABEL[x.state]}
+                {x.idle !== null && x.idle > 0 ? ` · ${x.idle} дн. без контента` : ''}
+              </small>
+            </span>
+            <span className="mleague__rp">
+              {x.rp}
+              <small>+{x.week} за неделю</small>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

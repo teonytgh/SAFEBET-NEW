@@ -1,3 +1,5 @@
+import * as league from './mediaLeague';
+import * as achievements from './achievements';
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
 import { ACTION_LIMIT, rateLimit } from './rateLimit';
 import { ensureSchema } from './autoMigrate';
@@ -134,6 +136,8 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/ranks', access: 'user', handler: ({ v }) => rankState(v) },
   { method: 'POST', path: '/api/ranks/:level/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimRankGift(v, params.level) },
   { method: 'GET', path: '/api/quests', access: 'user', handler: ({ v }) => questsState(v) },
+  { method: 'GET', path: '/api/achievements', access: 'user', handler: ({ v }) => achievements.achievementsState(v) },
+  { method: 'POST', path: '/api/achievements/wear', access: 'user', withMe: true, handler: ({ v, body }) => achievements.wearAchievement(v, body) },
   { method: 'POST', path: '/api/quests/:id/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimQuest(v, params.id!) },
   { method: 'POST', path: '/api/share/win', access: 'user', handler: ({ v }) => shareWin(v) },
   { method: 'GET', path: '/api/mines', access: 'user', handler: ({ v }) => minesState(v) },
@@ -175,6 +179,7 @@ const routes: Route[] = [
     },
   },
   { method: 'GET', path: '/api/media', access: 'user', handler: ({ v }) => mediaReport(v) },
+  { method: 'GET', path: '/api/media/league', access: 'user', handler: ({ v }) => league.mediaLeague(v) },
   { method: 'POST', path: '/api/media/channels', access: 'user', handler: ({ v, body }) => mc.linkChannel(v, body) },
   { method: 'POST', path: '/api/media/channels/:id/verify', access: 'user', handler: ({ v, params }) => mc.verifyChannel(v, params.id!) },
   { method: 'DELETE', path: '/api/media/channels/:id', access: 'user', handler: ({ v, params }) => mc.unlinkChannel(v, params.id!) },

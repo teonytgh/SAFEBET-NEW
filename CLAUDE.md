@@ -841,3 +841,19 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   mirrors production's catalog and cases; `SEED_ONLY=1` gives the seed lineup instead (what the e2e scripts expect). `server/api.test.ts` applies schema + seed only (skips `*_admin_snapshot.sql`):
   the owner reshapes production at will (he deleted most seed cases), the tests keep the stable seed lineup.
 - Never commit the bot token or any Cloudflare/Supabase credentials; the token lives only in the Worker secret `BOT_TOKEN`.
+- Achievements → titles (2026-11-07, the owner: «очень много достижений… титул, например останови ракетку на 20х —
+  Космонавт»): 136 in `shared/achievements.ts` (12 groups, 5 tiers coloured by the `--tier-*` tokens, 8 secret ones
+  shown as «???» until earned), each «stat ≥ goal» over numbers `server/achievements.ts#statsOf` counts in one SQL from
+  the player's own history (non-demo drops + deposits, withdrawals, friends, quests, pass, giveaways, Squid, sky, the
+  @BrainrotCrash nick). NO prizes — a title only. `user_achievements` + `users.ach_title` (Worker migration
+  `achievements`); the tick checks everybody with a new drop since setting `ach_cursor` (≤ 300 a run) and the bot sends
+  one «Новое достижение» per player (≤ 25 a run); `GET /api/achievements` also checks the viewer. Page `#/achievements`
+  (menu «Достижения», profile link), «Надеть» → `POST /api/achievements/wear`; the worn title (`AchPill`) shows under the
+  name in the profile and the public profile. The danger zone wipes them with the history.
+- «Медиа-лига» (2026-11-07, the owner: «рейтинг, чтоб не ленились… за неактив падал… без наград»): media panel tab
+  «Рейтинг» (`GET /api/media/league`, `shared/mediaLeague.ts`, `server/mediaLeague.ts`). RP from approved work only:
+  video 10 + 1 per 1 000 views (≤ +30), stream 15 + 1 per 10 peak viewers (≤ +30), a friend who played 50 B = 3.
+  Replayed from the events (nothing stored): from day 4 without approved content −2 %/day, from day 8 −5 %/day; friends
+  add points but don't stop the cooling. Leagues Бронза 0 / Серебро 50 / Золото 150 / Алмаз 400 / Шторм 1000 fall with
+  the rating. The tick (minute 7 and 37) warns once per stage at 3 / 7 / 14 idle days (`users.media_cool_stage`).
+  Rating only — no rewards, by the owner's word.

@@ -40,6 +40,8 @@ export interface UserRow {
   /** Iteration 32 (absent until its migration ran): quest tickets and the Meowl tour (done or skipped). */
   tickets?: number;
   onboarded_at?: string | null;
+  /** The achievement title worn next to the name (shared/achievements.ts). */
+  ach_title?: string | null;
 }
 
 async function insertUser(db: Queryable, id: number, fields: { username?: string | null; first?: string; last?: string | null; photo?: string | null }, update: boolean) {
