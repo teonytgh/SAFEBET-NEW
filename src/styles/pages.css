@@ -5902,3 +5902,25 @@ button.history-row {
 .sec-pill--lime { --a: var(--pill-lime-a); --b: var(--pill-lime-b); }
 .sec-pill--gold { --a: var(--pill-gold-a); --b: var(--pill-gold-b); color: oklch(0.25 0.05 60); }
 .home__cases { display: grid; }
+
+/* The free case above the themes (2026-11-08, the owner's reference): one slim violet card. */
+.free-row {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  margin: 4px 0 12px; padding: 12px 14px; border-radius: var(--r-sm);
+  border: 1px solid var(--free-row-line); background: var(--free-row-bg); color: var(--text); text-decoration: none;
+}
+.free-row__art { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: oklch(0 0 0 / 0.2); overflow: hidden; }
+.free-row__art .case-art, .free-row__art img { width: 100%; height: 100%; object-fit: contain; }
+.free-row__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.free-row__label { font: 800 12px/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--free-row-label); }
+.free-row__name { font: 800 16px/1.15 var(--font-body); overflow-wrap: anywhere; }
+.free-row__every { font-size: 13px; color: var(--free-row-muted); }
+.free-row__state { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.free-row__state small { font-size: 11.5px; color: var(--free-row-muted); }
+.free-row__state b { font: 800 16px/1.1 var(--font-body); color: var(--free-row-muted); font-variant-numeric: tabular-nums; }
+.free-row__go {
+  display: inline-flex; align-items: center; gap: 4px; padding: 9px 12px; border-radius: 10px; white-space: nowrap;
+  color: var(--accent-ink, var(--on-accent)); font: 800 12px/1 var(--font-display); text-transform: uppercase;
+  background: linear-gradient(180deg, var(--accent-top, var(--accent)), var(--accent-strong, var(--accent)));
+}
+.free-row.is-ready { border-color: var(--accent-line); }

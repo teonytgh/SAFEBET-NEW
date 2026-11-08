@@ -105,6 +105,11 @@
   --menu-blob-1: oklch(0.7 0.21 310 / 0.95);
   --menu-blob-2: oklch(0.6 0.2 272 / 0.9);
   --menu-blob-3: oklch(0.68 0.21 340 / 0.75);
+  /* The free case row on home (2026-11-08): a violet night card with an orange label. */
+  --free-row-bg: oklch(0.22 0.05 290);
+  --free-row-line: oklch(0.42 0.06 30 / 0.6);
+  --free-row-label: oklch(0.72 0.16 55);
+  --free-row-muted: oklch(0.68 0.04 285);
   /* The auto-promo's timer (2026-11-08): a warm orange in every palette. */
   --promo-time: oklch(0.78 0.16 62);
   --promo-time-glow: oklch(0.7 0.18 50 / 0.45);

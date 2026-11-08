@@ -58,6 +58,12 @@ function Hourglass() {
   );
 }
 
+/** «6ч 54м»: the free case's time left. */
+const hm = (ms: number) => {
+  const m = Math.max(0, Math.ceil(ms / 60_000));
+  return `${Math.floor(m / 60)}ч ${m % 60}м`;
+};
+
 /** «1:02:12» — hours without padding, like a stopwatch. */
 const hms = (ms: number) => {
   const t = Math.max(0, Math.floor(ms / 1000));
@@ -164,25 +170,6 @@ export function Home() {
         </a>
       )}
       <div className="home__top">
-        {freeCase && (
-          <a className={cx('free-hero', freeReady && 'is-ready')} href={routeHref('case', freeCase.id)}>
-            <CaseArt kase={freeCase} className="free-hero__art" />
-            <span className="free-hero__body">
-              <span className="free-hero__label">
-                <Icon name="gift" size={14} /> Бесплатный кейс
-              </span>
-              <span className="free-hero__title">{freeReady ? 'Готов — забирай!' : 'Следующий через'}</span>
-              {!freeReady && (
-                <span className="free-hero__time">
-                  <Countdown to={freeAt} format={formatCountdown} />
-                </span>
-              )}
-              <span className="free-hero__cta">
-                {freeReady ? 'Открыть' : 'Что внутри'} <Icon name="arrowRight" size={16} />
-              </span>
-            </span>
-          </a>
-        )}
 
 
         {giveaway && (
@@ -301,6 +288,34 @@ export function Home() {
 
       {autumnSeason() && <AutumnMeowl />}
 
+      {/* The free case right above the themes (2026-11-08, the owner's reference): a slim card — picture, «Бесплатно»,
+          the name, «каждые 12 ч», then the time left or «Открыть». */}
+      {freeCase && (
+        <a className={cx('free-row', freeReady && 'is-ready')} href={routeHref('case', freeCase.id)} data-tour="free-case">
+          <span className="free-row__art">
+            <CaseArt kase={freeCase} lazy />
+          </span>
+          <span className="free-row__body">
+            <small className="free-row__label">Бесплатно</small>
+            <b className="free-row__name">{freeCase.name}</b>
+            <span className="free-row__every">каждые {FREE_CASE_COOLDOWN_MS / 3_600_000} ч</span>
+          </span>
+          <span className="free-row__state">
+            {freeReady ? (
+              <span className="free-row__go">
+                Открыть <Icon name="arrowRight" size={14} />
+              </span>
+            ) : (
+              <>
+                <small>Следующий через</small>
+                <b>
+                  <Countdown to={freeAt} format={hm} />
+                </b>
+              </>
+            )}
+          </span>
+        </a>
+      )}
       <div className="case-tools">
         <div className="chips" role="tablist" aria-label="Темы кейсов">
           {[{ key: 'all', title: 'Все' }, ...groups].map((g) => (
