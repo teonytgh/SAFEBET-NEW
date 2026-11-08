@@ -49,7 +49,7 @@ export function LiveDrops() {
     return () => clearInterval(t);
   }, []);
 
-  const who = useWhois(shown.map((d) => d.player.publicId));
+  const who = useWhois(shown.flatMap((d) => (d.player.publicId ? [d.player.publicId] : [])));
   const tiles = shown.flatMap((d) => {
     const b = catalog.byId.get(d.brainrotId);
     return b ? [{ d, b }] : [];
@@ -70,7 +70,7 @@ export function LiveDrops() {
         >
           <PlayerDot player={d.player} />
           <img className="ld__art" src={b.image} alt="" loading="lazy" decoding="async" draggable={false} />
-          {atName(who[d.player.publicId]) && <span className="ld__nick">{atName(who[d.player.publicId])}</span>}
+          {atName(who[d.player.publicId ?? '']) && <span className="ld__nick">{atName(who[d.player.publicId ?? ''])}</span>}
         </button>
       ))}
     </div>
@@ -88,7 +88,7 @@ export function PlayerDot({ player, className = 'ld__who' }: { player: LiveDrop[
       .map((w) => [...w][0]!.toUpperCase())
       .join('') || '?';
   let h = 0;
-  for (const ch of player.publicId) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  for (const ch of player.publicId ?? player.name) h = (h * 31 + ch.charCodeAt(0)) % 360;
   return (
     <span className={className} style={{ '--who-hue': h } as CSSProperties} aria-hidden="true">
       {player.photo && !broken ? <img src={player.photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} /> : initials}

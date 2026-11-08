@@ -98,8 +98,8 @@ export async function minesState(v: Viewer): Promise<MinesState> {
     tx((c) => seedRow(c, v.id, false)),
     q<RunRow>(`SELECT * FROM mines_runs WHERE user_id = $1 AND status = 'active'`, [v.id]),
     q<DropRow>(`SELECT result, stake_value, payout_value, brainrot_id, meta, created_at FROM drops WHERE user_id = $1 AND game = 'mines' ORDER BY id DESC LIMIT 12`, [v.id]),
-    q<DropRow & { first_name: string; last_name: string | null }>(
-      `SELECT d.result, d.stake_value, d.payout_value, d.brainrot_id, d.meta, d.created_at, u.first_name, u.last_name
+    q<DropRow & { first_name: string; last_name: string | null; hide_stats: boolean }>(
+      `SELECT d.result, d.stake_value, d.payout_value, d.brainrot_id, d.meta, d.created_at, u.first_name, u.last_name, u.hide_stats
        FROM drops d JOIN users u ON u.id = d.user_id
        WHERE d.game = 'mines' AND d.result = 'win' AND NOT d.demo
        ORDER BY d.payout_value DESC, d.id LIMIT 10`,

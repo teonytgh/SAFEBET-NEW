@@ -14,7 +14,7 @@ import {
 } from '../shared/giveaways';
 import { round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
-import { publicName } from './catalog';
+import { publicIdOf, publicName } from './catalog';
 import { db, ms, num, one, q, tx, type Queryable } from './db';
 import { addItemWager, giveItems } from './economy';
 import { OWNER_IDS } from './env';
@@ -54,6 +54,7 @@ interface PlayerRow {
   user_id: string;
   score: string;
   first_name: string;
+  hide_stats?: boolean;
   last_name: string | null;
   photo_url: string | null;
   public_id: string | null;
@@ -109,7 +110,7 @@ function raceSql(kind: 'deposit_race' | 'referral_race') {
          WHERE f.referred_by IS NOT NULL AND f.referred_at >= $1 AND f.referred_at < $2 AND n.net >= $3
          GROUP BY f.referred_by`;
   return `WITH net AS (${NET_DEPOSITS}), scores AS (${scores}), ranked AS (
-      SELECT s.user_id, s.score, u.first_name, u.last_name, u.photo_url, u.public_id,
+      SELECT s.user_id, s.score, u.first_name, u.last_name, u.photo_url, u.public_id, u.hide_stats,
         row_number() OVER (ORDER BY s.score DESC, u.created_at, u.id) AS place, count(*) OVER () AS field
       FROM scores s JOIN users u ON u.id = s.user_id
       WHERE ${eligible('$6')} AND ${brainrotOk('$7', '$8')})
@@ -166,7 +167,7 @@ const player = (r: PlayerRow, place: number): GiveawayPlayer => ({
   place,
   name: publicName(r),
   photo: r.photo_url,
-  playerId: r.public_id,
+  playerId: publicIdOf(r),
   score: num(r.score),
 });
 
@@ -195,7 +196,7 @@ async function winnersOf(ids: number[], firstOnly: boolean): Promise<Map<number,
   const out = new Map<number, (GiveawayPlayer & { brainrotId: string })[]>();
   if (!ids.length) return out;
   const rows = await q<WinnerRow>(
-    `SELECT w.giveaway_id, w.place, w.brainrot_id, w.user_id, coalesce(w.score, 0) AS score, u.first_name, u.last_name, u.photo_url, u.public_id
+    `SELECT w.giveaway_id, w.place, w.brainrot_id, w.user_id, coalesce(w.score, 0) AS score, u.first_name, u.last_name, u.photo_url, u.public_id, u.hide_stats
      FROM giveaway_winners w JOIN users u ON u.id = w.user_id
      WHERE w.giveaway_id = ANY($1)${firstOnly ? ' AND w.place = 1' : ''} ORDER BY w.place`,
     [ids],
@@ -331,7 +332,7 @@ export async function joinGiveaway(v: Viewer, idParam: string) {
 async function drawWinners(g: GiveawayRow, places: number): Promise<PlayerRow[]> {
   const pool = await q<PlayerRow>(
     `WITH net AS (${NET_DEPOSITS})
-     SELECT e.user_id, coalesce(n.net, 0) AS score, u.first_name, u.last_name, u.photo_url, u.public_id
+     SELECT e.user_id, coalesce(n.net, 0) AS score, u.first_name, u.last_name, u.photo_url, u.public_id, u.hide_stats
      FROM giveaway_entries e JOIN users u ON u.id = e.user_id LEFT JOIN net n ON n.user_id = e.user_id
      WHERE e.giveaway_id = $4 AND coalesce(n.net, 0) >= $3 AND ${eligible('$5')} AND ${brainrotOk('$6', '$7')}`,
     [new Date(g.starts_at), periodEnd(g), num(g.min_deposit), num(g.id), OWNER_IDS, ...needOf(g)],

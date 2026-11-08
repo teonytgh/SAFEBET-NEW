@@ -22,7 +22,7 @@ export function LiveRail() {
   const { data } = useQuery(liveDropsQuery);
   const online = useQuery({ queryKey: ['online'], queryFn: () => api<{ players: number | null }>('/api/online'), staleTime: 30_000, refetchInterval: 60_000 });
   const [hot, setHot] = useState(false);
-  const who = useWhois((data ?? []).map((d) => d.player.publicId));
+  const who = useWhois((data ?? []).flatMap((d) => (d.player.publicId ? [d.player.publicId] : [])));
   const rows = (data ?? []).flatMap((d) => {
     const b = catalog.byId.get(d.brainrotId);
     return b && (!hot || HOT.has(tierOf(b.price))) ? [{ d, b }] : [];
@@ -52,7 +52,7 @@ export function LiveRail() {
               <span className="lrail__text">
                 <span className="lrail__name">{b.name}</span>
                 <span className="lrail__meta">
-                  {atName(who[d.player.publicId]) ?? TIER_LABEL[tierOf(b.price)]} · <Coin size={11} /> {formatCoins(b.price)}
+                  {atName(who[d.player.publicId ?? '']) ?? TIER_LABEL[tierOf(b.price)]} · <Coin size={11} /> {formatCoins(b.price)}
                 </span>
               </span>
             </button>

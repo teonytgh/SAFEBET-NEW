@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { SOUND_EVENT, isMuted as soundsOff } from './sound';
+import { SOUND_EVENT, VOLUME_EVENT, getVolume, isMuted as soundsOff } from './sound';
 import { tacosMusic } from './tacosMusic';
 
 /**
@@ -9,9 +9,12 @@ import { tacosMusic } from './tacosMusic';
  * Raining Tacos track has the stage. Browsers refuse sound before the first touch, so it starts on the first tap.
  */
 const KEY = 'brainrotcrash:music';
-/** Our own calm loop (scripts/music/ambient.py, 2026-11-03 — the owner: «тихая, нормальная»). */
-const PLAYLIST = ['/music/calm.mp3'];
-const VOLUME = 0.14;
+/**
+ * Back to the very first playlist (2026-11-08, the owner: «бекни старую приятную фоновую музыку в самом начале»):
+ * the two CC0 OpenGameArt tracks. Our calm loop (scripts/music/ambient.py → calm.mp3) stays in public/music.
+ */
+const PLAYLIST = ['/music/arplands.mp3', '/music/champloo-loop.mp3'];
+const VOLUME = 0.28;
 
 function readOn(): boolean {
   try {
@@ -34,7 +37,7 @@ function element(): HTMLAudioElement {
   if (audio) return audio;
   audio = new Audio(PLAYLIST[track]);
   audio.preload = 'none';
-  audio.volume = VOLUME;
+  audio.volume = VOLUME * getVolume();
   audio.addEventListener('ended', () => {
     track = (track + 1) % PLAYLIST.length;
     audio!.src = PLAYLIST[track]!;
@@ -58,7 +61,8 @@ function armGesture() {
 
 function sync() {
   if (!started) return;
-  const should = on && !held && !soundsOff() && !tacosMusic.audible() && document.visibilityState === 'visible';
+  if (audio) audio.volume = VOLUME * getVolume();
+  const should = on && getVolume() > 0 && !held && !soundsOff() && !tacosMusic.audible() && document.visibilityState === 'visible';
   if (should) {
     const a = element();
     if (a.paused) a.play().catch(() => armGesture());
@@ -74,6 +78,7 @@ export const bgMusic = {
     started = true;
     document.addEventListener('visibilitychange', sync);
     window.addEventListener(SOUND_EVENT, sync);
+    window.addEventListener(VOLUME_EVENT, sync);
     tacosMusic.subscribe(sync);
     sync();
   },

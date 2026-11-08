@@ -1,5 +1,5 @@
 import { ms, num, one, q } from './db';
-import { notFound } from './errors';
+import { bad, notFound } from './errors';
 import { publicName } from './catalog';
 import { userTitles } from './me';
 import { wornTitle } from './achievements';
@@ -13,6 +13,8 @@ export async function publicProfile(publicId: string) {
   if (!/^[A-Z2-9]{10}$/.test(publicId)) throw notFound('Игрок не найден');
   const user = await one<UserRow>('SELECT * FROM users WHERE public_id = $1', [publicId]);
   if (!user) throw notFound('Игрок не найден');
+  // Настройки → «Скрыть свою статистику»: nobody opens this profile.
+  if (user.hide_stats) throw notFound('Игрок скрыл свой профиль');
   const id = num(user.id);
   const [titles, best, inventory] = await Promise.all([
     userTitles(id),
@@ -64,7 +66,7 @@ export async function searchPlayers(v: Viewer, raw: string | null) {
   const like = `%${s.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const rows = await q<{ public_id: string; first_name: string; last_name: string | null; photo_url: string | null }>(
     `SELECT u.public_id, u.first_name, u.last_name, u.photo_url FROM users u
-     WHERE ${notStaff('u.id')} AND (
+     WHERE ${notStaff('u.id')} AND NOT u.hide_stats AND (
        u.public_id = upper($1) OR u.username_lc = lower($1)
        OR lower(u.first_name || ' ' || coalesce(u.last_name, '')) LIKE $2)
      ORDER BY (u.public_id = upper($1) OR u.username_lc = lower($1)) DESC, u.last_seen_at DESC NULLS LAST
@@ -72,4 +74,11 @@ export async function searchPlayers(v: Viewer, raw: string | null) {
     [s, like],
   );
   return rows.map((r) => ({ publicId: r.public_id, name: publicName(r), photoUrl: r.photo_url }));
+}
+
+/** Настройки → «Скрыть свою статистику»: LIVE, the top drop, giveaways and the games' tops show «И**н», the profile is closed. */
+export async function setPrivacy(v: Viewer, body: { hideStats?: unknown }) {
+  if (typeof body.hideStats !== 'boolean') throw bad('invalid', 'hideStats: true или false');
+  await q('UPDATE users SET hide_stats = $2 WHERE id = $1', [v.id, body.hideStats]);
+  return { hideStats: body.hideStats };
 }

@@ -187,8 +187,8 @@ export async function caseDropTable(c: Queryable, caseId: string) {
 
 /** The best drop of the last day. The player is shown by the name they set in Telegram, never by @username. */
 export async function topDrop24h() {
-  const rows = await q<{ brainrot_id: string; first_name: string; last_name: string | null; public_id: string; photo_url: string | null; created_at: string }>(
-    `SELECT d.brainrot_id, u.first_name, u.last_name, u.public_id, u.photo_url, d.created_at FROM drops d
+  const rows = await q<{ brainrot_id: string; first_name: string; last_name: string | null; public_id: string; photo_url: string | null; created_at: string; hide_stats: boolean }>(
+    `SELECT d.brainrot_id, u.first_name, u.last_name, u.public_id, u.photo_url, u.hide_stats, d.created_at FROM drops d
      JOIN brainrots b ON b.id = d.brainrot_id JOIN users u ON u.id = d.user_id
      WHERE d.result = 'win' AND NOT d.demo AND d.created_at > now() - interval '24 hours'
        -- «Очистить топ дроп дня» (iteration 41): only drops after the admin's reset count; the drops stay in the history.
@@ -198,12 +198,26 @@ export async function topDrop24h() {
   );
   const r = rows[0];
   return r
-    ? { brainrotId: r.brainrot_id, player: publicName(r), playerId: r.public_id, photo: r.photo_url, at: new Date(r.created_at).getTime() }
+    ? { brainrotId: r.brainrot_id, player: publicName(r), playerId: publicIdOf(r), photo: r.hide_stats ? null : r.photo_url, at: new Date(r.created_at).getTime() }
     : null;
 }
 
 /** What other players see: first + last name from Telegram (the @username stays private). */
-export const publicName = (u: { first_name: string; last_name: string | null }) => [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || 'Игрок';
+const fullName = (u: { first_name: string; last_name: string | null }) => [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || 'Игрок';
+
+/** «И**н»: the first and the last letter (Настройки → «Скрыть свою статистику»). */
+export function maskName(name: string) {
+  const chars = [...name.replace(/\s+/g, '')];
+  if (chars.length <= 1) return `${chars[0] ?? 'И'}**`;
+  return `${chars[0]}${'*'.repeat(Math.min(3, Math.max(1, chars.length - 2)))}${chars[chars.length - 1]}`;
+}
+
+/** What other players see: the Telegram name, or «И**н» for a player who hid their stats. */
+export const publicName = (u: { first_name: string; last_name: string | null; hide_stats?: boolean | null }) =>
+  u.hide_stats ? maskName(fullName(u)) : fullName(u);
+
+/** A hidden player's profile can't be opened: no public ID goes out with their name. */
+export const publicIdOf = (u: { public_id: string | null; hide_stats?: boolean | null }) => (u.hide_stats ? null : u.public_id);
 
 export const rebalancing = () => bad('case_rebalancing', 'Кейс обновляется под новые цены — загляни через минуту');
 

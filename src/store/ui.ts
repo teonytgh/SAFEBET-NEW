@@ -1,6 +1,7 @@
 import { createStore, useStore } from './createStore';
+import { toast } from './toast';
 
-export type SheetId = 'deposit' | 'promo' | 'settings';
+export type SheetId = 'deposit' | 'promo' | 'settings' | 'fair';
 
 interface UiState {
   menuOpen: boolean;
@@ -27,7 +28,12 @@ export function openSheet(sheet: SheetId) {
   ui.set((s) => ({ ...s, menuOpen: false, sheet, player: null }));
 }
 
-export function openPlayer(publicId: string) {
+/** A player who hid their stats comes without a public ID: their profile can't be opened. */
+export function openPlayer(publicId: string | null | undefined) {
+  if (!publicId) {
+    toast('Игрок скрыл свой профиль');
+    return;
+  }
   ui.set((s) => ({ ...s, menuOpen: false, sheet: null, player: publicId }));
 }
 

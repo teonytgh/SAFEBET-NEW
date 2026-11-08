@@ -11,6 +11,44 @@ function readMuted(): boolean {
 }
 
 let muted = readMuted();
+
+const VOLUME_KEY = 'brainrotcrash:volume';
+/** The app's volume 0…1 (Настройки → «Громкость»): every sound goes through one master gain; the music follows it. */
+let volume = (() => {
+  try {
+    const v = Number(localStorage.getItem(VOLUME_KEY));
+    return localStorage.getItem(VOLUME_KEY) === null || !Number.isFinite(v) ? 1 : Math.min(1, Math.max(0, v));
+  } catch {
+    return 1;
+  }
+})();
+let masterGain: GainNode | null = null;
+
+function dest(ac: AudioContext): AudioNode {
+  if (!masterGain || masterGain.context !== ac) {
+    masterGain = ac.createGain();
+    masterGain.gain.value = volume;
+    masterGain.connect(ac.destination);
+  }
+  return masterGain;
+}
+
+export const VOLUME_EVENT = 'brainrotcrash:volume';
+
+export function getVolume() {
+  return volume;
+}
+
+export function setVolume(v: number) {
+  volume = Math.min(1, Math.max(0, v));
+  if (masterGain) masterGain.gain.value = volume;
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    // Won't persist; fine.
+  }
+  window.dispatchEvent(new Event(VOLUME_EVENT));
+}
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 let lastTick = 0;
@@ -63,7 +101,7 @@ function tone({ freq, to, type = 'sine', dur = 0.12, vol = 0.12, delay = 0, atta
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(vol, t + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(gain).connect(out ?? ac.destination);
+  osc.connect(gain).connect(out ?? dest(ac));
   osc.start(t);
   osc.stop(t + dur + 0.02);
 }
@@ -81,7 +119,7 @@ function burst({ dur = 0.4, vol = 0.2, from = 2000, to = 300, type = 'lowpass' a
   const gain = ac.createGain();
   gain.gain.setValueAtTime(vol, t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(filter).connect(gain).connect(out ?? ac.destination);
+  src.connect(filter).connect(gain).connect(out ?? dest(ac));
   src.start(t);
   src.stop(t + dur + 0.05);
 }
@@ -121,7 +159,7 @@ function catMeow(vol = 0.07) {
     bp.frequency.linearRampToValueAtTime(f2, t + dur);
     osc.connect(bp).connect(out);
   }
-  out.connect(ac.destination);
+  out.connect(dest(ac));
   osc.start(t);
   vib.start(t);
   osc.stop(t + dur + 0.05);
@@ -192,7 +230,7 @@ export const sfx = {
     filter.frequency.value = 500;
     const gain = ac.createGain();
     gain.gain.value = 0.0001;
-    src.connect(filter).connect(gain).connect(ac.destination);
+    src.connect(filter).connect(gain).connect(dest(ac));
     src.start();
     let stopped = false;
     return {
@@ -313,7 +351,7 @@ export const sfx = {
     if (!ac) return { stop() {} };
     const t0 = ac.currentTime;
     const master = ac.createGain();
-    master.connect(ac.destination);
+    master.connect(dest(ac));
     // The drone: two detuned saws and a fifth below, through a low-pass that opens as the aura grows.
     const lp = ac.createBiquadFilter();
     lp.type = 'lowpass';
@@ -397,7 +435,7 @@ export const sfx = {
     filter.Q.value = 2;
     const gain = ac.createGain();
     gain.gain.value = 0.0001;
-    osc.connect(chop).connect(filter).connect(gain).connect(ac.destination);
+    osc.connect(chop).connect(filter).connect(gain).connect(dest(ac));
     osc.start();
     lfo.start();
     let stopped = false;
@@ -493,7 +531,7 @@ export const sfx = {
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(0.11, t + 0.12);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-    osc.connect(gain).connect(ac.destination);
+    osc.connect(gain).connect(dest(ac));
     osc.start(t);
     lfo.start(t);
     osc.stop(t + 1.25);
@@ -548,7 +586,7 @@ export const sfx = {
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(0.07, t + 0.08);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
-    osc.connect(gain).connect(ac.destination);
+    osc.connect(gain).connect(dest(ac));
     osc.start(t);
     lfo.start(t);
     osc.stop(t + 0.7);
@@ -585,7 +623,7 @@ export function startEngine(): { set(multiplier: number): void; stop(): void } {
   filter.frequency.value = 420;
   gain.gain.setValueAtTime(0.0001, ac.currentTime);
   gain.gain.exponentialRampToValueAtTime(0.035, ac.currentTime + 0.3);
-  osc.connect(filter).connect(gain).connect(ac.destination);
+  osc.connect(filter).connect(gain).connect(dest(ac));
   osc.start();
   return {
     set(m) {

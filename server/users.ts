@@ -42,6 +42,8 @@ export interface UserRow {
   onboarded_at?: string | null;
   /** The achievement title worn next to the name (shared/achievements.ts). */
   ach_title?: string | null;
+  /** Настройки → «Скрыть свою статистику». */
+  hide_stats?: boolean;
 }
 
 async function insertUser(db: Queryable, id: number, fields: { username?: string | null; first?: string; last?: string | null; photo?: string | null }, update: boolean) {

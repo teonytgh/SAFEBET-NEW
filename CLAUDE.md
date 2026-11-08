@@ -857,3 +857,24 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   add points but don't stop the cooling. Leagues Бронза 0 / Серебро 50 / Золото 150 / Алмаз 400 / Шторм 1000 fall with
   the rating. The tick (minute 7 and 37) warns once per stage at 3 / 7 / 14 idle days (`users.media_cool_stage`).
   Rating only — no rewards, by the owner's word.
+- 2026-11-08 batch (the owner's competitor screenshots: «чтоб привлекало и выглядели оригинально, чтоб депали»):
+  the auto-promo block moved under LIVE and became `.apromo` (Home.tsx): our mascot (`public/promo/mascot.webp`, the
+  owner's red voxel guy) on a pile of our BC coins, «Осталось времени» h:mm:ss in `--promo-time` orange, a gold
+  hourglass that turns over twice a minute and a parchment scroll «+N% к депозиту» (tap → deposit) — both our own
+  Cycles renders (`scripts/blender/promo_props.py` → `public/promo/hourglass|scroll.webp`), the code taps to copy.
+  Case themes on home are gradient pills (`.sec-pill`, tones pink/fire/violet/ocean/lime/gold in turn, `--pill-*`
+  tokens, icon by the title's words). Background music is back: the first CC0 playlist (arplands + champloo, 0.28),
+  started in App, «Фоновая музыка» in Настройки; «Громкость» = one master gain for every sfx (`setVolume`,
+  `brainrotcrash:volume`) that the music follows. Настройки are cards (`.set-card`): Звук, Громкость, Фоновая музыка,
+  Режим стримера, «Скрыть свою статистику» (`users.hide_stats`, `POST /api/privacy`: `publicName` → «И**н», no
+  public ID / photo in LIVE, the top drop, giveaways, battles and the games' tops; the public profile refuses, search
+  skips them), «Облегчённые эффекты» (`<html data-lite>`, `brainrotcrash:lite`, automatic on ≤ 4 cores or ≤ 3 GB:
+  decor off, no backdrop blur), Листопад, «Тема оформления» Сталь / Осень / Хэллоуин (`brainrotcrash:theme`,
+  applied by index.html before the first paint; Хэллоуин = Crash + `data-season="halloween"`), «Честная игра».
+  «Честная игра» (`shared/fair.ts`, `server/fair.ts`, `FairSheet`, Worker migration `fair_privacy`, table
+  `fair_seeds`): every case drop and upgrade roll is r = HMAC-SHA256(server seed, «client seed:nonce») first 52 bits;
+  only the seed's SHA-256 is shown until the pair changes (the button, a new client seed, or after 20 games), then it
+  is revealed and the sheet recomputes any game in the browser; `drops.meta.fair` = {p, n, r}. Mines/FUSE keep their
+  per-round keys, crash its fixed point; battles and dice don't use the pairs. Tests force outcomes with
+  `useFairOverride` (fixRandom); the pairs have their own test. Language switch NOT done (a full English copy of the
+  app is a separate job).

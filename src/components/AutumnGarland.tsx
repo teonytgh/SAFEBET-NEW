@@ -10,7 +10,7 @@ const SEGMENTS = 26;
 
 /** `reel`: the same string over a case reel's frame, with a heap of fallen leaves along its bottom (2026-11-06). */
 export function AutumnGarland({ reel = false, card = false }: { reel?: boolean; card?: boolean }) {
-  if (Date.now() >= UNTIL) return null;
+  if (Date.now() >= UNTIL || document.documentElement.dataset.season === 'halloween') return null;
   return (
     <>
     {reel && <span className="reel__leaves" aria-hidden="true" />}

@@ -13,7 +13,7 @@ import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnl
 import { Header } from './components/Header';
 import { PlayerSheet } from './components/PlayerSheet';
 import { PromoSheet } from './components/PromoSheet';
-import { SettingsSheet } from './components/SettingsSheet';
+import { FairSheet, SettingsSheet } from './components/SettingsSheet';
 import { NAV, SideMenu, Sidebar } from './components/SideMenu';
 import { LiveRail } from './components/LiveRail';
 import { steelSkin } from './lib/season';
@@ -32,6 +32,7 @@ import { bindBackButton, getInitData, takePendingSheet } from './lib/telegram';
 import { useLayout } from './store/layout';
 import { CasePage } from './pages/CasePage';
 import { Dice } from './pages/Dice';
+import { bgMusic } from './lib/bgMusic';
 import { Home } from './pages/Home';
 import { Profile } from './pages/Profile';
 import { Upgrader } from './pages/Upgrader';
@@ -154,7 +155,8 @@ function Shell() {
   const steel = steelSkin();
 
   useEffect(prefetchPages, []);
-  // No background music (2026-11-04, the owner: «фоновую удали»); bgMusic stays unused.
+  // Background music is back (2026-11-08, the owner): the first CC0 playlist, its own switch in Настройки.
+  useEffect(() => bgMusic.start(), []);
   // PC: digits 1–9 open the menu's sections in order (1 — home, 2 — upgrader…), 0 — the profile; never while typing.
   useEffect(() => {
     if (mode !== 'pc') return;
@@ -205,6 +207,7 @@ function Shell() {
       <DepositSheet />
       <PromoSheet />
       <SettingsSheet />
+      <FairSheet />
       <PlayerSheet />
       <WithdrawSheet />
       <WithdrawalWatcher />

@@ -1,3 +1,5 @@
+import * as fair from './fair';
+import { setPrivacy } from './players';
 import * as league from './mediaLeague';
 import * as achievements from './achievements';
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
@@ -136,6 +138,9 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/ranks', access: 'user', handler: ({ v }) => rankState(v) },
   { method: 'POST', path: '/api/ranks/:level/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimRankGift(v, params.level) },
   { method: 'GET', path: '/api/quests', access: 'user', handler: ({ v }) => questsState(v) },
+  { method: 'GET', path: '/api/fair', access: 'user', handler: ({ v }) => fair.fairState(v) },
+  { method: 'POST', path: '/api/fair/rotate', access: 'user', handler: ({ v, body }) => fair.rotateFair(v, body) },
+  { method: 'POST', path: '/api/privacy', access: 'user', withMe: true, handler: ({ v, body }) => setPrivacy(v, body) },
   { method: 'GET', path: '/api/achievements', access: 'user', handler: ({ v }) => achievements.achievementsState(v) },
   { method: 'POST', path: '/api/achievements/wear', access: 'user', withMe: true, handler: ({ v, body }) => achievements.wearAchievement(v, body) },
   { method: 'POST', path: '/api/quests/:id/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimQuest(v, params.id!) },

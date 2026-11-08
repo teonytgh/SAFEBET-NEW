@@ -28,6 +28,7 @@ import mutationArt2 from '../netlify/database/migrations/20261202100000_mutation
 import mediaLoss from '../netlify/database/migrations/20261203100000_media_loss.sql';
 import revshare from '../netlify/database/migrations/20261204100000_revshare.sql';
 import achievements from '../netlify/database/migrations/20261206100000_achievements.sql';
+import fairPrivacy from '../netlify/database/migrations/20261208100000_fair_privacy.sql';
 import { q, tx } from './db';
 
 /**
@@ -69,6 +70,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261203100000_media_loss.sql', sql: mediaLoss },
   { name: '20261204100000_revshare.sql', sql: revshare },
   { name: '20261206100000_achievements.sql', sql: achievements },
+  { name: '20261208100000_fair_privacy.sql', sql: fairPrivacy },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

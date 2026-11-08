@@ -98,6 +98,22 @@
   --gold-line: oklch(0.8 0.15 80 / 0.5);
 
   /* Rarity tiers */
+  /* Case theme pills on home (2026-11-08): one gradient per tone, the same in every palette. */
+  /* The auto-promo's timer (2026-11-08): a warm orange in every palette. */
+  --promo-time: oklch(0.78 0.16 62);
+  --promo-time-glow: oklch(0.7 0.18 50 / 0.45);
+  --pill-pink-a: oklch(0.66 0.21 355);
+  --pill-pink-b: oklch(0.55 0.22 5);
+  --pill-fire-a: oklch(0.6 0.15 55);
+  --pill-fire-b: oklch(0.58 0.19 25);
+  --pill-violet-a: oklch(0.64 0.16 295);
+  --pill-violet-b: oklch(0.54 0.16 290);
+  --pill-ocean-a: oklch(0.66 0.13 220);
+  --pill-ocean-b: oklch(0.54 0.15 255);
+  --pill-lime-a: oklch(0.72 0.17 140);
+  --pill-lime-b: oklch(0.58 0.15 160);
+  --pill-gold-a: oklch(0.8 0.15 85);
+  --pill-gold-b: oklch(0.66 0.16 60);
   --tier-common: oklch(0.76 0.03 255);
   --tier-common-soft: oklch(0.76 0.03 255 / 0.1);
   --tier-common-line: oklch(0.76 0.03 255 / 0.28);

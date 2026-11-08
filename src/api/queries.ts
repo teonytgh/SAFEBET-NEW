@@ -20,7 +20,7 @@ export interface CatalogResponse {
   mutants?: PackedMutants;
   cases: CaseDef[];
   sections: CaseSection[];
-  topDrop: { brainrotId: string; player: string; playerId: string; photo?: string | null; at: number } | null;
+  topDrop: { brainrotId: string; player: string; playerId: string | null; photo?: string | null; at: number } | null;
   /** Deposit tabs taking new requests (admin «Приём пополнений»). */
   depositOpen?: DepositOpen;
   /** A site-wide message from an owner, shown as a banner (null = none). */

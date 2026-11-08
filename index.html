@@ -20,7 +20,24 @@
       // осеннем стиле») until 1 December 00:00 Moscow time (30 November 21:00 UTC), then the site goes back by itself.
       // The Halloween season (iteration 37) gave way to it on 29 October.
       (function () {
-        if (document.documentElement.dataset.skin) return; // the draft skin has no season
+        // Настройки → «Тема оформления» (2026-11-08, src/lib/look.ts): Сталь (default) / Осень / Хэллоуин, per device.
+        var root = document.documentElement;
+        var theme = null;
+        try { theme = localStorage.getItem('brainrotcrash:theme'); } catch (e) {}
+        // «Облегчённые эффекты»: the player's choice, else on for a weak device (≤ 4 cores or ≤ 3 GB of memory).
+        try {
+          var lite = localStorage.getItem('brainrotcrash:lite');
+          var weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+          if (lite === 'on' || (lite !== 'off' && weak)) root.setAttribute('data-lite', '');
+        } catch (e) {}
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (theme === 'autumn' || theme === 'halloween') delete root.dataset.skin;
+        if (theme === 'halloween') {
+          root.dataset.season = 'halloween';
+          if (meta) meta.setAttribute('content', '#160b18');
+          return;
+        }
+        if (root.dataset.skin) return; // the draft skin has no season
         if (Date.now() < Date.UTC(2026, 10, 30, 21)) {
           document.documentElement.dataset.season = 'autumn';
           var m = document.querySelector('meta[name="theme-color"]');

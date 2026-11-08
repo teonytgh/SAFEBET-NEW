@@ -1,5 +1,5 @@
 import { num, q } from './db';
-import { publicName } from './catalog';
+import { publicIdOf, publicName } from './catalog';
 import { notStaff } from './staff';
 
 /**
@@ -13,7 +13,7 @@ export interface LiveDrop {
   game: string;
   at: number;
   /** Shown like the top drop: Telegram name and photo only; publicId opens the public profile. */
-  player: { publicId: string; name: string; photo: string | null };
+  player: { publicId: string | null; name: string; photo: string | null };
 }
 
 export const LIVE_DROPS = 20;
@@ -25,12 +25,13 @@ interface Row {
   created_at: string;
   public_id: string;
   first_name: string;
+  hide_stats?: boolean;
   last_name: string | null;
   photo_url: string | null;
 }
 
 // Staff aren't players: their test drops never reach the feed.
-const SELECT = () => `SELECT d.id, d.brainrot_id, d.game, d.created_at, u.public_id, u.first_name, u.last_name, u.photo_url
+const SELECT = () => `SELECT d.id, d.brainrot_id, d.game, d.created_at, u.public_id, u.first_name, u.last_name, u.photo_url, u.hide_stats
   FROM drops d JOIN users u ON u.id = d.user_id
   WHERE d.result = 'win' AND d.brainrot_id IS NOT NULL AND NOT d.demo AND ${notStaff('d.user_id')}`;
 
@@ -39,7 +40,7 @@ const toDrop = (r: Row): LiveDrop => ({
   brainrotId: r.brainrot_id,
   game: r.game,
   at: new Date(r.created_at).getTime(),
-  player: { publicId: r.public_id, name: publicName(r), photo: r.photo_url },
+  player: { publicId: publicIdOf(r), name: publicName(r), photo: r.hide_stats ? null : r.photo_url },
 });
 
 export async function recentDrops(): Promise<LiveDrop[]> {

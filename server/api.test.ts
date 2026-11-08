@@ -1,3 +1,6 @@
+import { useFairOverride } from './fair';
+import { secureRandom } from '../shared/random';
+import { createHash as sha } from 'node:crypto';
 import { createHash, createHmac } from 'node:crypto';
 import { copyFileSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -149,6 +152,8 @@ beforeAll(async () => {
   await pool.query(`DELETE FROM settings WHERE key = 'okup_cut'`);
   // The first-deposit bonus (+20 %) is checked by its own test; every other test player has had it.
   await pool.query(`ALTER TABLE users ALTER COLUMN first_bonus_at SET DEFAULT now()`);
+  // Outcomes in these tests are forced through crypto.getRandomValues (fixRandom); the seed pairs have their own test.
+  useFairOverride(() => secureRandom());
   useNotifier(async (chatId, html) => {
     sent.push({ chatId, html });
     return true;
@@ -4310,5 +4315,65 @@ describe('2026-11-07: media league (rating only)', () => {
     await leagueCoolTick();
     expect(sent.filter((m) => m.chatId === LG_B && m.html.includes('Медиа-лига'))).toHaveLength(1);
     await pool.query(`UPDATE users SET media_platform = NULL WHERE id IN ($1, $2)`, [LG_A, LG_B]);
+  });
+});
+
+describe('2026-11-08: «Честная игра» and «Скрыть свою статистику»', () => {
+  it('rolls from the seed pair, reveals it after 20 games or on demand, and the roll can be checked', { timeout: 60_000 }, async () => {
+    const U = 7801;
+    await ok(U, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 5000, noWager: true });
+    useFairOverride(null);
+    try {
+      const st = await ok(U, 'GET', '/api/fair');
+      expect(st.active).toMatchObject({ games: 0, of: 20 });
+      expect(st.active.hash).toMatch(/^[0-9a-f]{64}$/);
+      const cat = await ok(U, 'GET', '/api/catalog');
+      const kase = cat.cases.find((c: { id: string }) => c.id === 'noobini');
+      for (let i = 0; i < 3; i++) await ok(U, 'POST', '/api/case/open', { caseId: 'noobini', count: 1, requestId: `fair-req-${i}`, expectedPrice: kase.price });
+      expect((await ok(U, 'GET', '/api/fair')).active.games).toBe(3);
+      // A new client seed changes the pair: the old server seed comes out and matches the hash shown before.
+      const after = await ok(U, 'POST', '/api/fair/rotate', { clientSeed: 'my-own-seed' });
+      expect(after.active).toMatchObject({ games: 0, clientSeed: 'my-own-seed' });
+      const old = after.revealed[0];
+      expect(old.hash).toBe(st.active.hash);
+      expect(sha('sha256').update(old.seed).digest('hex')).toBe(old.hash);
+      // Each opening's r is HMAC-SHA256(server seed, client seed:nonce) — anyone can recompute it.
+      const drops = (await pool.query(`SELECT meta FROM drops WHERE user_id = $1 AND game = 'case' ORDER BY id`, [U])).rows;
+      expect(drops).toHaveLength(3);
+      drops.forEach((d, i) => {
+        const hex = createHmac('sha256', old.seed).update(`${old.clientSeed}:${i + 1}`).digest('hex');
+        expect(d.meta.fair).toMatchObject({ p: old.id, n: i + 1 });
+        expect(d.meta.fair.r).toBeCloseTo(parseInt(hex.slice(0, 13), 16) / 2 ** 52, 12);
+      });
+      expect((await call(U, 'POST', '/api/fair/rotate', { clientSeed: 'with space' })).status).toBe(400);
+      // After 20 games the pair changes by itself.
+      for (let i = 0; i < 20; i++) await ok(U, 'POST', '/api/case/open', { caseId: 'noobini', count: 1, requestId: `fair2-req-${i}`, expectedPrice: kase.price });
+      const auto = await ok(U, 'GET', '/api/fair');
+      expect(auto.active.games).toBe(0);
+      expect(auto.revealed[0]).toMatchObject({ games: 20, clientSeed: 'my-own-seed' });
+    } finally {
+      useFairOverride(() => secureRandom());
+    }
+  });
+
+  it('a hidden player shows as «И**н» in LIVE and nobody opens the profile', async () => {
+    const U = 7802;
+    const me = await ok(U, 'GET', '/api/me');
+    await pool.query(`UPDATE users SET first_name = 'Иван', last_name = NULL WHERE id = $1`, [U]);
+    const r = await ok(U, 'POST', '/api/privacy', { hideStats: true });
+    expect(r.me.user.hideStats).toBe(true);
+    expect((await call(BOB, 'GET', `/api/players/${me.user.publicId}`)).status).toBe(404);
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(U), type: 'coins', amount: 500, noWager: true });
+    const cat = await ok(U, 'GET', '/api/catalog');
+    const kase = cat.cases.find((c: { id: string }) => c.id === 'noobini');
+    await ok(U, 'POST', '/api/case/open', { caseId: 'noobini', count: 1, requestId: 'hidden-req-1', expectedPrice: kase.price });
+    const live = await ok(BOB, 'GET', '/api/drops/live');
+    const mine = live.find((d: { player: { name: string } }) => d.player.name === 'И**н');
+    expect(mine).toBeTruthy();
+    expect(mine.player.publicId).toBeNull();
+    expect(live.some((d: { player: { name: string } }) => d.player.name === 'Иван')).toBe(false);
+    await ok(U, 'POST', '/api/privacy', { hideStats: false });
+    expect((await call(BOB, 'GET', `/api/players/${me.user.publicId}`)).status).toBe(200);
   });
 });

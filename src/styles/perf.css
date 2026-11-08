@@ -280,3 +280,16 @@
 /* The same garland along the top of the menu's profile card (2026-11-06, the owner). */
 .profile--garland { position: relative; overflow: hidden; flex-shrink: 0; padding-top: 24px; }
 .profile--garland .garland--reel { top: -6px; left: 0; right: 0; }
+
+/* «Облегчённые эффекты» (2026-11-08, <html data-lite>, src/lib/look.ts): the decor off, no blur, no endless loops. */
+:root[data-lite] .leaves,
+:root[data-lite] .tacos-sky,
+:root[data-lite] .spiders,
+:root[data-lite] .garland__twinkle,
+:root[data-lite] .reel__leaves { display: none !important; }
+:root[data-lite] *,
+:root[data-lite] *::before,
+:root[data-lite] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+:root[data-lite] .menu-item::after,
+:root[data-lite] .apromo *,
+:root[data-lite] .bnav__drop { animation-iteration-count: 1 !important; }

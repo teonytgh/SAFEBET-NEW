@@ -1,3 +1,4 @@
+import { fairRoll, fixedRng } from './fair';
 import { MAX_OPEN_COUNT, OPEN_COUNTS, pickWeighted } from '../shared/cases';
 import { DICE_COLORS, countMatches, diceMultiplier, rollDice, type DiceColorId } from '../shared/dice';
 import { round2 } from '../shared/money';
@@ -44,7 +45,8 @@ export async function upgrade(v: Viewer, body: Body) {
       throw bad('too_far', `Со ставкой ${stakeValue} B — цель не дороже ${round2(stakeValue * maxUpgradeMultiplier(stakeValue)!)} B. Добавь брейнротов в ставку`);
     }
     if (chance > MAX_UPGRADE_CHANCE) throw bad('too_easy', `Шанс апгрейда — не больше ${MAX_UPGRADE_CHANCE * 100}%. Выбери цель дороже`);
-    const { roll, win } = rollUpgrade(chance);
+    const fr = await fairRoll(c, v.id);
+    const { roll, win } = rollUpgrade(chance, fixedRng(fr.r));
     const [itemId2] = win ? await giveItems(c, v.id, target.id, 'upgrade', 1, demo) : [null];
     await c.query('UPDATE users SET upgrades = upgrades + 1 WHERE id = $1', [v.id]);
     await recordDrop(c, {
@@ -53,7 +55,7 @@ export async function upgrade(v: Viewer, body: Body) {
       win,
       stakeValue,
       brainrotId: win ? target.id : null,
-      meta: { chance, from: stakes.map((x) => x.brainrotId), to: target.id },
+      meta: { chance, from: stakes.map((x) => x.brainrotId), to: target.id, fair: fr.fair ? { ...fr.fair, r: fr.r } : undefined },
       demo,
     });
     // A big loss earns a free consolation spin (coins only) — never for a demo stake (its coins would be real).
@@ -230,7 +232,9 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
     }
     const drops: { brainrotId: string; itemId: number | null; coins: number }[] = [];
     for (let k = 0; k < count; k++) {
-      const won = pickWeighted(table.items);
+      // «Честная игра»: the drop comes from the player's seed pair (server/fair.ts).
+      const roll = await fairRoll(c, v.id);
+      const won = pickWeighted(table.items, fixedRng(roll.r));
       const got = await deliverDrop(c, v.id, won.brainrotId, `case:${caseId}`, demo);
       await recordDrop(c, {
         userId: v.id,
@@ -238,7 +242,13 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
         win: true,
         stakeValue: paid,
         brainrotId: won.brainrotId,
-        meta: { caseId, gift: useKey || undefined, of: count > 1 ? count : undefined, tickets: table.kind === 'tickets' && !useKey ? table.ticketPrice : undefined },
+        meta: {
+          caseId,
+          gift: useKey || undefined,
+          of: count > 1 ? count : undefined,
+          tickets: table.kind === 'tickets' && !useKey ? table.ticketPrice : undefined,
+          fair: roll.fair ? { ...roll.fair, r: roll.r } : undefined,
+        },
         demo,
       });
       // A coin prize is already on the balance: no item to sell.

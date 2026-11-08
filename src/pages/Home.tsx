@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { useOnscreen } from '../components/CaseWalkers';
 import { Coin } from '../components/Coin';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { Ticket } from '../components/Ticket';
 import { api } from '../api/client';
 import { useCatalog, useMe } from '../api/queries';
@@ -26,6 +26,23 @@ import { ChannelStrip } from '../components/ChannelStrip';
 import { LiveMediaStrip } from '../components/LiveMediaStrip';
 
 
+/** Theme headings as gradient pills (2026-11-08, the owner's reference): a tone per section in turn, an icon by its name. */
+const SECTION_TONES = ['pink', 'fire', 'violet', 'ocean', 'lime', 'gold'] as const;
+function sectionIcon(title: string): IconName {
+  const t = title.toLowerCase();
+  if (/беспл|подар|бонус|тикет/.test(t)) return 'gift';
+  if (/all|олл|шторм|краш|молни|дорог|элит|топ/.test(t)) return 'bolt';
+  if (/новин|нов/.test(t)) return 'star';
+  if (/дешев|эконом|деш/.test(t)) return 'tag';
+  return 'sparkle';
+}
+
+/** «1:02:12» — hours without padding, like a stopwatch. */
+const hms = (ms: number) => {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+
 export function Home() {
   const me = useMe();
   const catalog = useCatalog();
@@ -38,7 +55,7 @@ export function Home() {
   // The case cards' walkers move only while their card is on screen.
   const casesRef = useRef<HTMLDivElement>(null);
   const drop = catalog.topDrop ? { ...catalog.topDrop, brainrot: catalog.byId.get(catalog.topDrop.brainrotId) } : null;
-  const who = useWhois(drop ? [drop.playerId] : []);
+  const who = useWhois(drop?.playerId ? [drop.playerId] : []);
   const freeCase = catalog.cases.find((c) => c.kind === 'free');
   const freeAt = me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0;
   const freeReady = useReached(freeAt);
@@ -146,28 +163,6 @@ export function Home() {
           </a>
         )}
 
-        <section className="promo-strip" aria-labelledby="promo-title">
-          <span className="promo-strip__bonus">+{promo.percent}%</span>
-          <span className="promo-strip__body">
-            <span id="promo-title" className="promo-strip__title">
-              к пополнению по коду
-            </span>
-            <span className="promo-strip__row">
-              <button type="button" className="promo-strip__code" onClick={copyCode} aria-label={`Скопировать промокод ${promo.code}`}>
-                {promo.code}
-                <Icon name="copy" size={14} />
-              </button>
-              <time className="promo-strip__time" dateTime={new Date(promo.endsAt).toISOString()} aria-label="До смены кода">
-                <Icon name="clock" size={13} /> <Countdown to={promo.endsAt} format={formatCountdown} />
-              </time>
-              {promo.bonus?.status === 'active' && <span className="pill pill--green">Активирован</span>}
-              {promo.bonus?.status === 'used' && <span className="pill">Использован</span>}
-            </span>
-          </span>
-          <button type="button" className="btn btn--primary btn--sm promo-strip__go" onClick={() => openSheet('deposit')}>
-            <Icon name="plus" size={16} /> Пополнить
-          </button>
-        </section>
 
         {giveaway && (
           <a className="gw-strip" href={routeHref('giveaways', String(giveaway.id))}>
@@ -215,7 +210,7 @@ export function Home() {
                     <PlayerDot player={{ publicId: drop.playerId, name: drop.player, photo: drop.photo ?? null }} className="topdrop__dot" />
                     <span>
                       {drop.player}
-                      {atName(who[drop.playerId]) && <small className="topdrop__nick"> {atName(who[drop.playerId])}</small>}
+                      {atName(who[drop.playerId ?? '']) && <small className="topdrop__nick"> {atName(who[drop.playerId ?? ''])}</small>}
                     </span>
                   </span>
                 </span>
@@ -240,6 +235,47 @@ export function Home() {
           )}
           <LiveDrops />
         </section>
+
+        {/* The auto-promo right under LIVE (2026-11-08, the owner's reference): our mascot, the time left, the code, +N%. */}
+        <section className="apromo" aria-labelledby="apromo-title">
+          <h2 id="apromo-title" className="visually-hidden">
+            Промокод к пополнению
+          </h2>
+          <div className="apromo__top">
+            <span className="apromo__hero" aria-hidden="true">
+              <img className="apromo__mascot" src="/promo/mascot.webp" alt="" width={130} height={191} />
+              <span className="apromo__pile">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <img key={i} src="/coin.webp" alt="" className={`apromo__coin apromo__coin--${i}`} />
+                ))}
+              </span>
+            </span>
+            <span className="apromo__timer">
+              <small>Осталось времени:</small>
+              <b>
+                <Countdown to={promo.endsAt} format={hms} />
+              </b>
+            </span>
+            <img className="apromo__glass" src="/promo/hourglass.webp" alt="" width={100} height={163} aria-hidden="true" />
+          </div>
+          <div className="apromo__bottom">
+            <button type="button" className="apromo__code" onClick={copyCode} aria-label={`Скопировать промокод ${promo.code}`}>
+              <small>Используй промокод:</small>
+              <b>
+                {promo.code} <Icon name="copy" size={16} />
+              </b>
+              {promo.bonus?.status === 'active' && <span className="pill pill--green">Активирован</span>}
+              {promo.bonus?.status === 'used' && <span className="pill">Использован</span>}
+            </button>
+            <button type="button" className="apromo__scroll" onClick={() => openSheet('deposit')} aria-label={`+${promo.percent}% к депозиту — пополнить`}>
+              <img src="/promo/scroll.webp" alt="" width={230} height={120} />
+              <span>
+                <b>+{promo.percent}%</b>
+                <small>к депозиту</small>
+              </span>
+            </button>
+          </div>
+        </section>
       </div>
 
       {autumnSeason() && <AutumnMeowl />}
@@ -261,8 +297,8 @@ export function Home() {
       <div ref={casesRef} className="home__grids">
         {shown.map((g) => (
           <section key={g.key} className="home__cases" aria-labelledby={`cases-${g.key}`}>
-          <h2 id={`cases-${g.key}`} className="section-title">
-            {g.title}
+          <h2 id={`cases-${g.key}`} className={cx('sec-pill', `sec-pill--${SECTION_TONES[shown.indexOf(g) % SECTION_TONES.length]}`)}>
+            <Icon name={sectionIcon(g.title)} size={20} /> {g.title}
           </h2>
           <div className="cases">
             {g.cases.map((c, i) => (

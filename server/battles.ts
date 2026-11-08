@@ -1,6 +1,6 @@
 import { pickWeighted } from '../shared/cases';
 import { assertActive, type Viewer } from './auth';
-import { caseDropTable, publicName, rebalancing } from './catalog';
+import { caseDropTable, publicIdOf, publicName, rebalancing } from './catalog';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins, deliverDrop, recordDrop, spendRealCoins } from './economy';
 import { siteUrl } from './env';
@@ -42,6 +42,7 @@ interface PlayerRow {
   public_id: string;
   username: string | null;
   first_name: string;
+  hide_stats?: boolean;
   last_name: string | null;
   photo_url: string | null;
 }
@@ -51,12 +52,12 @@ const playUrl = () => `${siteUrl()}/`;
 async function players(ids: (string | null)[]): Promise<Map<string, PlayerRow>> {
   const list = [...new Set(ids.filter((x): x is string => !!x))];
   if (!list.length) return new Map();
-  const rows = await q<PlayerRow>('SELECT id, public_id, username, first_name, last_name, photo_url FROM users WHERE id = ANY($1::bigint[])', [list]);
+  const rows = await q<PlayerRow>('SELECT id, public_id, username, first_name, last_name, photo_url, hide_stats FROM users WHERE id = ANY($1::bigint[])', [list]);
   return new Map(rows.map((r) => [String(r.id), r]));
 }
 
 /** An opponent as other players see them: the Telegram name, never the @username. */
-const brief = (p: PlayerRow | undefined) => (p ? { publicId: p.public_id, name: publicName(p), photoUrl: p.photo_url } : null);
+const brief = (p: PlayerRow | undefined) => (p ? { publicId: publicIdOf(p), name: publicName(p), photoUrl: p.hide_stats ? null : p.photo_url } : null);
 
 /** What clients see: public ids only, the winner as a side. */
 function view(b: BattleRow, people: Map<string, PlayerRow>, viewerId: number) {
