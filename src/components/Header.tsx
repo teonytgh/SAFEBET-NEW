@@ -3,7 +3,9 @@ import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { AutumnGarland } from './AutumnGarland';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLayout } from '../store/layout';
+import { fullscreenApi } from '../lib/telegram';
 import { act, setMe, useMe } from '../api/queries';
 import { errorMessage } from '../api/client';
 import { toast } from '../store/toast';
@@ -13,6 +15,7 @@ import { openMenu, openSheet } from '../store/ui';
 
 export function Header() {
   const { user, maintenance } = useMe();
+  const { mode } = useLayout();
   // The chosen wallet (2026-11-04): the chip shows only what that wallet holds — own coins or demo coins.
   const demoMode = user.walletMode === 'demo';
   const shown = demoMode ? user.demoBalance : Math.max(0, Math.round((user.balance - user.demoBalance) * 100) / 100);
@@ -45,6 +48,7 @@ export function Header() {
           </span>
         </button>
         {(user.demoBalance > 0 || demoMode) && <WalletSwitch demo={demoMode} />}
+        {mode === 'pc' && <FullscreenButton />}
         <button type="button" className="icon-btn topbar__settings" aria-label="Настройки" onClick={() => openSheet('settings')}>
           <Icon name="settings" size={20} />
         </button>
@@ -91,6 +95,40 @@ function WalletSwitch({ demo }: { demo: boolean }) {
     >
       <span className="wallet-switch__knob" aria-hidden="true">{demo ? 'Д' : 'С'}</span>
       <span className="wallet-switch__txt">{demo ? 'ДЕМО' : 'СВОИ'}</span>
+    </button>
+  );
+}
+
+/**
+ * PC: «Во весь экран» (2026-11-08, the owner). Telegram Desktop's own fullscreen (Bot API 8.0) when it can, else the
+ * browser's.
+ */
+function FullscreenButton() {
+  const tg = fullscreenApi();
+  const read = () => (tg ? tg.on : !!document.fullscreenElement);
+  const [on, setOn] = useState(read);
+  useEffect(() => {
+    const sync = () => setOn(tg ? tg.on : !!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', sync);
+    const off = tg?.subscribe(sync);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      off?.();
+    };
+  }, [tg]);
+  if (!tg && !document.documentElement.requestFullscreen) return null;
+  const toggle = () => {
+    if (tg) {
+      if (tg.on) tg.exit();
+      else tg.enter();
+      return;
+    }
+    if (document.fullscreenElement) void document.exitFullscreen?.();
+    else void document.documentElement.requestFullscreen?.().catch(() => toast('Браузер не дал открыть во весь экран'));
+  };
+  return (
+    <button type="button" className="icon-btn topbar__full" aria-label={on ? 'Выйти из полноэкранного режима' : 'Открыть во весь экран'} title={on ? 'Свернуть' : 'Во весь экран'} onClick={toggle}>
+      <Icon name={on ? 'shrink' : 'expand'} size={20} />
     </button>
   );
 }

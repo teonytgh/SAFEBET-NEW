@@ -99,6 +99,17 @@
 
   /* Rarity tiers */
   /* Case theme pills on home (2026-11-08): one gradient per tone, the same in every palette. */
+  /* Neon casino buttons (2026-11-08, the owner's new art): a glossy red plate with a gold rim, dark glass for the rest. */
+  --neon-red-top: oklch(0.64 0.23 25);
+  --neon-red-bottom: oklch(0.47 0.2 22);
+  --neon-red-lip: oklch(0.34 0.15 20);
+  --neon-red-glow: oklch(0.6 0.24 25 / 0.55);
+  --neon-gold: oklch(0.84 0.15 85);
+  --neon-gold-deep: oklch(0.66 0.14 70);
+  --neon-glass-top: oklch(0.27 0.03 15 / 0.92);
+  --neon-glass-bottom: oklch(0.18 0.025 15 / 0.92);
+  --neon-glass-line: oklch(0.84 0.15 85 / 0.35);
+  --neon-ink: oklch(0.99 0.01 85);
   /* Menu buttons (2026-11-08, the owner: «приятный жидкий фиолетовый»): the base and three blobs that drift. */
   --menu-liquid-top: oklch(0.4 0.15 292);
   --menu-liquid-bottom: oklch(0.27 0.12 288);

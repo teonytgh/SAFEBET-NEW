@@ -886,3 +886,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (`Hourglass` in Home.tsx, a 1.2 s transition). Idle home 270 → 82 ms/s of main-thread work, menu 640 → 91, style
   recalcs 0. Game motion (upgrader spin, crash flight, reels, spinners) is untouched. Never add an `infinite` animation
   for decoration; if one is needed, run it for a moment on an event.
+- 2026-11-08 «neon casino» (the owner's art): every page's backdrop is the owner's picture on a fixed layer
+  (`public/bg/phone.webp` portrait, `public/bg/pc.webp` from aspect 4:5 up) under a dark veil; the header logo is the
+  pixel mascot + BC on transparency (`public/logo-pixel.webp`, `Logo` in Logo.tsx — rendered from the avatar script
+  without its background); PC header has «Во весь экран» (`FullscreenButton` in Header.tsx: Telegram's Bot API 8.0
+  fullscreen, else the browser's). Buttons/chips/tabs/switches restyled in `src/styles/brand-neon.css` (loaded last,
+  `--neon-*` tokens): glossy red plates with a gold rim, dark glass with a gold edge; same places as before.
