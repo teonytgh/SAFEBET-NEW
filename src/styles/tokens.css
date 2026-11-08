@@ -99,6 +99,11 @@
 
   /* Rarity tiers */
   /* Case theme pills on home (2026-11-08): one gradient per tone, the same in every palette. */
+  /* Case cards (2026-11-08, the owner: «задний квадрат — приятный жидкий красный или синий»): the logo's red and blue. */
+  --case-liquid-base: oklch(0.2 0.05 300);
+  --case-liquid-red: oklch(0.52 0.21 22 / 0.85);
+  --case-liquid-blue: oklch(0.5 0.19 262 / 0.85);
+  --case-liquid-glow: oklch(0.75 0.12 330 / 0.25);
   /* RGB frame of brainrots from 10 000 B (2026-11-08, the owner's reference): a pink→violet rim and a rainbow bar. */
   --rgb-rim-a: oklch(0.7 0.22 350);
   --rgb-rim-b: oklch(0.6 0.22 305);

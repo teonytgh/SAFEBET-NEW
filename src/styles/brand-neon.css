@@ -124,3 +124,20 @@
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; pointer-events: none;
   background: linear-gradient(90deg, var(--rgb-1), var(--rgb-2), var(--rgb-3), var(--rgb-4), var(--rgb-5), var(--rgb-6), var(--rgb-7));
 }
+
+/* ---------- Case cards: a liquid red ↔ blue backdrop instead of the grey (2026-11-08, the owner); still, no loop ---------- */
+:root[data-palette] .case-card {
+  background:
+    radial-gradient(70% 55% at 18% 22%, var(--case-liquid-red), transparent 70%),
+    radial-gradient(75% 60% at 85% 70%, var(--case-liquid-blue), transparent 72%),
+    radial-gradient(45% 35% at 55% 45%, var(--case-liquid-glow), transparent 70%),
+    var(--case-liquid-base);
+}
+/* Every other card swaps the sides, so the grid reads as a flowing pattern. */
+:root[data-palette] .case-card:nth-child(2n) {
+  background:
+    radial-gradient(70% 55% at 82% 22%, var(--case-liquid-blue), transparent 70%),
+    radial-gradient(75% 60% at 15% 72%, var(--case-liquid-red), transparent 72%),
+    radial-gradient(45% 35% at 45% 45%, var(--case-liquid-glow), transparent 70%),
+    var(--case-liquid-base);
+}

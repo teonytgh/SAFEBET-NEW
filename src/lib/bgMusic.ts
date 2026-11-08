@@ -14,7 +14,7 @@ const KEY = 'brainrotcrash:music';
  * the two CC0 OpenGameArt tracks. Our calm loop (scripts/music/ambient.py → calm.mp3) stays in public/music.
  */
 const PLAYLIST = ['/music/arplands.mp3', '/music/champloo-loop.mp3'];
-const VOLUME = 0.28;
+const VOLUME = 0.18;
 
 function readOn(): boolean {
   try {
