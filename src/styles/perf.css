@@ -264,11 +264,11 @@
 
 /* Brainrot menu icons (2026-11-06): the picture itself, bigger, no coloured box behind it. */
 .nav__link--item .nav__icon--3d {
-  width: 42px; height: 42px; padding: 0; margin: -10px -2px; border-radius: 0;
+  width: 30px; height: 30px; padding: 0; margin: -4px 0; border-radius: 0;
   background: none; box-shadow: none; object-fit: contain;
   filter: drop-shadow(0 3px 4px oklch(0 0 0 / 0.45));
 }
-.nav__link--item[aria-current='page'] .nav__icon--3d { background: none; transform: scale(1.1); }
+.nav__link--item[aria-current='page'] .nav__icon--3d { background: none; transform: none; }
 
 /* The autumn garland over a case reel and a heap of leaves under it (2026-11-06, the owner; every reel incl. x3/x5). */
 .reel { position: relative; }
