@@ -293,3 +293,31 @@
 :root[data-lite] .menu-item::after,
 :root[data-lite] .apromo *,
 :root[data-lite] .bnav__drop { animation-iteration-count: 1 !important; }
+
+/* Menu buttons: a soft liquid violet (2026-11-08, the owner). A violet plank and, over it, three blurred blobs on one
+   layer that slowly drift and turn (transform only, a long cycle); the page you're on stays ember, admin/media red,
+   «Бонусы» its rainbow. */
+.nav__link--item:not([aria-current='page']):not(.nav__link--bonus),
+:root[data-skin='steel'] .nav__link--item:not([aria-current='page']):not(.nav__link--bonus) {
+  color: #fff;
+  background: linear-gradient(180deg, var(--menu-liquid-top), var(--menu-liquid-bottom));
+  isolation: isolate;
+}
+.nav__link--item:not([aria-current='page']):not(.nav__link--bonus)::after {
+  content: ''; position: absolute; inset: -60% -40%; z-index: -1; pointer-events: none; transition: none; transform: none;
+  background: linear-gradient(105deg,
+    transparent 0%, var(--menu-blob-1) 14%, transparent 30%,
+    var(--menu-blob-2) 46%, transparent 62%,
+    var(--menu-blob-3) 78%, transparent 94%);
+  opacity: 0.85;
+  animation: menu-liquid 16s ease-in-out infinite alternate;
+}
+.nav__link--item:nth-child(2n):not([aria-current='page']):not(.nav__link--bonus)::after { animation-duration: 19s; animation-direction: alternate-reverse; }
+.nav__link--item:nth-child(3n):not([aria-current='page']):not(.nav__link--bonus)::after { animation-duration: 23s; }
+@keyframes menu-liquid {
+  0% { transform: translate3d(-8%, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(6%, 4%, 0) rotate(4deg) scale(1.08); }
+  100% { transform: translate3d(10%, -3%, 0) rotate(-3deg) scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) { .nav__link--item::after { animation: none; } }
+:root[data-lite] .nav__link--item::after { animation: none; }
