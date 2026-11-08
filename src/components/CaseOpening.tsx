@@ -31,13 +31,11 @@ const REEL_LENGTH = 64;
 const WIN_INDEX = 54;
 /** Card width (104) plus the gap (8). */
 const STEP = 112;
-/** «Сталь»: the one-reel opening is twice as tall — cards 148 × 220 (the owner: «окно где крутится — в два раза больше»). */
-const BIG_STEP = 156;
 /** Several reels at once: shorter strips of smaller cards (72 + 8), so up to five fit on a phone. */
 const COMPACT = { length: 48, winIndex: 40, step: 80 };
 const TIMING: Record<Exclude<OpenMode, 'skip'>, { intro: number; spin: number; reveal: number }> = {
-  slow: { intro: 600, spin: 10000, reveal: 300 },
-  fast: { intro: 300, spin: 2400, reveal: 200 },
+  slow: { intro: 0, spin: 10000, reveal: 300 },
+  fast: { intro: 0, spin: 2400, reveal: 200 },
 };
 
 interface Props {
@@ -77,7 +75,8 @@ const isBig = (b: Brainrot, kase: CaseDef) => {
  * compact reel each, landing one after another, and end on one card with every drop.
  */
 export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPrice, againCount, againShort, againBusy, onAgain, onDeposit, onClose }: Props) {
-  const [phase, setPhase] = useState<Phase>(mode === 'skip' ? 'result' : 'intro');
+  // No intro any more (2026-11-08, the owner: «убери анимацию открытия, сразу открывался»): straight to the reel.
+  const [phase, setPhase] = useState<Phase>(mode === 'skip' ? 'result' : 'spin');
   const [instant, setInstant] = useState(false);
   const [selling, setSelling] = useState(false);
   const [sold, setSold] = useState<ReadonlySet<number>>(() => new Set());
@@ -400,7 +399,7 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
   // «Сталь»: one reel gets the magnifying lens in the middle (several compact reels stay plain).
   const [lens] = useState(() => !compact && steelSkin());
   const [done, setDone] = useState(false);
-  const { length, winIndex, step } = compact ? COMPACT : { length: REEL_LENGTH, winIndex: WIN_INDEX, step: lens ? BIG_STEP : STEP };
+  const { length, winIndex, step } = compact ? COMPACT : { length: REEL_LENGTH, winIndex: WIN_INDEX, step: STEP };
   const items = useMemo(() => buildReel(pool, length, winIndex, won), [pool, length, winIndex, won]);
 
   useReelSpin({
@@ -410,7 +409,7 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
     marker,
     lens: lens ? lensTrack : undefined,
     // 2026-11-06, the owner: «полноценную лупу, просто зум без лишнего» — a real 1.3× zoom, no bezel or decorations.
-    lensScale: 1.3,
+    lensScale: 1.2,
     winIndex,
     step,
     durationMs,

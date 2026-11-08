@@ -765,8 +765,8 @@
   top: 50%;
   left: 50%;
   z-index: 1;
-  width: 210px;
-  height: 264px;
+  width: 140px;
+  height: 154px;
   transform: translate(-50%, -50%);
   overflow: hidden;
   border-radius: 18px;
@@ -793,7 +793,7 @@
   position: absolute;
   top: 50%;
   left: 0;
-  margin-top: -110px;
+  margin-top: -58px;
   transform-origin: 0 50%;
   will-change: transform;
 }
@@ -904,9 +904,9 @@
 /* The marker sits over the lens. */
 :root[data-skin='steel'] .reel--lens .reel__marker {
   z-index: 3;
-  top: calc(50% - 122px);
+  top: calc(50% - 66px);
   bottom: auto;
-  height: 244px;
+  height: 132px;
 }
 
 /* Landed: the winning card lifts, the rest fade back. */
@@ -954,26 +954,7 @@
   padding: 14px 12px 18px;
 }
 
-/* The big one-reel opening: cards 148 × 220, the brainrot large. */
-:root[data-skin='steel'] .reel--lens .reel__card {
-  width: 148px;
-  height: 220px;
-  gap: 10px;
-}
-
-:root[data-skin='steel'] .reel--lens .reel__card img {
-  width: 124px;
-  height: 124px;
-}
-
-:root[data-skin='steel'] .reel--lens .reel__card span {
-  font-size: 13px;
-}
-
-:root[data-skin='steel'] .reel--lens .reel__window {
-  padding: 40px 0;
-  margin: -40px 0;
-}
+/* The one-reel opening is back to the normal card size (2026-11-08, the owner: «ширину норм как прошлом»). */
 
 /* ---------- PC («Сталь»): the live drops column on the left, then the menu, then the page ---------- */
 :root[data-skin='steel'][data-layout='pc'] .shell {
