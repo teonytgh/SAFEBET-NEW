@@ -404,12 +404,13 @@ export const sfx = {
    */
   dialTick: (speed: number) => {
     const now = performance.now();
-    if (now - lastTick < 45) return;
+    // 2026-11-08 (the owner: «газонокосилка», «сделай приятнее»): a soft wooden «ток», rarer and quieter at full speed,
+    // clearer as the wheel slows — no buzz.
+    if (now - lastTick < (speed > 0.5 ? 110 : 70)) return;
     lastTick = now;
-    // 2026-11-06, the owner: the braking «грр» is the good one — the same knock for the whole spin.
-    void speed;
-    burst({ dur: 0.02, vol: 0.085, from: 3200, to: 900, type: 'bandpass' });
-    tone({ freq: 180, to: 90, type: 'square', dur: 0.03, vol: 0.034, attack: 0.002 });
+    const calm = 1 - Math.min(1, speed);
+    tone({ freq: 1250 + calm * 250, to: 900, type: 'sine', dur: 0.045, vol: 0.022 + calm * 0.035, attack: 0.002 });
+    burst({ dur: 0.012, vol: 0.02 + calm * 0.02, from: 2400, to: 1400, type: 'bandpass' });
   },
   /**
    * The upgrader's «гррр» while it spins: a low sawtooth chopped by a fast square LFO (a ratchet rattling) through a

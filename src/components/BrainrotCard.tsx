@@ -18,12 +18,15 @@ interface Props {
   onClick?: () => void;
 }
 
+/** From this price a card gets the RGB frame (2026-11-08, the owner's reference). */
+export const RGB_FROM = 10_000;
+
 export function BrainrotCard({ brainrot, selected, disabled, muted, meta, badge, demo, onClick }: Props) {
   const tier = tierOf(brainrot.price);
   return (
     <button
       type="button"
-      className={cx('bcard', `tier-${tier}`, selected && 'is-selected', muted && 'is-muted', demo && 'is-demo')}
+      className={cx('bcard', `tier-${tier}`, brainrot.price >= RGB_FROM && 'is-rgb', selected && 'is-selected', muted && 'is-muted', demo && 'is-demo')}
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}

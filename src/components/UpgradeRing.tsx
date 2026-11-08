@@ -118,7 +118,8 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       const turn: Keyframe[] = [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }];
       const opts: KeyframeAnimationOptions = { duration: ms, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'forwards' };
       growlRef.current?.stop();
-      const growl = sfx.spinGrowl();
+      // No «гррр» loop any more (2026-11-08, the owner: «звук газонокосилки убери, сделай приятнее»): only soft ticks.
+      const growl = { set: (_: number) => {}, stop: () => {} };
       growlRef.current = growl;
       const els = [needle.current, trail.current].filter((e): e is HTMLElement => !!e);
       anims.current = els.map((e) => e.animate(turn, opts));

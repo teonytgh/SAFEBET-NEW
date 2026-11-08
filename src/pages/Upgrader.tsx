@@ -39,7 +39,8 @@ const MAX_ITEMS = 5;
  */
 /** 2026-11-06 (the owner: «сначала очень быстро… медленно остановился, +2 сек», then «заметно каждой секундой»): 8.5 s. */
 const SPIN = {
-  normal: { ms: 8500, turns: 12 },
+  // 2026-11-08 (the owner): 7 s.
+  normal: { ms: 7000, turns: 10 },
   fast: { ms: 1600, turns: 3 },
 };
 
