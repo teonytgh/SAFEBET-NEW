@@ -125,19 +125,30 @@
   background: linear-gradient(90deg, var(--rgb-1), var(--rgb-2), var(--rgb-3), var(--rgb-4), var(--rgb-5), var(--rgb-6), var(--rgb-7));
 }
 
-/* ---------- Case cards: a liquid red ↔ blue backdrop instead of the grey (2026-11-08, the owner); still, no loop ---------- */
+/* ---------- Case cards: a liquid red backdrop and the chest gently bobbing (2026-11-08, the owner: «анимированно двигались,
+   одного цвета — красный») ----------
+   Only cards on screen move (`.is-onscreen`, useOnscreen in Home.tsx) — a handful of transform-only loops, none in
+   «Облегчённые эффекты» or with reduced motion. */
 :root[data-palette] .case-card {
   background:
-    radial-gradient(70% 55% at 18% 22%, var(--case-liquid-red), transparent 70%),
-    radial-gradient(75% 60% at 85% 70%, var(--case-liquid-blue), transparent 72%),
+    radial-gradient(70% 55% at 22% 20%, var(--case-liquid-red), transparent 70%),
+    radial-gradient(80% 65% at 80% 78%, var(--case-liquid-red-deep), transparent 72%),
     radial-gradient(45% 35% at 55% 45%, var(--case-liquid-glow), transparent 70%),
     var(--case-liquid-base);
 }
-/* Every other card swaps the sides, so the grid reads as a flowing pattern. */
 :root[data-palette] .case-card:nth-child(2n) {
   background:
-    radial-gradient(70% 55% at 82% 22%, var(--case-liquid-blue), transparent 70%),
-    radial-gradient(75% 60% at 15% 72%, var(--case-liquid-red), transparent 72%),
+    radial-gradient(70% 55% at 78% 20%, var(--case-liquid-red), transparent 70%),
+    radial-gradient(80% 65% at 20% 78%, var(--case-liquid-red-deep), transparent 72%),
     radial-gradient(45% 35% at 45% 45%, var(--case-liquid-glow), transparent 70%),
     var(--case-liquid-base);
 }
+.case-card.is-onscreen .case-card__art { animation: case-bob 3.6s ease-in-out infinite; }
+.case-card.is-onscreen:nth-child(2n) .case-card__art { animation-delay: -1.2s; }
+.case-card.is-onscreen:nth-child(3n) .case-card__art { animation-delay: -2.4s; }
+@keyframes case-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(-1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) { .case-card .case-card__art { animation: none; } }
+:root[data-lite] .case-card .case-card__art { animation: none; }
