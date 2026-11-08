@@ -878,3 +878,11 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   per-round keys, crash its fixed point; battles and dice don't use the pairs. Tests force outcomes with
   `useFairOverride` (fixRandom); the pairs have their own test. Language switch NOT done (a full English copy of the
   app is a separate job).
+- Max FPS (2026-11-08, the owner: «очень лагает, надо макс фпс всегда»): measured at 4× CPU throttle, every endless CSS
+  loop — even transform/opacity — made Chrome recalc styles on every frame on every page, and the menu's drifting violet
+  inside the clip-pathed planks tripled the idle work. Now no decoration loops: the «Max FPS» list at the end of
+  `src/styles/perf.css` stops them all (garland twinkles, LIVE dot, floats, badge glints, event bobs, the menu violet —
+  it stays as a still gradient, the «Бонусы» rainbow…); the apromo hourglass turns by a class twice a minute
+  (`Hourglass` in Home.tsx, a 1.2 s transition). Idle home 270 → 82 ms/s of main-thread work, menu 640 → 91, style
+  recalcs 0. Game motion (upgrader spin, crash flight, reels, spinners) is untouched. Never add an `infinite` animation
+  for decoration; if one is needed, run it for a moment on an event.

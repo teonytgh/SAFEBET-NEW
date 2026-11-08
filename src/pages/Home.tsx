@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { useOnscreen } from '../components/CaseWalkers';
 import { Coin } from '../components/Coin';
@@ -35,6 +35,27 @@ function sectionIcon(title: string): IconName {
   if (/новин|нов/.test(t)) return 'star';
   if (/дешев|эконом|деш/.test(t)) return 'tag';
   return 'sparkle';
+}
+
+/** The auto-promo's hourglass: turned over by a class twice a minute — no endless CSS loop (src/styles/perf.css «Max FPS»). */
+function Hourglass() {
+  const [turns, setTurns] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const t = window.setInterval(() => document.visibilityState === 'visible' && setTurns((n) => n + 1), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <img
+      className="apromo__glass"
+      src="/promo/hourglass.webp"
+      alt=""
+      width={100}
+      height={163}
+      aria-hidden="true"
+      style={{ transform: `rotate(${turns * 180}deg)` }}
+    />
+  );
 }
 
 /** «1:02:12» — hours without padding, like a stopwatch. */
@@ -256,7 +277,7 @@ export function Home() {
                 <Countdown to={promo.endsAt} format={hms} />
               </b>
             </span>
-            <img className="apromo__glass" src="/promo/hourglass.webp" alt="" width={100} height={163} aria-hidden="true" />
+            <Hourglass />
           </div>
           <div className="apromo__bottom">
             <button type="button" className="apromo__code" onClick={copyCode} aria-label={`Скопировать промокод ${promo.code}`}>

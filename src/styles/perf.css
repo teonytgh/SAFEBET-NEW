@@ -321,3 +321,55 @@
 }
 @media (prefers-reduced-motion: reduce) { .nav__link--item::after { animation: none; } }
 :root[data-lite] .nav__link--item::after { animation: none; }
+
+/* ---------- Max FPS (2026-11-08, the owner: «очень лагает, надо макс фпс всегда») ----------
+   Measured at 4× CPU throttle: any endless CSS loop — even transform/opacity only — makes Chrome recalc styles every
+   frame (60/s on every page); the menu's drifting violet inside clip-pathed planks cost ~3× idle work. Decoration
+   never loops now: these hold still in every skin and theme. What plays a game (spinning upgrader, crash flight,
+   reels, spinners, a live timer) keeps its motion. A new decorative loop belongs here too — or better, don't add one. */
+.garland__twinkle,
+.live-panel__badge i,
+.live-panel .topdrop__art img,
+.topdrop__halo,
+.free-hero.is-ready .free-hero__art,
+.up-pair__arrow i,
+.die.is-idle .die__hop,
+.gate--blue .gate__icon,
+.title-icon,
+.luck-banner::after,
+.luck-banner img,
+.bnc__art--code,
+.bnc__art--cash,
+.binvite__art,
+.consolation__chest img,
+.wd-steps li.is-now span,
+.sky-card__meowl,
+.stage--betting .stage2__rocket,
+.apromo__mascot,
+.apromo__glass,
+.case-art__item,
+.case-hero .case-art,
+.case-strip__track,
+.win-card::before,
+.case-page__gift,
+.case-card__badge::after,
+.live-media__dot,
+.mmerchant-npc img,
+.balance-chip--cta .balance-chip__plus::after,
+.nav__link--bonus::after,
+.nav__link--item::after,
+.ev-banner img,
+.ev-banner__sparks i,
+.upgrader.is-event .up-stage::after,
+.ev-hud__chip img,
+.squid-invite__watcher,
+.gw-row.is-first .gw-row__prize::after,
+.pass-cell.is-ready { animation: none !important; }
+.garland__twinkle--a { opacity: 0.7; }
+.garland__twinkle--b { opacity: 0.35; }
+/* The static ring of the «+» before the first deposit stays visible. */
+.balance-chip--cta .balance-chip__plus::after { opacity: 0.55; }
+/* The hourglass turns over by a class the page sets twice a minute (a 1.2 s transition, nothing in between). */
+.apromo__glass { transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1); }
+/* The live violet in the menu: the same three waves, standing still (no layer that moves inside the clipped planks). */
+.nav__link--item:not([aria-current='page']):not(.nav__link--bonus)::after { transform: translateX(-4%) !important; will-change: auto; }
