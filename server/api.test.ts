@@ -4436,7 +4436,7 @@ describe('ritual and admin machine (2026-11-09)', () => {
     expect(done.result.done).toBe(true);
     expect(done.result.trialId).toBeGreaterThan(0);
     // Burnt: only R1's spare one is left.
-    expect((await pool.query(`SELECT count(*)::int AS n FROM inventory WHERE user_id = ANY($1) AND brainrot_id = $2`, [[R1, R2, R3], secret])).rows[0].n).toBe(1);
+    expect((await pool.query(`SELECT count(*)::int AS n FROM inventory WHERE user_id = ANY($1) AND brainrot_id = $2 AND source <> 'ritual'`, [[R1, R2, R3], secret])).rows[0].n).toBe(1);
     const trials = (await pool.query(`SELECT user_id, mult::float8 AS m, stake_value::float8 AS s, payout_value::float8 AS p FROM ritual_trials ORDER BY id`)).rows;
     expect(trials).toHaveLength(3);
     for (const t of trials) {
@@ -4446,13 +4446,22 @@ describe('ritual and admin machine (2026-11-09)', () => {
     const drops = (await pool.query(`SELECT count(*)::int AS n FROM drops WHERE game = 'ritual'`)).rows[0].n;
     expect(drops).toBe(3);
     const view = await ok(R3, 'GET', `/api/ritual/trial/${done.result.trialId}`);
-    expect(view.chests).toHaveLength(3);
+    expect(view.chests.length).toBeGreaterThanOrEqual(1);
+    expect(view.chests.length).toBeLessThanOrEqual(10);
     expect(view.players).toHaveLength(3);
     expect(view.result).toBeNull();
     expect(view.chests.every((c: { content: unknown }) => c.content === null)).toBe(true);
-    for (const i of [0, 1, 2]) await ok(R3, 'POST', `/api/ritual/trial/${done.result.trialId}/open`, { chest: i });
+    for (let i = 0; i < view.chests.length; i++) await ok(R3, 'POST', `/api/ritual/trial/${done.result.trialId}/open`, { chest: i });
     const end = await ok(R3, 'GET', `/api/ritual/trial/${done.result.trialId}`);
     expect(end.result).toMatchObject({ mult: 1.5 });
+    // Small brainrots + change: the pieces' prices and the coins add up to exactly the payout.
+    const r3 = trials.find((t: { user_id: string }) => Number(t.user_id) === R3)!;
+    let sum = 0;
+    for (const c of end.chests as { content: { kind: string; brainrotId?: string; coins?: number } }[]) {
+      if (c.content.kind === 'brainrot') sum += (await pool.query(`SELECT price::float8 AS p FROM brainrots WHERE id = $1`, [c.content.brainrotId])).rows[0].p;
+      if (c.content.kind === 'coins') sum += c.content.coins!;
+    }
+    expect(Math.round(sum * 100) / 100).toBeCloseTo(r3.p, 2);
     expect((await call(R1, 'GET', `/api/ritual/trial/${done.result.trialId}`)).status).toBe(404);
     const mine = await ok(R1, 'GET', '/api/ritual');
     expect(mine.myTrial).toBeGreaterThan(0);

@@ -248,3 +248,14 @@
   --machine-a: oklch(0.3 0.08 25);
   --machine-b: oklch(0.15 0.03 20);
 }
+
+/* «Испытание» night (2026-11-09): blood, candlelight, dead ground — the same in every palette. */
+:root {
+  --trial-ground-a: oklch(0.3 0.04 35);
+  --trial-ground-b: oklch(0.19 0.03 25);
+  --trial-blood: oklch(0.45 0.17 25);
+  --trial-blood-bright: oklch(0.6 0.22 25);
+  --trial-blood-glow: oklch(0.45 0.2 25 / 0.45);
+  --trial-candle: oklch(0.8 0.15 70 / 0.5);
+  --trial-candle-ink: oklch(0.85 0.14 75);
+}

@@ -930,6 +930,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Later the owner had the odds table and every «не выпадает» line removed («всё тайно»): the sheet lists only brainrots
   that really can drop, no percentages. Admin «Ивенты» → «Ритуал (скрытый)»: the secret (pin one by hand / random), price
   band, players 2–5, window, cooldown, luck minutes, wake, open/close, trials stats (staked vs paid).
+- Trial v3 (2026-11-09, the owner: «по маленьким брейнам лутал, много ходил, жуткая музыка, страшный стиль»): the payout
+  is split by `splitLoot` (shared/ritual.ts) into 6–8 cheap brainrots of the catalog (mutants too, never the guardians)
+  + the change in coins, scattered so there are at least 6 chests (≤ `TRIAL_CHESTS` 10); the pieces + coins add up to
+  exactly price × mult. World `TRIAL_WORLD` 1600, 150 s. Night look: `--trial-*` tokens, a static «flashlight» vignette
+  `.tdark`, dimmed decor; music `sfx.creep()` (drone, tritone whistle, heartbeat, creaks; Web Audio) while the trial
+  page is open, background music held (`bgMusic.hold`).
 - «Админ-машина» (2026-11-09, like the game's hourly Admin Machine; `shared/adminMachine.ts`, `server/adminMachine.ts`,
   setting `admin_machine`, on by default): in the first 5 minutes of every hour the tick rolls one event of the pool
   (default x2 luck, x4 luck, Raining Tacos, FUSE and upgrader looks) and switches it on for `minutes` (20) — luck is real,

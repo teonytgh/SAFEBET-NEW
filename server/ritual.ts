@@ -13,20 +13,21 @@ import {
   nextHintAt,
   pickMult,
   ritualHints,
+  splitLoot,
+  TRIAL_GUARDIANS,
   type ChestContent,
   type RitualConfig,
   type RitualSlot,
   type RitualView,
   type TrialView,
 } from '../shared/ritual';
-import { payoutFor } from '../shared/payout';
 import { round2 } from '../shared/money';
 import type { Viewer } from './auth';
 import { assertActive } from './auth';
 import { activeBrainrots, bumpCatalogVersion, publicName } from './catalog';
 import { ensureSchema } from './autoMigrate';
 import { db, num, one, q, tx, type Queryable } from './db';
-import { payOut, recordDrop, takeItem } from './economy';
+import { addCoins, giveItems, recordDrop, takeItem } from './economy';
 import { bad, notFound } from './errors';
 import { fairRoll } from './fair';
 import { broadcast } from './live';
@@ -121,14 +122,17 @@ export async function ritualView(c: Queryable, viewer?: Viewer): Promise<RitualV
   return view;
 }
 
-/** Chests far enough from the start (the centre) and from each other. */
-function chestSpots(): { x: number; y: number }[] {
+/** Chests spread over the world: far from the start (the centre) and from each other. */
+function chestSpots(n: number): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
-  while (out.length < TRIAL_CHESTS) {
+  const mid = TRIAL_WORLD / 2;
+  let tries = 0;
+  while (out.length < n) {
+    tries++;
     const x = 120 + randomInt(TRIAL_WORLD - 240);
     const y = 120 + randomInt(TRIAL_WORLD - 240);
-    if (Math.hypot(x - 500, y - 500) < 250) continue;
-    if (out.some((p) => Math.hypot(p.x - x, p.y - y) < 260)) continue;
+    if (Math.hypot(x - mid, y - mid) < 260) continue;
+    if (tries < 2000 && out.some((p) => Math.hypot(p.x - x, p.y - y) < 300)) continue;
     out.push({ x, y });
   }
   return out;
@@ -185,7 +189,8 @@ export async function offerRitual(v: Viewer, body: Body) {
     }
     // Done. Every brainrot burns (the stake); each owner's trial is rolled with their own seed pair and paid now.
     const now = Date.now();
-    const catalog = await activeBrainrots(c, { mutants: true });
+    // The loot shelf: every brainrot that is on (mutated copies too), never the four «Хранители».
+    const lootShelf = (await activeBrainrots(c, { mutants: true })).filter((b) => !TRIAL_GUARDIANS.includes(b.id) && b.price > 0).sort((a, b) => a.price - b.price);
     const ritualNo = r.done + 1;
     const endsAt = new Date(now + RITUAL_TRIAL_MS).toISOString();
     let myTrial: number | null = null;
@@ -194,29 +199,38 @@ export async function offerRitual(v: Viewer, body: Body) {
       const { r: roll, fair } = await fairRoll(c, s.userId);
       const mult = Math.min(RITUAL_MAX_MULT, pickMult(roll));
       const value = round2(stake.price * mult);
-      const payout = payoutFor(value, catalog);
-      const newItem = await payOut(c, s.userId, payout, 'ritual');
+      // Many small brainrots (one a chest) and the change in coins — exactly the value.
+      const { pieces, coins } = splitLoot(value, lootShelf, () => randomInt(1_000_000) / 1_000_000);
+      const itemIds: number[] = [];
+      for (const b of pieces) itemIds.push(...(await giveItems(c, s.userId, b.id, 'ritual')));
+      await addCoins(c, s.userId, coins);
+      const top = pieces.reduce<(typeof pieces)[number] | null>((a, b) => (!a || b.price > a.price ? b : a), null);
       await recordDrop(c, {
         userId: s.userId,
         game: 'ritual',
         win: value > stake.price,
         stakeValue: stake.price,
-        brainrotId: payout.brainrot?.id ?? null,
-        coins: payout.coins,
-        payoutValue: payout.value,
-        meta: { mult, ritual: ritualNo, fair: fair ? { ...fair, r: roll } : undefined, itemId: newItem },
+        brainrotId: top?.id ?? null,
+        coins,
+        payoutValue: value,
+        meta: { mult, ritual: ritualNo, pieces: pieces.map((b) => b.id), fair: fair ? { ...fair, r: roll } : undefined, itemIds },
       });
-      const contents: ChestContent[] = [
-        payout.brainrot ? { kind: 'brainrot', brainrotId: payout.brainrot.id } : { kind: 'coins', coins: 0 },
-        { kind: 'coins', coins: payout.coins },
-        { kind: 'mult', mult },
-      ];
-      const spots = chestSpots();
+      const contents: ChestContent[] = pieces.map((b) => ({ kind: 'brainrot', brainrotId: b.id }));
+      // The change is scattered too, so there are always at least 6 chests to walk to (exact sum kept).
+      if (coins > 0 || !contents.length) {
+        const parts = Math.max(1, Math.min(TRIAL_CHESTS - contents.length, 6 - contents.length, Math.floor(coins / 0.5)));
+        const cents = Math.round(coins * 100);
+        for (let i = 0; i < parts; i++) {
+          const share = Math.floor(cents / parts) + (i < cents % parts ? 1 : 0);
+          contents.push({ kind: 'coins', coins: share / 100 });
+        }
+      }
+      const spots = chestSpots(contents.length);
       const chests = spots.map((p, i) => ({ ...p, content: contents[i]! }));
       const row = await c.query<{ id: string }>(
-        `INSERT INTO ritual_trials (ritual_no, user_id, name, photo, stake_brainrot, stake_value, mult, payout_value, chests, ends_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10) RETURNING id`,
-        [ritualNo, s.userId, s.name, s.photo, stake.brainrotId, stake.price, mult, payout.value, JSON.stringify(chests), endsAt],
+        `INSERT INTO ritual_trials (ritual_no, user_id, name, photo, stake_brainrot, stake_value, mult, payout_value, chests, ends_at, pos_x, pos_y)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $11) RETURNING id`,
+        [ritualNo, s.userId, s.name, s.photo, stake.brainrotId, stake.price, mult, value, JSON.stringify(chests), endsAt, TRIAL_WORLD / 2],
       );
       if (s.userId === v.id) myTrial = num(row.rows[0]!.id);
     }
@@ -308,7 +322,7 @@ export async function moveTrial(v: Viewer, idParam: string, body: Body) {
 export async function openTrialChest(v: Viewer, idParam: string, body: Body) {
   await ensureSchema();
   const id = int(idParam, 'испытание');
-  const chest = int(body.chest, 'сундук', 0, TRIAL_CHESTS - 1);
+  const chest = int(body.chest, 'сундук', 0, TRIAL_CHESTS);
   await q('UPDATE ritual_trials SET opened = opened | $3 WHERE id = $1 AND user_id = $2', [id, v.id, 1 << chest]);
   return getTrial(v, String(id));
 }

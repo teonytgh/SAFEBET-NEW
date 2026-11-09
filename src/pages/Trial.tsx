@@ -10,25 +10,26 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { api } from '../api/client';
 import { useCatalog } from '../api/queries';
 import { Coin } from '../components/Coin';
-import { TRIAL_CHESTS, TRIAL_WORLD, type ChestContent, type TrialView } from '../../shared/ritual';
+import { TRIAL_WORLD, type ChestContent, type TrialView } from '../../shared/ritual';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
+import { bgMusic } from '../lib/bgMusic';
 import { haptic } from '../lib/telegram';
 import { Countdown } from '../lib/useNow';
 import { GUARDIANS } from './Ritual';
 import '../styles/ritual.css';
 
-const SPEED = 360; // world units a second
+const SPEED = 380; // world units a second
 const REACH = 70;
 /** How many world units the screen shows across. */
-const VIEW = 480;
-const DECOR = ['pine', 'oak', 'rock', 'pine', 'oak-autumn', 'rock', 'pine', 'oak'];
+const VIEW = 420;
+const DECOR = ['pine', 'rock', 'pine', 'oak-autumn', 'rock', 'pine', 'pine', 'oak'];
 const GUARD_SPOTS = [
-  { x: 120, y: 120 },
-  { x: 880, y: 120 },
-  { x: 120, y: 880 },
-  { x: 880, y: 880 },
+  { x: 160, y: 160 },
+  { x: 1440, y: 160 },
+  { x: 160, y: 1440 },
+  { x: 1440, y: 1440 },
 ];
 
 function seeded(id: number) {
@@ -76,7 +77,7 @@ export function Trial({ id }: { id: string }) {
 
   const decor = useMemo(() => {
     const rnd = seeded(Number(id) || 1);
-    return Array.from({ length: 22 }, (_, i) => ({ src: `/sky/${DECOR[i % DECOR.length]}.webp`, x: 40 + rnd() * 920, y: 40 + rnd() * 920, s: 0.7 + rnd() * 0.6 }));
+    return Array.from({ length: 46 }, (_, i) => ({ src: `/sky/${DECOR[i % DECOR.length]}.webp`, x: 40 + rnd() * (TRIAL_WORLD - 80), y: 40 + rnd() * (TRIAL_WORLD - 80), s: 0.7 + rnd() * 0.7 }));
   }, [id]);
 
   async function openChest(i: number) {
@@ -153,8 +154,18 @@ export function Trial({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // The trial's own creepy loop; the app's background music keeps quiet meanwhile.
   useEffect(() => {
-    const tm = setTimeout(() => setIntro(false), 4500);
+    bgMusic.hold(true);
+    const loop = sfx.creep();
+    return () => {
+      loop.stop();
+      bgMusic.hold(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    const tm = setTimeout(() => setIntro(false), 5000);
     return () => clearTimeout(tm);
   }, []);
 
@@ -210,6 +221,7 @@ export function Trial({ id }: { id: string }) {
 
   if (!t) return <div className="page trial"><p className="rcard__muted">Открываем испытание…</p></div>;
   const opened = t.chests.filter((c) => c.opened).length;
+  const total = t.chests.length;
 
   const content = (c: ChestContent | null) => {
     if (!c) return null;
@@ -287,9 +299,10 @@ export function Trial({ id }: { id: string }) {
           </span>
         </div>
 
+        <div className="tdark" aria-hidden="true" />
         <div className="thud">
           <span>
-            Сундуки <b>{opened}/{TRIAL_CHESTS}</b>
+            Сундуки <b>{opened}/{total}</b>
           </span>
           <span className="thud__timer">{t.result ? 'Готово' : <Countdown to={t.endsAt} format={formatCountdown} />}</span>
         </div>
@@ -302,14 +315,14 @@ export function Trial({ id }: { id: string }) {
 
         {intro && !t.result && (
           <div className="tintro" onPointerDown={() => setIntro(false)}>
-            <b>Ты в Испытании!</b>
-            <span>Веди джойстиком (или тапни по миру) к сундукам — стрелка показывает ближайший. Открой все {TRIAL_CHESTS}: в них твой лут.</span>
+            <b>Испытание началось…</b>
+            <span>Тут темно. Веди джойстиком (или тапни) — стрелка ведёт к ближайшему сундуку. Собери все {total}: в каждом кусок твоего лута.</span>
           </div>
         )}
 
         {t.result && (
           <div className={cx('tresult', t.result.mult >= 1 ? 'is-win' : 'is-lose')} onPointerDown={(e) => e.stopPropagation()}>
-            <b>{t.result.mult >= 1 ? 'Окуп!' : 'Часть вернулась'}</b>
+            <b>{t.result.mult >= 1 ? 'Ты выбрался с лутом!' : 'Ты выбрался…'}</b>
             <span>
               x{String(t.result.mult).replace('.', ',')} · {formatCoins(t.result.payout)} B за {stake?.name ?? 'брейнрота'} ({formatCoins(t.stake.value)} B)
             </span>

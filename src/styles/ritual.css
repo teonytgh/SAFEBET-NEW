@@ -172,3 +172,34 @@
 .tresult b { font: 900 22px/1 var(--font-display); color: var(--ritual-ember); }
 .tresult.is-lose { border-color: var(--line); }
 .tresult.is-lose b { color: var(--text); }
+
+/* ---------- Trial: the scary night (2026-11-09, the owner: «в страшном стиле, оч тайная») ---------- */
+.tview { background: var(--trial-ground-b); border-color: var(--trial-blood); box-shadow: 0 0 34px var(--trial-blood-glow); }
+.tworld {
+  background:
+    radial-gradient(circle at 50% 50%, var(--trial-blood-glow), transparent 9%),
+    repeating-linear-gradient(32deg, oklch(0 0 0 / 0.18) 0 22px, transparent 22px 44px),
+    linear-gradient(160deg, var(--trial-ground-a), var(--trial-ground-b));
+  box-shadow: inset 0 0 0 8px oklch(0.06 0.02 20);
+}
+.tworld__runes { stroke: var(--trial-blood); opacity: 0.9; }
+.tworld__decor { filter: brightness(0.7) saturate(0.45) hue-rotate(-25deg); width: 3.4%; }
+.tguard { filter: grayscale(0.85) brightness(0.55) contrast(1.2); }
+.tguard img { width: 92px; height: 92px; }
+.tguard small { color: var(--trial-blood); background: oklch(0 0 0 / 0.75); }
+.tchest { width: 4.6%; }
+.tchest:not(.is-open)::before { background: radial-gradient(circle, var(--trial-candle), transparent 65%); }
+/* The light: a circle around you, the rest of the night stays dark (static — the camera keeps you in the middle). */
+.tdark {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 0, transparent 30%, oklch(0.05 0.02 20 / 0.35) 45%, oklch(0.03 0.02 20 / 0.82) 72%);
+}
+.thud span { background: oklch(0.05 0.02 20 / 0.75); border: 1px solid var(--trial-blood); }
+.thud b, .thud__timer { color: var(--trial-candle-ink); }
+.tintro { background: oklch(0.07 0.03 20 / 0.94); border-color: var(--trial-blood); }
+.tintro b { color: var(--trial-blood-bright); letter-spacing: 0.04em; }
+.tresult { background: oklch(0.07 0.03 20 / 0.95); border-color: var(--trial-blood); }
+.tresult b { color: var(--trial-candle-ink); }
+.tplayer__arrow { border-left-color: var(--trial-candle-ink); }
+.tstick { background: radial-gradient(circle, oklch(0 0 0 / 0.2), oklch(0 0 0 / 0.45)); border-color: var(--trial-blood); }
+.tstick__knob { border-color: var(--trial-blood-bright); }

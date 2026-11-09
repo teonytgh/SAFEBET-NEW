@@ -249,6 +249,99 @@ export const sfx = {
       },
     };
   },
+  /**
+   * «Испытание» (2026-11-09, the owner: «жуткая музыка, оч тайная»): our own creepy loop, synthesised — a low drone a
+   * minor second apart breathing through a slow filter, a far-off whistle sliding a tritone, a heartbeat, and now and
+   * then a metal creak. `stop()` fades it out.
+   */
+  creep: (): { stop: () => void } => {
+    const ac = audio();
+    if (!ac) return { stop: () => {} };
+    const out = ac.createGain();
+    out.gain.value = 0.0001;
+    out.gain.setTargetAtTime(1, ac.currentTime, 1.2);
+    out.connect(dest(ac));
+    const nodes: AudioScheduledSourceNode[] = [];
+    // Drone: 55 Hz and a minor second above, through a lowpass that breathes.
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 260;
+    lp.Q.value = 6;
+    const droneGain = ac.createGain();
+    droneGain.gain.value = 0.05;
+    lp.connect(droneGain).connect(out);
+    for (const f of [55, 58.27, 82.4]) {
+      const o = ac.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.connect(lp);
+      o.start();
+      nodes.push(o);
+    }
+    const lfo = ac.createOscillator();
+    lfo.frequency.value = 0.07;
+    const lfoAmt = ac.createGain();
+    lfoAmt.gain.value = 170;
+    lfo.connect(lfoAmt).connect(lp.frequency);
+    lfo.start();
+    nodes.push(lfo);
+    // A far whistle wandering between a tritone, with a slow vibrato.
+    const wh = ac.createOscillator();
+    wh.type = 'sine';
+    wh.frequency.value = 740;
+    const vib = ac.createOscillator();
+    vib.frequency.value = 4.5;
+    const vibAmt = ac.createGain();
+    vibAmt.gain.value = 6;
+    vib.connect(vibAmt).connect(wh.frequency);
+    const whGain = ac.createGain();
+    whGain.gain.value = 0.0001;
+    wh.connect(whGain).connect(out);
+    wh.start();
+    vib.start();
+    nodes.push(wh, vib);
+    // Wind under it all.
+    const wind = ac.createBufferSource();
+    wind.buffer = noiseBuffer(ac);
+    wind.loop = true;
+    const wf = ac.createBiquadFilter();
+    wf.type = 'lowpass';
+    wf.frequency.value = 420;
+    const wg = ac.createGain();
+    wg.gain.value = 0.025;
+    wind.connect(wf).connect(wg).connect(out);
+    wind.start();
+    nodes.push(wind);
+    let beat = 0;
+    const timer = window.setInterval(() => {
+      const t = ac.currentTime;
+      beat++;
+      // Heartbeat: two low thumps.
+      if (beat % 2 === 0) {
+        tone({ freq: 62, to: 40, type: 'sine', dur: 0.18, vol: 0.12, out });
+        tone({ freq: 58, to: 38, type: 'sine', dur: 0.16, vol: 0.08, delay: 0.24, out });
+      }
+      // Now and then the whistle slides up a tritone and back.
+      if (beat % 7 === 3) {
+        const f = [622, 740, 880][beat % 3]!;
+        wh.frequency.setTargetAtTime(f, t, 0.4);
+        whGain.gain.setTargetAtTime(0.018, t, 0.6);
+        whGain.gain.setTargetAtTime(0.0001, t + 2.2, 0.8);
+      }
+      // A metal creak somewhere.
+      if (beat % 11 === 5) burst({ dur: 0.9, vol: 0.05, from: 900, to: 300, type: 'bandpass', out });
+    }, 900);
+    let stopped = false;
+    return {
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        window.clearInterval(timer);
+        out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.4);
+        for (const n of nodes) n.stop(ac.currentTime + 2);
+      },
+    };
+  },
   /** A sword cutting the air. */
   swing: () => burst({ dur: 0.18, vol: 0.09, from: 1800, to: 5200, type: 'bandpass' }),
   /** A sword landing. */

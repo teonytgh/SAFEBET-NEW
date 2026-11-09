@@ -27,10 +27,35 @@ export const RITUAL_MULTS: readonly [mult: number, weight: number][] = [
   [1.25, 16],
   [1.5, 11],
 ];
-export const RITUAL_TRIAL_MS = 90_000;
-export const TRIAL_CHESTS = 3;
-/** The trial world is a square of WORLD × WORLD units. */
-export const TRIAL_WORLD = 1000;
+export const RITUAL_TRIAL_MS = 150_000;
+/** Most chests a trial scatters (the loot comes in small brainrots, one a chest, plus the coin change). */
+export const TRIAL_CHESTS = 10;
+/** The trial world is a square of WORLD × WORLD units (the owner: «много ходил»). */
+export const TRIAL_WORLD = 1600;
+
+/**
+ * The owner: «по маленьким брейнам лутал». The trial's value is handed out as several cheap brainrots (each a chest)
+ * plus the change in coins — the sum is exactly the value. `items` sorted by price ascending; `rand` in [0, 1).
+ */
+export function splitLoot<T extends { id: string; price: number }>(value: number, items: readonly T[], rand: () => number): { pieces: T[]; coins: number } {
+  const pieces: T[] = [];
+  let left = Math.round(value * 100) / 100;
+  const n = 6 + Math.floor(rand() * 3);
+  for (let i = 0; i < n && left > 0; i++) {
+    const share = i === n - 1 ? left : (left / (n - i)) * (0.6 + 0.8 * rand());
+    const fit = items.filter((b) => b.price <= share && b.price <= left);
+    if (!fit.length) continue;
+    const near = fit.filter((b) => b.price >= share * 0.4);
+    const pool = near.length ? near : fit.slice(-3);
+    const b = pool[Math.floor(rand() * pool.length)]!;
+    pieces.push(b);
+    left = Math.round((left - b.price) * 100) / 100;
+  }
+  return { pieces, coins: Math.max(0, left) };
+}
+
+/** The four big ones stand in the trial world as statues — scenery, never loot. */
+export const TRIAL_GUARDIANS = ['strawberry-elephant', 'skibidi-toilet', 'john-pork', 'headless-horseman'];
 
 export interface RitualConfig {
   /** The secret's price band (B). */
