@@ -9,6 +9,7 @@ import { catalogQuery, serverOffset } from '../../api/queries';
 import { EVENT_INFO, type EventId } from '../../../shared/events';
 import { RITUAL_FRESH_MS, type RitualView } from '../../../shared/ritual';
 import { api } from '../../api/client';
+import { navigate } from '../../lib/router';
 import { cx } from '../../lib/format';
 import { sfx } from '../../lib/sound';
 import { haptic } from '../../lib/telegram';
@@ -64,6 +65,12 @@ export function RitualFx() {
   const last = !a ? b : !b ? a : a.at >= b.at ? a : b;
   const image = useMemo(() => data?.brainrots.find((b) => b.id === last?.brainrotId)?.image ?? null, [data, last]);
   const m = useMoment(last?.at, 'brainrotcrash:ritual-seen', 6200, () => {
+    // A participant (wherever they are in the app) goes to their trial when the animation ends.
+    void api<RitualView>('/api/ritual')
+      .then((v) => {
+        if (v.myTrial) setTimeout(() => navigate('trial', String(v.myTrial)), 5400);
+      })
+      .catch(() => null);
     sfx.charge(2.1);
     setTimeout(() => {
       sfx.boom();

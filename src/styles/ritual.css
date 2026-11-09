@@ -104,46 +104,71 @@
 .rdrops__item.is-guard { opacity: 0.75; }
 .rdrops__item.is-guard b { color: var(--text-3); }
 
-/* ---------- The trial world ---------- */
-.trial { display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(var(--nav-h, 0px) + 16px); }
-.trial__head { display: flex; align-items: center; justify-content: space-between; }
-.trial__head h1 { margin: 0; font: 900 24px/1.1 var(--font-display); }
-.trial__timer { font: 900 18px/1 var(--font-display); color: var(--ritual-ember); font-variant-numeric: tabular-nums; }
-.tworld {
-  position: relative; width: min(100%, 520px); aspect-ratio: 1; margin: 0 auto; border-radius: 18px; overflow: hidden; touch-action: none; user-select: none;
-  background:
-    radial-gradient(circle at 50% 50%, var(--ritual-bg-a), transparent 38%),
-    repeating-linear-gradient(45deg, oklch(0.24 0.05 150 / 0.35) 0 14px, transparent 14px 28px),
-    linear-gradient(160deg, oklch(0.32 0.07 150), oklch(0.2 0.05 160));
+/* ---------- The trial world (2026-11-09 v2: camera follows you, joystick, arrow to the nearest chest) ---------- */
+.trial { display: flex; flex-direction: column; gap: 8px; padding-bottom: calc(var(--nav-h, 0px) + 12px); }
+.tview {
+  position: relative; width: 100%; height: min(72vh, 620px); min-height: 380px; overflow: hidden; border-radius: 18px;
+  touch-action: none; user-select: none; -webkit-user-select: none; background: oklch(0.2 0.05 160);
   border: 2px solid var(--ritual-rune); box-shadow: 0 0 30px var(--ritual-glow);
 }
-.tworld__runes { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--ritual-rune); stroke-width: 0.8; opacity: 0.7; pointer-events: none; }
-.tworld__decor { position: absolute; width: 9%; pointer-events: none; }
-.tguard { position: absolute; transform: translate(-50%, -60%); display: flex; flex-direction: column; align-items: center; pointer-events: none; filter: grayscale(0.55) brightness(0.9); }
-.tguard img { width: 64px; height: 64px; object-fit: contain; }
+.tworld {
+  position: absolute; left: 0; top: 0; will-change: transform;
+  background:
+    radial-gradient(circle at 50% 50%, var(--ritual-bg-a), transparent 14%),
+    repeating-linear-gradient(45deg, oklch(0.24 0.05 150 / 0.35) 0 18px, transparent 18px 36px),
+    linear-gradient(160deg, oklch(0.34 0.08 150), oklch(0.22 0.05 160));
+  box-shadow: inset 0 0 0 6px oklch(0.15 0.04 160);
+}
+.tworld__runes { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--ritual-rune); stroke-width: 0.6; opacity: 0.8; pointer-events: none; }
+.tworld__decor { position: absolute; width: 4.5%; pointer-events: none; }
+.tguard { position: absolute; transform: translate(-50%, -60%); display: flex; flex-direction: column; align-items: center; pointer-events: none; filter: grayscale(0.5) brightness(0.9); }
+.tguard img { width: 84px; height: 84px; object-fit: contain; }
 .tguard small { font: 800 9px/1 var(--font-display); padding: 2px 5px; border-radius: 6px; background: oklch(0 0 0 / 0.55); color: var(--text-2); }
-.tchest { position: absolute; width: 13%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.tchest__svg { width: 100%; height: auto; filter: drop-shadow(0 4px 6px oklch(0 0 0 / 0.5)); }
+.tchest { position: absolute; width: 6.5%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.tchest:not(.is-open)::before { content: ''; position: absolute; inset: -40%; border-radius: 50%; background: radial-gradient(circle, oklch(0.85 0.15 85 / 0.45), transparent 65%); }
+.tchest__svg { position: relative; width: 100%; height: auto; filter: drop-shadow(0 4px 6px oklch(0 0 0 / 0.5)); }
 .tchest__body { fill: oklch(0.45 0.1 50); }
 .tchest__band { fill: var(--neon-gold, gold); }
 .tchest__top { fill: oklch(0.5 0.11 45); }
 .tchest__lock { fill: var(--neon-gold, gold); }
 .tchest__lid { transform-origin: 32px 24px; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
 .tchest__lid.is-open { transform: translateY(-6px) rotate(-28deg); }
-.tchest__loot { margin-top: 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 6px; border-radius: 8px; background: oklch(0 0 0 / 0.65); animation: rseat-pop 0.4s cubic-bezier(0.16, 1, 0.3, 1); white-space: nowrap; }
+.tchest__loot { position: relative; margin-top: 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 6px; border-radius: 8px; background: oklch(0 0 0 / 0.7); animation: rseat-pop 0.4s cubic-bezier(0.16, 1, 0.3, 1); white-space: nowrap; }
 @keyframes rseat-pop { from { transform: scale(0.4); opacity: 0; } }
-.tchest__loot img { width: 40px; height: 40px; object-fit: contain; }
-.tchest__loot b { display: inline-flex; align-items: center; gap: 3px; font: 800 10px/1.1 var(--font-display); color: var(--neon-gold, gold); max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
-.tchest__loot--mult b { font-size: 16px; color: var(--ritual-ember); }
-.tplayer {
-  position: absolute; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -85%); pointer-events: none;
-  transition-property: left, top; transition-timing-function: linear; transition-duration: 0.95s;
-}
+.tchest__loot img { width: 44px; height: 44px; object-fit: contain; }
+.tchest__loot b { display: inline-flex; align-items: center; gap: 3px; font: 800 10px/1.1 var(--font-display); color: var(--neon-gold, gold); max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+.tchest__loot--mult b { font-size: 18px; color: var(--ritual-ember); }
+.tplayer { position: absolute; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -85%); pointer-events: none; transition: left 0.95s linear, top 0.95s linear; }
+.tplayer.is-me { transition: none; z-index: 2; }
 .tplayer img, .tplayer i { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--ritual-rune); background: var(--ritual-bg-a); display: grid; place-items: center; font-style: normal; font-weight: 900; }
-.tplayer.is-me img { width: 48px; height: 48px; border-radius: 0; border: 0; background: none; object-fit: contain; filter: drop-shadow(0 4px 4px oklch(0 0 0 / 0.5)); }
+.tplayer.is-me img { width: 56px; height: 56px; border-radius: 0; border: 0; background: none; object-fit: contain; filter: drop-shadow(0 4px 4px oklch(0 0 0 / 0.5)); }
 .tplayer small { font: 800 9px/1 var(--font-display); padding: 2px 5px; border-radius: 6px; background: oklch(0 0 0 / 0.6); white-space: nowrap; }
 .tplayer.is-me small { background: var(--ritual-ember); color: oklch(0.2 0.03 40); }
-.tresult { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 14px; border-radius: 16px; background: var(--surface-1); border: 2px solid var(--ritual-ember); animation: rseat-pop 0.4s ease-out; }
+.tplayer__arrow {
+  position: absolute; left: 50%; top: 55%; width: 0; height: 0; margin: -10px 0 0 -8px; opacity: 0;
+  border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-left: 18px solid var(--neon-gold, gold);
+  filter: drop-shadow(0 0 4px oklch(0 0 0 / 0.6)); transform-origin: 8px 10px;
+}
+.thud { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+.thud span { padding: 6px 10px; border-radius: 10px; background: oklch(0 0 0 / 0.6); font: 800 13px/1 var(--font-display); }
+.thud b { color: var(--neon-gold, gold); }
+.thud__timer { color: var(--ritual-ember); font-variant-numeric: tabular-nums; }
+.tstick {
+  position: absolute; left: 18px; bottom: 18px; width: 118px; height: 118px; border-radius: 50%; touch-action: none;
+  background: radial-gradient(circle, oklch(1 0 0 / 0.08), oklch(1 0 0 / 0.16)); border: 2px solid oklch(1 0 0 / 0.35);
+  display: grid; place-items: center;
+}
+.tstick__knob { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(180deg, var(--neon-red-top), var(--neon-red-bottom)); border: 2px solid var(--neon-gold, gold); box-shadow: 0 4px 12px oklch(0 0 0 / 0.5); pointer-events: none; }
+.tintro {
+  position: absolute; left: 12px; right: 12px; top: 50px; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px;
+  background: oklch(0.12 0.04 295 / 0.92); border: 2px solid var(--ritual-ember); text-align: center; animation: rseat-pop 0.4s ease-out;
+}
+.tintro b { font: 900 18px/1.1 var(--font-display); color: var(--ritual-ember); }
+.tintro span { font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.tresult {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 14px;
+  border-radius: 16px; background: oklch(0.12 0.04 295 / 0.94); border: 2px solid var(--ritual-ember); animation: rseat-pop 0.4s ease-out;
+}
 .tresult b { font: 900 22px/1 var(--font-display); color: var(--ritual-ember); }
 .tresult.is-lose { border-color: var(--line); }
 .tresult.is-lose b { color: var(--text); }

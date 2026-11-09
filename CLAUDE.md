@@ -916,9 +916,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   price × a multiplier from `RITUAL_MULTS` (0.4 26 % / 0.8 25 % / 1 22 % / 1.25 16 % / 1.5 11 % → okup 49 %, ≈ 0.89 average,
   never above ×1.5 — the owner's cap) drawn with their own «Честная игра» pair, paid AT ONCE (`payoutFor` over the
   catalog incl. mutants + change in coins). It is a stake, never free coins, so twinks can't farm it. `#/trial/<id>`
-  (src/pages/Trial.tsx): a tap-to-walk world (rune circle, sky sprites as decor, the other participants' positions polled
-  every second via `ritual_trials.pos_x/y`), three chests reveal brainrot / coins / the multiplier; the page says the
-  payout is already decided. Optional x2 luck for everybody (`luckMin`, default 15; refused under «Без окупа»), the
+  (src/pages/Trial.tsx, v2 after the owner's «попал в игру и нихуя не поняли, сделай джойстик»): a camera follows you over a
+  world bigger than the screen (VIEW 480 of 1000 units), a joystick bottom-left (or tap a spot), a gold arrow at your feet
+  points to the nearest closed chest, walking onto a chest opens it, «Сундуки n/3» + the timer on top, a one-line intro
+  card; one rAF loop writes transforms to the DOM. The other participants' positions are polled every second
+  (`ritual_trials.pos_x/y`). Every participant is sent there by `RitualFx` (asks `/api/ritual` for `myTrial`) wherever
+  they are in the app. Three chests reveal brainrot / coins / the multiplier; the page says the payout is already decided. Optional x2 luck for everybody (`luckMin`, default 15; refused under «Без окупа»), the
   `RitualFx` animation for everybody, then the circle sleeps (`cooldownMin` 30) and a new secret is drawn (unless an
   admin pinned one). Wrong brainrots open hints for everybody (0/5/15/30). «Что может выпасть» sheet: the brainrots up to ×1.5
   of the band's top (no odds). The owner asked to also list Strawberry Elephant, Skibidi Toilet, John
