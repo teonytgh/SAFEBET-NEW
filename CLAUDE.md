@@ -895,7 +895,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - «Brainrot Flight» (a 3D plane game on coin bets, 2026-11-09) was REMOVED the same day at the owner's word («удали его
   крч не будем его добавлять»): page, scene, models, server, routes, admin section and the three.js deps are gone; the
   Worker migration `flight` (table `flight_rounds`, setting `flight`) stays applied as history and the danger zone still
-  wipes that table. The owner also said «деплой не делай сам скажу»: push to production only on his word.
+  wipes that table. Later the same day the owner took «деплой не делай сам» back: «делай всегда автодеплой» —
+  finished, tested work goes to production as before.
 - 2026-11-09 header / promo / support (the owner: «автопромо спиздили у другого бота — измени полностью»): the auto-promo
   is our own coupon `.apromo2` (Home.tsx, pages.css): a red stub with Sammyni Fatini (`/brainrots/sammyni-fatini.webp` —
   the owner's red voxel mascot, «наш маскот») peeking over it and a gold «+N% к депу» stamp, a perforation, the code in
