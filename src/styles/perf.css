@@ -227,11 +227,11 @@
 /* «Бонусы»: a rainbow sheen sliding through (one wide layer moved by transform, a long cycle). */
 .nav__link--bonus::after {
   content: ''; position: absolute; inset: 0 -100% 0 -100%; z-index: 0; pointer-events: none; opacity: 0.32;
-  background: linear-gradient(90deg, #ff4d5e, #ffb84d, #fff04d, #5de08a, #33c7ff, #b06bff, #ff5ec4, #ff4d5e, #ffb84d, #fff04d, #5de08a, #33c7ff, #b06bff, #ff5ec4);
+  background: linear-gradient(90deg, #c8202e, #ff7a3d, #ffc94d, #c8202e, #ff7a3d, #ffc94d, #c8202e);
   animation: nav-rainbow 9s linear infinite;
 }
 .nav__link--bonus > * { position: relative; z-index: 1; }
-.nav__link--bonus { box-shadow: inset 0 0 0 1px #ff5ec4 !important; }
+.nav__link--bonus { box-shadow: inset 0 0 0 1px #ffc94d !important; }
 @keyframes nav-rainbow { from { transform: translateX(0); } to { transform: translateX(33.3%); } }
 @media (prefers-reduced-motion: reduce) { .nav__link--bonus::after { animation: none; } }
 

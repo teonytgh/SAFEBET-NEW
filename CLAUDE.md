@@ -938,12 +938,20 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   page is open, background music held (`bgMusic.hold`).
 - «Ракета» (2026-11-09, the owner's drawing: «проект внутри ракеты», and «ракетная капсула» instead of a competitor's
   arcade cabinet in the upgrader): `main.page.rocket-hull` (App.tsx) carries the rocket's nose on top
-  (`public/rocket/nose.webp`; low on the games in `COMPACT_NOSE`, so they still fit a phone), the hull's red sides with
-  gold rivets (`::before/::after`, static gradients) and the tail with fins and a flame at the bottom (`tail.webp`).
+  (`public/rocket/nose.webp`; low on the games in `COMPACT_NOSE`, so they still fit a phone) and the tail with fins and a
+  flame at the bottom (`tail.webp`). The hull's red side rails were REMOVED the same evening (the owner: «убери это»,
+  «очень лагает»): page-tall pseudo-elements with a shadow made scrolling janky (p95 33 → 16.8 ms at 4× throttle);
+  no filters on the rocket pictures either.
   The upgrader's stake and target are `Ship`s: a short capsule whose porthole is a HOLE (holdout) — the rarity glow and
   the brainrot sit behind it (`ship__window`, centre/radius from the render's capsule.json); the stake stands on a pad
   (`capsule-pad.webp`), the target lifts off (`capsule-fly.webp`). Art: `scripts/blender/rocket_shell.py` →
   `rocket_post.py`; styles `src/styles/rocket.css` (loaded last), tokens `--rocket-*`.
+- Menu + bottom bar (2026-11-09 evening, the owner's reference): the menu planks are red (`--menu-liquid-*`,
+  `--menu-blob-*` tokens; «Бонусы» red with a red/gold sheen), every stake game sits behind ONE «Игровые режимы» button
+  that unfolds a 2-column grid (`GAMES` in SideMenu.tsx: Апгрейд, Краш, Мины, FUSE, Дайсы, Батлы — picture, name,
+  one line; open by default on a game page); the bottom bar's upgrader button is a round red disc with a gold ring
+  (rocket.css). «Бонусы» → the bonus code card is the owner's picture rebuilt (`.bnc--code2`, art cropped from it:
+  `public/bonus/code-art.webp`), «Подтвердить →».
 - «Админ-машина» (2026-11-09, like the game's hourly Admin Machine; `shared/adminMachine.ts`, `server/adminMachine.ts`,
   setting `admin_machine`, on by default): in the first 5 minutes of every hour the tick rolls one event of the pool
   (default x2 luck, x4 luck, Raining Tacos, FUSE and upgrader looks) and switches it on for `minutes` (20) — luck is real,

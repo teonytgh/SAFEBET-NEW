@@ -79,14 +79,18 @@ export function Bonuses() {
         </a>
       </nav>
 
-      <article className="bnc bnc--code">
+      {/* 2026-11-09: the owner's own picture of this card (art cropped from it: public/bonus/code-art.webp). */}
+      <article className="bnc bnc--code2">
         <div className="bnc__copy">
           <p className="bnc__kicker">Бонус-код</p>
           <h2 className="bnc__title">Есть код? Вводи</h2>
-          <p className="bnc__text">Коды из канала, от партнёров и друзей. Код друга сделает тебя его рефералом — и даст реферальный кейс, если он у тебя ещё не был.</p>
         </div>
-        {art('los-hackers') && <img className="bnc__art bnc__art--code" src={art('los-hackers')} alt="" />}
-        <PromoForm inline cta="Применить" placeholder="Бонус-код" onDone={() => void queryClient.invalidateQueries({ queryKey: ['bonuses'] })} />
+        <img className="bnc__art" src="/bonus/code-art.webp" alt="" width={520} height={508} decoding="async" />
+        <p className="bnc__text">Коды из канала, от партнёров и друзей. Код друга сделает тебя его рефералом — и даст реферальный кейс, если он у тебя ещё не был.</p>
+        <p className="bnc__field">
+          <Icon name="gift" size={22} /> Бонус-код
+        </p>
+        <PromoForm inline cta="Подтвердить →" placeholder="Введите код" onDone={() => void queryClient.invalidateQueries({ queryKey: ['bonuses'] })} />
       </article>
 
       <div className="bcases">

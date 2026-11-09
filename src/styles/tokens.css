@@ -129,11 +129,11 @@
   --neon-glass-line: oklch(0.84 0.15 85 / 0.35);
   --neon-ink: oklch(0.99 0.01 85);
   /* Menu buttons (2026-11-08, the owner: «приятный жидкий фиолетовый»): the base and three blobs that drift. */
-  --menu-liquid-top: oklch(0.4 0.15 292);
-  --menu-liquid-bottom: oklch(0.27 0.12 288);
-  --menu-blob-1: oklch(0.7 0.21 310 / 0.95);
-  --menu-blob-2: oklch(0.6 0.2 272 / 0.9);
-  --menu-blob-3: oklch(0.68 0.21 340 / 0.75);
+  --menu-liquid-top: oklch(0.42 0.17 25);
+  --menu-liquid-bottom: oklch(0.26 0.12 22);
+  --menu-blob-1: oklch(0.62 0.2 30 / 0.6);
+  --menu-blob-2: oklch(0.55 0.2 15 / 0.55);
+  --menu-blob-3: oklch(0.75 0.15 70 / 0.4);
   /* The free case row on home (2026-11-08): a violet night card with an orange label. */
   --free-row-bg: oklch(0.22 0.05 290);
   --free-row-line: oklch(0.42 0.06 30 / 0.6);
@@ -271,4 +271,5 @@
   --rocket-floor: oklch(0.6 0.16 50 / 0.12);
   --rocket-window: oklch(0.14 0.03 270);
   --rocket-window-glow: oklch(0.3 0.06 270);
+  --rocket-disc-hi: oklch(0.72 0.18 35);
 }

@@ -8,23 +8,29 @@ import { useCatalog, useMe } from '../api/queries';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
+import { useState } from 'react';
+
+/** Every stake game behind one «Игровые режимы» button (2026-11-09, the owner's reference): a 2-column grid. */
+const GAMES: { route: RouteName; label: string; hint: string }[] = [
+  { route: 'upgrader', label: 'Апгрейд', hint: 'Улучшай брейнротов' },
+  { route: 'crash', label: 'Краш', hint: 'Забери до взрыва' },
+  { route: 'mines', label: 'Мины', hint: 'Обойди все мины' },
+  { route: 'fuse', label: 'FUSE', hint: 'Сплавь в одного' },
+  { route: 'dice', label: 'Дайсы', hint: 'Бросай и выигрывай' },
+  { route: 'battle', label: 'Батлы', hint: 'Сражайся с игроками' },
+];
+const GAME_ROUTES = new Set<RouteName>(GAMES.map((g) => g.route));
 
 /** Each menu button has its own colour (2026-11-04, the owner: «укрась меню, каждая кнопка выделялась красиво»). */
 const ITEM_COLOR: Partial<Record<RouteName, string>> = {
   home: '#ffc94d',
-  upgrader: '#ff8a2a',
-  battle: '#ff4d5e',
-  dice: '#b06bff',
-  crash: '#33c7ff',
-  mines: '#ff6f3c',
-  ritual: '#b26bff',
-  fuse: '#5de08a',
-  bonuses: '#ff5ec4',
-  quests: '#4d9bff',
+  bonuses: '#ffd84d',
+  quests: '#ff9f43',
+  achievements: '#ffc94d',
   pass: '#ffd84d',
-  giveaways: '#ff7ad9',
-  faq: '#a7b3c7',
-  referrals: '#3fe0c5',
+  giveaways: '#ff9f43',
+  faq: '#ffd9a8',
+  referrals: '#ffc94d',
 };
 
 export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; fresh?: boolean; tag?: string }[] = [
@@ -87,6 +93,25 @@ function MenuContent() {
   const walletShown = user.walletMode === 'demo' ? user.demoBalance : Math.max(0, Math.round((user.balance - user.demoBalance) * 100) / 100);
   const route = useRoute();
   const { sky, squid } = useCatalog();
+  const [games, setGames] = useState(() => GAME_ROUTES.has(route.name));
+
+  const renderItem = (item: (typeof NAV)[number]) => (
+    <li key={item.route}>
+      <a
+        href={routeHref(item.route)}
+        className={cx('nav__link', 'nav__link--item', item.route === 'bonuses' && 'nav__link--bonus')}
+        style={{ '--item-c': ITEM_COLOR[item.route] ?? 'var(--ember, var(--accent))' } as React.CSSProperties}
+        aria-current={route.name === item.route ? 'page' : undefined}
+        onClick={closeMenu}
+      >
+        {/* A brainrot per menu item (2026-11-06, the owner: «брейны поставь в меню»). */}
+        <img className="nav__icon nav__icon--3d" src={`/brainrots/${MENU_ART[item.route] ?? 'meowl'}.webp`} alt="" width={34} height={34} />
+        <span>{item.label}</span>
+        {item.soon && <span className="nav__soon">скоро</span>}
+        {item.tag && <span className="nav__soon nav__tag">{item.tag}</span>}
+      </a>
+    </li>
+  );
 
   return (
     <>
@@ -138,23 +163,29 @@ function MenuContent() {
               </a>
             </li>
           )}
-          {NAV.map((item) => (
-            <li key={item.route}>
-              <a
-                href={routeHref(item.route)}
-                className={cx('nav__link', 'nav__link--item', item.route === 'bonuses' && 'nav__link--bonus')}
-                style={{ '--item-c': ITEM_COLOR[item.route] ?? 'var(--ember, var(--accent))' } as React.CSSProperties}
-                aria-current={route.name === item.route ? 'page' : undefined}
-                onClick={closeMenu}
-              >
-                {/* A brainrot per menu item (2026-11-06, the owner: «брейны поставь в меню»). */}
-                <img className="nav__icon nav__icon--3d" src={`/brainrots/${MENU_ART[item.route] ?? 'meowl'}.webp`} alt="" width={34} height={34} />
-                <span>{item.label}</span>
-                {item.soon && <span className="nav__soon">скоро</span>}
-                {item.tag && <span className="nav__soon nav__tag">{item.tag}</span>}
-              </a>
-            </li>
-          ))}
+          {NAV.filter((item) => item.route === 'home').map(renderItem)}
+          <li className="nav__games">
+            <button type="button" className="nav__link nav__link--item nav__link--games" aria-expanded={games} onClick={() => setGames((v) => !v)} style={{ '--item-c': '#ff9f43' } as React.CSSProperties}>
+              <img className="nav__icon nav__icon--3d" src="/brainrots/kraken.webp" alt="" width={34} height={34} />
+              <span>Игровые режимы</span>
+              <Icon name="chevronDown" className="nav__chev" size={18} />
+            </button>
+            {games && (
+              <div className="gmodes">
+                <p className="gmodes__title">Режимы игры</p>
+                {GAMES.map((g) => (
+                  <a key={g.route} className="gmode" href={routeHref(g.route)} aria-current={route.name === g.route ? 'page' : undefined} onClick={closeMenu}>
+                    <img className="gmode__icon" src={`/brainrots/${MENU_ART[g.route] ?? 'meowl'}.webp`} alt="" width={40} height={40} loading="lazy" />
+                    <span>
+                      <b>{g.label}</b>
+                      <small>{g.hint}</small>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </li>
+          {NAV.filter((item) => item.route !== 'home' && !GAME_ROUTES.has(item.route)).map(renderItem)}
           {user.media && (
             <li>
               <a href={routeHref('media')} className="nav__link nav__link--media" aria-current={route.name === 'media' ? 'page' : undefined} onClick={closeMenu}>
