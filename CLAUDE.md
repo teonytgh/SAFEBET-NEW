@@ -936,6 +936,14 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   exactly price × mult. World `TRIAL_WORLD` 1600, 150 s. Night look: `--trial-*` tokens, a static «flashlight» vignette
   `.tdark`, dimmed decor; music `sfx.creep()` (drone, tritone whistle, heartbeat, creaks; Web Audio) while the trial
   page is open, background music held (`bgMusic.hold`).
+- «Ракета» (2026-11-09, the owner's drawing: «проект внутри ракеты», and «ракетная капсула» instead of a competitor's
+  arcade cabinet in the upgrader): `main.page.rocket-hull` (App.tsx) carries the rocket's nose on top
+  (`public/rocket/nose.webp`; low on the games in `COMPACT_NOSE`, so they still fit a phone), the hull's red sides with
+  gold rivets (`::before/::after`, static gradients) and the tail with fins and a flame at the bottom (`tail.webp`).
+  The upgrader's stake and target are `Ship`s: a short capsule whose porthole is a HOLE (holdout) — the rarity glow and
+  the brainrot sit behind it (`ship__window`, centre/radius from the render's capsule.json); the stake stands on a pad
+  (`capsule-pad.webp`), the target lifts off (`capsule-fly.webp`). Art: `scripts/blender/rocket_shell.py` →
+  `rocket_post.py`; styles `src/styles/rocket.css` (loaded last), tokens `--rocket-*`.
 - «Админ-машина» (2026-11-09, like the game's hourly Admin Machine; `shared/adminMachine.ts`, `server/adminMachine.ts`,
   setting `admin_machine`, on by default): in the first 5 minutes of every hour the tick rolls one event of the pool
   (default x2 luck, x4 luck, Raining Tacos, FUSE and upgrader looks) and switches it on for `minutes` (20) — luck is real,

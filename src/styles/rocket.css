@@ -1,0 +1,171 @@
+/*
+ * «Ракета» (2026-11-09, the owner's drawing: «хочу чтоб проект находился внутри ракеты»). Every page is the inside of a
+ * rocket: the nose on top, the hull's red sides with gold rivets along the page, the tail with its flame at the bottom.
+ * Static pictures and gradients only (no loops). Art: scripts/blender/rocket_shell.py → public/rocket.
+ */
+.rocket-hull {
+  position: relative;
+  isolation: isolate;
+}
+
+.rocket-nose {
+  display: block;
+  width: calc(100% + 2 * var(--gutter));
+  max-width: none;
+  height: clamp(84px, 32vw, 170px);
+  margin: -14px calc(-1 * var(--gutter)) 6px;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 10px 14px var(--rocket-shadow));
+}
+
+.rocket-hull--compact .rocket-nose {
+  height: clamp(44px, 13vw, 70px);
+  margin-bottom: 2px;
+}
+
+.rocket-tail {
+  display: block;
+  width: calc(100% + 2 * var(--gutter));
+  max-width: none;
+  height: clamp(70px, 22vw, 150px);
+  margin: 18px calc(-1 * var(--gutter)) 0;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The hull's sides: a red metal strip with a gold edge and rivets, from under the nose to the tail. */
+.rocket-hull::before,
+.rocket-hull::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: clamp(60px, 22vw, 120px);
+  bottom: calc(40px + var(--hud-h, 0px) + env(safe-area-inset-bottom) + clamp(40px, 14vw, 100px));
+  width: 9px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, var(--rocket-rivet) 0 1.6px, transparent 2.2px) 0 0 / 9px 22px repeat-y,
+    linear-gradient(90deg, var(--rocket-gold) 0 1.5px, var(--rocket-red-dark) 1.5px, var(--rocket-red) 45%, var(--rocket-red-dark) calc(100% - 1.5px), var(--rocket-gold) calc(100% - 1.5px));
+  border-radius: 2px;
+  box-shadow: 0 0 12px var(--rocket-shadow);
+}
+
+.rocket-hull::before {
+  left: 3px;
+}
+
+.rocket-hull::after {
+  right: 3px;
+}
+
+/* ---------- Upgrader: the stake and the target in rocket capsules ---------- */
+.up-pair .slot.slot--rocket {
+  height: auto;
+  min-height: 0;
+  padding: 6px 6px 10px;
+  gap: 3px;
+  justify-content: flex-start;
+  border: 1px solid transparent;
+  background: radial-gradient(60% 45% at 50% 46%, var(--tier-soft, var(--rocket-glow)), transparent 72%);
+  box-shadow: none;
+  overflow: visible;
+}
+
+.up-pair .slot.slot--rocket.is-active {
+  border-color: var(--accent-line);
+  background:
+    radial-gradient(60% 45% at 50% 46%, var(--tier-soft, var(--rocket-glow)), transparent 72%),
+    linear-gradient(180deg, transparent 55%, var(--rocket-floor));
+}
+
+.up-pair .slot .ship {
+  position: relative;
+  display: block;
+  width: 129px;
+  height: 150px;
+  flex: none;
+}
+
+.up-pair .slot img.ship__hull {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px var(--rocket-shadow));
+  pointer-events: none;
+}
+
+/* Behind the porthole hole: the rarity glow and the brainrot. Centre/radius from capsule.json. */
+.ship__window {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 58.35%;
+  display: grid;
+  place-items: center;
+  width: 37%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  color: var(--text-3);
+  background: radial-gradient(circle at 50% 42%, var(--tier, var(--rocket-window-glow)), var(--rocket-window) 72%);
+}
+
+.ship--fly .ship__window {
+  top: 40.46%;
+}
+
+.slot.is-active .ship.is-empty .ship__window {
+  color: var(--accent);
+}
+
+.up-pair .slot .ship__window img:not(.coin) {
+  width: 92%;
+  height: 92%;
+  max-width: none;
+  object-fit: contain;
+  filter: none;
+}
+
+.ship.is-empty .ship__hull {
+  opacity: 0.72;
+}
+
+.ship__count {
+  position: absolute;
+  z-index: 2;
+  right: 2px;
+  top: 30%;
+  padding: 3px 6px;
+  border-radius: var(--r-pill);
+  font: 800 10px/1 var(--font-display);
+  color: var(--accent-ink, var(--on-accent));
+  background: var(--accent);
+}
+
+.up-pair .slot--rocket .slot__tier {
+  position: static;
+  margin-top: 2px;
+}
+
+/* PC: the page sits next to the sidebar — the nose and the tail stay inside the page's own width. */
+:root[data-layout='pc'] .rocket-nose,
+:root[data-layout='pc'] .rocket-tail {
+  width: 100%;
+  margin-inline: 0;
+}
+
+:root[data-layout='pc'] .rocket-hull::before {
+  left: calc(var(--gutter) + 1.5%);
+}
+
+:root[data-layout='pc'] .rocket-hull::after {
+  right: calc(var(--gutter) + 1.5%);
+}
