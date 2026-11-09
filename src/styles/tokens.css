@@ -235,3 +235,17 @@
   --pk-ghost-shade: oklch(0.8 0.05 270);
   --pk-ink: oklch(0.13 0.04 300);
 }
+
+/* Brainrot Flight (2026-11-09): the sky behind the 3D canvas and the HUD — the same in every palette (it's a scene). */
+:root {
+  --flight-sky-top: #2f6fc4;
+  --flight-sky-mid: #6fa6e3;
+  --flight-sky-low: #9fc4ef;
+  --flight-hud-bg: rgba(10, 14, 28, 0.62);
+  --flight-hud-ink: #ffffff;
+  --flight-hud-dim: rgba(255, 255, 255, 0.66);
+  --flight-gold: #ffcf4a;
+  --flight-win: #37d67a;
+  --flight-lose: #ff4d5e;
+  --flight-mult: #7fd1ff;
+}

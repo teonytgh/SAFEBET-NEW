@@ -31,6 +31,7 @@ import { HttpError, forbidden } from './errors';
 import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
 import * as games from './games';
+import { adminFlight, flightRound, flightState, playFlightRound, setFlightConfig } from './flight';
 import { broadcast, liveTicket, markViewer, publicOnline } from './live';
 import { buildMe } from './me';
 import { recentDrops } from './liveDrops';
@@ -116,6 +117,9 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/drops/live', access: 'user', handler: () => recentDrops() },
   { method: 'GET', path: '/api/online', access: 'user', handler: () => publicOnline() },
   { method: 'POST', path: '/api/case/open', access: 'user', withMe: true, handler: ({ v, body }) => games.openCase(v, body) },
+  { method: 'GET', path: '/api/flight', access: 'user', handler: ({ v }) => flightState(v) },
+  { method: 'POST', path: '/api/flight/play', access: 'user', withMe: true, handler: ({ v, body }) => playFlightRound(v, body) },
+  { method: 'GET', path: '/api/flight/round/:requestId', access: 'user', withMe: true, handler: ({ v, params }) => flightRound(v, params.requestId!) },
   { method: 'GET', path: '/api/case/opened/:requestId', access: 'user', withMe: true, handler: ({ v, params }) => games.openedCase(v, params.requestId!) },
   { method: 'POST', path: '/api/crash/start', access: 'user', withMe: true, handler: ({ v, body }) => startCrash(v, body) },
   { method: 'POST', path: '/api/crash/wait', access: 'user', withMe: true, handler: ({ v, body }) => waitCrash(v, body) },
@@ -228,6 +232,8 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/pass/buy', access: 'user', handler: ({ v }) => pass.buyPlus(v) },
   { method: 'GET', path: '/api/pass/orders/:id', access: 'user', handler: ({ v, params }) => pass.passOrderStatus(v, params.id!) },
   { method: 'POST', path: '/api/admin/shout', access: 'admin', handler: ({ v, body }) => admin.shout(v, body) },
+  { method: 'GET', path: '/api/admin/flight', access: 'admin', handler: () => adminFlight() },
+  { method: 'POST', path: '/api/admin/flight', access: 'admin', handler: ({ v, body }) => setFlightConfig(v, body) },
   { method: 'POST', path: '/api/admin/okup-cut', access: 'admin', handler: ({ v, body }) => admin.setOkupCut(v, body) },
   { method: 'POST', path: '/api/admin/top-drop/reset', access: 'admin', handler: ({ v }) => admin.resetTopDrop(v) },
   { method: 'POST', path: '/api/admin/immortal', access: 'admin', handler: ({ v, body }) => admin.setImmortal(v, body) },

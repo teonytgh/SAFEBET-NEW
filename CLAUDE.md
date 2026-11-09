@@ -125,7 +125,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `server/autoMigrate.ts` lists them (the .sql is bundled as text — wrangler `rules`, the `sql-text` plugin in
   vite.config.ts), runs them under an advisory lock from the tick and from the routes that need them, and records them
   in the same `_migrations` table — so they must be idempotent (IF NOT EXISTS); add each new one to its `MIGRATIONS` list
-  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations, mutation_art, mutation_prices, case_mutants, gears_chances, mutation_art2, media_loss). `handle()` also runs `ensureSchema()` once per
+  (so far: brainflip_refund, growth, tickets, case_configs, iteration35, demo, sky, squid, wager, sky_pool, pass, ref_once, wager_x2, crypto, random_ref_codes, first_deposit_media, media_levels, media_channels, media_coins, media_batch, crash_shared, mutations, mutation_art, mutation_prices, case_mutants, gears_chances, mutation_art2, media_loss, … flight). `handle()` also runs `ensureSchema()` once per
   isolate (errors only logged), so a fresh deploy has its tables before the first request needs them. Worker secrets (`wrangler secret put`): `BOT_TOKEN`, `DATABASE_URL`, `WIPE_PASSWORD`, `CRYPTO_PAY_TOKEN`, optional `YOUTUBE_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. This copy has no
   Hyperdrive binding: `DATABASE_URL` (transaction pooler, 6543) is the only way to the database. Webhook secret =
   HMAC-SHA256(bot token, "brainrotcrash-webhook") unless `WEBHOOK_SECRET` is set. Free CPU budget is ~10 ms per request: keep handlers light.
@@ -171,7 +171,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Выдача (`noWager`) and «Снять отыгрыш» (`POST /api/admin/users/:id/wager/clear`, logged `wager_clear`) — an admin
   could otherwise hand out coins that leave at once. Old players started at 0; the danger zone zeroes it. A new
   free credit must call `addWager(…, 'bonus')`; a new game only needs to record its drop.
-- Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`.
+- Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`. The one exception is Brainrot Flight (the owner's own spec, 2026-11-09): coin bets, ≥ 15 B.
 - Upgrader look (iteration 37, the owner's reference, Crash skin): compact (`--size: min(66vw, 252px)`, «он гигант»), a
   thin outer ring of ticks, a dark disc (`--gauge-disc`), the chance as an arc in the track (`--gauge-track`; gold → accent → red), a small arrow
   riding the track and pointing in, our BC mark in the middle with the chance under it; no stage light behind it.
@@ -892,3 +892,24 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   without its background); PC header has «Во весь экран» (`FullscreenButton` in Header.tsx: Telegram's Bot API 8.0
   fullscreen, else the browser's). Buttons/chips/tabs/switches restyled in `src/styles/brand-neon.css` (loaded last,
   `--neon-*` tokens): glossy red plates with a gold rim, dark glass with a gold edge; same places as before.
+- «Brainrot Flight» (2026-11-09, the owner's spec «полноценная 3D-игра, вдохновлённая Aviamasters»; `#/flight`, menu
+  «Brainrot Flight», rules `shared/flight.ts`, server `server/flight.ts`, Worker migration `flight` = table `flight_rounds`
+  + setting `flight` {enabled, rtp 0.94 (0.80…0.97, owners only), minBet ≥ 15 always, maxBet, maxWin}, admin «Flight»).
+  A coin bet (presets 15…5000, manual, ±) → ONE transaction: `spendCoins` (wallet mode, never below zero), the whole
+  flight drawn from the «Честная игра» pair with ONE nonce and draw i = HMAC(server, `client:nonce:i`) (`fairStream`,
+  `fairStreamMessage`), payout credited, `drops` row (game 'flight', coins; wagering plays down by the trigger), round
+  stored with the app's `requestId` (unique: a repeat returns the same flight, never charges twice; a lost answer →
+  `GET /api/flight/round/:requestId`). The animation only shows the stored script; leaving mid-flight loses nothing.
+  Rules: route of K steps; each step a brainrot (a REAL catalog brainrot within ±15 % of the table's value × bet, its
+  price added — never put in the inventory; none near → plain coins of that value), ×2…×5, a rocket (÷2) or sky; the
+  total starts at the bet, capped at ×250 / maxWin. Landing is ONE draw with `landChance = RTP / MEAN_TOTAL[speed]`; a
+  downed plane falls at a step drawn uniformly (no staged near-misses). Four speeds = volatility, equal RTP (Черепаха
+  ~63 % landings … Молния ~20 %, shown to players). `node scripts/flight-sim.mjs` (npx tsx) checks ≥ 1 000 000 rounds per
+  speed (≈ 94 % each). Not a HOUSE_GAME (no cashback / RevShare). 3D: our Blender models
+  (`scripts/blender/flight_models.py` → `public/flight/*.glb`, source `art/flight/flight_models.blend`: biplane with our
+  mascot pilot and a separate «Propeller», two carriers, clouds, rocket, ×2…×5 tokens, the pickup ring), React Three
+  Fiber scene `src/components/flight/FlightScene.tsx` (a lazy chunk, three.js ≈ 260 KB gz — loaded only on this page;
+  shader ocean, instanced particle pool for smoke/fire/spray, camera shake, everything from one clock in `useFrame`,
+  HUD written through refs), positions in `timeline.ts`. Graphics Авто/Высокая/Средняя/Низкая (dpr, ocean grid,
+  clouds, particles; Авто drops a level after 2 s under 40 fps), «Быстро», autoplay 5/10/25/50 (stops when coins run out).
+  The danger zone wipes `flight_rounds`.

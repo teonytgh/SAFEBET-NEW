@@ -10,6 +10,7 @@ import { AdminGiveaways } from './Giveaways';
 import { Announce, DangerZone } from './Owner';
 import { Economy, Sources } from './Growth';
 import { Logs, Luck, Maintenance, Payments, Withdrawals } from './System';
+import { FlightAdmin } from './Flight';
 import { Card, type AdminApi, type Data, useAdminQuery } from './ui';
 
 export const SECTIONS: { id: string; label: string; icon: IconName; owner?: boolean }[] = [
@@ -28,6 +29,7 @@ export const SECTIONS: { id: string; label: string; icon: IconName; owner?: bool
   { id: 'payments', label: 'Платежи', icon: 'star' },
   { id: 'deposits', label: 'Пополнения', icon: 'box' },
   { id: 'luck', label: 'Ивенты', icon: 'sparkle' },
+  { id: 'flight', label: 'Flight', icon: 'rocket' },
   { id: 'giveaways', label: 'Розыгрыши', icon: 'trophy' },
   { id: 'admins', label: 'Админы', icon: 'shield' },
   { id: 'logs', label: 'Журнал', icon: 'quests' },
@@ -75,6 +77,7 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'payments' && <Payments />}
         {current === 'deposits' && <ItemDeposits />}
         {current === 'luck' && <Luck />}
+        {current === 'flight' && <FlightAdmin />}
         {current === 'giveaways' && <AdminGiveaways />}
         {current === 'admins' && <Admins />}
         {current === 'logs' && <Logs />}

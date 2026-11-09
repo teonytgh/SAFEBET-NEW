@@ -50,6 +50,7 @@ const LOADERS = {
   media: () => import('./pages/Media'),
   crash: () => import('./pages/Crash'),
   mines: () => import('./pages/Mines'),
+  flight: () => import('./pages/Flight'),
   sky: () => import('./pages/Sky'),
   squid: () => import('./pages/Squid'),
   giveaways: () => import('./pages/Giveaways'),
@@ -69,6 +70,7 @@ const Media = lazy(() => LOADERS.media().then((m) => ({ default: m.Media })));
 /** The Meowl tour: only new players (and replays from Настройки) load it. */
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
+const Flight = lazy(() => LOADERS.flight().then((m) => ({ default: m.Flight })));
 const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
 const Squid = lazy(() => LOADERS.squid().then((m) => ({ default: m.Squid })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
@@ -101,6 +103,8 @@ function Page({ route }: { route: RouteState }) {
       return <Fuse />;
     case 'mines':
       return <Mines />;
+    case 'flight':
+      return <Flight />;
     case 'sky':
       return <Sky />;
     case 'squid':

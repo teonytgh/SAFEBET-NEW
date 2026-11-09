@@ -938,7 +938,7 @@ describe('cases follow prices', () => {
     // The owner's own themes come with the catalog snapshot; the test only adds and removes its own.
     const start = await ok(EVE, 'GET', '/api/catalog');
     const titles = start.sections.map((s: Section) => s.title) as string[];
-    expect(titles[0]).toBe('Кейсы');
+    expect(titles[0]).toBe('Дешёвые');
     const known = new Set(start.sections.map((s: Section) => s.id));
     expect(start.cases.filter((c: { kind: string }) => c.kind === 'paid').every((c: { sectionId: number }) => known.has(c.sectionId))).toBe(true);
     const { id } = await ok(OWNER, 'POST', '/api/admin/sections', { title: 'Хэллоуин' });
@@ -4375,5 +4375,85 @@ describe('2026-11-08: «Честная игра» and «Скрыть свою с
     expect(live.some((d: { player: { name: string } }) => d.player.name === 'Иван')).toBe(false);
     await ok(U, 'POST', '/api/privacy', { hideStats: false });
     expect((await call(BOB, 'GET', `/api/players/${me.user.publicId}`)).status).toBe(200);
+  });
+});
+
+describe('Brainrot Flight', () => {
+  const P = 9301;
+  const bal = async () => Number((await pool.query('SELECT balance FROM users WHERE id = $1', [P])).rows[0].balance);
+
+  it('takes the bet, lands on low numbers and pays the total in coins (brainrot pickups add real catalog prices)', async () => {
+    await ok(P, 'GET', '/api/me');
+    await pool.query('UPDATE users SET balance = 1000 WHERE id = $1', [P]);
+    expect((await call(P, 'POST', '/api/flight/play', { bet: 14, speed: 'normal', requestId: 'flight-min-1' })).data.error).toBe('min_bet');
+    expect((await call(P, 'POST', '/api/flight/play', { bet: 5000, speed: 'normal', requestId: 'flight-big-1' })).data.error).toBe('no_money');
+    expect((await call(P, 'POST', '/api/flight/play', { bet: 15, speed: 'warp', requestId: 'flight-bad-1' })).status).toBe(400);
+    expect(await bal()).toBe(1000);
+    fixRandom(0);
+    const r = (await ok(P, 'POST', '/api/flight/play', { bet: 100, speed: 'normal', requestId: 'flight-land-1' })).result;
+    expect(r.script.landed).toBe(true);
+    expect(r.script.events.length).toBe(8);
+    expect(r.script.events.every((e: { k: string }) => e.k === 'add')).toBe(true);
+    const last = r.script.events.at(-1).total;
+    expect(r.payout).toBe(last);
+    expect(r.payout).toBeGreaterThan(100);
+    expect(await bal()).toBeCloseTo(1000 - 100 + r.payout, 2);
+    for (const e of r.script.events.filter((x: { brainrotId?: string }) => x.brainrotId)) {
+      const price = Number((await pool.query('SELECT price FROM brainrots WHERE id = $1', [e.brainrotId])).rows[0].price);
+      expect(e.v).toBe(price);
+    }
+  });
+
+  it('a repeated press returns the same flight and charges once; a lost answer is recovered', async () => {
+    const before = await bal();
+    fixRandom(0.9999);
+    const a = (await ok(P, 'POST', '/api/flight/play', { bet: 15, speed: 'turbo', requestId: 'flight-twice-1' })).result;
+    const b = (await ok(P, 'POST', '/api/flight/play', { bet: 15, speed: 'turbo', requestId: 'flight-twice-1' })).result;
+    expect(b.id).toBe(a.id);
+    expect(a.script.landed).toBe(false);
+    expect(a.payout).toBe(0);
+    expect(a.script.downAt).toBeGreaterThanOrEqual(0);
+    expect(await bal()).toBeCloseTo(before - 15, 2);
+    expect((await ok(P, 'GET', '/api/flight/round/flight-twice-1')).result.id).toBe(a.id);
+    expect((await call(P, 'GET', '/api/flight/round/flight-never-1')).status).toBe(404);
+    const drops = await pool.query(`SELECT count(*)::int AS n FROM drops WHERE user_id = $1 AND game = 'flight'`, [P]);
+    expect(drops.rows[0].n).toBe(2);
+  });
+
+  it('admin: settings (RTP owners only, min bet never under 15), stats and the switch', async () => {
+    expect((await call(ALICE, 'GET', '/api/admin/flight')).status).toBe(403);
+    const s = await ok(OWNER, 'GET', '/api/admin/flight');
+    expect(s.config).toMatchObject({ enabled: true, rtp: 0.94, minBet: 15 });
+    expect(s.last.some((r: { userId: number }) => r.userId === P)).toBe(true);
+    expect((await call(OWNER, 'POST', '/api/admin/flight', { minBet: 10 })).status).toBe(400);
+    expect((await call(OWNER, 'POST', '/api/admin/flight', { rtp: 0.99 })).status).toBe(400);
+    await ok(OWNER, 'POST', '/api/admin/flight', { rtp: 0.9, enabled: false });
+    expect((await call(P, 'POST', '/api/flight/play', { bet: 15, speed: 'slow', requestId: 'flight-off-1' })).data.error).toBe('flight_off');
+    await ok(OWNER, 'POST', '/api/admin/flight', { rtp: 0.94, enabled: true });
+    const st = await ok(P, 'GET', '/api/flight');
+    expect(st.minBet).toBe(15);
+    expect(st.history.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('the seed pair drives a flight: the same pair and nonce replay the same script', async () => {
+    const { playFlight } = await import('../shared/flight');
+    const { fairStreamMessage, rollFromHex } = await import('../shared/fair');
+    const { createHmac } = await import('node:crypto');
+    useFairOverride(null);
+    try {
+      await pool.query('UPDATE users SET balance = 100 WHERE id = $1', [P]);
+      const r = (await ok(P, 'POST', '/api/flight/play', { bet: 15, speed: 'fast', requestId: 'flight-fair-1' })).result;
+      const meta = (await pool.query(`SELECT meta FROM drops WHERE user_id = $1 AND game = 'flight' ORDER BY id DESC LIMIT 1`, [P])).rows[0].meta;
+      const p2 = (await pool.query('SELECT * FROM fair_seeds WHERE id = $1', [meta.fair.p])).rows[0];
+      const nonce = meta.fair.n;
+      let i = 0;
+      const rng = () => rollFromHex(createHmac('sha256', p2.server_seed).update(fairStreamMessage(p2.client_seed, nonce, i++)).digest('hex'));
+      const items = (await pool.query(`SELECT id, price::float8 AS price FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND price > 0 ORDER BY price`)).rows;
+      const { brainrotNear } = await import('./flight');
+      const again = playFlight('fast', 15, 0.94, rng, (t) => brainrotNear(items, t, rng()), 250_000);
+      expect(again).toEqual(r.script);
+    } finally {
+      useFairOverride(() => secureRandom());
+    }
   });
 });

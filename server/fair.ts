@@ -3,7 +3,7 @@
  * locks the active pair, uses the next nonce and, after the 20th game, reveals the pair and starts a new one.
  */
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { CLIENT_SEED_MAX, FAIR_GAMES_PER_PAIR, fairMessage, rollFromHex, validClientSeed } from '../shared/fair';
+import { CLIENT_SEED_MAX, FAIR_GAMES_PER_PAIR, fairMessage, fairStreamMessage, rollFromHex, validClientSeed } from '../shared/fair';
 import type { Rng } from '../shared/random';
 import type { Viewer } from './auth';
 import { ms, num, q, tx, type Queryable } from './db';
@@ -62,6 +62,23 @@ export async function fairRoll(c: Queryable, userId: number): Promise<{ r: numbe
     await insertPair(c, userId, pair.client_seed);
   }
   return { r, fair: { p: num(pair.id), n: nonce } };
+}
+
+/** One game that needs many numbers (Brainrot Flight): one nonce, draw i from `fairStreamMessage`. */
+export async function fairStream(c: Queryable, userId: number): Promise<{ rng: Rng; fair: { p: number; n: number } | null }> {
+  if (override) return { rng: override, fair: null };
+  const pair = await activePair(c, userId, true);
+  const nonce = pair.nonce + 1;
+  let i = 0;
+  const seed = pair.server_seed;
+  const client = pair.client_seed;
+  const rng = () => rollFromHex(createHmac('sha256', seed).update(fairStreamMessage(client, nonce, i++)).digest('hex'));
+  await c.query('UPDATE fair_seeds SET nonce = $2 WHERE id = $1', [pair.id, nonce]);
+  if (nonce >= FAIR_GAMES_PER_PAIR) {
+    await reveal(c, pair.id);
+    await insertPair(c, userId, pair.client_seed);
+  }
+  return { rng, fair: { p: num(pair.id), n: nonce } };
 }
 
 /** `pickWeighted`/`rollUpgrade` take a synchronous rng: hand them the number rolled above. */
