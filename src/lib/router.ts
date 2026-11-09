@@ -7,7 +7,6 @@ export const ROUTES = [
   'dice',
   'crash',
   'mines',
-  'flight',
   'fuse',
   'sky',
   'squid',

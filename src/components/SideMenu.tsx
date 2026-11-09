@@ -17,7 +17,6 @@ const ITEM_COLOR: Partial<Record<RouteName, string>> = {
   dice: '#b06bff',
   crash: '#33c7ff',
   mines: '#ff6f3c',
-  flight: '#4fb3ff',
   fuse: '#5de08a',
   bonuses: '#ff5ec4',
   quests: '#4d9bff',
@@ -33,7 +32,6 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'battle', label: 'Батлы', icon: 'shield' },
   { route: 'dice', label: 'Дайсы', icon: 'dice', tag: 'Редизайн' },
   { route: 'crash', label: 'Краш', icon: 'rocket' },
-  // Brainrot Flight is off until the owner says so (2026-11-09): the page stays at #/flight for admins to test.
   { route: 'mines', label: 'Мины', icon: 'bomb', fresh: true },
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
   { route: 'bonuses', label: 'Бонусы', icon: 'gift' },
@@ -53,7 +51,6 @@ const MENU_ART: Partial<Record<RouteName, string>> = {
   dice: 'rubiko-and-kubiko',
   crash: 'los-hackers',
   mines: 'nuclearo-dinossauro',
-  flight: 'tralaledon',
   fuse: 'la-supreme-combinasion',
   bonuses: 'bunny-and-eggy',
   quests: 'los-sekolahs',

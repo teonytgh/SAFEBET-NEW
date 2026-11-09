@@ -171,7 +171,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Выдача (`noWager`) and «Снять отыгрыш» (`POST /api/admin/users/:id/wager/clear`, logged `wager_clear`) — an admin
   could otherwise hand out coins that leave at once. Old players started at 0; the danger zone zeroes it. A new
   free credit must call `addWager(…, 'bonus')`; a new game only needs to record its drop.
-- Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`. The one exception is Brainrot Flight (the owner's own spec, 2026-11-09): coin bets, ≥ 15 B.
+- Stakes are brainrots only in every game (the owner's rule): coins in a stake → `items_only`.
 - Upgrader look (iteration 37, the owner's reference, Crash skin): compact (`--size: min(66vw, 252px)`, «он гигант»), a
   thin outer ring of ticks, a dark disc (`--gauge-disc`), the chance as an arc in the track (`--gauge-track`; gold → accent → red), a small arrow
   riding the track and pointing in, our BC mark in the middle with the chance under it; no stage light behind it.
@@ -892,26 +892,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   without its background); PC header has «Во весь экран» (`FullscreenButton` in Header.tsx: Telegram's Bot API 8.0
   fullscreen, else the browser's). Buttons/chips/tabs/switches restyled in `src/styles/brand-neon.css` (loaded last,
   `--neon-*` tokens): glossy red plates with a gold rim, dark glass with a gold edge; same places as before.
-- «Brainrot Flight» (2026-11-09, the owner's spec «полноценная 3D-игра, вдохновлённая Aviamasters»; `#/flight`, menu
-  «Brainrot Flight», rules `shared/flight.ts`, server `server/flight.ts`, Worker migration `flight` = table `flight_rounds`
-  + setting `flight` {enabled, rtp 0.94 (0.80…0.97, owners only), minBet ≥ 15 always, maxBet, maxWin}, admin «Flight»).
-  A coin bet (presets 15…5000, manual, ±) → ONE transaction: `spendCoins` (wallet mode, never below zero), the whole
-  flight drawn from the «Честная игра» pair with ONE nonce and draw i = HMAC(server, `client:nonce:i`) (`fairStream`,
-  `fairStreamMessage`), payout credited, `drops` row (game 'flight', coins; wagering plays down by the trigger), round
-  stored with the app's `requestId` (unique: a repeat returns the same flight, never charges twice; a lost answer →
-  `GET /api/flight/round/:requestId`). The animation only shows the stored script; leaving mid-flight loses nothing.
-  Rules: route of K steps; each step a brainrot (a REAL catalog brainrot within ±15 % of the table's value × bet, its
-  price added — never put in the inventory; none near → plain coins of that value), ×2…×5, a rocket (÷2) or sky; the
-  total starts at the bet, capped at ×250 / maxWin. Landing is ONE draw with `landChance = RTP / MEAN_TOTAL[speed]`; a
-  downed plane falls at a step drawn uniformly (no staged near-misses). Four speeds = volatility, equal RTP (Черепаха
-  ~63 % landings … Молния ~20 %, shown to players). `node scripts/flight-sim.mjs` (npx tsx) checks ≥ 1 000 000 rounds per
-  speed (≈ 94 % each). Not a HOUSE_GAME (no cashback / RevShare). 3D: our Blender models
-  (`scripts/blender/flight_models.py` → `public/flight/*.glb`, source `art/flight/flight_models.blend`: biplane with our
-  mascot pilot and a separate «Propeller», two carriers, clouds, rocket, ×2…×5 tokens, the pickup ring), React Three
-  Fiber scene `src/components/flight/FlightScene.tsx` (a lazy chunk, three.js ≈ 260 KB gz — loaded only on this page;
-  shader ocean, instanced particle pool for smoke/fire/spray, camera shake, everything from one clock in `useFrame`,
-  HUD written through refs), positions in `timeline.ts`. Graphics Авто/Высокая/Средняя/Низкая (dpr, ocean grid,
-  clouds, particles; Авто drops a level after 2 s under 40 fps), «Быстро», autoplay 5/10/25/50 (stops when coins run out).
-  The danger zone wipes `flight_rounds`. OFF since 2026-11-09 (the owner: «отключи пока не включу»): Worker migration
-  `flight_off` set enabled=false and the menu item is commented out in SideMenu.tsx — to launch: admin «Flight» →
-  «Включить» and put the NAV line back. The owner also said «деплой не делай сам скажу»: push to production only on his word.
+- «Brainrot Flight» (a 3D plane game on coin bets, 2026-11-09) was REMOVED the same day at the owner's word («удали его
+  крч не будем его добавлять»): page, scene, models, server, routes, admin section and the three.js deps are gone; the
+  Worker migration `flight` (table `flight_rounds`, setting `flight`) stays applied as history and the danger zone still
+  wipes that table. The owner also said «деплой не делай сам скажу»: push to production only on his word.

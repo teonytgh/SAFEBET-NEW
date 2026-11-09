@@ -20,8 +20,3 @@ export function validClientSeed(s: unknown): s is string {
   return typeof s === 'string' && s.length >= 1 && s.length <= CLIENT_SEED_MAX && /^[\x21-\x7e]+$/.test(s);
 }
 
-/**
- * Brainrot Flight takes many numbers from ONE game (nonce): draw i is HMAC-SHA256(server seed, `${clientSeed}:${nonce}:${i}`),
- * i = 0, 1, 2… in the order `playFlight` asks for them (shared/flight.ts).
- */
-export const fairStreamMessage = (clientSeed: string, nonce: number, i: number) => `${clientSeed}:${nonce}:${i}`;
