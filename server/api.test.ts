@@ -4378,3 +4378,30 @@ describe('2026-11-08: «Честная игра» and «Скрыть свою с
   });
 });
 
+
+describe('promo rollback (2026-11-09)', () => {
+  it('takes the «ГОТОВИМ ОБНОВЛЕНИЯ» coins and their wagering back from everyone who activated it, once, and closes the code', async () => {
+    const { readFileSync } = await import('node:fs');
+    const sql = readFileSync('./netlify/database/migrations/20261210300000_promo_rollback.sql', 'utf8');
+    const A = 9401;
+    const B = 9402;
+    await ok(OWNER, 'POST', '/api/admin/promos', { code: 'ГОТОВИМ ОБНОВЛЕНИЯ', maxUses: 20, rewardType: 'coins', amount: 100 });
+    for (const u of [A, B]) {
+      await ok(u, 'GET', '/api/me');
+      await ok(u, 'POST', '/api/promo', { code: 'готовим обновления' });
+    }
+    // A spent 70 of the 100 before the rollback: only the 30 left can come back.
+    await pool.query('UPDATE users SET balance = balance - 70 WHERE id = $1', [A]);
+    const before = (await pool.query('SELECT id, balance::float8 AS b, wager_left::float8 AS w FROM users WHERE id = ANY($1) ORDER BY id', [[A, B]])).rows;
+    expect(before[1].b).toBe(100);
+    await pool.query(sql);
+    await pool.query(sql);
+    const after = (await pool.query('SELECT id, balance::float8 AS b, wager_left::float8 AS w FROM users WHERE id = ANY($1) ORDER BY id', [[A, B]])).rows;
+    expect(after[0].b).toBe(0);
+    expect(after[1].b).toBe(0);
+    expect(after[1].w).toBe(0);
+    const code = (await pool.query(`SELECT uses, max_uses FROM promo_codes WHERE code_key = 'готовим обновления'`)).rows[0];
+    expect(code.uses).toBe(code.max_uses);
+    expect((await call(9403, 'POST', '/api/promo', { code: 'ГОТОВИМ ОБНОВЛЕНИЯ' })).status).not.toBe(200);
+  });
+});

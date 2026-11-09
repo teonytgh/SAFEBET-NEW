@@ -32,6 +32,7 @@ import fairPrivacy from '../netlify/database/migrations/20261208100000_fair_priv
 import cheapSection from '../netlify/database/migrations/20261209100000_cheap_section.sql';
 import cheapTop from '../netlify/database/migrations/20261209200000_cheap_top.sql';
 import flight from '../netlify/database/migrations/20261210100000_flight.sql';
+import promoRollback from '../netlify/database/migrations/20261210300000_promo_rollback.sql';
 import { q, tx } from './db';
 
 /**
@@ -77,6 +78,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261209100000_cheap_section.sql', sql: cheapSection },
   { name: '20261209200000_cheap_top.sql', sql: cheapTop },
   { name: '20261210100000_flight.sql', sql: flight },
+  { name: '20261210300000_promo_rollback.sql', sql: promoRollback },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */
