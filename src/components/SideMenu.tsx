@@ -33,7 +33,7 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'battle', label: 'Батлы', icon: 'shield' },
   { route: 'dice', label: 'Дайсы', icon: 'dice', tag: 'Редизайн' },
   { route: 'crash', label: 'Краш', icon: 'rocket' },
-  { route: 'flight', label: 'Brainrot Flight', icon: 'rocket', fresh: true, tag: '3D' },
+  // Brainrot Flight is off until the owner says so (2026-11-09): the page stays at #/flight for admins to test.
   { route: 'mines', label: 'Мины', icon: 'bomb', fresh: true },
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
   { route: 'bonuses', label: 'Бонусы', icon: 'gift' },

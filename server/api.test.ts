@@ -4383,6 +4383,8 @@ describe('Brainrot Flight', () => {
   const bal = async () => Number((await pool.query('SELECT balance FROM users WHERE id = $1', [P])).rows[0].balance);
 
   it('takes the bet, lands on low numbers and pays the total in coins (brainrot pickups add real catalog prices)', async () => {
+    // Production ships with the game off (migration flight_off); the tests switch it on like an admin would.
+    await ok(OWNER, 'POST', '/api/admin/flight', { enabled: true });
     await ok(P, 'GET', '/api/me');
     await pool.query('UPDATE users SET balance = 1000 WHERE id = $1', [P]);
     expect((await call(P, 'POST', '/api/flight/play', { bet: 14, speed: 'normal', requestId: 'flight-min-1' })).data.error).toBe('min_bet');

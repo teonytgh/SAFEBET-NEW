@@ -912,4 +912,6 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   shader ocean, instanced particle pool for smoke/fire/spray, camera shake, everything from one clock in `useFrame`,
   HUD written through refs), positions in `timeline.ts`. Graphics Авто/Высокая/Средняя/Низкая (dpr, ocean grid,
   clouds, particles; Авто drops a level after 2 s under 40 fps), «Быстро», autoplay 5/10/25/50 (stops when coins run out).
-  The danger zone wipes `flight_rounds`.
+  The danger zone wipes `flight_rounds`. OFF since 2026-11-09 (the owner: «отключи пока не включу»): Worker migration
+  `flight_off` set enabled=false and the menu item is commented out in SideMenu.tsx — to launch: admin «Flight» →
+  «Включить» and put the NAV line back. The owner also said «деплой не делай сам скажу»: push to production only on his word.
