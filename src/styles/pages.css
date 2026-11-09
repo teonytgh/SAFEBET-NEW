@@ -5951,3 +5951,6 @@ button.history-row {
 .rhome__tile b { font: 900 14px/1.1 var(--font-display); color: var(--text); }
 .rhome__tile small { font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .rhome__tile:active { transform: scale(0.98); }
+/* The ritual tile is hidden now (the owner's hint game): the machine tile takes the whole row. */
+.rhome { grid-template-columns: 1fr; }
+.apromo2__mascot { pointer-events: auto; cursor: default; -webkit-tap-highlight-color: transparent; }

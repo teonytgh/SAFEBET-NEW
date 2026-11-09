@@ -1,22 +1,65 @@
 /**
- * «Ритуал» (2026-11-09, the owner: «секретный рецепт ритуала, мультиплеер, сделал — анимка и бам, х2 удача»). Our take on
- * Steal a Brainrot's rituals (several players holding the same brainrot together start an event):
- *  - the recipe is ONE secret brainrot (any mutation of it counts), picked by the server among cheap brainrots that
- *    really drop from the paid cases; a new secret after every completed ritual;
- *  - RITUAL_SLOTS different players each lay a brainrot of it into the circle within RITUAL_WINDOW_MS of the first one;
- *    the brainrots are only SHOWN — they stay in the inventory (checked again when the circle closes);
- *  - a wrong brainrot is rejected and counts as a failed try for everybody: the hints open up with the failures;
- *  - done → a real x2 luck in cases for RITUAL_LUCK_MINUTES (the окуп chance ×2, the 88 % average stays — luck never
- *    costs the house), every open app plays the ritual animation, then the circle sleeps RITUAL_COOLDOWN_MS.
+ * «Ритуал» (2026-11-09; the owner: «секретный рецепт, мультиплеер», then the same day: «когда все соберут — попадают в
+ * открытый мир, испытание, лутают по своей цене, окуп рандом, макс 1.5х, только участники»). Our take on Steal a
+ * Brainrot's rituals:
+ *  - the recipe is ONE secret brainrot (any mutation of it counts), picked by the server among brainrots that really
+ *    drop from the paid cases, in the admin's price band (cheap by default, so everybody can join); a new secret after
+ *    every completed ritual;
+ *  - `slots` different players lay it into the circle within `windowMin` of the first one. Nothing is taken while they
+ *    wait; when the circle closes every brainrot BURNS (it is the stake) and its owner enters the trial;
+ *  - the trial pays each participant their OWN brainrot's price × a multiplier drawn from RITUAL_MULTS with their
+ *    «Честная игра» pair at that moment (0.4…1.5, ~0.89 on average — a stake, never free coins, so twinks can't farm
+ *    it); the payout is credited at once — the world and its chests only reveal it;
+ *  - a wrong brainrot is a failed try for everybody: the hints open up with the failures;
+ *  - optional x2 luck in cases for everybody (the 88 % average stays — luck never costs the house), the animation in
+ *    every open app, then the circle sleeps.
  */
-export const RITUAL_SLOTS = 3;
-export const RITUAL_WINDOW_MS = 3 * 60_000;
-export const RITUAL_LUCK_MINUTES = 15;
-export const RITUAL_COOLDOWN_MS = 30 * 60_000;
-/** Failed tries (by anybody) that open each next hint. */
 export const RITUAL_HINT_STEPS = [0, 5, 15, 30] as const;
 /** The animation shows in apps that see the ritual within this time. */
 export const RITUAL_FRESH_MS = 2 * 60_000;
+/** The owner's cap: one ritual never pays more than ×1.5 of your own brainrot. */
+export const RITUAL_MAX_MULT = 1.5;
+/** The trial's multipliers and weights (%): ×1 or more 49 % of the time, ~0.89 on average. */
+export const RITUAL_MULTS: readonly [mult: number, weight: number][] = [
+  [0.4, 26],
+  [0.8, 25],
+  [1, 22],
+  [1.25, 16],
+  [1.5, 11],
+];
+export const RITUAL_TRIAL_MS = 90_000;
+export const TRIAL_CHESTS = 3;
+/** The trial world is a square of WORLD × WORLD units. */
+export const TRIAL_WORLD = 1000;
+
+export interface RitualConfig {
+  /** The secret's price band (B). */
+  minPrice: number;
+  maxPrice: number;
+  /** Players needed (2…5). */
+  slots: number;
+  windowMin: number;
+  cooldownMin: number;
+  /** x2 luck for everybody when a ritual is done (0 = none). */
+  luckMin: number;
+}
+
+export const DEFAULT_RITUAL_CONFIG: RitualConfig = { minPrice: 1, maxPrice: 60, slots: 3, windowMin: 3, cooldownMin: 30, luckMin: 15 };
+
+export function ritualExpected() {
+  const total = RITUAL_MULTS.reduce((s, [, w]) => s + w, 0);
+  return RITUAL_MULTS.reduce((s, [m, w]) => s + (m * w) / total, 0);
+}
+
+export function pickMult(r: number) {
+  const total = RITUAL_MULTS.reduce((s, [, w]) => s + w, 0);
+  let x = r * total;
+  for (const [m, w] of RITUAL_MULTS) {
+    x -= w;
+    if (x < 0) return m;
+  }
+  return RITUAL_MULTS[RITUAL_MULTS.length - 1]![0];
+}
 
 export interface RitualSlot {
   name: string;
@@ -27,6 +70,7 @@ export interface RitualSlot {
 
 export interface RitualView {
   enabled: boolean;
+  config: RitualConfig;
   slots: RitualSlot[];
   /** When the open slots burn out (null = empty circle). */
   expiresAt: number | null;
@@ -36,7 +80,22 @@ export interface RitualView {
   hints: string[];
   /** The next hint opens at this many failed tries (null = all open). */
   nextHintAt: number | null;
-  last: { at: number; names: string[]; brainrotId: string; luckUntil: number } | null;
+  last: { at: number; names: string[]; brainrotId: string; luckUntil: number | null } | null;
+  /** Only in GET /api/ritual: the viewer's own trial while it runs. */
+  myTrial?: number | null;
+}
+
+export type ChestContent = { kind: 'brainrot'; brainrotId: string } | { kind: 'coins'; coins: number } | { kind: 'mult'; mult: number };
+
+export interface TrialView {
+  id: number;
+  endsAt: number;
+  stake: { brainrotId: string; value: number };
+  chests: { x: number; y: number; opened: boolean; content: ChestContent | null }[];
+  me: { x: number; y: number };
+  players: { name: string; photo: string | null; x: number; y: number; me: boolean }[];
+  /** Revealed once every chest is open or the time is up. */
+  result: { mult: number; payout: number } | null;
 }
 
 /** The hints about the secret brainrot, opened by the failed tries so far. */

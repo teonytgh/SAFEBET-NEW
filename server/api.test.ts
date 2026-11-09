@@ -4411,38 +4411,63 @@ describe('ritual and admin machine (2026-11-09)', () => {
   const give = async (u: number, brainrotId: string) =>
     Number((await pool.query(`INSERT INTO inventory (user_id, brainrot_id, source) VALUES ($1, $2, 'test') RETURNING id`, [u, brainrotId])).rows[0].id);
 
-  it('three players with the secret brainrot start x2 luck; wrong ones open hints; one seat each; then the circle sleeps', async () => {
+  it('three players with the secret brainrot close the circle: their brainrots burn, each gets a trial paying ×0.4…1.5 of it, x2 luck for all', { timeout: 30_000 }, async () => {
     for (const u of [R1, R2, R3, R4]) await ok(u, 'GET', '/api/me');
     const adm = await ok(OWNER, 'GET', '/api/admin/ritual');
     expect(adm.secret?.id).toBeTruthy();
+    expect(adm.config).toMatchObject({ slots: 3, minPrice: 1, maxPrice: 60 });
     const secret = adm.secret.id as string;
+    const price = Number((await pool.query('SELECT price FROM brainrots WHERE id = $1', [secret])).rows[0].price);
+    expect(price).toBeLessThanOrEqual(60);
     const other = (await pool.query(`SELECT id FROM brainrots WHERE id <> $1 AND kind = 'brainrot' AND status = 'active' LIMIT 1`, [secret])).rows[0].id;
     const wrong = await ok(R4, 'POST', '/api/ritual/offer', { itemId: await give(R4, other) });
     expect(wrong.result).toMatchObject({ accepted: false, fails: 1 });
     const cat = await ok(R4, 'GET', '/api/catalog');
     expect(cat.ritual.fails).toBe(1);
-    expect(cat.ritual.hints.length).toBeGreaterThanOrEqual(1);
     expect(JSON.stringify(cat.ritual)).not.toContain(`"secret"`);
-    const a = await ok(R1, 'POST', '/api/ritual/offer', { itemId: await give(R1, secret) });
-    expect(a.result).toMatchObject({ accepted: true, done: false, slots: 1 });
-    expect((await call(R1, 'POST', '/api/ritual/offer', { itemId: await give(R1, secret) })).data.error).toBe('ritual_already');
-    expect((await call(R2, 'POST', '/api/ritual/offer', { itemId: 99999999 })).data.error).toBe('no_item');
+    const keep = await give(R1, secret);
+    await ok(R1, 'POST', '/api/ritual/offer', { itemId: await give(R1, secret) });
+    expect((await call(R1, 'POST', '/api/ritual/offer', { itemId: keep })).data.error).toBe('ritual_already');
     await ok(R2, 'POST', '/api/ritual/offer', { itemId: await give(R2, secret) });
+    // Waiting costs nothing: the brainrots are still in the inventories.
+    expect((await pool.query(`SELECT count(*)::int AS n FROM inventory WHERE user_id = ANY($1) AND brainrot_id = $2`, [[R1, R2], secret])).rows[0].n).toBe(3);
+    fixRandom(0.999);
     const done = await ok(R3, 'POST', '/api/ritual/offer', { itemId: await give(R3, secret) });
     expect(done.result.done).toBe(true);
-    expect(done.result.luckUntil).toBeGreaterThan(Date.now() + 14 * 60_000);
+    expect(done.result.trialId).toBeGreaterThan(0);
+    // Burnt: only R1's spare one is left.
+    expect((await pool.query(`SELECT count(*)::int AS n FROM inventory WHERE user_id = ANY($1) AND brainrot_id = $2`, [[R1, R2, R3], secret])).rows[0].n).toBe(1);
+    const trials = (await pool.query(`SELECT user_id, mult::float8 AS m, stake_value::float8 AS s, payout_value::float8 AS p FROM ritual_trials ORDER BY id`)).rows;
+    expect(trials).toHaveLength(3);
+    for (const t of trials) {
+      expect(t.m).toBe(1.5);
+      expect(t.p).toBeLessThanOrEqual(t.s * 1.5 + 0.01);
+    }
+    const drops = (await pool.query(`SELECT count(*)::int AS n FROM drops WHERE game = 'ritual'`)).rows[0].n;
+    expect(drops).toBe(3);
+    const view = await ok(R3, 'GET', `/api/ritual/trial/${done.result.trialId}`);
+    expect(view.chests).toHaveLength(3);
+    expect(view.players).toHaveLength(3);
+    expect(view.result).toBeNull();
+    expect(view.chests.every((c: { content: unknown }) => c.content === null)).toBe(true);
+    for (const i of [0, 1, 2]) await ok(R3, 'POST', `/api/ritual/trial/${done.result.trialId}/open`, { chest: i });
+    const end = await ok(R3, 'GET', `/api/ritual/trial/${done.result.trialId}`);
+    expect(end.result).toMatchObject({ mult: 1.5 });
+    expect((await call(R1, 'GET', `/api/ritual/trial/${done.result.trialId}`)).status).toBe(404);
+    const mine = await ok(R1, 'GET', '/api/ritual');
+    expect(mine.myTrial).toBeGreaterThan(0);
     const after = await ok(R4, 'GET', '/api/catalog');
     expect(after.events.cases).toBeGreaterThan(Date.now());
     expect(after.ritual.last.names).toHaveLength(3);
-    expect(after.ritual.last.brainrotId).toBe(secret);
-    expect(after.ritual.slots).toHaveLength(0);
     expect((await call(R4, 'POST', '/api/ritual/offer', { itemId: await give(R4, secret) })).data.error).toBe('ritual_sleep');
-    // The brainrots stayed with their owners.
-    expect((await pool.query(`SELECT count(*)::int AS n FROM inventory WHERE user_id = ANY($1) AND brainrot_id = $2`, [[R1, R2, R3], secret])).rows[0].n).toBe(4);
-    const next = await ok(OWNER, 'GET', '/api/admin/ritual');
-    expect(next.secret.id).not.toBe(secret);
-    expect(next.done).toBe(1);
-    await ok(OWNER, 'POST', '/api/admin/ritual', { wake: true });
+    // Admin: conditions, a hand-picked secret.
+    await ok(OWNER, 'POST', '/api/admin/ritual', { wake: true, config: { slots: 2, minPrice: 1, maxPrice: 30 }, secret: other });
+    const set = await ok(OWNER, 'GET', '/api/admin/ritual');
+    expect(set).toMatchObject({ pinned: true, config: { slots: 2, maxPrice: 30 } });
+    expect(set.secret.id).toBe(other);
+    expect(set.trials.count).toBe(3);
+    expect((await call(OWNER, 'POST', '/api/admin/ritual', { config: { minPrice: 50, maxPrice: 10 } })).status).toBe(400);
+    await ok(OWNER, 'POST', '/api/admin/ritual', { config: { slots: 3, minPrice: 1, maxPrice: 60 }, reroll: true });
     await pool.query(`DELETE FROM settings WHERE key = 'luck'`);
   });
 

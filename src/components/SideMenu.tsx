@@ -35,7 +35,7 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'crash', label: 'Краш', icon: 'rocket' },
   { route: 'mines', label: 'Мины', icon: 'bomb', fresh: true },
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
-  { route: 'ritual', label: 'Ритуал', icon: 'sparkle', fresh: true, tag: 'Мультиплеер' },
+  // «Ритуал» is hidden on purpose (2026-11-09, the owner hands out hints): a triple tap on Sammyni in the promo coupon.
   { route: 'bonuses', label: 'Бонусы', icon: 'gift' },
   { route: 'quests', label: 'Задания', icon: 'quests', fresh: true },
   { route: 'achievements', label: 'Достижения', icon: 'trophy', fresh: true },

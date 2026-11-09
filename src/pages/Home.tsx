@@ -17,6 +17,7 @@ import { Countdown, useNow, useReached } from '../lib/useNow';
 import { luckIcon } from '../lib/luck';
 import { PriceChart, PriceTrend } from '../components/PriceChart';
 import { toast } from '../store/toast';
+import { sfx } from '../lib/sound';
 import { openPlayer, openSheet } from '../store/ui';
 import { LiveDrops, PlayerDot } from '../components/LiveDrops';
 import { atName, useWhois } from '../lib/whois';
@@ -36,6 +37,20 @@ function sectionIcon(title: string): IconName {
   if (/новин|нов/.test(t)) return 'star';
   if (/дешев|эконом|деш/.test(t)) return 'tag';
   return 'sparkle';
+}
+
+/**
+ * The hidden way into «Ритуал» (2026-11-09, the owner gives players the hint): three quick taps on Sammyni in the coupon.
+ */
+let taps: number[] = [];
+function secretTap() {
+  const now = Date.now();
+  taps = [...taps.filter((t) => now - t < 900), now];
+  if (taps.length >= 3) {
+    taps = [];
+    sfx.charge(0.6);
+    window.location.hash = '#/ritual';
+  }
 }
 
 /** The coupon's bar: what is left of the 2-hour window, drained by ONE linear animation to the next code (no loop). */
@@ -243,7 +258,7 @@ export function Home() {
           </h2>
           <div className="apromo2__ticket">
             <div className="apromo2__stub">
-              <img className="apromo2__mascot" src="/brainrots/sammyni-fatini.webp" alt="" width={140} height={140} aria-hidden="true" />
+              <img className="apromo2__mascot" src="/brainrots/sammyni-fatini.webp" alt="" width={140} height={140} aria-hidden="true" onClick={secretTap} />
               <span className="apromo2__stamp">
                 <b>+{promo.percent}%</b>
                 <small>к депу</small>
@@ -273,17 +288,6 @@ export function Home() {
         </section>
         {/* «Ритуал» and «Админ-машина» (2026-11-09): what the circle needs and when the next hourly event rolls. */}
         <div className="rhome">
-          <a className="rhome__tile rhome__tile--ritual" href={routeHref('ritual')}>
-            <img src="/brainrots/sammyni-fatini.webp" alt="" width={44} height={44} />
-            <span>
-              <b>Ритуал</b>
-              <small>
-                {catalog.ritual?.sleepUntil && catalog.ritual.sleepUntil > Date.now()
-                  ? 'Круг спит'
-                  : `В круге ${catalog.ritual?.slots.length ?? 0} из 3 · x2 удача`}
-              </small>
-            </span>
-          </a>
           {catalog.adminMachine?.enabled && catalog.adminMachine.next && (
             <div className="rhome__tile rhome__tile--machine">
               <Icon name="bolt" size={22} />

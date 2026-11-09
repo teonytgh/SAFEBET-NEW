@@ -72,7 +72,7 @@ export function RitualFx() {
     }, 2100);
   });
   if (!m.shown || !last) return null;
-  const minutes = Math.max(1, Math.round((last.luckUntil - last.at) / 60_000));
+  const minutes = last.luckUntil ? Math.max(1, Math.round((last.luckUntil - last.at) / 60_000)) : 0;
   return (
     <div className={cx('rfx', m.leaving && 'is-leaving')} role="alert" onClick={m.close}>
       <div className="rfx__stage">
@@ -86,7 +86,7 @@ export function RitualFx() {
         <span className="rfx__flash" />
         <div className="rfx__text">
           <b>БАМ!</b>
-          <strong>x2 удача в кейсах · {minutes} мин</strong>
+          <strong>{minutes ? `Испытание открыто · x2 удача ${minutes} мин` : 'Испытание открыто'}</strong>
           <small>Ритуал провели: {last.names.join(', ')}</small>
         </div>
       </div>

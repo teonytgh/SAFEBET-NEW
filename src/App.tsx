@@ -52,6 +52,7 @@ const LOADERS = {
   crash: () => import('./pages/Crash'),
   mines: () => import('./pages/Mines'),
   ritual: () => import('./pages/Ritual'),
+  trial: () => import('./pages/Trial'),
   sky: () => import('./pages/Sky'),
   squid: () => import('./pages/Squid'),
   giveaways: () => import('./pages/Giveaways'),
@@ -72,6 +73,7 @@ const Media = lazy(() => LOADERS.media().then((m) => ({ default: m.Media })));
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
 const Ritual = lazy(() => LOADERS.ritual().then((m) => ({ default: m.Ritual })));
+const Trial = lazy(() => LOADERS.trial().then((m) => ({ default: m.Trial })));
 const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
 const Squid = lazy(() => LOADERS.squid().then((m) => ({ default: m.Squid })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
@@ -106,6 +108,8 @@ function Page({ route }: { route: RouteState }) {
       return <Mines />;
     case 'ritual':
       return <Ritual />;
+    case 'trial':
+      return route.param ? <Trial id={route.param} /> : <Ritual />;
     case 'sky':
       return <Sky />;
     case 'squid':

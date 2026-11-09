@@ -905,18 +905,28 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Header: logo · settings (right after the logo) · balance (pushed right) · the profile as a pill with the avatar and
   the first name (only the avatar while «Пополнить» or the wallet switch needs the room) — brand-neon.css. Support is a
   slim red «Помощь» tab docked on the right edge half-way up (`.support-tab`), not the round corner button.
-- «Ритуал» (2026-11-09, the owner: «секретный рецепт ритуала, мультиплеер, сделал — анимка, бам, х2 удача»; our take on
-  Steal a Brainrot's rituals where several players with the same brainrot start an event). `#/ritual` (menu «Ритуал»,
-  tag «Мультиплеер»), rules `shared/ritual.ts`, server `server/ritual.ts` (setting `ritual`, row-locked): the secret is
-  ONE regular brainrot of 5–200 B that drops from an active paid case (any mutation of it counts); 3 different players
-  lay it within 3 min (`POST /api/ritual/offer {itemId}`; one seat each, no demo, not on withdrawal; NOTHING is taken —
-  the items are re-checked when the circle closes) → a real x2 luck for 15 min (`luck` setting, never shortening one
-  running; refused under «Без окупа»), the circle sleeps 30 min, a new secret. A wrong brainrot is a failed try for
-  everybody; hints (price band → first letter → letters/words → last letter) open at 0/5/15/30 failures. The secret
-  never leaves the server (only hints; a right brainrot in a seat is visible — the discoverer brings friends). The page
-  polls `GET /api/ritual` every 4 s; `catalog.ritual` carries the same view; `RitualFx` (src/components/ritual) plays the
-  ritual for everybody once per device while fresh (runes spin up, three brainrots fly in, flash, «БАМ!», x2).
-  Home tile under the auto-promo; admin «Ивенты» → «Ритуал» (the secret, «Сменить секрет», «Разбудить круг», open/close).
+- «Ритуал» 2.0 (2026-11-09, the owner: «секретный рецепт, мультиплеер», then «когда соберут — попадают в открытый мир,
+  испытание, лутают по своей цене, окуп рандом, макс 1.5х, только участники; скрой ритуал — я подсказками покажу»).
+  HIDDEN: no menu item, no home tile — three quick taps on Sammyni in the auto-promo coupon (`secretTap` in Home.tsx) or
+  `#/ritual`. Rules `shared/ritual.ts`, server `server/ritual.ts` (setting `ritual`, row-locked; config in it). The
+  secret is ONE regular brainrot in the admin's price band (default 1–60 B, «нищие тоже»), that drops from an active
+  paid case (any mutation counts); `slots` (default 3) different players lay it within `windowMin` (3) — nothing is
+  taken while waiting. When the circle closes every brainrot BURNS (`takeItem`, a `drops` row game 'ritual' — the stake
+  plays wagering down) and each owner gets a trial (`ritual_trials`, Worker migration `ritual_trials`): their brainrot's
+  price × a multiplier from `RITUAL_MULTS` (0.4 26 % / 0.8 25 % / 1 22 % / 1.25 16 % / 1.5 11 % → okup 49 %, ≈ 0.89 average,
+  never above ×1.5 — the owner's cap) drawn with their own «Честная игра» pair, paid AT ONCE (`payoutFor` over the
+  catalog incl. mutants + change in coins). It is a stake, never free coins, so twinks can't farm it. `#/trial/<id>`
+  (src/pages/Trial.tsx): a tap-to-walk world (rune circle, sky sprites as decor, the other participants' positions polled
+  every second via `ritual_trials.pos_x/y`), three chests reveal brainrot / coins / the multiplier; the page says the
+  payout is already decided. Optional x2 luck for everybody (`luckMin`, default 15; refused under «Без окупа»), the
+  `RitualFx` animation for everybody, then the circle sleeps (`cooldownMin` 30) and a new secret is drawn (unless an
+  admin pinned one). Wrong brainrots open hints for everybody (0/5/15/30). «Что может выпасть» sheet: the brainrots up to ×1.5
+  of the band's top (no odds). The owner asked to also list Strawberry Elephant, Skibidi Toilet, John
+  Pork and Headless Horseman there «как визуал, они не падают» — REFUSED as drops (showing unreachable prizes as loot
+  misleads players, same line as FUSE); they stand only as «Хранители» statues in the trial world, never in the sheet.
+  Later the owner had the odds table and every «не выпадает» line removed («всё тайно»): the sheet lists only brainrots
+  that really can drop, no percentages. Admin «Ивенты» → «Ритуал (скрытый)»: the secret (pin one by hand / random), price
+  band, players 2–5, window, cooldown, luck minutes, wake, open/close, trials stats (staked vs paid).
 - «Админ-машина» (2026-11-09, like the game's hourly Admin Machine; `shared/adminMachine.ts`, `server/adminMachine.ts`,
   setting `admin_machine`, on by default): in the first 5 minutes of every hour the tick rolls one event of the pool
   (default x2 luck, x4 luck, Raining Tacos, FUSE and upgrader looks) and switches it on for `minutes` (20) — luck is real,

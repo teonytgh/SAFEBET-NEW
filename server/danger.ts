@@ -101,6 +101,8 @@ async function wipe(c: Queryable, userIds: number[] | null) {
     'user_achievements',
     // Brainrot Flight (2026-11-09, removed the same day): the flights played while it was live.
     'flight_rounds',
+    // «Ритуал» trials (2026-11-09).
+    'ritual_trials',
   ]) {
     await c.query(`DELETE FROM ${table} ${only('user_id')}`, p);
   }

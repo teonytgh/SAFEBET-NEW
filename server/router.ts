@@ -31,7 +31,7 @@ import { HttpError, forbidden } from './errors';
 import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
 import * as games from './games';
-import { adminRitual, offerRitual, ritualView, setRitual } from './ritual';
+import { adminRitual, getTrial, moveTrial, offerRitual, openTrialChest, ritualView, setRitual } from './ritual';
 import { adminMachine, machineView, setAdminMachine } from './adminMachine';
 import { broadcast, liveTicket, markViewer, publicOnline } from './live';
 import { buildMe } from './me';
@@ -110,7 +110,10 @@ const routes: Route[] = [
         };
       }),
   },
-  { method: 'GET', path: '/api/ritual', access: 'user', handler: () => ritualView(db) },
+  { method: 'GET', path: '/api/ritual', access: 'user', handler: ({ v }) => ritualView(db, v) },
+  { method: 'GET', path: '/api/ritual/trial/:id', access: 'user', handler: ({ v, params }) => getTrial(v, params.id!) },
+  { method: 'POST', path: '/api/ritual/trial/:id/move', access: 'user', handler: ({ v, params, body }) => moveTrial(v, params.id!, body) },
+  { method: 'POST', path: '/api/ritual/trial/:id/open', access: 'user', handler: ({ v, params, body }) => openTrialChest(v, params.id!, body) },
   { method: 'POST', path: '/api/ritual/offer', access: 'user', withMe: true, handler: ({ v, body }) => offerRitual(v, body) },
   { method: 'GET', path: '/api/history', access: 'user', handler: ({ v }) => games.history(v) },
   { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => withdrawals.myWithdrawals(v) },
