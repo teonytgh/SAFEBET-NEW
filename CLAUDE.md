@@ -896,3 +896,11 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   крч не будем его добавлять»): page, scene, models, server, routes, admin section and the three.js deps are gone; the
   Worker migration `flight` (table `flight_rounds`, setting `flight`) stays applied as history and the danger zone still
   wipes that table. The owner also said «деплой не делай сам скажу»: push to production only on his word.
+- 2026-11-09 header / promo / support (the owner: «автопромо спиздили у другого бота — измени полностью»): the auto-promo
+  is our own coupon `.apromo2` (Home.tsx, pages.css): a red stub with Sammyni Fatini (`/brainrots/sammyni-fatini.webp` —
+  the owner's red voxel mascot, «наш маскот») peeking over it and a gold «+N% к депу» stamp, a perforation, the code in
+  a dashed slot (tap = copy), «смена кода» h:mm:ss and a bar drained by ONE linear animation to the next code
+  (`PromoBar`), then «Пополнить с +N%». The hourglass, scroll, old mascot pictures and `promo_props.py` are gone.
+  Header: logo · settings (right after the logo) · balance (pushed right) · the profile as a pill with the avatar and
+  the first name (only the avatar while «Пополнить» or the wallet switch needs the room) — brand-neon.css. Support is a
+  slim red «Помощь» tab docked on the right edge half-way up (`.support-tab`), not the round corner button.

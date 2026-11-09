@@ -291,7 +291,6 @@
 :root[data-lite] *::before,
 :root[data-lite] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 :root[data-lite] .menu-item::after,
-:root[data-lite] .apromo *,
 :root[data-lite] .bnav__drop { animation-iteration-count: 1 !important; }
 
 /* Menu buttons: a soft liquid violet (2026-11-08, the owner). A violet plank and, over it, three blurred blobs on one
@@ -345,8 +344,6 @@
 .wd-steps li.is-now span,
 .sky-card__meowl,
 .stage--betting .stage2__rocket,
-.apromo__mascot,
-.apromo__glass,
 .case-art__item,
 .case-hero .case-art,
 .case-strip__track,
@@ -369,7 +366,5 @@
 .garland__twinkle--b { opacity: 0.35; }
 /* The static ring of the «+» before the first deposit stays visible. */
 .balance-chip--cta .balance-chip__plus::after { opacity: 0.55; }
-/* The hourglass turns over by a class the page sets twice a minute (a 1.2 s transition, nothing in between). */
-.apromo__glass { transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1); }
 /* The live violet in the menu: the same three waves, standing still (no layer that moves inside the clipped planks). */
 .nav__link--item:not([aria-current='page']):not(.nav__link--bonus)::after { transform: translateX(-4%) !important; will-change: auto; }

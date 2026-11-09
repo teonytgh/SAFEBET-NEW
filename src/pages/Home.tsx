@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { useOnscreen } from '../components/CaseWalkers';
 import { Coin } from '../components/Coin';
@@ -10,6 +10,7 @@ import { useCatalog, useMe } from '../api/queries';
 import { GIVEAWAY_KIND_NAMES, type GiveawayCard } from '../../shared/giveaways';
 import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
+import { PROMO_WINDOW_MS } from '../../shared/promo';
 import { routeHref } from '../lib/router';
 import { timeLeft } from '../lib/halloween';
 import { Countdown, useNow, useReached } from '../lib/useNow';
@@ -37,24 +38,13 @@ function sectionIcon(title: string): IconName {
   return 'sparkle';
 }
 
-/** The auto-promo's hourglass: turned over by a class twice a minute — no endless CSS loop (src/styles/perf.css «Max FPS»). */
-function Hourglass() {
-  const [turns, setTurns] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const t = window.setInterval(() => document.visibilityState === 'visible' && setTurns((n) => n + 1), 30_000);
-    return () => window.clearInterval(t);
-  }, []);
+/** The coupon's bar: what is left of the 2-hour window, drained by ONE linear animation to the next code (no loop). */
+function PromoBar({ endsAt }: { endsAt: number }) {
+  const [left] = useState(() => Math.max(0, endsAt - Date.now()));
   return (
-    <img
-      className="apromo__glass"
-      src="/promo/hourglass.webp"
-      alt=""
-      width={100}
-      height={163}
-      aria-hidden="true"
-      style={{ transform: `rotate(${turns * 180}deg)` }}
-    />
+    <div className="apromo2__bar" aria-hidden="true">
+      <i style={{ '--f': Math.min(1, left / PROMO_WINDOW_MS), animationDuration: `${left}ms` } as CSSProperties} />
+    </div>
   );
 }
 
@@ -244,45 +234,42 @@ export function Home() {
           <LiveDrops />
         </section>
 
-        {/* The auto-promo right under LIVE (2026-11-08, the owner's reference): our mascot, the time left, the code, +N%. */}
-        <section className="apromo" aria-labelledby="apromo-title">
+        {/* The auto-promo right under LIVE — our own coupon (2026-11-09, the owner: «полностью измени, кастом, без часов»):
+            Sammyni Fatini peeks over a ticket stub with the +N% stamp; the code tears off on the right with the time
+            left and a bar that drains to the next code (one linear animation for the window, no loop). */}
+        <section className="apromo2" aria-labelledby="apromo-title">
           <h2 id="apromo-title" className="visually-hidden">
             Промокод к пополнению
           </h2>
-          <div className="apromo__top">
-            <span className="apromo__hero" aria-hidden="true">
-              <img className="apromo__mascot" src="/promo/mascot.webp" alt="" width={130} height={191} />
-              <span className="apromo__pile">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <img key={i} src="/coin.webp" alt="" className={`apromo__coin apromo__coin--${i}`} />
-                ))}
+          <div className="apromo2__ticket">
+            <div className="apromo2__stub">
+              <img className="apromo2__mascot" src="/brainrots/sammyni-fatini.webp" alt="" width={140} height={140} aria-hidden="true" />
+              <span className="apromo2__stamp">
+                <b>+{promo.percent}%</b>
+                <small>к депу</small>
               </span>
-            </span>
-            <span className="apromo__timer">
-              <small>Осталось времени:</small>
-              <b>
-                <Countdown to={promo.endsAt} format={hms} />
-              </b>
-            </span>
-            <Hourglass />
-          </div>
-          <div className="apromo__bottom">
-            <button type="button" className="apromo__code" onClick={copyCode} aria-label={`Скопировать промокод ${promo.code}`}>
-              <small>Используй промокод:</small>
-              <b>
-                {promo.code} <Icon name="copy" size={16} />
-              </b>
+            </div>
+            <div className="apromo2__main">
+              <small className="apromo2__label">Промокод на пополнение</small>
+              <button type="button" className="apromo2__code" onClick={copyCode} aria-label={`Скопировать промокод ${promo.code}`}>
+                <b>{promo.code}</b>
+                <Icon name="copy" size={16} />
+              </button>
               {promo.bonus?.status === 'active' && <span className="pill pill--green">Активирован</span>}
               {promo.bonus?.status === 'used' && <span className="pill">Использован</span>}
-            </button>
-            <button type="button" className="apromo__scroll" onClick={() => openSheet('deposit')} aria-label={`+${promo.percent}% к депозиту — пополнить`}>
-              <img src="/promo/scroll.webp" alt="" width={230} height={120} />
-              <span>
-                <b>+{promo.percent}%</b>
-                <small>к депозиту</small>
-              </span>
-            </button>
+              <div className="apromo2__time">
+                <Icon name="clock" size={13} />
+                <span>смена кода</span>
+                <b>
+                  <Countdown to={promo.endsAt} format={hms} />
+                </b>
+              </div>
+              <PromoBar key={promo.endsAt} endsAt={promo.endsAt} />
+            </div>
           </div>
+          <button type="button" className="btn btn--primary btn--block apromo2__go" onClick={() => openSheet('deposit')}>
+            Пополнить с +{promo.percent}%
+          </button>
         </section>
       </div>
 

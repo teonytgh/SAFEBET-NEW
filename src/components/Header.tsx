@@ -29,6 +29,10 @@ export function Header() {
         <a href="#/" className="topbar__logo" aria-label="BrainrotCrash — на главную">
           <Logo />
         </a>
+        {/* Settings right after the logo (2026-11-09, the owner: «настройки передвинь после лого»). */}
+        <button type="button" className="icon-btn topbar__settings" aria-label="Настройки" onClick={() => openSheet('settings')}>
+          <Icon name="settings" size={20} />
+        </button>
         <button
           type="button"
           className={cx('balance-chip', !user.deposited && 'balance-chip--cta', demoMode && 'balance-chip--demo')}
@@ -49,11 +53,10 @@ export function Header() {
         </button>
         {(user.demoBalance > 0 || demoMode) && <WalletSwitch demo={demoMode} />}
         {mode === 'pc' && <FullscreenButton />}
-        <button type="button" className="icon-btn topbar__settings" aria-label="Настройки" onClick={() => openSheet('settings')}>
-          <Icon name="settings" size={20} />
-        </button>
+        {/* The profile takes the room the settings had (2026-11-09, the owner): a pill with the avatar and the name. */}
         <a href={routeHref('profile')} className="topbar__me" aria-label="Профиль и инвентарь">
-          <Avatar user={user} size={36} />
+          <Avatar user={user} size={32} />
+          <span className="topbar__me-name">{user.name?.split(' ')[0] || 'Профиль'}</span>
         </a>
       </div>
       {maintenance.enabled && (

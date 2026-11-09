@@ -152,3 +152,57 @@
 }
 @media (prefers-reduced-motion: reduce) { .case-card .case-card__art { animation: none; } }
 :root[data-lite] .case-card .case-card__art { animation: none; }
+
+/* ---------- Header 2026-11-09 (the owner): settings right after the logo, the profile a wide pill on the right ---------- */
+.topbar__logo { flex: none; width: clamp(64px, 22vw, 112px); }
+/* Little room (the «Пополнить» call before the first deposit, or the wallet switch): the profile keeps only its avatar. */
+.topbar__inner:has(.balance-chip--cta) .topbar__me-name,
+.topbar__inner:has(.wallet-switch) .topbar__me-name { display: none; }
+.topbar__inner:has(.balance-chip--cta) .topbar__me,
+.topbar__inner:has(.wallet-switch) .topbar__me { padding: 0; width: 42px; justify-content: center; }
+.topbar__settings { order: 0; width: 38px; height: 38px; }
+.topbar__me {
+  width: auto; height: 42px; flex: 0 1 auto; min-width: 42px; max-width: 128px;
+  display: inline-flex; align-items: center; gap: 7px; padding: 0 12px 0 4px; border-radius: var(--r-pill);
+  border: 1px solid var(--neon-gold-deep); background: linear-gradient(180deg, var(--neon-glass-top), var(--neon-glass-bottom));
+  color: var(--text); text-decoration: none;
+}
+.topbar__me .avatar { flex: none; }
+.topbar__me-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 13px/1 var(--font-display); }
+.topbar__me:active { transform: scale(0.97); }
+@media (max-width: 380px) {
+  .topbar__me { padding-right: 8px; max-width: 96px; }
+  .topbar__me-name { font-size: 12px; }
+}
+@media (max-width: 340px) {
+  .topbar__me { padding: 0; width: 42px; justify-content: center; }
+  .topbar__me-name { display: none; }
+}
+
+/* ---------- Support: a slim tab on the right edge (2026-11-09) instead of the round corner button ---------- */
+.support-tab {
+  position: fixed; z-index: 18; right: 0; top: 54%;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 30px; padding: 10px 0 12px; border: 1px solid var(--neon-gold-deep); border-right: 0;
+  border-radius: 12px 0 0 12px; cursor: pointer; color: oklch(1 0 0);
+  background: linear-gradient(180deg, var(--neon-red-top), var(--neon-red-bottom));
+  box-shadow: -4px 6px 16px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.25);
+  transform: translateX(0); transition: transform 0.15s var(--ease-out, ease-out);
+}
+.support-tab__txt {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  font: 900 10px/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.support-tab:active { transform: translateX(2px); }
+:root[data-layout='pc'] .support-tab { top: 50%; width: 34px; }
+/* The profile never leaves the bar: the balance chip gives way first (its «Пополнить» word shrinks). */
+.topbar__me { flex: none; }
+.topbar__inner .balance-chip { flex: 0 1 auto; min-width: 0; }
+.topbar__inner .balance-chip__plus { min-width: 0; overflow: hidden; }
+.topbar__inner .balance-chip__cta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 400px) { .topbar__logo { width: clamp(56px, 17vw, 112px); } .topbar__settings { width: 36px; height: 36px; } }
+.topbar__inner .balance-chip { margin-left: auto; }
+.topbar__inner .topbar__settings { width: 36px; height: 36px; }
+@media (max-width: 400px) {
+  .topbar__inner .balance-chip--cta .balance-chip__plus { padding: 0 7px 0 5px; letter-spacing: 0; gap: 3px; }
+}

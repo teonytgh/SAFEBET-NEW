@@ -5842,48 +5842,62 @@ button.history-row {
 .stage2__readout { left: 16px; right: auto; top: 14px; transform: none; justify-items: start; text-align: left; }
 .crash .bet-panel .btn { white-space: normal; }
 
-/* ---------- Auto-promo under LIVE (2026-11-08, the owner's reference; our own art from scripts/blender/promo_props.py) ---------- */
-.apromo {
-  position: relative; display: grid; gap: 6px; padding: 12px 12px 14px; border-radius: var(--r-lg, 20px); overflow: hidden;
-  border: 1px solid var(--line);
+/* ---------- Auto-promo coupon under LIVE (2026-11-09, our own design; Sammyni Fatini, no hourglass) ---------- */
+.apromo2 { display: grid; gap: 8px; margin-top: 18px; }
+.apromo2__ticket {
+  position: relative; display: grid; grid-template-columns: 38% 1fr; min-height: 132px; border-radius: 18px;
+  background: linear-gradient(180deg, var(--neon-glass-top), var(--neon-glass-bottom));
+  border: 1px solid var(--neon-gold-deep);
+  box-shadow: 0 10px 26px oklch(0 0 0 / 0.4);
+}
+/* The stub: red, with the mascot peeking over its top edge. */
+.apromo2__stub {
+  position: relative; border-radius: 17px 0 0 17px;
   background:
-    radial-gradient(120% 90% at 50% 0%, color-mix(in oklch, var(--accent) 14%, transparent), transparent 60%),
-    linear-gradient(180deg, var(--surface-2), var(--bg-deep));
+    repeating-linear-gradient(135deg, oklch(1 0 0 / 0.06) 0 8px, transparent 8px 16px),
+    linear-gradient(160deg, var(--neon-red-top), var(--neon-red-bottom));
 }
-.apromo__top { display: grid; grid-template-columns: 1fr 1.3fr 0.8fr; align-items: center; gap: 4px; }
-.apromo__hero { position: relative; display: grid; place-items: end center; height: 118px; }
-.apromo__mascot { position: relative; z-index: 1; height: 112px; width: auto; animation: apromo-bob 4.8s ease-in-out infinite; transform-origin: 50% 100%; }
-.apromo__pile { position: absolute; inset: auto 0 0 0; height: 26px; z-index: 2; }
-.apromo__coin { position: absolute; width: 22px; height: 22px; filter: drop-shadow(0 2px 2px oklch(0 0 0 / 0.5)); }
-.apromo__coin--0 { left: 4%; bottom: 0; transform: rotate(-18deg); }
-.apromo__coin--1 { left: 18%; bottom: 6px; transform: rotate(12deg) scale(0.9); }
-.apromo__coin--2 { right: 8%; bottom: 0; transform: rotate(24deg); }
-.apromo__coin--3 { right: 22%; bottom: 4px; transform: rotate(-8deg) scale(0.85); }
-.apromo__coin--4 { left: 32%; bottom: -2px; transform: rotate(40deg) scale(0.8); }
-.apromo__timer { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
-.apromo__timer small { font: 800 clamp(9.5px, 2.8vw, 11.5px)/1.2 var(--font-display); white-space: normal; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); }
-.apromo__timer b {
-  font: 900 clamp(30px, 10.5vw, 46px)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
-  color: var(--promo-time); text-shadow: 0 3px 18px var(--promo-time-glow);
+.apromo2__mascot {
+  position: absolute; left: 50%; bottom: 30px; width: 112%; max-width: 150px; height: auto; transform: translateX(-50%);
+  filter: drop-shadow(0 6px 10px oklch(0 0 0 / 0.5)); pointer-events: none;
 }
-.apromo__glass { justify-self: center; height: 104px; width: auto; animation: apromo-flip 60s ease-in-out infinite; }
-.apromo__bottom { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6px; }
-.apromo__code {
-  min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border: 0; background: none; color: inherit; cursor: pointer;
+.apromo2__stamp {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: baseline; justify-content: center; gap: 5px;
+  padding: 4px 6px; border-radius: 10px; background: var(--neon-gold); color: oklch(0.22 0.05 40);
+  box-shadow: inset 0 -2px 0 var(--neon-gold-deep); transform: rotate(-3deg);
 }
-.apromo__code small { font: 800 clamp(9px, 2.6vw, 11px)/1.25 var(--font-display); text-align: center; max-width: 100%; white-space: normal; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); }
-.apromo__code b { display: inline-flex; align-items: center; gap: 6px; font: 900 clamp(16px, 5.2vw, 24px)/1 var(--font-display); color: var(--text); letter-spacing: 0.01em; max-width: 100%; overflow-wrap: anywhere; }
-.apromo__code b svg { color: var(--text-3); }
-.apromo__scroll { position: relative; display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; }
-.apromo__scroll img { width: 100%; max-width: 230px; height: auto; filter: drop-shadow(0 8px 14px oklch(0 0 0 / 0.45)); }
-.apromo__scroll span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: oklch(0.28 0.06 50); }
-.apromo__scroll b { font: 900 clamp(22px, 7.4vw, 32px)/1 var(--font-display); }
-.apromo__scroll small { font: 800 11px/1.2 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
-.apromo__scroll:active { transform: scale(0.97); }
-@keyframes apromo-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-1.5deg); } }
-/* The hourglass turns over twice a minute: still for most of the cycle, then a quick flip. */
-@keyframes apromo-flip { 0%, 46% { transform: rotate(0); } 50%, 96% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .apromo__mascot, .apromo__glass { animation: none; } }
+.apromo2__stamp { white-space: nowrap; }
+.apromo2__stamp b { font: 900 clamp(17px, 5.2vw, 22px)/1 var(--font-display); }
+.apromo2__stamp small { font: 800 9px/1 var(--font-display); text-transform: uppercase; }
+/* Perforation between the stub and the code: notches top and bottom + a dashed line. */
+.apromo2__main {
+  position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 12px 14px 12px 16px;
+  border-left: 2px dashed oklch(1 0 0 / 0.22);
+}
+.apromo2__main::before, .apromo2__main::after {
+  content: ''; position: absolute; left: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg-deep);
+  border: 1px solid var(--neon-gold-deep);
+}
+.apromo2__main::before { top: -9px; }
+.apromo2__main::after { bottom: -9px; }
+.apromo2__label { font: 800 10.5px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.apromo2__code {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 10px;
+  border-radius: 10px; border: 1.5px dashed var(--neon-gold); background: oklch(0 0 0 / 0.28); color: var(--neon-gold); cursor: pointer;
+}
+.apromo2__code b { min-width: 0; overflow-wrap: anywhere; font: 900 clamp(17px, 5.4vw, 22px)/1 var(--font-display); letter-spacing: 0.06em; color: var(--text); }
+.apromo2__code:active { transform: scale(0.98); }
+.apromo2__time { white-space: nowrap; display: flex; align-items: center; gap: 5px; font: 700 11.5px/1 var(--font-body, inherit); color: var(--text-3); }
+.apromo2__time b { margin-left: auto; font: 900 15px/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--promo-time); }
+.apromo2__bar { height: 5px; border-radius: 99px; background: oklch(1 0 0 / 0.08); overflow: hidden; }
+.apromo2__bar i {
+  display: block; height: 100%; border-radius: inherit; transform-origin: left center; transform: scaleX(var(--f, 1));
+  background: linear-gradient(90deg, var(--neon-red-top), var(--promo-time));
+  animation-name: apromo2-drain; animation-timing-function: linear; animation-fill-mode: forwards;
+}
+@keyframes apromo2-drain { from { transform: scaleX(var(--f, 1)); } to { transform: scaleX(0); } }
+.apromo2__go { min-height: 48px; }
+@media (prefers-reduced-motion: reduce) { .apromo2__bar i { animation: none; } }
 
 /* Case theme headings: a gradient pill with an icon, centred (2026-11-08, the owner's reference). */
 .sec-pill {
