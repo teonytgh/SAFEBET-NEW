@@ -22,6 +22,7 @@ import { SQUID_LOBBY_MS, SQUID_MAX_PLACES, SQUID_STAGE, type SquidPhase, type Sq
 import { OPEN_WITHDRAW_STATUSES, WITHDRAW_STATUS_LABEL, formatMsk } from '../../../shared/withdraw';
 import { useNow } from '../../lib/useNow';
 import { BrainrotPicker, Card, ConfirmButton, Empty, Field, Segmented, UserLine, adminApi, formatWhen, fromMskInput, toMskInput, useAdminAction, useAdminQuery, type AdminApi, type Data } from './ui';
+import { MachineCard, RitualCard } from './RitualAdmin';
 
 // ---------- Maintenance ----------
 
@@ -227,6 +228,8 @@ export function Luck() {
   return (
     <>
       {me.user.isOwner && <OkupCutCard />}
+      <MachineCard />
+      <RitualCard />
       <ShoutCard />
       <TopDropCard />
       <ImmortalCard />

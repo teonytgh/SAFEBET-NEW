@@ -4405,3 +4405,60 @@ describe('promo rollback (2026-11-09)', () => {
     expect((await call(9403, 'POST', '/api/promo', { code: 'ГОТОВИМ ОБНОВЛЕНИЯ' })).status).not.toBe(200);
   });
 });
+
+describe('ritual and admin machine (2026-11-09)', () => {
+  const [R1, R2, R3, R4] = [9501, 9502, 9503, 9504];
+  const give = async (u: number, brainrotId: string) =>
+    Number((await pool.query(`INSERT INTO inventory (user_id, brainrot_id, source) VALUES ($1, $2, 'test') RETURNING id`, [u, brainrotId])).rows[0].id);
+
+  it('three players with the secret brainrot start x2 luck; wrong ones open hints; one seat each; then the circle sleeps', async () => {
+    for (const u of [R1, R2, R3, R4]) await ok(u, 'GET', '/api/me');
+    const adm = await ok(OWNER, 'GET', '/api/admin/ritual');
+    expect(adm.secret?.id).toBeTruthy();
+    const secret = adm.secret.id as string;
+    const other = (await pool.query(`SELECT id FROM brainrots WHERE id <> $1 AND kind = 'brainrot' AND status = 'active' LIMIT 1`, [secret])).rows[0].id;
+    const wrong = await ok(R4, 'POST', '/api/ritual/offer', { itemId: await give(R4, other) });
+    expect(wrong.result).toMatchObject({ accepted: false, fails: 1 });
+    const cat = await ok(R4, 'GET', '/api/catalog');
+    expect(cat.ritual.fails).toBe(1);
+    expect(cat.ritual.hints.length).toBeGreaterThanOrEqual(1);
+    expect(JSON.stringify(cat.ritual)).not.toContain(`"secret"`);
+    const a = await ok(R1, 'POST', '/api/ritual/offer', { itemId: await give(R1, secret) });
+    expect(a.result).toMatchObject({ accepted: true, done: false, slots: 1 });
+    expect((await call(R1, 'POST', '/api/ritual/offer', { itemId: await give(R1, secret) })).data.error).toBe('ritual_already');
+    expect((await call(R2, 'POST', '/api/ritual/offer', { itemId: 99999999 })).data.error).toBe('no_item');
+    await ok(R2, 'POST', '/api/ritual/offer', { itemId: await give(R2, secret) });
+    const done = await ok(R3, 'POST', '/api/ritual/offer', { itemId: await give(R3, secret) });
+    expect(done.result.done).toBe(true);
+    expect(done.result.luckUntil).toBeGreaterThan(Date.now() + 14 * 60_000);
+    const after = await ok(R4, 'GET', '/api/catalog');
+    expect(after.events.cases).toBeGreaterThan(Date.now());
+    expect(after.ritual.last.names).toHaveLength(3);
+    expect(after.ritual.last.brainrotId).toBe(secret);
+    expect(after.ritual.slots).toHaveLength(0);
+    expect((await call(R4, 'POST', '/api/ritual/offer', { itemId: await give(R4, secret) })).data.error).toBe('ritual_sleep');
+    // The brainrots stayed with their owners.
+    expect((await pool.query(`SELECT count(*)::int AS n FROM inventory WHERE user_id = ANY($1) AND brainrot_id = $2`, [[R1, R2, R3], secret])).rows[0].n).toBe(4);
+    const next = await ok(OWNER, 'GET', '/api/admin/ritual');
+    expect(next.secret.id).not.toBe(secret);
+    expect(next.done).toBe(1);
+    await ok(OWNER, 'POST', '/api/admin/ritual', { wake: true });
+    await pool.query(`DELETE FROM settings WHERE key = 'luck'`);
+  });
+
+  it('the admin machine rolls one event of its pool, once an hour, and admins can spin it', async () => {
+    const { adminMachineTick } = await import('./adminMachine');
+    expect((await call(ALICE, 'POST', '/api/admin/admin-machine', { spin: true })).status).toBe(403);
+    const r = await ok(OWNER, 'POST', '/api/admin/admin-machine', { pool: ['tacos'], minutes: 10, spin: true });
+    expect(r.last.event).toBe('tacos');
+    const cat = await ok(ALICE, 'GET', '/api/catalog');
+    expect(cat.events.tacos).toBeGreaterThan(Date.now());
+    expect(cat.adminMachine.last.event).toBe('tacos');
+    expect(cat.adminMachine.next).toBeGreaterThan(Date.now());
+    // Already rolled this hour: the tick does nothing more.
+    await pool.query(`UPDATE settings SET value = jsonb_set(value, '{lastHour}', to_jsonb(floor(extract(epoch from now()) / 3600)::bigint)) WHERE key = 'admin_machine'`);
+    expect(await adminMachineTick()).toBeNull();
+    await ok(OWNER, 'POST', '/api/admin/admin-machine', { enabled: false, pool: ['cases', 'luck4', 'tacos', 'fuse', 'upgrade'], minutes: 20 });
+    await pool.query(`DELETE FROM settings WHERE key = 'tacos'`);
+  });
+});

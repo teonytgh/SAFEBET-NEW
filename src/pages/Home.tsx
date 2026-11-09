@@ -271,6 +271,31 @@ export function Home() {
             Пополнить с +{promo.percent}%
           </button>
         </section>
+        {/* «Ритуал» and «Админ-машина» (2026-11-09): what the circle needs and when the next hourly event rolls. */}
+        <div className="rhome">
+          <a className="rhome__tile rhome__tile--ritual" href={routeHref('ritual')}>
+            <img src="/brainrots/sammyni-fatini.webp" alt="" width={44} height={44} />
+            <span>
+              <b>Ритуал</b>
+              <small>
+                {catalog.ritual?.sleepUntil && catalog.ritual.sleepUntil > Date.now()
+                  ? 'Круг спит'
+                  : `В круге ${catalog.ritual?.slots.length ?? 0} из 3 · x2 удача`}
+              </small>
+            </span>
+          </a>
+          {catalog.adminMachine?.enabled && catalog.adminMachine.next && (
+            <div className="rhome__tile rhome__tile--machine">
+              <Icon name="bolt" size={22} />
+              <span>
+                <b>Админ-машина</b>
+                <small>
+                  Ивент через <Countdown to={catalog.adminMachine.next} format={hms} />
+                </small>
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {autumnSeason() && <AutumnMeowl />}

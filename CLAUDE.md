@@ -905,3 +905,21 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Header: logo · settings (right after the logo) · balance (pushed right) · the profile as a pill with the avatar and
   the first name (only the avatar while «Пополнить» or the wallet switch needs the room) — brand-neon.css. Support is a
   slim red «Помощь» tab docked on the right edge half-way up (`.support-tab`), not the round corner button.
+- «Ритуал» (2026-11-09, the owner: «секретный рецепт ритуала, мультиплеер, сделал — анимка, бам, х2 удача»; our take on
+  Steal a Brainrot's rituals where several players with the same brainrot start an event). `#/ritual` (menu «Ритуал»,
+  tag «Мультиплеер»), rules `shared/ritual.ts`, server `server/ritual.ts` (setting `ritual`, row-locked): the secret is
+  ONE regular brainrot of 5–200 B that drops from an active paid case (any mutation of it counts); 3 different players
+  lay it within 3 min (`POST /api/ritual/offer {itemId}`; one seat each, no demo, not on withdrawal; NOTHING is taken —
+  the items are re-checked when the circle closes) → a real x2 luck for 15 min (`luck` setting, never shortening one
+  running; refused under «Без окупа»), the circle sleeps 30 min, a new secret. A wrong brainrot is a failed try for
+  everybody; hints (price band → first letter → letters/words → last letter) open at 0/5/15/30 failures. The secret
+  never leaves the server (only hints; a right brainrot in a seat is visible — the discoverer brings friends). The page
+  polls `GET /api/ritual` every 4 s; `catalog.ritual` carries the same view; `RitualFx` (src/components/ritual) plays the
+  ritual for everybody once per device while fresh (runes spin up, three brainrots fly in, flash, «БАМ!», x2).
+  Home tile under the auto-promo; admin «Ивенты» → «Ритуал» (the secret, «Сменить секрет», «Разбудить круг», open/close).
+- «Админ-машина» (2026-11-09, like the game's hourly Admin Machine; `shared/adminMachine.ts`, `server/adminMachine.ts`,
+  setting `admin_machine`, on by default): in the first 5 minutes of every hour the tick rolls one event of the pool
+  (default x2 luck, x4 luck, Raining Tacos, FUSE and upgrader looks) and switches it on for `minutes` (20) — luck is real,
+  left out while «Без окупа» runs. `catalog.adminMachine` {last, next}; `MachineFx` shows a strip of event icons stopping
+  on the one that started (a reveal of the server's roll). Admin «Ивенты» → «Админ-машина»: on/off, pool, minutes,
+  «Крутануть сейчас». Home tile counts down to the next roll.

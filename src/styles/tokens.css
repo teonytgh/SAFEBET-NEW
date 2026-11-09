@@ -236,3 +236,15 @@
   --pk-ink: oklch(0.13 0.04 300);
 }
 
+
+/* «Ритуал» and «Админ-машина» (2026-11-09): a violet-ember circle; the same in every palette (it's a scene). */
+:root {
+  --ritual-bg-a: oklch(0.24 0.09 300);
+  --ritual-bg-b: oklch(0.12 0.04 290);
+  --ritual-rune: oklch(0.78 0.16 305);
+  --ritual-glow: oklch(0.72 0.2 310 / 0.55);
+  --ritual-ember: oklch(0.78 0.17 55);
+  --ritual-seat: oklch(0.18 0.05 295 / 0.9);
+  --machine-a: oklch(0.3 0.08 25);
+  --machine-b: oklch(0.15 0.03 20);
+}

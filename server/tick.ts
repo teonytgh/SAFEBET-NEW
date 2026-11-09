@@ -15,6 +15,7 @@ import { payPlayedMilestones, settleRevShare } from './referrals';
 import { q } from './db';
 import { rotateFloatingPrices } from './floatingPrice';
 import { skyTick } from './sky';
+import { adminMachineTick } from './adminMachine';
 import { settleSquid } from './squid';
 import { checkCryptoOrders } from './crypto';
 import { mediaChannelsTick } from './mediaChannels';
@@ -76,6 +77,8 @@ export async function runTick() {
   if (new Date().getUTCMinutes() % 30 === 7) await job('media_league', () => leagueCoolTick());
   // «Небо Meowl» with auto-repeat: the next flight once its interval since the last start has passed.
   const sky = await job('sky', () => skyTick());
+  // «Админ-машина»: a random event at the top of every hour (server/adminMachine.ts).
+  await job('admin_machine', () => adminMachineTick());
   // «Игра Кальмара»: the results once the room says it is over (players' apps usually get there first).
   const squid = await job('squid', () => settleSquid());
   // Crypto invoices whose webhook didn't come (or isn't set up): asked about in one call.

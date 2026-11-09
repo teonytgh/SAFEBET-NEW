@@ -5,7 +5,7 @@ import * as achievements from './achievements';
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
 import { ACTION_LIMIT, rateLimit } from './rateLimit';
 import { ensureSchema } from './autoMigrate';
-import { tx } from './db';
+import { db, tx } from './db';
 import { setWalletMode } from './economy';
 import * as pass from './pass';
 import { checkDepositPromo } from './depositPromo';
@@ -31,6 +31,8 @@ import { HttpError, forbidden } from './errors';
 import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
 import * as games from './games';
+import { adminRitual, offerRitual, ritualView, setRitual } from './ritual';
+import { adminMachine, machineView, setAdminMachine } from './adminMachine';
 import { broadcast, liveTicket, markViewer, publicOnline } from './live';
 import { buildMe } from './me';
 import { recentDrops } from './liveDrops';
@@ -76,7 +78,9 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, topDrop, liveNow] = await Promise.all([getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia()]);
+        const [settings, brainrots, cases, sections, topDrop, liveNow, ritual, machine] = await Promise.all([
+          getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), machineView(db),
+        ]);
         // Mutated copies go in short form (~1 800 rows → a few KB); the app expands them (shared/mutations.ts).
         const packed = packBrainrots(brainrots);
         return {
@@ -100,9 +104,14 @@ const routes: Route[] = [
           shout: settings.shout,
           // Media streaming right now (their linked YouTube/Twitch, checked by the tick).
           liveMedia: liveNow,
+          // «Ритуал» and «Админ-машина» (2026-11-09): the circle for everybody, the hourly roll.
+          ritual,
+          adminMachine: machine,
         };
       }),
   },
+  { method: 'GET', path: '/api/ritual', access: 'user', handler: () => ritualView(db) },
+  { method: 'POST', path: '/api/ritual/offer', access: 'user', withMe: true, handler: ({ v, body }) => offerRitual(v, body) },
   { method: 'GET', path: '/api/history', access: 'user', handler: ({ v }) => games.history(v) },
   { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => withdrawals.myWithdrawals(v) },
   { method: 'POST', path: '/api/withdrawals', access: 'user', withMe: true, handler: ({ v, body }) => withdrawals.createWithdrawal(v, body) },
@@ -228,6 +237,10 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/pass/buy', access: 'user', handler: ({ v }) => pass.buyPlus(v) },
   { method: 'GET', path: '/api/pass/orders/:id', access: 'user', handler: ({ v, params }) => pass.passOrderStatus(v, params.id!) },
   { method: 'POST', path: '/api/admin/shout', access: 'admin', handler: ({ v, body }) => admin.shout(v, body) },
+  { method: 'GET', path: '/api/admin/ritual', access: 'admin', handler: () => adminRitual() },
+  { method: 'POST', path: '/api/admin/ritual', access: 'admin', handler: ({ v, body }) => setRitual(v, body) },
+  { method: 'GET', path: '/api/admin/admin-machine', access: 'admin', handler: () => adminMachine() },
+  { method: 'POST', path: '/api/admin/admin-machine', access: 'admin', handler: ({ v, body }) => setAdminMachine(v, body) },
   { method: 'POST', path: '/api/admin/okup-cut', access: 'admin', handler: ({ v, body }) => admin.setOkupCut(v, body) },
   { method: 'POST', path: '/api/admin/top-drop/reset', access: 'admin', handler: ({ v }) => admin.resetTopDrop(v) },
   { method: 'POST', path: '/api/admin/immortal', access: 'admin', handler: ({ v, body }) => admin.setImmortal(v, body) },

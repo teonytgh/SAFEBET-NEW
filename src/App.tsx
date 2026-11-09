@@ -4,6 +4,7 @@ import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
 import { SupportButton } from './components/SupportButton';
 import { ShoutOverlay } from './components/ShoutOverlay';
+import { MachineFx, RitualFx } from './components/ritual/RitualFx';
 import { WhatsNew } from './components/WhatsNew';
 import { SpookyLayer } from './components/HalloweenArt';
 import { Spiders } from './components/Spiders';
@@ -50,6 +51,7 @@ const LOADERS = {
   media: () => import('./pages/Media'),
   crash: () => import('./pages/Crash'),
   mines: () => import('./pages/Mines'),
+  ritual: () => import('./pages/Ritual'),
   sky: () => import('./pages/Sky'),
   squid: () => import('./pages/Squid'),
   giveaways: () => import('./pages/Giveaways'),
@@ -69,6 +71,7 @@ const Media = lazy(() => LOADERS.media().then((m) => ({ default: m.Media })));
 /** The Meowl tour: only new players (and replays from Настройки) load it. */
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
+const Ritual = lazy(() => LOADERS.ritual().then((m) => ({ default: m.Ritual })));
 const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
 const Squid = lazy(() => LOADERS.squid().then((m) => ({ default: m.Squid })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
@@ -101,6 +104,8 @@ function Page({ route }: { route: RouteState }) {
       return <Fuse />;
     case 'mines':
       return <Mines />;
+    case 'ritual':
+      return <Ritual />;
     case 'sky':
       return <Sky />;
     case 'squid':
@@ -203,6 +208,8 @@ function Shell() {
       <Spiders />
       <SupportButton />
       <ShoutOverlay />
+      <RitualFx />
+      <MachineFx />
       <SideMenu />
       <DepositSheet />
       <PromoSheet />

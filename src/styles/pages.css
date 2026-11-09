@@ -5938,3 +5938,16 @@ button.history-row {
   background: linear-gradient(180deg, var(--accent-top, var(--accent)), var(--accent-strong, var(--accent)));
 }
 .free-row.is-ready { border-color: var(--accent-line); }
+
+/* Home: the ritual and the admin machine side by side (2026-11-09). */
+.rhome { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.rhome__tile {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px; border-radius: 14px; color: var(--text); text-decoration: none;
+  background: linear-gradient(160deg, var(--ritual-bg-a), var(--ritual-bg-b)); border: 1px solid var(--ritual-rune);
+}
+.rhome__tile--machine { background: linear-gradient(160deg, var(--machine-a), var(--machine-b)); border-color: var(--neon-gold-deep); color: var(--neon-gold); }
+.rhome__tile img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.rhome__tile span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rhome__tile b { font: 900 14px/1.1 var(--font-display); color: var(--text); }
+.rhome__tile small { font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.rhome__tile:active { transform: scale(0.98); }
