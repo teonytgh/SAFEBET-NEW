@@ -39,13 +39,6 @@ import { Profile } from './pages/Profile';
 import { Upgrader } from './pages/Upgrader';
 
 /**
- * The whole app sits inside a rocket (2026-11-09, the owner's drawing): the nose over every page, the hull's sides along
- * it, the tail with its flame at the bottom (public/rocket, scripts/blender/rocket_shell.py). Games that must fit one
- * screen get a low nose.
- */
-const COMPACT_NOSE = new Set(['upgrader', 'battle', 'dice', 'crash', 'mines', 'trial', 'fuse', 'sky', 'squid', 'case', 'admin']);
-
-/**
  * Speed: the bottom bar's pages (and a case) come with the app; every other page is its own chunk, so the first
  * download is smaller — and all of them are fetched as soon as the app is idle, so opening one is still instant.
  */
@@ -206,12 +199,10 @@ function Shell() {
       <div className="shell">
         {mode === 'pc' && steel && <LiveRail />}
         {mode === 'pc' && <Sidebar />}
-        <main className={`page rocket-hull${COMPACT_NOSE.has(route.name) ? ' rocket-hull--compact' : ''}`}>
-          <img className="rocket-nose" src="/rocket/nose.webp" alt="" aria-hidden="true" decoding="async" />
+        <main className="page">
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
             <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
           </Suspense>
-          <img className="rocket-tail" src="/rocket/tail.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" />
         </main>
       </div>
       <AutumnLeaves />
