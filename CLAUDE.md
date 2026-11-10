@@ -946,6 +946,24 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   the brainrot sit behind it (`ship__window`, centre/radius from the render's capsule.json); the stake stands on a pad
   (`capsule-pad.webp`), the target lifts off (`capsule-fly.webp`). Art: `scripts/blender/rocket_shell.py` →
   `rocket_post.py`; styles `src/styles/rocket.css` (loaded last), tokens `--rocket-*`.
+- «Nova» — the current look (2026-11-10, the owner: «максимально имбовый дизайн с кастом иконками… современный, а то
+  будто 2000 года… ракету убери… фулл передел»): `<html … data-ui="nova">` in index.html + `src/styles/nova.css`
+  (loaded last). ONE design layer over everything before it; deleting `data-ui="nova"` brings the previous look and the
+  «Тема оформления» picker back (the picker and the seasons are off while it is set). Language: an ink-dark page with
+  two static brand glows and a dot grid (no picture), flat rounded cards with a hairline edge (`--nv-card`), one warm
+  accent — the «crash» gradient `--nv-grad` (ember → red) — for what you press, gold only for coins, green for
+  free/wins; controls in sentence-case Manrope, titles and numbers in Unbounded; no gloss, bevels, gold rims.
+  Every rule sits under `:root[data-ui='nova']:not(#nv)` (the `:not(#nv)` gives an id's weight, so it beats the older
+  skins whatever their selectors; their `!important` perf guards still hold) and is written nested (`postcss-nested`
+  in postcss.config.js). A control restyled there must restate its states (disabled / active / selected). It
+  re-points the shared tokens (surfaces, lines, text, accent, radii, the older skins' `--neon-*` / `--menu-*`), so most
+  pages follow by themselves; then blocks for the header, the floating bottom dock, sheets, the menu, home, case
+  cards, the upgrader's thin gauge (band 72–90 %, same `--chance`/needle frame), games' panels, PC sidebar.
+  Custom icons: `src/components/Glyph.tsx` (27 duotone glyphs on a 24 px grid: a `.g-fill` shape at 20 % under 1.7 px
+  strokes) — the bottom bar, the menu rows (icon chips instead of brainrot pictures) and the game tiles use them; the
+  old `Icon` stays for small controls. The rocket frame around the pages is gone (nose/tail markup removed from
+  App.tsx; `public/rocket/nose|tail.webp` unused); the upgrader's capsules stay. Garland hidden. Support is a small
+  round button above the dock. Verified: 60 fps scrolling at 4× CPU throttle, 248 tests.
 - Menu + bottom bar (2026-11-09 evening, the owner's reference): the menu planks are red (`--menu-liquid-*`,
   `--menu-blob-*` tokens; «Бонусы» red with a red/gold sheen), every stake game sits behind ONE «Игровые режимы» button
   that unfolds a 2-column grid (`GAMES` in SideMenu.tsx: Апгрейд, Краш, Мины, FUSE, Дайсы, Батлы — picture, name,

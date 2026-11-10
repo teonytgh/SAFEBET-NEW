@@ -1382,3 +1382,480 @@
     text-transform: none;
   }
 }
+
+/* Header on narrow phones: the logo gives room to the balance and the profile. */
+:root[data-ui='nova']:not(#nv) {
+  .topbar__logo {
+    width: clamp(52px, 16vw, 108px);
+  }
+
+  .topbar__inner .balance-chip--cta .balance-chip__plus {
+    padding: 0 9px 0 6px;
+    gap: 3px;
+    font-size: 11.5px;
+  }
+
+  @media (max-width: 400px) {
+    .topbar__inner {
+      gap: 6px;
+      padding: 0 10px;
+    }
+
+    .topbar__inner .balance-chip--cta {
+      padding-left: 8px;
+      gap: 5px;
+      font-size: 13px;
+    }
+  }
+}
+
+/* ---------- Games ---------- */
+:root[data-ui='nova']:not(#nv) {
+  /* Shared panels and pickers */
+  .panel,
+  .bet-panel,
+  .road-panel,
+  .dice,
+  .battle-create,
+  .fuse-stake,
+  .rules,
+  .history {
+    border: 0;
+    border-radius: 22px;
+    background: var(--nv-card), var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .panel__title {
+    font: 800 11px/1 var(--font-body);
+    letter-spacing: 0.14em;
+    color: var(--text-3);
+  }
+
+  .select {
+    min-height: 54px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--bg-deep);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    font: 700 15px/1.2 var(--font-body);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .segmented {
+    padding: 4px;
+    gap: 4px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--bg-deep);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .segmented__opt {
+    border: 0;
+    border-radius: 10px;
+    font: 800 13px/1 var(--font-body);
+    color: var(--text-3);
+    background: transparent;
+  }
+
+  .hint {
+    font-size: 13px;
+    color: var(--text-3);
+  }
+
+  /* Upgrader: a thin modern gauge */
+  .uring--steel .uring__track {
+    background:
+      radial-gradient(closest-side, var(--gauge-disc) 0 66%, transparent 66.5%),
+      radial-gradient(closest-side, transparent 71.5%, var(--gauge-track) 72% 90%, transparent 90.5%);
+    box-shadow: none;
+  }
+
+  .uring--steel .uring__arc,
+  .uring--steel .uring__trail,
+  .uring--steel .uring__halo {
+    -webkit-mask: radial-gradient(closest-side, transparent 71.5%, #000 72%, #000 90%, transparent 90.5%);
+    mask: radial-gradient(closest-side, transparent 71.5%, #000 72%, #000 90%, transparent 90.5%);
+  }
+
+  .uring--steel .uring__arc {
+    background: conic-gradient(
+      from 0deg,
+      oklch(0.8 0.17 62) 0,
+      oklch(0.7 0.22 34) calc(var(--chance) / 2),
+      oklch(0.62 0.245 22) var(--chance),
+      transparent var(--chance)
+    );
+  }
+
+  .uring--steel.is-empty .uring__arc {
+    background: none;
+  }
+
+  .uring--steel.is-win .uring__arc {
+    background: conic-gradient(from 0deg, oklch(0.86 0.19 150), oklch(0.72 0.19 158) var(--chance), transparent var(--chance));
+  }
+
+  .uring--steel.is-lose .uring__arc {
+    background: conic-gradient(oklch(0.58 0.23 25) 0 360deg);
+  }
+
+  .uring--steel .uring__halo {
+    opacity: 0;
+  }
+
+  .uring--steel .uring__ticks {
+    background: repeating-conic-gradient(from -0.4deg, oklch(1 0 0 / 0.3) 0 0.8deg, transparent 0.8deg 9deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 94%, #000 94.5%, #000 97%, transparent 97.5%);
+    mask: radial-gradient(closest-side, transparent 94%, #000 94.5%, #000 97%, transparent 97.5%);
+  }
+
+  .uring--steel .uring__core {
+    width: 62%;
+    height: 62%;
+    background: radial-gradient(circle at 50% 30%, oklch(0.22 0.016 280), oklch(0.14 0.012 280) 80%);
+    box-shadow: inset 0 0 0 1px var(--line-strong), 0 20px 40px -18px oklch(0 0 0 / 0.9);
+  }
+
+  .uring--steel.is-lose .uring__core {
+    background: radial-gradient(circle at 50% 30%, oklch(0.3 0.1 25), oklch(0.17 0.05 25) 80%);
+  }
+
+  .uring--steel .uring__logo {
+    width: 24%;
+    filter: none;
+  }
+
+  .uring--steel .uring__chance {
+    font: 800 32px/1 var(--font-display);
+    letter-spacing: -0.03em;
+    text-shadow: none;
+  }
+
+  .uring--steel .uring__label {
+    font: 700 11px/1.15 var(--font-body);
+    color: var(--text-3);
+  }
+
+  .uring--steel .uring__tip {
+    top: 0;
+    width: 20px;
+    height: 16px;
+    margin-left: -10px;
+    background: oklch(1 0 0);
+    clip-path: polygon(50% 100%, 100% 0, 0 0);
+    filter: drop-shadow(0 2px 4px oklch(0 0 0 / 0.6));
+  }
+
+  .uring--steel .uring__marks--steel span {
+    font: 700 10px/1 var(--font-body);
+    color: var(--text-3);
+    text-shadow: none;
+  }
+
+  /* Upgrader: slots, quick picks, tools */
+  .up-pair .slot.slot--rocket {
+    border: 0;
+    border-radius: 20px;
+    background:
+      radial-gradient(70% 50% at 50% 42%, var(--tier-soft, oklch(0.62 0.2 30 / 0.16)), transparent 72%),
+      var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .up-pair .slot.slot--rocket.is-active {
+    background:
+      radial-gradient(70% 50% at 50% 42%, var(--tier-soft, oklch(0.62 0.2 30 / 0.2)), transparent 72%),
+      var(--surface-1);
+    box-shadow: inset 0 0 0 1.5px var(--accent-line);
+  }
+
+  .slot__title {
+    font: 800 14px/1.15 var(--font-body);
+    letter-spacing: 0;
+  }
+
+  .slot__name {
+    font: 800 13px/1.2 var(--font-body);
+  }
+
+  .slot__tier,
+  .up-pair .slot--rocket .slot__tier {
+    padding: 4px 8px;
+    font: 800 9.5px/1 var(--font-body);
+    letter-spacing: 0.08em;
+    background: var(--bg-deep);
+  }
+
+  .slot__clear::before {
+    border: 0;
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+
+  .up-quick .chip,
+  .up-quick button {
+    min-height: 38px;
+    padding: 0 6px;
+    border-radius: 12px;
+    font: 800 13px/1 var(--font-body);
+  }
+
+  .up-tool {
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font: 800 13px/1 var(--font-body);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .up-tool.is-on {
+    color: var(--accent-top);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent-line);
+  }
+
+  .up-slider {
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .up-go {
+    min-height: 58px;
+    border-radius: 18px;
+    font: 800 17px/1 var(--font-body);
+  }
+
+  /* Crash */
+  .crash-stage,
+  .crash__stage,
+  .crash canvas {
+    border-radius: 22px;
+  }
+
+  .crash-stage,
+  .crash__stage {
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .history {
+    padding: 10px 12px;
+  }
+
+  .crash-bets,
+  .crash-mybet {
+    border: 0;
+    border-radius: 18px;
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* Mines */
+  .mn-grid {
+    gap: 8px;
+    padding: 12px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--nv-card), var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .mn-cell,
+  .mn-grid > button {
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08), inset 0 0 0 1px var(--line), 0 6px 12px -8px oklch(0 0 0 / 0.9);
+    transition: transform 0.15s var(--nv-ease), background-color 0.2s;
+  }
+
+  .mn-grid > button:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  .mn-count,
+  .mn-count__step,
+  .mn-count__presets {
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .road-head__tag {
+    border: 0;
+    border-radius: 999px;
+    font: 800 12px/1 var(--font-body);
+    color: var(--gold);
+    background: var(--gold-soft);
+    box-shadow: inset 0 0 0 1px var(--gold-line);
+  }
+
+  .road-summary > *,
+  .up-summary > * {
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* Dice */
+  .dice__title {
+    font: 800 24px/1.1 var(--font-display);
+    letter-spacing: -0.02em;
+    text-transform: none;
+  }
+
+  .rules > *,
+  .dice__rules > * {
+    border: 0;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* FUSE */
+  .fuse-rig,
+  .fuse-house {
+    border-radius: 22px;
+  }
+
+  .fuse-rig {
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .fuse-slot {
+    border: 1.5px dashed var(--line-strong);
+    border-radius: 14px;
+    background: var(--bg-deep);
+  }
+
+  .fuse-title {
+    font: 800 24px/1.1 var(--font-display);
+    letter-spacing: -0.02em;
+    text-transform: none;
+  }
+
+  .fuse-title__new {
+    border-radius: 999px;
+    font: 800 10px/1 var(--font-body);
+    letter-spacing: 0.08em;
+    color: var(--accent-ink);
+    background: var(--nv-grad);
+  }
+
+  /* Battles */
+  .battle-create__cases > *,
+  .battle-row__case,
+  .battle-side,
+  .battle-room__case {
+    border: 0;
+    border-radius: 16px;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .battle-create__cases > .is-active,
+  .battle-create__cases > [aria-pressed='true'],
+  .battle-create__cases > [aria-checked='true'] {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
+  /* Leaderboards inside the games */
+  .hw-top__list > * {
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface-2);
+  }
+
+  /* Profile: the panel shortcuts were red plates */
+  .pcard__admin,
+  .pcard__media {
+    color: var(--text) !important;
+    border: 0 !important;
+    background: var(--surface-2) !important;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+
+  /* Case page */
+  .case-page__title,
+  .case-hero__title {
+    font: 800 24px/1.1 var(--font-display);
+    letter-spacing: -0.02em;
+    text-transform: none;
+  }
+
+  .back-link {
+    border: 0;
+    border-radius: 12px;
+    font: 700 13px/1 var(--font-body);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-2);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* Settings cards */
+  .set-card {
+    border: 0;
+    border-radius: 18px;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .set-card__title {
+    font: 800 15px/1.2 var(--font-body);
+  }
+}
+
+/* ---------- PC sidebar and leftovers ---------- */
+:root[data-ui='nova']:not(#nv) {
+  .chip,
+  .chips .chip {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .sidebar .nav,
+  .sidebar .profile {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .sidebar .nav__link {
+    width: 100%;
+    min-width: 0;
+    padding-right: 10px;
+  }
+
+  .sidebar .profile__coins {
+    font-size: 15px;
+  }
+
+  .sidebar .profile__balance > .btn {
+    padding: 0 10px;
+  }
+
+  .nav__link.nav__link--admin,
+  .nav__link.nav__link--media {
+    color: var(--text) !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .nav__link--admin .nav__glyph,
+  .nav__link--media .nav__glyph {
+    color: var(--accent-top);
+    background: var(--nv-grad-soft);
+    box-shadow: inset 0 0 0 1px oklch(0.72 0.2 40 / 0.3);
+  }
+}
