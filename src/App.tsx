@@ -37,6 +37,7 @@ import { bgMusic } from './lib/bgMusic';
 import { Home } from './pages/Home';
 import { Profile } from './pages/Profile';
 import { Upgrader } from './pages/Upgrader';
+import { PlaceHeader } from './components/City';
 
 /**
  * Speed: the bottom bar's pages (and a case) come with the app; every other page is its own chunk, so the first
@@ -200,6 +201,7 @@ function Shell() {
         {mode === 'pc' && steel && <LiveRail />}
         {mode === 'pc' && <Sidebar />}
         <main className="page">
+          <PlaceHeader route={route.name} />
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
             <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
           </Suspense>
