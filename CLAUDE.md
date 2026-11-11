@@ -964,14 +964,6 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   old `Icon` stays for small controls. The rocket frame around the pages is gone (nose/tail markup removed from
   App.tsx; `public/rocket/nose|tail.webp` unused); the upgrader's capsules stay. Garland hidden. Support is a small
   round button above the dock. Verified: 60 fps scrolling at 4× CPU throttle, 248 tests.
-- «Брейнрот-Сити» (2026-11-11, the owner: «чтоб игроки охуели и смысл был, а то боты одинаковые» — looks only, no
-  mechanics): BrainrotCrash is ONE world and every game a place in it — Лаборатория (апгрейд), Космодром (краш), Шахта
-  (мины), Казино (дайсы), Арена (батлы), Дом-монстр (FUSE); `src/lib/places.ts`. Art: voxel dioramas on a neon-edged
-  tile from `scripts/blender/city.py` (Cycles, isometric, transparent) → `city_post.py` → `public/city/*.webp`
-  (`pier.webp` is ready for the fishing event, `shop.webp` for cases). `City.tsx`: `CityMap` on home (district cards,
-  above the free case) and `PlaceHeader` — a strip on top of every game page (rendered once in App.tsx by route).
-  Styles at the end of nova.css. Next steps agreed with the owner: rebuild each game's own scene in its place's
-  language (one game per pass, upgrader first), delete the dead skins' CSS, owner analytics, the fishing event.
 - Menu + bottom bar (2026-11-09 evening, the owner's reference): the menu planks are red (`--menu-liquid-*`,
   `--menu-blob-*` tokens; «Бонусы» red with a red/gold sheen), every stake game sits behind ONE «Игровые режимы» button
   that unfolds a 2-column grid (`GAMES` in SideMenu.tsx: Апгрейд, Краш, Мины, FUSE, Дайсы, Батлы — picture, name,
