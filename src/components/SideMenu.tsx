@@ -2,7 +2,6 @@ import { AutumnGarland } from './AutumnGarland';
 import { Avatar } from './Avatar';
 import { Coin } from './Coin';
 import { Icon, type IconName } from './Icon';
-import { Glyph, type GlyphName } from './Glyph';
 import { MediaBadge } from './MediaBadge';
 import { Sheet } from './Sheet';
 import { useCatalog, useMe } from '../api/queries';
@@ -21,24 +20,6 @@ const GAMES: { route: RouteName; label: string; hint: string }[] = [
   { route: 'battle', label: 'Батлы', hint: 'Сражайся с игроками' },
 ];
 const GAME_ROUTES = new Set<RouteName>(GAMES.map((g) => g.route));
-
-/** Our own icon per section (2026-11-10, the «Nova» redesign: custom icons instead of brainrot pictures). */
-const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
-  home: 'home',
-  upgrader: 'upgrade',
-  crash: 'crash',
-  mines: 'mines',
-  fuse: 'fuse',
-  dice: 'dice',
-  battle: 'battle',
-  bonuses: 'bonus',
-  quests: 'quests',
-  achievements: 'medal',
-  pass: 'pass',
-  giveaways: 'trophy',
-  faq: 'faq',
-  referrals: 'friends',
-};
 
 /** Each menu button has its own colour (2026-11-04, the owner: «укрась меню, каждая кнопка выделялась красиво»). */
 const ITEM_COLOR: Partial<Record<RouteName, string>> = {
@@ -69,6 +50,24 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'faq', label: 'FAQ', icon: 'help' },
   { route: 'referrals', label: 'Рефералы', icon: 'users' },
 ];
+
+const MENU_ART: Partial<Record<RouteName, string>> = {
+  home: 'meowl',
+  achievements: 'celestial-pegasus',
+  upgrader: 'kraken',
+  battle: 'guest-666',
+  dice: 'rubiko-and-kubiko',
+  crash: 'los-hackers',
+  mines: 'nuclearo-dinossauro',
+  ritual: 'sammyni-fatini',
+  fuse: 'la-supreme-combinasion',
+  bonuses: 'bunny-and-eggy',
+  quests: 'los-sekolahs',
+  pass: 'dragon-cannelloni',
+  giveaways: 'money-money-bros',
+  faq: 'tralaledon',
+  referrals: 'los-amigos',
+};
 
 export function SideMenu() {
   const { menuOpen } = useUi();
@@ -105,13 +104,11 @@ function MenuContent() {
         aria-current={route.name === item.route ? 'page' : undefined}
         onClick={closeMenu}
       >
-        <span className="nav__glyph">
-          <Glyph name={ITEM_GLYPH[item.route] ?? 'home'} size={21} />
-        </span>
-        <span className="nav__label">{item.label}</span>
+        {/* A brainrot per menu item (2026-11-06, the owner: «брейны поставь в меню»). */}
+        <img className="nav__icon nav__icon--3d" src={`/brainrots/${MENU_ART[item.route] ?? 'meowl'}.webp`} alt="" width={34} height={34} />
+        <span>{item.label}</span>
         {item.soon && <span className="nav__soon">скоро</span>}
         {item.tag && <span className="nav__soon nav__tag">{item.tag}</span>}
-        <Glyph name="chevron" size={16} className="nav__go" />
       </a>
     </li>
   );
@@ -169,21 +166,17 @@ function MenuContent() {
           {NAV.filter((item) => item.route === 'home').map(renderItem)}
           <li className="nav__games">
             <button type="button" className="nav__link nav__link--item nav__link--games" aria-expanded={games} onClick={() => setGames((v) => !v)} style={{ '--item-c': '#ff9f43' } as React.CSSProperties}>
-              <span className="nav__glyph nav__glyph--hot">
-                <Glyph name="flame" size={21} />
-              </span>
-              <span className="nav__label">Игровые режимы</span>
-              <span className="nav__count">{GAMES.length}</span>
+              <img className="nav__icon nav__icon--3d" src="/brainrots/kraken.webp" alt="" width={34} height={34} />
+              <span>Игровые режимы</span>
               <Icon name="chevronDown" className="nav__chev" size={18} />
             </button>
             {games && (
               <div className="gmodes">
+                <p className="gmodes__title">Режимы игры</p>
                 {GAMES.map((g) => (
                   <a key={g.route} className="gmode" href={routeHref(g.route)} aria-current={route.name === g.route ? 'page' : undefined} onClick={closeMenu}>
-                    <span className="gmode__glyph">
-                      <Glyph name={ITEM_GLYPH[g.route] ?? 'dice'} size={24} />
-                    </span>
-                    <span className="gmode__text">
+                    <img className="gmode__icon" src={`/brainrots/${MENU_ART[g.route] ?? 'meowl'}.webp`} alt="" width={40} height={40} loading="lazy" />
+                    <span>
                       <b>{g.label}</b>
                       <small>{g.hint}</small>
                     </span>
@@ -196,20 +189,16 @@ function MenuContent() {
           {user.media && (
             <li>
               <a href={routeHref('media')} className="nav__link nav__link--media" aria-current={route.name === 'media' ? 'page' : undefined} onClick={closeMenu}>
-                <span className="nav__glyph">
-                  <Glyph name="media" size={21} />
-                </span>
-                <span className="nav__label">Медиа-панель</span>
+                <Icon name="gauge" className="nav__icon" />
+                <span>Медиа-панель</span>
               </a>
             </li>
           )}
           {user.isAdmin && (
             <li>
               <a href={routeHref('admin')} className="nav__link nav__link--admin" aria-current={route.name === 'admin' ? 'page' : undefined} onClick={closeMenu}>
-                <span className="nav__glyph">
-                  <Glyph name="shield" size={21} />
-                </span>
-                <span className="nav__label">Админ-панель</span>
+                <Icon name="shield" className="nav__icon" />
+                <span>Админ-панель</span>
               </a>
             </li>
           )}

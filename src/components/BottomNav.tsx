@@ -1,4 +1,4 @@
-import { Glyph, type GlyphName } from './Glyph';
+import { Icon, type IconName } from './Icon';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -15,7 +15,7 @@ import { openMenu, useUi } from '../store/ui';
 interface Tab {
   route: RouteName;
   label: string;
-  icon: GlyphName;
+  icon: IconName;
   /** Other routes that light this tab up (a case page belongs to Главная). */
   also?: RouteName[];
 }
@@ -24,7 +24,7 @@ const LEFT: Tab[] = [
   { route: 'home', label: 'Главная', icon: 'home', also: ['case'] },
   { route: 'dice', label: 'Дайсы', icon: 'dice' },
 ];
-const RIGHT: Tab[] = [{ route: 'profile', label: 'Профиль', icon: 'profile' }];
+const RIGHT: Tab[] = [{ route: 'profile', label: 'Профиль', icon: 'user' }];
 
 function feel() {
   sfx.liquid();
@@ -40,7 +40,7 @@ export function BottomNav() {
 
   const link = (t: Tab) => (
     <a key={t.route} href={routeHref(t.route)} className="tabbar__item" aria-current={on(t) ? 'page' : undefined} onPointerDown={on(t) ? undefined : feel}>
-      <Glyph name={t.icon} size={23} />
+      <Icon name={t.icon} size={22} />
       <span>{t.label}</span>
     </a>
   );
@@ -59,13 +59,13 @@ export function BottomNav() {
         onPointerDown={route.name === 'upgrader' ? undefined : feel}
       >
         <span className="tabbar__disc" aria-hidden="true">
-          <Glyph name="upgrade" size={28} />
+          <Icon name="gauge" size={26} />
         </span>
         <span>Апгрейд</span>
       </a>
       {RIGHT.map(link)}
       <button type="button" className="tabbar__item" onClick={openMenu} onPointerDown={feel} aria-expanded={menuOpen} aria-haspopup="dialog">
-        <Glyph name="more" size={23} />
+        <Icon name="menu" size={22} />
         <span>Ещё</span>
       </button>
     </nav>

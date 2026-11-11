@@ -195,12 +195,9 @@ export function SettingsSheet() {
             <Switch on={leaves} label="Листопад" onChange={setLeaves} />
           </Card>
         )}
-        {/* «Nova» (2026-11-10) is one look for everybody: the older themes come back with it switched off in index.html. */}
-        {document.documentElement.dataset.ui !== 'nova' && (
-          <Card title="Тема оформления" text={THEMES.find((t) => t.id === theme)?.note} wide>
-            <Segmented value={theme} label="Тема оформления" options={THEMES} onChange={(id) => id !== theme && setTheme(id)} />
-          </Card>
-        )}
+        <Card title="Тема оформления" text={THEMES.find((t) => t.id === theme)?.note} wide>
+          <Segmented value={theme} label="Тема оформления" options={THEMES} onChange={(id) => id !== theme && setTheme(id)} />
+        </Card>
         <button type="button" className="set-card set-card--link" onClick={() => openSheet('fair')}>
           <span className="set-card__text">
             <span className="set-card__title">Честная игра</span>

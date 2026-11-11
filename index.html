@@ -4,14 +4,12 @@
   "halloween" is the spooky skin, no attribute the soft red/blue/white palette, "classic" the original colours.
   DRAFT (2026-11-03): data-skin="steel" lays the «Сталь» skin over Crash (src/styles/skin-steel.css) and holds the
   season back. To bring the saved Crash look (with the autumn season) back, delete data-skin="steel" — nothing else.
-  2026-11-10: data-ui="nova" lays the modern «Nova» design over all of it (src/styles/nova.css). Deleting data-ui="nova"
-  brings the look before it back (and the «Тема оформления» picker with it).
 -->
-<html lang="ru" data-palette="crash" data-skin="steel" data-ui="nova">
+<html lang="ru" data-palette="crash" data-skin="steel">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#0d0d14" />
+    <meta name="theme-color" content="#1d2026" />
     <title>BrainrotCrash</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preload" as="image" href="/coin.webp" type="image/webp" />
@@ -33,7 +31,6 @@
           if (lite === 'on' || (lite !== 'off' && weak)) root.setAttribute('data-lite', '');
         } catch (e) {}
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (root.dataset.ui === 'nova') return; // «Nova»: one look for everybody, no themes or seasons
         if (theme === 'autumn' || theme === 'halloween') delete root.dataset.skin;
         if (theme === 'halloween') {
           root.dataset.season = 'halloween';

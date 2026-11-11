@@ -1,4 +1,3 @@
-import { CityMap } from '../components/City';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type CSSProperties } from 'react';
 import { CaseArt } from '../components/CaseArt';
@@ -307,7 +306,6 @@ export function Home() {
 
       {/* The free case right above the themes (2026-11-08, the owner's reference): a slim card — picture, «Бесплатно»,
           the name, «каждые 12 ч», then the time left or «Открыть». */}
-      <CityMap />
       {freeCase && (
         <a className={cx('free-row', freeReady && 'is-ready')} href={routeHref('case', freeCase.id)} data-tour="free-case">
           <span className="free-row__art">
