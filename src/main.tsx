@@ -36,6 +36,7 @@ import './styles/motion.css';
 import './styles/perf.css';
 import './styles/brand-neon.css';
 import './styles/rocket.css';
+import './styles/nova.css';
 import { App } from './App';
 import { queryClient } from './api/queries';
 import { unlockAudioOnFirstTap } from './lib/sound';
