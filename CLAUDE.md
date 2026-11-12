@@ -998,6 +998,11 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   aspect 4:5 up; the owner listed them the other way round, they are placed by their shape) under a dark veil; a light
   garland under the header (`garland.svg`); Santa hats (`hat.svg`) on `.btn--primary|--green`, the free-case «Открыть» and
   inside the corner of every case card (cards use content-visibility, which clips overflow) with a snow cap
-  (`snowcap.svg`) along their top; the 9-second snowfall. Music: «Jingle Bells» — our own synthesis of the public-domain
-  1857 tune (`scripts/music/jingle_bells.py` → `public/music/jingle-bells.mp3`), the usual playlist (`USUAL` in
-  bgMusic.ts) is kept and plays with the theme off. All static, no endless loops.
+  (`snowcap.svg`) along their top; Music: our own arrangements of public-domain carols —
+  «Jingle Bells» and «We Wish You a Merry Christmas» (`scripts/music/carols.py` → `public/music/jingle-bells.mp3`,
+  `we-wish.mp3`; celesta, pads, bass, sleigh bells, a room echo); the owner asked for «Last Christmas» — under copyright,
+  not made. The usual playlist (`USUAL` in bgMusic.ts) plays with the theme off. Snow NEVER stops while the theme is on
+  (the owner: «всегда снегопад, побольше»): three tiled flake layers (`public/winter/snow-far|mid|near.svg`) sliding one
+  400px tile per loop by transform — the one endless decoration allowed, cheap (3 compositor layers, z-index 61 so it
+  falls over the case opening too); lite keeps one layer, reduced motion none. The case opening wears the winter
+  backdrop, a garland, a snow cap on the reel and «❄» after its title.

@@ -15,9 +15,9 @@ const KEY = 'brainrotcrash:music';
  * the two CC0 OpenGameArt tracks. Our calm loop (scripts/music/ambient.py → calm.mp3) stays in public/music.
  */
 const USUAL = ['/music/arplands.mp3', '/music/champloo-loop.mp3'];
-/** Winter theme (2026-11-12): «Jingle Bells» — our own arrangement of the public-domain tune
- * (scripts/music/jingle_bells.py); the usual playlist comes back with «Зимняя тема» off. */
-const PLAYLIST = winterSeason() ? ['/music/jingle-bells.mp3'] : USUAL;
+/** Winter theme (2026-11-12): our own arrangements of public-domain carols — «Jingle Bells» and «We Wish You a Merry
+ * Christmas» (scripts/music/carols.py); the usual playlist comes back with «Зимняя тема» off. */
+const PLAYLIST = winterSeason() ? ['/music/jingle-bells.mp3', '/music/we-wish.mp3'] : USUAL;
 const VOLUME = 0.18;
 
 function readOn(): boolean {

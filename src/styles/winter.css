@@ -3,14 +3,13 @@
    (brainrotcrash:winter = off). The owner's pictures as the backdrop (public/winter/bg-phone|pc.webp), Santa hats on the
    main buttons and every case card, snow caps on the cards, a light garland under the header, a short snowfall on open
    (WinterSnow.tsx), «Jingle Bells» (bgMusic). Everything static: no endless loops (the «Max FPS» rule). */
-.snow { position: fixed; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; }
-.snow__flake { position: absolute; top: -12px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 35%, rgba(255,255,255,.35) 70%, transparent 72%); opacity: 0; animation: snow-fall 4s linear 2 both; will-change: transform, opacity; }
-@keyframes snow-fall {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  8% { opacity: .9; }
-  85% { opacity: .8; }
-  100% { transform: translate3d(var(--drift, 0px), calc(100vh + 24px), 0); opacity: 0; }
-}
+.snow { position: fixed; inset: 0; z-index: 61; overflow: hidden; pointer-events: none; }
+/* Each layer is one 400px tile taller than the screen and slides exactly one tile down per loop: seamless. */
+.snow__layer { position: absolute; left: 0; right: 0; top: -400px; bottom: 0; background-repeat: repeat; will-change: transform; animation: snow-slide 12s linear infinite; }
+.snow__layer--far { background-image: url('/winter/snow-far.svg'); animation-duration: 16s; opacity: .8; }
+.snow__layer--mid { background-image: url('/winter/snow-mid.svg'); animation-duration: 10s; }
+.snow__layer--near { background-image: url('/winter/snow-near.svg'); animation-duration: 6.5s; }
+@keyframes snow-slide { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 400px, 0); } }
 
 :root[data-season='winter'] {
   --winter-frost: rgba(200, 230, 255, .55);
@@ -116,5 +115,48 @@
   & .case-card,
   & .case-card:nth-child(2n) {
     box-shadow: inset 0 0 0 1px rgba(190, 225, 255, .22);
+  }
+
+  /* The case opening: the winter picture behind the reel, the garland on top, a snow cap on the reel window. */
+  & .opening {
+    background:
+      linear-gradient(180deg, rgba(6, 6, 14, .7), rgba(6, 6, 14, .88)),
+      url('/winter/bg-phone.webp') center top / cover no-repeat,
+      #07070d;
+  }
+  @media (min-aspect-ratio: 4/5) {
+    & .opening {
+      background:
+        linear-gradient(180deg, rgba(6, 6, 14, .7), rgba(6, 6, 14, .88)),
+        url('/winter/bg-pc.webp') center / cover no-repeat,
+        #07070d;
+    }
+  }
+  & .opening::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(env(safe-area-inset-top, 0px) + 4px);
+    height: 26px;
+    pointer-events: none;
+    background: url('/winter/garland.svg') 0 0 / 280px 26px repeat-x;
+  }
+  & .reel--case {
+    box-shadow: 0 0 0 1px rgba(190, 225, 255, .35), 0 0 40px -10px rgba(140, 200, 255, .35);
+  }
+  & .reel--case::after {
+    content: '';
+    position: absolute;
+    z-index: 4;
+    left: 8px;
+    right: 8px;
+    top: 0;
+    height: 12px;
+    pointer-events: none;
+    background: url('/winter/snowcap.svg') 0 0 / 100% 100% no-repeat;
+  }
+  & .opening__title::after {
+    content: ' ❄';
   }
 }
