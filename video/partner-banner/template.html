@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+@font-face { font-family: 'Unbounded'; src: url('assets/fonts/unb-cyr.woff2'); font-weight: 200 900; unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Unbounded'; src: url('assets/fonts/unb-lat.woff2'); font-weight: 200 900; }
+@font-face { font-family: 'Manrope'; src: url('assets/fonts/manrope-cyr.woff2'); font-weight: 200 800; unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Manrope'; src: url('assets/fonts/manrope-lat.woff2'); font-weight: 200 800; }
+:root { --ground:#0e0e13; --ink:#fff; --mute:#a3a3b8; --ember:#ff8a1f; --red:#ff2d4a; --win:#2ee87a; --tg:#2aabee; --font-display:'Unbounded'; --font-body:'Manrope'; }
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:1920px; height:1080px; overflow:hidden; background:var(--ground); }
+#root { position:relative; width:1920px; height:1080px; overflow:hidden; font-family:var(--font-body); color:var(--ink); background:var(--ground); }
+.abs { position:absolute; }
+#bg { inset:0; background:
+  radial-gradient(700px 600px at 6% 20%, rgba(255,60,40,.22), transparent 70%),
+  radial-gradient(700px 600px at 94% 85%, rgba(120,60,255,.20), transparent 70%), var(--ground); }
+#stage { left:224px; top:0; width:1472px; height:1080px; }
+#play { width:100%; height:100%; display:block;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 140px, #000 calc(100% - 140px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 140px, #000 calc(100% - 140px), transparent 100%); }
+#winglow { inset:0; opacity:0; background: radial-gradient(700px 600px at 976px 307px, rgba(46,232,122,.45), transparent 70%); }
+#flash { inset:0; background:#c8ffe0; opacity:0; }
+.coinp { position:absolute; left:936px; top:267px; width:80px; height:80px; opacity:0; }
+#cta { inset:0; opacity:0; }
+#ctabg { inset:0; background:
+  radial-gradient(800px 700px at 25% 45%, rgba(255,70,40,.32), transparent 70%),
+  radial-gradient(800px 700px at 78% 60%, rgba(42,171,238,.22), transparent 70%),
+  radial-gradient(circle, rgba(255,255,255,.06) 1.5px, transparent 1.6px) 0 0/36px 36px, #07070c; }
+#logo { left:150px; top:300px; width:440px; height:440px; object-fit:contain; filter:drop-shadow(0 24px 60px rgba(255,80,40,.5)); }
+#line1 { left:720px; top:120px; font-family:var(--font-display); font-weight:900; font-size:76px; color:#fff; }
+#word { left:720px; top:220px; font-family:var(--font-display); font-weight:900; font-size:100px; line-height:1.1; white-space:nowrap; }
+#word span { background:linear-gradient(90deg,var(--ember),var(--red)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+#search { left:720px; top:390px; width:1060px; height:150px; border-radius:80px; background:#17171f; border:4px solid rgba(42,171,238,.65); box-shadow:0 0 0 12px rgba(42,171,238,.08); display:flex; align-items:center; padding:0 18px 0 50px; gap:30px; }
+#search svg { width:66px; height:66px; flex:none; }
+#typed { flex:1; font-weight:800; font-size:72px; white-space:nowrap; }
+.ch { opacity:0; }
+#caret { display:inline-block; width:6px; height:72px; background:var(--tg); vertical-align:-12px; margin-left:4px; }
+#open { padding:30px 50px; border-radius:999px; background:linear-gradient(90deg,var(--ember),var(--red)); font-weight:800; font-size:46px; opacity:0; }
+#hand { left:1610px; top:490px; font-size:100px; opacity:0; }
+#age { left:720px; top:930px; font-weight:700; font-size:36px; color:var(--mute); }
+#age b { display:inline-block; border:3px solid var(--mute); border-radius:12px; padding:2px 12px; margin-right:14px; color:var(--ink); }
+#age b.tg { border:0; padding:0; margin:0; color:var(--tg); }
+#promo { left:720px; top:590px; width:1060px; padding:26px 34px; border-radius:36px; background:linear-gradient(135deg, rgba(255,138,31,.16), rgba(255,45,74,.16)); border:2px solid rgba(255,138,31,.5); opacity:0; }
+#promo .by { font-weight:800; font-size:38px; color:var(--mute); }
+#promo .by b { color:#fff; }
+#promo .row { display:flex; align-items:center; gap:22px; margin-top:16px; }
+#promo .code { font-family:var(--font-display); font-weight:900; font-size:74px; letter-spacing:.04em; padding:8px 28px; border:4px dashed var(--ember); border-radius:22px; color:#fff; white-space:nowrap; }
+#promo .chips { display:grid; gap:10px; }
+#promo .chip { font-weight:800; font-size:34px; padding:8px 20px; border-radius:999px; background:rgba(255,255,255,.08); white-space:nowrap; }
+#promo .chip.g { color:#2ee87a; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="7" data-width="1920" data-height="1080" data-layout-allow-overlap data-layout-allow-overflow>
+  <div id="bg" class="abs"></div>
+  <div id="stage" class="abs">
+    <video id="play" src="assets/play12.mp4" muted playsinline class="clip" data-start="0" data-duration="3.0" data-track-index="1"></video>
+  </div>
+  <div id="winglow" class="abs clip" data-start="2.12" data-duration="0.95" data-track-index="2"></div>
+  <div id="flash" class="abs clip" data-start="2.15" data-duration="0.4" data-track-index="3"></div>
+  <div id="coins" data-layout-allow-occlusion class="abs clip" data-start="2.15" data-duration="0.85" data-track-index="4" style="inset:0"><img class="coinp" id="cp0" src="assets/coin-256.webp"><img class="coinp" id="cp1" src="assets/coin-256.webp"><img class="coinp" id="cp2" src="assets/coin-256.webp"><img class="coinp" id="cp3" src="assets/coin-256.webp"><img class="coinp" id="cp4" src="assets/coin-256.webp"><img class="coinp" id="cp5" src="assets/coin-256.webp"><img class="coinp" id="cp6" src="assets/coin-256.webp"><img class="coinp" id="cp7" src="assets/coin-256.webp"><img class="coinp" id="cp8" src="assets/coin-256.webp"><img class="coinp" id="cp9" src="assets/coin-256.webp"><img class="coinp" id="cp10" src="assets/coin-256.webp"><img class="coinp" id="cp11" src="assets/coin-256.webp"><img class="coinp" id="cp12" src="assets/coin-256.webp"><img class="coinp" id="cp13" src="assets/coin-256.webp"><img class="coinp" id="cp14" src="assets/coin-256.webp"><img class="coinp" id="cp15" src="assets/coin-256.webp"></div>
+
+  <div id="cta" class="abs clip" data-start="2.9" data-duration="4.1" data-track-index="5">
+    <div id="ctabg" class="abs"></div>
+    <img id="logo" class="abs" src="assets/logo-bc.webp">
+    <div id="line1" class="abs">Твой лучший дроп —</div>
+    <div id="word" class="abs">BRAINROT <span>CRASH</span></div>
+    <div id="search" class="abs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#a3a3b8" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      <div id="typed"><span class="ch" id="ch0">@</span><span class="ch" id="ch1">B</span><span class="ch" id="ch2">r</span><span class="ch" id="ch3">a</span><span class="ch" id="ch4">i</span><span class="ch" id="ch5">n</span><span class="ch" id="ch6">r</span><span class="ch" id="ch7">o</span><span class="ch" id="ch8">t</span><span class="ch" id="ch9">C</span><span class="ch" id="ch10">r</span><span class="ch" id="ch11">a</span><span class="ch" id="ch12">s</span><span class="ch" id="ch13">h</span><i id="caret"></i></div>
+      <div id="open">Открыть</div>
+    </div>
+    <div id="promo" class="abs">
+      <div class="by">Промокод от <b>{{NICK}}</b></div>
+      <div class="row">
+        <div class="code">{{CODE}}</div>
+        <div class="chips">
+          <span class="chip g">+{{PERCENT}}% к депозиту</span>
+          <span class="chip">🎁 Кейс за реферала</span>
+        </div>
+      </div>
+    </div>
+    <div id="hand" class="abs">👆</div>
+    <div id="age" class="abs"><b>18+</b>Найди в <b class="tg">Telegram</b> · Играй ответственно</div>
+  </div>
+
+  <audio id="a-upg" src="assets/upgrader12.wav" class="clip" data-start="0" data-duration="3.0" data-track-index="20"></audio>
+  <audio id="a-whoosh" src="assets/whoosh.wav" class="clip" data-start="2.75" data-duration="0.6" data-track-index="24"></audio>
+  <audio id="a-voend" src="assets/vo-live.wav" class="clip" data-start="2.9" data-duration="1.88" data-track-index="25"></audio>
+  <audio id="a-ding2" src="assets/ding.wav" class="clip" data-start="6.0" data-duration="0.7" data-track-index="26"></audio>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+gsap.set('#stage', { scale: 1, transformOrigin: '752px 307px' });
+tl.to('#stage', { scale: 1.06, duration: 2.12, ease: 'power1.in' }, 0);
+tl.to('#stage', { scale: 1.13, duration: .05 }, 2.12);
+tl.to('#stage', { scale: 1.0, duration: .45, ease: 'power3.out' }, 2.17);
+tl.fromTo('#flash', { opacity: .8 }, { opacity: 0, duration: .36, ease: 'power2.out' }, 2.15);
+tl.fromTo('#winglow', { opacity: 0 }, { opacity: 1, duration: .15 }, 2.13);
+const C = [[-520,-260],[480,-280],[-420,300],[520,260],[-160,-300],[220,520],[-600,40],[640,-40],[60,-280],[-300,560],[360,-200],[-500,-120],[160,340],[-60,640],[700,420],[-720,380]];
+C.forEach(([x,y],i) => {
+  tl.fromTo('#cp'+i, { x:0, y:0, opacity:1, scale:.4, rotation:0 }, { x, y, scale: 1.1 - (i%3)*.2, rotation: (i%2?1:-1)*(220+i*20), duration: .8, ease: 'power3.out' }, 2.16 + i*.01);
+  tl.to('#cp'+i, { opacity: 0, duration: .25 }, 2.75 + (i%4)*.03);
+});
+tl.fromTo('#cta', { opacity: 0 }, { opacity: 1, duration: .2 }, 2.9);
+tl.fromTo('#logo', { scale: .4, opacity: 0, rotation: -15 }, { scale: 1, opacity: 1, rotation: 0, duration: .45, ease: 'back.out(2)' }, 2.92);
+// «Твой лучший дроп —» with the voice (4.28), «BRAINROT CRASH» on «Brainrot» (5.67)
+tl.fromTo('#line1', { x: 50, opacity: 0 }, { x: 0, opacity: 1, duration: .3, ease: 'power3.out' }, 2.95);
+tl.fromTo('#word', { scale: .6, opacity: 0, transformOrigin: '0% 50%' }, { scale: 1, opacity: 1, duration: .4, ease: 'back.out(2.2)' }, 3.92);
+tl.to('#logo', { scale: 1.12, duration: .12, yoyo: true, repeat: 1 }, 3.97);
+tl.fromTo('#search', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .3, ease: 'power3.out' }, 3.1);
+for (let i = 0; i < 14; i++) tl.set('#ch'+i, { opacity: 1 }, 3.35 + i*.05);
+tl.fromTo('#open', { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .3, ease: 'back.out(2)' }, 4.1);
+tl.fromTo('#age', { opacity: 0 }, { opacity: 1, duration: .3 }, 3.4);
+tl.fromTo('#promo', { y: 40, opacity: 0, scale: .94 }, { y: 0, opacity: 1, scale: 1, duration: .4, ease: 'back.out(1.8)' }, 4.45);
+tl.to('#promo .code', { scale: 1.08, duration: .14, yoyo: true, repeat: 1 }, 4.9);
+tl.fromTo('#hand', { opacity: 0, y: 90, x: 30 }, { opacity: 1, y: 0, x: 0, duration: .25, ease: 'power3.out' }, 5.75);
+tl.to(['#open','#hand'], { scale: .9, duration: .08, yoyo: true, repeat: 1 }, 6.0);
+tl.fromTo('#open', { boxShadow: '0 0 0 0 rgba(255,80,40,.7)' }, { boxShadow: '0 0 0 36px rgba(255,80,40,0)', duration: .45 }, 6.02);
+window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

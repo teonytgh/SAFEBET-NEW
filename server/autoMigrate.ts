@@ -34,6 +34,8 @@ import cheapTop from '../netlify/database/migrations/20261209200000_cheap_top.sq
 import flight from '../netlify/database/migrations/20261210100000_flight.sql';
 import promoRollback from '../netlify/database/migrations/20261210300000_promo_rollback.sql';
 import ritualTrials from '../netlify/database/migrations/20261210400000_ritual_trials.sql';
+import troll from '../netlify/database/migrations/20261212100000_troll.sql';
+import friendWin from '../netlify/database/migrations/20261212200000_friend_win.sql';
 import { q, tx } from './db';
 
 /**
@@ -81,6 +83,8 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261210100000_flight.sql', sql: flight },
   { name: '20261210300000_promo_rollback.sql', sql: promoRollback },
   { name: '20261210400000_ritual_trials.sql', sql: ritualTrials },
+  { name: '20261212100000_troll.sql', sql: troll },
+  { name: '20261212200000_friend_win.sql', sql: friendWin },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

@@ -976,3 +976,22 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   left out while «Без окупа» runs. `catalog.adminMachine` {last, next}; `MachineFx` shows a strip of event icons stopping
   on the one that started (a reveal of the server's roll). Admin «Ивенты» → «Админ-машина»: on/off, pool, minutes,
   «Крутануть сейчас». Home tile counts down to the next roll.
+- 2026-11-12 batch (the owner: «троллинг… баннер у каждого… пуш… аналитика… чистка… зима»):
+  «Троллинг» (admin section, `src/pages/admin/Troll.tsx`, `server/troll.ts`, `shared/troll.ts`, Worker migration `troll`:
+  `users.troll_ok`, `troll_events`): pranks on the screen of a player who switched Настройки → «Разрешить троллинг» on
+  (streamers) — text, a ghost cursor, Meowl «БУ!», flip, shake, spin, Meowl rain, «спокойной ночи», shrink. Visual and
+  sound only: the cursor is a picture that never clicks, nothing touches coins, no flashing, the player sees «🤡 тебя
+  троллит <admin>»; one per 5 s per player, an unplayed one expires in 60 s, switching off drops the queue; logged
+  `troll`. Live topic `troll`; `TrollFx` plays them in the top layer (popover). The owner asked for scarier
+  screamers and a cursor that controls the site — not done: no consent-less pranks, no fake input on a money site.
+  «Друг выиграл» (`claimFriendWin` in notifications.ts, Worker migration `friend_win`): a referrer hears about a
+  friend's real win ≥ 300 B and ≥ ×2 the stake within 15 min, at most once per 6 h (`users.friend_win_at|drop`).
+  Owner «Партнёры и рефералы» under «Источники» (`partnerFunnel`, `GET /api/admin/partners?days=`): per referrer —
+  friends, payers, deposits, withdrawals, played, what the games kept (stakes − payouts, no demo), what the partner was
+  paid (ref_payouts + ref_revshare) and the result for us. Partner banners: `video/partner-banner/template.html`
+  (HyperFrames, the 7-second 16:9 upgrader banner with the ElevenLabs voice «Твой лучший дроп — Brainrot Crash» and a
+  card «Промокод от <ник>» + code + «+N% к депозиту» + referral case); `node scripts/render-partner-banners.mjs --nick X
+  --code Y [--percent 20]` or a JSON list → `video/partner-banner/out/<CODE>.mp4` (gitignored). Winter: index.html sets
+  `data-season="winter"` 1 Dec 2026 – 15 Jan 2027 MSK even under Nova; `WinterSnow` snows for 9 s when the app opens
+  (finite, off with lite/reduced motion/the «Снегопад» switch = the leaves switch) + a frosty header rim
+  (`src/styles/winter.css`). Clean-up: Tour.tsx/store/tour.ts and unused rocket nose/tail and old dial art deleted.

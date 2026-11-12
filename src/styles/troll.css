@@ -1,0 +1,24 @@
+/* «Троллинг» (2026-11-12): pranks on a player who allowed them. Overlays never take taps; transform/opacity only;
+   no flashing (photosensitive viewers). */
+.troll { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; }
+.troll__tag { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(10, 10, 16, .82); color: #fff; font: 700 13px/1.2 var(--font-body, system-ui); white-space: nowrap; }
+.troll__text { position: absolute; left: 50%; top: 50%; max-width: min(90vw, 900px); padding: 22px 30px; border-radius: 28px; background: linear-gradient(135deg, #ff8a1f, #ff2d4a); color: #fff; text-align: center; font: 900 clamp(28px, 6vw, 64px)/1.1 var(--font-display, system-ui); box-shadow: 0 30px 80px rgba(0,0,0,.5); transform: translate(-50%, -50%); animation: troll-pop .45s cubic-bezier(.2,1.6,.4,1) both, troll-out .3s ease-in 5.7s both; overflow-wrap: anywhere; }
+.troll__boo { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: grid; justify-items: center; animation: troll-boo 2.6s cubic-bezier(.2,1.4,.4,1) both; }
+.troll__boo img { width: min(70vw, 420px); }
+.troll__boo b { position: absolute; top: 4%; font: 900 clamp(48px, 14vw, 140px)/1 var(--font-display, system-ui); color: #fff; -webkit-text-stroke: 4px #000; paint-order: stroke; transform: rotate(-8deg); }
+.troll__cursor { position: absolute; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+.troll__ripple { position: absolute; left: 2px; top: 2px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; opacity: 0; animation: troll-ripple .8s ease-out .6s 7; }
+.troll__rain img { position: absolute; top: -80px; animation: troll-fall 2.6s linear 2 both; }
+.troll__sleep { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: rgba(4, 4, 10, .78); color: #fff; animation: troll-fade 5.2s ease-in-out both; text-align: center; padding: 20px; }
+.troll__sleep b { font: 900 clamp(26px, 5vw, 54px)/1.15 var(--font-display, system-ui); max-width: 90vw; overflow-wrap: anywhere; }
+.troll__zzz { font: 900 clamp(40px, 9vw, 90px)/1 var(--font-display, system-ui); opacity: .8; animation: troll-float 1.8s ease-in-out 3 alternate; }
+@keyframes troll-pop { from { transform: translate(-50%, -50%) scale(.3); opacity: 0; } }
+@keyframes troll-out { to { transform: translate(-50%, -50%) scale(.8); opacity: 0; } }
+@keyframes troll-boo { 0% { transform: translate(-50%, 100%); } 18% { transform: translate(-50%, 0) scale(1.15); } 30%, 80% { transform: translate(-50%, 0) scale(1); } 100% { transform: translate(-50%, 110%); } }
+@keyframes troll-ripple { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes troll-fall { to { transform: translateY(calc(100vh + 160px)) rotate(540deg); } }
+@keyframes troll-fade { 0% { opacity: 0; } 12%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes troll-float { to { transform: translateY(-16px) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .troll__boo, .troll__rain img, .troll__zzz, .troll__ripple { animation-duration: .01s; } }
+/* As a manual popover: drop the UA popover box. */
+.troll:popover-open { margin: 0; padding: 0; border: 0; background: none; width: 100vw; height: 100dvh; max-width: none; max-height: none; inset: 0; overflow: hidden; }

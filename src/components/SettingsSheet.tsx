@@ -11,7 +11,7 @@ import { bgMusic, useBgMusic } from '../lib/bgMusic';
 import { closeSheet, openSheet, useUi } from '../store/ui';
 import { routeHref } from '../lib/router';
 import { STREAMER_PARTS, setStreamer, useStreamer, type BlurLevel } from '../store/streamer';
-import { autumnSeason } from '../lib/season';
+import { autumnSeason, winterSeason } from '../lib/season';
 import { setLeaves, useLeaves } from '../store/leaves';
 import { THEMES, currentTheme, liteChoice, liteOn, setLite, setTheme, weakDevice } from '../lib/look';
 import { FAIR_GAMES_PER_PAIR, CLIENT_SEED_MAX, fairMessage, rollFromHex } from '../../shared/fair';
@@ -140,6 +140,32 @@ function HideStatsCard() {
   );
 }
 
+function TrollCard() {
+  const me = useMe();
+  const [busy, setBusy] = useState(false);
+  const on = me.user.trollOk ?? false;
+  return (
+    <Card title="Разрешить троллинг" text="Для стримеров: админы смогут присылать тебе безобидные приколы на экран — надписи, курсор-призрак, «бу» от Meowl. Деньги и кнопки они не трогают">
+      <Switch
+        on={on}
+        disabled={busy}
+        label="Разрешить троллинг"
+        onChange={async (allow) => {
+          setBusy(true);
+          try {
+            const r = await act<{ trollOk: boolean }>('/api/troll/consent', { allow });
+            setMe(r.me);
+          } catch (e) {
+            toast(errorMessage(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    </Card>
+  );
+}
+
 function LiteCard() {
   const [on, setOn] = useState(liteOn);
   const auto = liteChoice() === null;
@@ -189,10 +215,16 @@ export function SettingsSheet() {
         </Card>
         <StreamerCard />
         <HideStatsCard />
+        <TrollCard />
         <LiteCard />
         {autumnSeason() && (
           <Card title="Листопад" text="Осенние листья падают поверх страниц">
             <Switch on={leaves} label="Листопад" onChange={setLeaves} />
+          </Card>
+        )}
+        {winterSeason() && (
+          <Card title="Снегопад" text="Снег сыплет пару секунд, когда открываешь приложение">
+            <Switch on={leaves} label="Снегопад" onChange={setLeaves} />
           </Card>
         )}
         {/* «Nova» (2026-11-10) is one look for everybody: the older themes come back with it switched off in index.html. */}

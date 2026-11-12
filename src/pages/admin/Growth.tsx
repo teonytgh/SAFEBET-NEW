@@ -238,6 +238,83 @@ export function Sources() {
           Игрок засчитывается источнику, только если он впервые открыл бота по этой ссылке. Переход считается один раз на игрока.
         </p>
       </Card>
+      <Partners />
     </>
+  );
+}
+
+type Partner = Data<typeof GrowthApi.partnerFunnel>[number];
+
+/** Owner: which partner (referrer) brings money and which costs it — kept from their friends minus what they were paid. */
+function Partners() {
+  const [days, setDays] = useState<'7' | '30' | '0'>('30');
+  const list = useAdminQuery<Partner[]>(['partners', days], `/partners?days=${days}`);
+  return (
+    <Card title="Партнёры и рефералы">
+      <Segmented
+        label="Период"
+        value={days}
+        onChange={setDays}
+        options={[
+          { value: '7', label: '7 дней' },
+          { value: '30', label: '30 дней' },
+          { value: '0', label: 'Всё время' },
+        ]}
+      />
+      {!list.data ? (
+        <Empty>Загружаем…</Empty>
+      ) : !list.data.length ? (
+        <Empty>Пока ни у кого нет друзей</Empty>
+      ) : (
+        <ul className="src-list">
+          {list.data.map((p) => (
+            <li key={p.id} className="src">
+              <div className="src__head">
+                <span className="src__title">
+                  {p.name}
+                  {p.media ? ' · медиа' : ''}
+                </span>
+                <span className="alist__meta">{p.username ? `@${p.username}` : `ID ${p.id}`}</span>
+              </div>
+              <dl className="src__stats">
+                <div>
+                  <dt>Друзей</dt>
+                  <dd>{formatCoins(p.friends)}</dd>
+                </div>
+                <div>
+                  <dt>Платили</dt>
+                  <dd>{formatCoins(p.payers)}</dd>
+                </div>
+                <div>
+                  <dt>Пополнили</dt>
+                  <dd>{B(p.deposits)}</dd>
+                </div>
+                <div>
+                  <dt>Вывели</dt>
+                  <dd>{B(p.withdrawals)}</dd>
+                </div>
+                <div>
+                  <dt>Сыграли</dt>
+                  <dd>{B(p.played)}</dd>
+                </div>
+                <div>
+                  <dt>Игры оставили</dt>
+                  <dd>{B(p.kept)}</dd>
+                </div>
+                <div>
+                  <dt>Выплатили партнёру</dt>
+                  <dd>{B(p.paid)}</dd>
+                </div>
+                <div>
+                  <dt>Итог для нас</dt>
+                  <dd className={p.result < 0 ? 'is-red' : 'is-green'}>{B(p.result)}</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="afield__hint">«Игры оставили» — ставки друзей минус их выигрыши (без демо). «Итог для нас» = что оставили игры − что заплатили партнёру (RevShare и крупные приглашения). Друзья-админы не считаются.</p>
+    </Card>
   );
 }

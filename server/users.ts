@@ -44,6 +44,7 @@ export interface UserRow {
   ach_title?: string | null;
   /** Настройки → «Скрыть свою статистику». */
   hide_stats?: boolean;
+  troll_ok?: boolean;
 }
 
 async function insertUser(db: Queryable, id: number, fields: { username?: string | null; first?: string; last?: string | null; photo?: string | null }, update: boolean) {

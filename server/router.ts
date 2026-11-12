@@ -1,5 +1,6 @@
 import * as fair from './fair';
 import { setPrivacy } from './players';
+import * as troll from './troll';
 import * as league from './mediaLeague';
 import * as achievements from './achievements';
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
@@ -21,7 +22,7 @@ import { crashRoundView, waitCrashRound } from './crashRound';
 import { fuseState, runFuse } from './fuse';
 import * as tacos from './tacos';
 import { cashoutMines, minesState, pickMines, startMines } from './mines';
-import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, setPartnerCode, shareWin } from './growth';
+import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, partnerFunnel, setPartnerCode, shareWin } from './growth';
 import { claimQuest, questsState } from './quests';
 import { claimRankGift, rankState } from './ranks';
 import * as giveaways from './giveaways';
@@ -153,6 +154,8 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/fair', access: 'user', handler: ({ v }) => fair.fairState(v) },
   { method: 'POST', path: '/api/fair/rotate', access: 'user', handler: ({ v, body }) => fair.rotateFair(v, body) },
   { method: 'POST', path: '/api/privacy', access: 'user', withMe: true, handler: ({ v, body }) => setPrivacy(v, body) },
+  { method: 'POST', path: '/api/troll/consent', access: 'user', withMe: true, handler: ({ v, body }) => troll.setTrollConsent(v, body) },
+  { method: 'GET', path: '/api/troll', access: 'user', handler: ({ v }) => troll.pendingTrolls(v) },
   { method: 'GET', path: '/api/achievements', access: 'user', handler: ({ v }) => achievements.achievementsState(v) },
   { method: 'POST', path: '/api/achievements/wear', access: 'user', withMe: true, handler: ({ v, body }) => achievements.wearAchievement(v, body) },
   { method: 'POST', path: '/api/quests/:id/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimQuest(v, params.id!) },
@@ -240,6 +243,8 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/pass/buy', access: 'user', handler: ({ v }) => pass.buyPlus(v) },
   { method: 'GET', path: '/api/pass/orders/:id', access: 'user', handler: ({ v, params }) => pass.passOrderStatus(v, params.id!) },
   { method: 'POST', path: '/api/admin/shout', access: 'admin', handler: ({ v, body }) => admin.shout(v, body) },
+  { method: 'GET', path: '/api/admin/troll/targets', access: 'admin', handler: ({ url }) => troll.trollTargets(url.searchParams.get('q')) },
+  { method: 'POST', path: '/api/admin/troll', access: 'admin', handler: ({ v, body }) => troll.sendTroll(v, body) },
   { method: 'GET', path: '/api/admin/ritual', access: 'admin', handler: () => adminRitual() },
   { method: 'POST', path: '/api/admin/ritual', access: 'admin', handler: ({ v, body }) => setRitual(v, body) },
   { method: 'GET', path: '/api/admin/admin-machine', access: 'admin', handler: () => adminMachine() },
@@ -251,6 +256,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/admin/users/:id/demo/clear', access: 'admin', handler: ({ v, params }) => admin.clearDemoCoins(v, params.id!) },
   { method: 'GET', path: '/api/admin/economy', access: 'admin', handler: ({ v }) => economyReport(v) },
   { method: 'GET', path: '/api/admin/sources', access: 'admin', handler: ({ v }) => listSources(v) },
+  { method: 'GET', path: '/api/admin/partners', access: 'admin', handler: ({ v, url }) => partnerFunnel(v, Number(url.searchParams.get('days')) || null) },
   { method: 'POST', path: '/api/admin/sources', access: 'admin', handler: ({ v, body }) => createSource(v, body) },
   { method: 'POST', path: '/api/admin/take', access: 'admin', handler: ({ v, body }) => admin.take(v, body) },
   { method: 'POST', path: '/api/admin/punish', access: 'admin', handler: ({ v, body }) => admin.punish(v, body) },

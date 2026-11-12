@@ -4496,3 +4496,79 @@ describe('ritual and admin machine (2026-11-09)', () => {
     await pool.query(`DELETE FROM settings WHERE key = 'tacos'`);
   });
 });
+
+describe('«Троллинг» (2026-11-12)', () => {
+  it('only reaches a player who allowed it, once, with the sender shown; admins only; cooldown; switching off drops the queue', async () => {
+    const U = 7901;
+    await ok(U, 'GET', '/api/me');
+    // Not allowed yet: refused.
+    expect((await call(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'boo' })).status).toBe(400);
+    // Players can't troll.
+    expect((await call(BOB, 'POST', '/api/admin/troll', { userId: U, kind: 'boo' })).status).toBe(403);
+    const r = await ok(U, 'POST', '/api/troll/consent', { allow: true });
+    expect(r.me.user.trollOk).toBe(true);
+    const list = await ok(OWNER, 'GET', '/api/admin/troll/targets?q=');
+    expect(list.players.some((p: { id: number }) => p.id === U)).toBe(true);
+    // «Надпись» needs a text.
+    expect((await call(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'text' })).status).toBe(400);
+    expect((await call(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'nope' })).status).toBe(400);
+    await ok(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'text', text: 'Привет 👋' });
+    // Too soon for the next one.
+    expect((await call(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'shake' })).status).toBe(400);
+    const got = await ok(U, 'GET', '/api/troll');
+    expect(got.events).toHaveLength(1);
+    expect(got.events[0]).toMatchObject({ kind: 'text', text: 'Привет 👋' });
+    expect(got.events[0].from).toBeTruthy();
+    // Plays once.
+    expect((await ok(U, 'GET', '/api/troll')).events).toHaveLength(0);
+    // Switching it off drops what waits and hides the player from the list.
+    await pool.query(`UPDATE troll_events SET created_at = now() - interval '10 seconds' WHERE user_id = $1`, [U]);
+    await ok(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'boo' });
+    await ok(U, 'POST', '/api/troll/consent', { allow: false });
+    expect((await ok(U, 'GET', '/api/troll')).events).toHaveLength(0);
+    const after = await ok(OWNER, 'GET', '/api/admin/troll/targets?q=');
+    expect(after.players.some((p: { id: number }) => p.id === U)).toBe(false);
+  });
+});
+
+describe('«Друг выиграл» (2026-11-12)', () => {
+  it('tells the referrer about a friend’s big real win once; demo, small wins and a second win within 6 h stay quiet', async () => {
+    const R = 7911;
+    const F = 7912;
+    await ok(R, 'GET', '/api/me');
+    await ok(F, 'GET', '/api/me');
+    await pool.query(`UPDATE users SET referred_by = $1, referred_at = now(), first_name = 'Петя', last_name = NULL, hide_stats = false WHERE id = $2`, [R, F]);
+    const add = (value: number, stake: number, demo = false) =>
+      pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, demo) VALUES ($1, 'upgrade', 'win', $2, $3, $4)`, [F, stake, value, demo]);
+    const toR = () => botCalls.filter((c) => c.params.chat_id === R && String(c.params.text ?? c.params.caption ?? '').includes('только что выбил'));
+    await add(5000, 100, true); // demo
+    await add(100, 10); // too small
+    await add(500, 400); // not ×2
+    await runNotifications(new Date('2026-11-13T14:05:00Z'));
+    expect(toR()).toHaveLength(0);
+    await add(1200, 300);
+    await runNotifications(new Date('2026-11-13T14:06:00Z'));
+    expect(toR()).toHaveLength(1);
+    expect(String(toR()[0]!.params.text)).toContain('Петя');
+    await add(3000, 300);
+    await runNotifications(new Date('2026-11-13T14:07:00Z'));
+    expect(toR()).toHaveLength(1);
+  });
+});
+
+describe('owner «Партнёры» funnel (2026-11-12)', () => {
+  it('sums what a referrer’s friends brought, played and left, minus what the referrer was paid; owners only', async () => {
+    const R = 7921;
+    const F = 7922;
+    await ok(R, 'GET', '/api/me');
+    await ok(F, 'GET', '/api/me');
+    await pool.query(`UPDATE users SET referred_by = $1, referred_at = now() WHERE id = $2`, [R, F]);
+    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, demo) VALUES ($1, 'case', 'lose', 100, 0, false), ($1, 'case', 'win', 100, 60, false), ($1, 'case', 'win', 50, 500, true)`, [F]);
+    await pool.query(`INSERT INTO ref_payouts (referrer_id, referral_id, kind, amount) VALUES ($1, $2, 'milestone', 10)`, [R, F]);
+    expect((await call(BOB, 'GET', '/api/admin/partners?days=30')).status).toBe(403);
+    const list = await ok(OWNER, 'GET', '/api/admin/partners?days=30');
+    const me = list.find((p: { id: number }) => p.id === R);
+    // The demo game counts nowhere: played 200, kept 100 + 40.
+    expect(me).toMatchObject({ friends: 1, played: 200, kept: 140, paid: 10, result: 130 });
+  });
+});

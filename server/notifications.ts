@@ -2,6 +2,7 @@ import { num, q, type Queryable } from './db';
 import { promo, siteUrl } from './env';
 import { getSettings, luckState } from './settings';
 import { BotRefusal, botCall, escapeHtml } from './telegram';
+import { notStaff } from './staff';
 
 /**
  * Bot messages nobody asked for in the moment: the x2 luck broadcast, «free case is ready» reminders and the
@@ -306,6 +307,7 @@ export async function runNotifications(now = new Date(), deadline = Date.now() +
     Math.min(60, left),
     deadline,
   );
+  const friendWins = await remind(claimFriendWin, friendWinMessage, Math.min(20, left - comeback), deadline);
   const free = await remind(
     claimFreeReady,
     (r) => ({
@@ -313,10 +315,57 @@ export async function runNotifications(now = new Date(), deadline = Date.now() +
       photo: FREE_PHOTO,
       button: { text: '🎁 Открыть бесплатный кейс', open: 'case/free' },
     }),
-    left - comeback,
+    left - comeback - friendWins,
     deadline,
   );
-  return { broadcast, revshare, free, comeback, quiet: false };
+  return { broadcast, revshare, free, comeback, friendWins, quiet: false };
+}
+
+// ---------- «Друг выиграл» ----------
+
+/** A win worth telling about: real (not demo), at least this much and at least ×2 the stake. */
+export const FRIEND_WIN_MIN = 300;
+const GAME_WORDS: Record<string, string> = { case: 'в кейсе', battle: 'в батле', upgrade: 'в апгрейдере', crash: 'в краше', mines: 'в минах', dice: 'в дайсах', fuse: 'в FUSE' };
+const GAME_OPEN: Record<string, string> = { upgrade: 'upgrader', crash: 'crash', mines: 'mines', dice: 'dice', fuse: 'fuse', battle: 'battles' };
+
+type FriendWinRow = { id: string; friend: string; hide: boolean; brainrot: string | null; value: string; game: string };
+
+/**
+ * A referrer whose friend just (≤ 15 min) won big for real hears about it — once per 6 hours, the newest such win.
+ * Only real drops; the friend shows the way they show everywhere (masked when they hide their stats).
+ */
+const claimFriendWin: Claim<FriendWinRow> = (limit) =>
+  q(
+    `WITH w AS (
+       SELECT DISTINCT ON (f.referred_by) f.referred_by AS ref, d.id AS drop_id, f.first_name, f.last_name, f.hide_stats,
+              b.name AS brainrot, d.payout_value, d.game
+         FROM drops d
+         JOIN users f ON f.id = d.user_id
+         JOIN users r ON r.id = f.referred_by
+         LEFT JOIN brainrots b ON b.id = d.brainrot_id
+        WHERE d.created_at > now() - interval '15 minutes'
+          AND d.result = 'win' AND NOT d.demo
+          AND d.payout_value >= $2 AND d.payout_value >= 2 * d.stake_value
+          AND d.id > r.friend_win_drop
+          AND r.bot_blocked_at IS NULL
+          AND (r.friend_win_at IS NULL OR r.friend_win_at < now() - interval '6 hours')
+          AND ${notStaff('f.id')}
+        ORDER BY f.referred_by, d.payout_value DESC
+        LIMIT $1)
+     UPDATE users u SET friend_win_at = now(), friend_win_drop = w.drop_id
+       FROM w WHERE u.id = w.ref
+     RETURNING u.id, w.first_name || coalesce(' ' || w.last_name, '') AS friend, coalesce(w.hide_stats, false) AS hide,
+               w.brainrot, w.payout_value AS value, w.game`,
+    [limit, FRIEND_WIN_MIN],
+  );
+
+function friendWinMessage(r: FriendWinRow): Outgoing {
+  const name = r.hide ? 'Твой друг' : `Твой друг <b>${escapeHtml(r.friend.slice(0, 40))}</b>`;
+  const what = r.brainrot ? `<b>${escapeHtml(r.brainrot)}</b> за ${Math.round(num(r.value)).toLocaleString('ru-RU')} B` : `<b>${Math.round(num(r.value)).toLocaleString('ru-RU')} B</b>`;
+  return {
+    html: `🔥 ${name} только что выбил ${what} ${GAME_WORDS[r.game] ?? 'в игре'}!\nЗаходи — может, следующий занос твой 😏`,
+    button: { text: '🎮 Играть', open: GAME_OPEN[r.game] },
+  };
 }
 
 // ---------- x2 luck ----------

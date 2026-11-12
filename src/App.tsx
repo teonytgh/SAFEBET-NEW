@@ -4,6 +4,7 @@ import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
 import { SupportButton } from './components/SupportButton';
 import { ShoutOverlay } from './components/ShoutOverlay';
+import { TrollFx } from './components/TrollFx';
 import { MachineFx, RitualFx } from './components/ritual/RitualFx';
 import { WhatsNew } from './components/WhatsNew';
 import { SpookyLayer } from './components/HalloweenArt';
@@ -23,6 +24,7 @@ import { EventsHud, SnapOverlay } from './components/Events';
 import { ConsentScreen } from './components/Consent';
 import { TacosRain } from './components/TacosRain';
 import { AutumnLeaves } from './components/AutumnLeaves';
+import { WinterSnow } from './components/WinterSnow';
 import { SquidInvite } from './components/SquidInvite';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
@@ -206,12 +208,14 @@ function Shell() {
         </main>
       </div>
       <AutumnLeaves />
+      <WinterSnow />
       <TacosRain />
       <EventsHud phone={mode === 'phone'} />
       {mode === 'phone' && <BottomNav />}
       <Spiders />
       <SupportButton />
       <ShoutOverlay />
+      <TrollFx />
       <RitualFx />
       <MachineFx />
       <SideMenu />

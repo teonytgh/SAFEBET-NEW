@@ -140,6 +140,61 @@ export async function listSources(v: Viewer) {
   }));
 }
 
+/**
+ * Owner «Партнёры» (2026-11-12): every referrer with friends — what their friends brought (deposits − done
+ * withdrawals), played, what the house kept from them (paid stakes − payouts, real games only), and what the partner
+ * was paid (RevShare + big-invite milestones). «Итог» = kept − paid: above zero, the partner earns us money.
+ */
+export async function partnerFunnel(v: Viewer, days: number | null) {
+  ownerOnly(v);
+  const since = days ? `now() - make_interval(days => ${Math.trunc(days)})` : `'-infinity'::timestamptz`;
+  const rows = await q<{ id: string; first_name: string; last_name: string | null; username: string | null; media: string | null; friends: string; payers: string; deposits: string; withdrawals: string; played: string; kept: string; paid: string }>(
+    `WITH f AS (SELECT id, referred_by FROM users WHERE referred_by IS NOT NULL AND ${notStaff('id')}),
+     dep AS (
+       SELECT user_id, sum(v) AS v FROM (
+         SELECT p.user_id, p.credited AS v FROM star_payments p WHERE p.created_at > ${since}
+         UNION ALL SELECT d.user_id, d.credited FROM item_deposits d WHERE d.status = 'credited' AND d.created_at > ${since}) x
+       GROUP BY user_id),
+     wd AS (SELECT user_id, sum(value) AS v FROM withdrawals WHERE status = 'done' AND created_at > ${since} GROUP BY user_id),
+     pl AS (SELECT user_id, sum(stake_value) AS staked, sum(stake_value) - sum(CASE WHEN result = 'win' THEN coalesce(payout_value, 0) ELSE 0 END) AS kept
+              FROM drops WHERE stake_value > 0 AND NOT demo AND created_at > ${since} GROUP BY user_id),
+     paid AS (SELECT referrer_id, sum(amount) AS v FROM (
+                SELECT referrer_id, amount FROM ref_payouts WHERE created_at > ${since}
+                UNION ALL SELECT referrer_id, amount FROM ref_revshare WHERE created_at > ${since}) x
+              GROUP BY referrer_id)
+     SELECT r.id, r.first_name, r.last_name, r.username, r.media_platform AS media,
+            count(f.id) AS friends,
+            count(dep.user_id) AS payers,
+            coalesce(sum(dep.v), 0) AS deposits,
+            coalesce(sum(wd.v), 0) AS withdrawals,
+            coalesce(sum(pl.staked), 0) AS played,
+            coalesce(sum(pl.kept), 0) AS kept,
+            coalesce(max(paid.v), 0) AS paid
+       FROM f JOIN users r ON r.id = f.referred_by
+       LEFT JOIN dep ON dep.user_id = f.id
+       LEFT JOIN wd ON wd.user_id = f.id
+       LEFT JOIN pl ON pl.user_id = f.id
+       LEFT JOIN paid ON paid.referrer_id = r.id
+      GROUP BY r.id
+      ORDER BY coalesce(sum(dep.v), 0) DESC, count(f.id) DESC
+      LIMIT 60`,
+  );
+  return rows.map((r) => ({
+    id: num(r.id),
+    name: [r.first_name, r.last_name].filter(Boolean).join(' '),
+    username: r.username,
+    media: r.media,
+    friends: num(r.friends),
+    payers: num(r.payers),
+    deposits: num(r.deposits),
+    withdrawals: num(r.withdrawals),
+    played: num(r.played),
+    kept: num(r.kept),
+    paid: num(r.paid),
+    result: Math.round((num(r.kept) - num(r.paid)) * 100) / 100,
+  }));
+}
+
 export async function createSource(v: Viewer, body: Body) {
   ownerOnly(v);
   await ensureSchema();
