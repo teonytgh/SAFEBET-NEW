@@ -991,3 +991,13 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `data-season="winter"` from 2026-11-12 (the owner: «сейчас запусти снегопад») until 15 Jan 2027 MSK, even under Nova; `WinterSnow` snows for 9 s when the app opens
   (finite, off with lite/reduced motion/the «Снегопад» switch = the leaves switch) + a frosty header rim
   (`src/styles/winter.css`). Clean-up: Tour.tsx/store/tour.ts and unused rocket nose/tail and old dial art deleted.
+- Winter theme (2026-11-12, the owner: «зимний интерфейс и украшения везде… можно было переключить на обычный… у всех
+  автоматически зимний»): `data-season="winter"` for everybody until 15 Jan 2027 MSK unless Настройки → «Зимняя тема» is
+  off on that device (`brainrotcrash:winter` = off, `setWinterTheme` reloads). `src/styles/winter.css` (two ids beat
+  Nova): the owner's art as the backdrop on every page — `public/winter/bg-phone.webp` (portrait) / `bg-pc.webp` (from
+  aspect 4:5 up; the owner listed them the other way round, they are placed by their shape) under a dark veil; a light
+  garland under the header (`garland.svg`); Santa hats (`hat.svg`) on `.btn--primary|--green`, the free-case «Открыть» and
+  inside the corner of every case card (cards use content-visibility, which clips overflow) with a snow cap
+  (`snowcap.svg`) along their top; the 9-second snowfall. Music: «Jingle Bells» — our own synthesis of the public-domain
+  1857 tune (`scripts/music/jingle_bells.py` → `public/music/jingle-bells.mp3`), the usual playlist (`USUAL` in
+  bgMusic.ts) is kept and plays with the theme off. All static, no endless loops.

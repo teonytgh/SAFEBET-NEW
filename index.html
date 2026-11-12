@@ -35,7 +35,10 @@
         var meta = document.querySelector('meta[name="theme-color"]');
         // Winter (2026-11-12, the owner: «сейчас запусти снегопад»): from now until 15 January 2027 00:00 Moscow time, over
         // Nova too — snow that falls for a moment when the app opens and a frosty header rim (winter.css, WinterSnow.tsx).
-        if (Date.now() < Date.UTC(2027, 0, 14, 21)) root.dataset.season = 'winter';
+        // Настройки → «Зимняя тема» (brainrotcrash:winter = off) brings the usual look and music back on this device.
+        var winterOff = false;
+        try { winterOff = localStorage.getItem('brainrotcrash:winter') === 'off'; } catch (e) {}
+        if (Date.now() < Date.UTC(2027, 0, 14, 21) && !winterOff) root.dataset.season = 'winter';
         if (root.dataset.ui === 'nova') return; // «Nova»: one look for everybody, no themes or seasons
         if (theme === 'autumn' || theme === 'halloween') delete root.dataset.skin;
         if (theme === 'halloween') {

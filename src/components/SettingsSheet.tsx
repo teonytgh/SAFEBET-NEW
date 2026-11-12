@@ -11,7 +11,7 @@ import { bgMusic, useBgMusic } from '../lib/bgMusic';
 import { closeSheet, openSheet, useUi } from '../store/ui';
 import { routeHref } from '../lib/router';
 import { STREAMER_PARTS, setStreamer, useStreamer, type BlurLevel } from '../store/streamer';
-import { autumnSeason, winterSeason } from '../lib/season';
+import { autumnSeason, setWinterTheme, winterSeason, winterWindow } from '../lib/season';
 import { setLeaves, useLeaves } from '../store/leaves';
 import { THEMES, currentTheme, liteChoice, liteOn, setLite, setTheme, weakDevice } from '../lib/look';
 import { FAIR_GAMES_PER_PAIR, CLIENT_SEED_MAX, fairMessage, rollFromHex } from '../../shared/fair';
@@ -193,6 +193,11 @@ export function SettingsSheet() {
         {autumnSeason() && (
           <Card title="Листопад" text="Осенние листья падают поверх страниц">
             <Switch on={leaves} label="Листопад" onChange={setLeaves} />
+          </Card>
+        )}
+        {winterWindow() && (
+          <Card title="Зимняя тема" text="Новогодний фон, шапки Деда Мороза, гирлянда и «Jingle Bells». Выключишь — вернётся обычный вид и музыка">
+            <Switch on={winterSeason()} label="Зимняя тема" onChange={setWinterTheme} />
           </Card>
         )}
         {winterSeason() && (

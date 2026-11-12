@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { winterSeason } from './season';
 import { SOUND_EVENT, VOLUME_EVENT, getVolume, isMuted as soundsOff } from './sound';
 import { tacosMusic } from './tacosMusic';
 
@@ -13,7 +14,10 @@ const KEY = 'brainrotcrash:music';
  * Back to the very first playlist (2026-11-08, the owner: «бекни старую приятную фоновую музыку в самом начале»):
  * the two CC0 OpenGameArt tracks. Our calm loop (scripts/music/ambient.py → calm.mp3) stays in public/music.
  */
-const PLAYLIST = ['/music/arplands.mp3', '/music/champloo-loop.mp3'];
+const USUAL = ['/music/arplands.mp3', '/music/champloo-loop.mp3'];
+/** Winter theme (2026-11-12): «Jingle Bells» — our own arrangement of the public-domain tune
+ * (scripts/music/jingle_bells.py); the usual playlist comes back with «Зимняя тема» off. */
+const PLAYLIST = winterSeason() ? ['/music/jingle-bells.mp3'] : USUAL;
 const VOLUME = 0.18;
 
 function readOn(): boolean {
