@@ -161,7 +161,6 @@ export async function buildMe(v: Viewer) {
       achTitle: wornTitle(user.ach_title),
       /** Настройки → «Скрыть свою статистику». */
       hideStats: user.hide_stats === true,
-      trollOk: user.troll_ok === true,
     },
     /** `withdrawalId`: the item is locked on that withdrawal («НА ВЫВОДЕ»); `demo`: «ДЕМО», never withdrawn. */
     inventory: inventory.map((i) => ({

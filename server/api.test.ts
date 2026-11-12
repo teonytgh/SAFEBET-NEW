@@ -4497,40 +4497,6 @@ describe('ritual and admin machine (2026-11-09)', () => {
   });
 });
 
-describe('«Троллинг» (2026-11-12)', () => {
-  it('only reaches a player who allowed it, once, with the sender shown; admins only; cooldown; switching off drops the queue', async () => {
-    const U = 7901;
-    await ok(U, 'GET', '/api/me');
-    // Not allowed yet: refused.
-    expect((await call(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'boo' })).status).toBe(400);
-    // Players can't troll.
-    expect((await call(BOB, 'POST', '/api/admin/troll', { userId: U, kind: 'boo' })).status).toBe(403);
-    const r = await ok(U, 'POST', '/api/troll/consent', { allow: true });
-    expect(r.me.user.trollOk).toBe(true);
-    const list = await ok(OWNER, 'GET', '/api/admin/troll/targets?q=');
-    expect(list.players.some((p: { id: number }) => p.id === U)).toBe(true);
-    // «Надпись» needs a text.
-    expect((await call(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'text' })).status).toBe(400);
-    expect((await call(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'nope' })).status).toBe(400);
-    await ok(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'text', text: 'Привет 👋' });
-    // Too soon for the next one.
-    expect((await call(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'shake' })).status).toBe(400);
-    const got = await ok(U, 'GET', '/api/troll');
-    expect(got.events).toHaveLength(1);
-    expect(got.events[0]).toMatchObject({ kind: 'text', text: 'Привет 👋' });
-    expect(got.events[0].from).toBeTruthy();
-    // Plays once.
-    expect((await ok(U, 'GET', '/api/troll')).events).toHaveLength(0);
-    // Switching it off drops what waits and hides the player from the list.
-    await pool.query(`UPDATE troll_events SET created_at = now() - interval '10 seconds' WHERE user_id = $1`, [U]);
-    await ok(OWNER, 'POST', '/api/admin/troll', { userId: U, kind: 'boo' });
-    await ok(U, 'POST', '/api/troll/consent', { allow: false });
-    expect((await ok(U, 'GET', '/api/troll')).events).toHaveLength(0);
-    const after = await ok(OWNER, 'GET', '/api/admin/troll/targets?q=');
-    expect(after.players.some((p: { id: number }) => p.id === U)).toBe(false);
-  });
-});
-
 describe('«Друг выиграл» (2026-11-12)', () => {
   it('tells the referrer about a friend’s big real win once; demo, small wins and a second win within 6 h stay quiet', async () => {
     const R = 7911;

@@ -2203,15 +2203,3 @@
 .abtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .ainput--sm { width: 72px; min-height: 32px; }
 
-/* «Троллинг» (2026-11-12) */
-.troll-list { display: grid; gap: 8px; max-height: 320px; overflow: auto; }
-.troll-target { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2, rgba(255,255,255,.04)); color: inherit; text-align: left; }
-.troll-target.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 35%, transparent); }
-.troll-target img, .troll-target__ph { width: 36px; height: 36px; border-radius: 50%; flex: none; object-fit: cover; display: grid; place-items: center; background: var(--surface-3, rgba(255,255,255,.08)); font-weight: 800; }
-.troll-target b { display: block; }
-.troll-target small { color: var(--muted); }
-.troll-pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
-.troll-btn { display: grid; gap: 4px; padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2, rgba(255,255,255,.04)); color: inherit; text-align: left; }
-.troll-btn:disabled { opacity: .45; }
-.troll-btn__e { font-size: 28px; }
-.troll-btn small { color: var(--muted); font-size: 12px; line-height: 1.3; }

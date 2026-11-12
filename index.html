@@ -33,9 +33,9 @@
           if (lite === 'on' || (lite !== 'off' && weak)) root.setAttribute('data-lite', '');
         } catch (e) {}
         var meta = document.querySelector('meta[name="theme-color"]');
-        // Winter (2026-11-12, the owner): 1 December 00:00 – 15 January 2027 00:00 Moscow time, over Nova too — snow
-        // that falls for a moment when the app opens and a frosty tint (src/styles/winter.css, WinterSnow.tsx).
-        if (Date.now() >= Date.UTC(2026, 10, 30, 21) && Date.now() < Date.UTC(2027, 0, 14, 21)) root.dataset.season = 'winter';
+        // Winter (2026-11-12, the owner: «сейчас запусти снегопад»): from now until 15 January 2027 00:00 Moscow time, over
+        // Nova too — snow that falls for a moment when the app opens and a frosty header rim (winter.css, WinterSnow.tsx).
+        if (Date.now() < Date.UTC(2027, 0, 14, 21)) root.dataset.season = 'winter';
         if (root.dataset.ui === 'nova') return; // «Nova»: one look for everybody, no themes or seasons
         if (theme === 'autumn' || theme === 'halloween') delete root.dataset.skin;
         if (theme === 'halloween') {

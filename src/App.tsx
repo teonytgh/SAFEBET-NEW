@@ -4,7 +4,6 @@ import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
 import { SupportButton } from './components/SupportButton';
 import { ShoutOverlay } from './components/ShoutOverlay';
-import { TrollFx } from './components/TrollFx';
 import { MachineFx, RitualFx } from './components/ritual/RitualFx';
 import { WhatsNew } from './components/WhatsNew';
 import { SpookyLayer } from './components/HalloweenArt';
@@ -215,7 +214,6 @@ function Shell() {
       <Spiders />
       <SupportButton />
       <ShoutOverlay />
-      <TrollFx />
       <RitualFx />
       <MachineFx />
       <SideMenu />

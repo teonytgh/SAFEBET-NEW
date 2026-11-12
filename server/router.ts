@@ -1,6 +1,5 @@
 import * as fair from './fair';
 import { setPrivacy } from './players';
-import * as troll from './troll';
 import * as league from './mediaLeague';
 import * as achievements from './achievements';
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
@@ -154,8 +153,6 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/fair', access: 'user', handler: ({ v }) => fair.fairState(v) },
   { method: 'POST', path: '/api/fair/rotate', access: 'user', handler: ({ v, body }) => fair.rotateFair(v, body) },
   { method: 'POST', path: '/api/privacy', access: 'user', withMe: true, handler: ({ v, body }) => setPrivacy(v, body) },
-  { method: 'POST', path: '/api/troll/consent', access: 'user', withMe: true, handler: ({ v, body }) => troll.setTrollConsent(v, body) },
-  { method: 'GET', path: '/api/troll', access: 'user', handler: ({ v }) => troll.pendingTrolls(v) },
   { method: 'GET', path: '/api/achievements', access: 'user', handler: ({ v }) => achievements.achievementsState(v) },
   { method: 'POST', path: '/api/achievements/wear', access: 'user', withMe: true, handler: ({ v, body }) => achievements.wearAchievement(v, body) },
   { method: 'POST', path: '/api/quests/:id/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimQuest(v, params.id!) },
@@ -243,8 +240,6 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/pass/buy', access: 'user', handler: ({ v }) => pass.buyPlus(v) },
   { method: 'GET', path: '/api/pass/orders/:id', access: 'user', handler: ({ v, params }) => pass.passOrderStatus(v, params.id!) },
   { method: 'POST', path: '/api/admin/shout', access: 'admin', handler: ({ v, body }) => admin.shout(v, body) },
-  { method: 'GET', path: '/api/admin/troll/targets', access: 'admin', handler: ({ url }) => troll.trollTargets(url.searchParams.get('q')) },
-  { method: 'POST', path: '/api/admin/troll', access: 'admin', handler: ({ v, body }) => troll.sendTroll(v, body) },
   { method: 'GET', path: '/api/admin/ritual', access: 'admin', handler: () => adminRitual() },
   { method: 'POST', path: '/api/admin/ritual', access: 'admin', handler: ({ v, body }) => setRitual(v, body) },
   { method: 'GET', path: '/api/admin/admin-machine', access: 'admin', handler: () => adminMachine() },

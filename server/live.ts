@@ -10,7 +10,7 @@ import { env } from './env';
  */
 
 /** Client query keys a push can refresh. */
-export type LiveTopic = 'me' | 'itemDeposit' | 'withdrawal' | 'battles' | 'bonuses' | 'catalog' | 'giveaways' | 'troll';
+export type LiveTopic = 'me' | 'itemDeposit' | 'withdrawal' | 'battles' | 'bonuses' | 'catalog' | 'giveaways';
 
 interface Scope {
   touched: Map<number, Set<LiveTopic>>;
