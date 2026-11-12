@@ -1,0 +1,261 @@
+/*
+ * Motion 2 (2026-11-12, the owner: «везде красивую анимацию… имбу»). One language for the whole app: things RISE
+ * into place on a soft spring and answer a touch at once. Rules of the house (perf.css «Max FPS»): transform and
+ * opacity only, every animation plays once — on mount, on a state change, on a touch — and nothing loops.
+ * :where() keeps these at zero specificity, so a component's own animation always wins.
+ */
+
+:root {
+  --mo-spring: cubic-bezier(0.2, 1.25, 0.35, 1);
+  --mo-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- A page opens as a cascade: its first blocks arrive one after another ---------- */
+
+:where(.page > * > *) {
+  animation: mo-rise 0.55s var(--mo-out) backwards;
+}
+
+:where(.page > * > :nth-child(2)) { animation-delay: 50ms; }
+:where(.page > * > :nth-child(3)) { animation-delay: 100ms; }
+:where(.page > * > :nth-child(4)) { animation-delay: 150ms; }
+:where(.page > * > :nth-child(5)) { animation-delay: 200ms; }
+:where(.page > * > :nth-child(n + 6)) { animation-delay: 250ms; }
+
+@keyframes mo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+}
+
+/* ---------- Scroll reveals (src/lib/motion.ts) ---------- */
+
+[data-rv='wait'] {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+[data-rv='in'] {
+  animation: mo-reveal 0.6s var(--mo-out) var(--rv-delay, 0ms) both !important;
+}
+
+@keyframes mo-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+  }
+}
+
+/* The invite's giant percent slides in behind the copy when its card arrives. */
+.invite[data-rv='in'] .invite__percent,
+:where(.invite) .invite__percent {
+  animation: mo-percent 0.9s var(--mo-out) 0.15s backwards;
+}
+
+@keyframes mo-percent {
+  from {
+    opacity: 0;
+    transform: translateX(40px) scale(1.15);
+  }
+}
+
+/* ---------- Touch: a ripple from the finger ---------- */
+
+.rpl {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.rpl i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, oklch(1 0 0 / 0.32), oklch(1 0 0 / 0.1) 60%, transparent);
+  animation: mo-ripple 0.6s var(--mo-out) forwards;
+}
+
+@keyframes mo-ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.08);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* ---------- The bottom bar: the icon of the tab you land on pops ---------- */
+
+.tabbar__item[aria-current='page'] svg {
+  animation: mo-pop 0.5s var(--mo-spring);
+}
+
+.tabbar__item[aria-current='page'] > span:last-child {
+  animation: mo-label 0.4s var(--mo-out);
+}
+
+@keyframes mo-pop {
+  0% {
+    transform: translateY(6px) scale(0.6);
+  }
+
+  55% {
+    transform: translateY(-3px) scale(1.14);
+  }
+}
+
+@keyframes mo-label {
+  from {
+    opacity: 0.3;
+    transform: translateY(4px);
+  }
+}
+
+/* ---------- Chips, tabs, switches: the chosen one answers ---------- */
+
+.chip.is-active,
+[role='tab'][aria-selected='true'] {
+  animation: mo-chip 0.36s var(--mo-spring);
+}
+
+@keyframes mo-chip {
+  from {
+    transform: scale(0.9);
+  }
+}
+
+.switch__thumb {
+  transition: transform 0.34s var(--mo-spring);
+}
+
+/* ---------- Sheets and the menu: the panel springs up, its content follows in a cascade ---------- */
+
+:where(.sheet[open] .sheet__head) {
+  animation: mo-rise 0.4s var(--mo-out) 0.06s backwards;
+}
+
+:where(.sheet[open] .sheet__body > *) {
+  animation: mo-rise 0.45s var(--mo-out) backwards;
+  animation-delay: 0.1s;
+}
+
+:where(.sheet[open] .sheet__body > :nth-child(2)) { animation-delay: 0.14s; }
+:where(.sheet[open] .sheet__body > :nth-child(3)) { animation-delay: 0.18s; }
+:where(.sheet[open] .sheet__body > :nth-child(4)) { animation-delay: 0.22s; }
+:where(.sheet[open] .sheet__body > :nth-child(n + 5)) { animation-delay: 0.26s; }
+
+/* The menu's rows slide in from the edge one by one. */
+:where(.sheet[open] .nav__link, .sidebar .nav__link) {
+  animation: mo-row 0.4s var(--mo-out) backwards;
+}
+
+:where(.sheet[open] .nav__link:nth-child(1)) { animation-delay: 0.05s; }
+:where(.sheet[open] .nav__link:nth-child(2)) { animation-delay: 0.08s; }
+:where(.sheet[open] .nav__link:nth-child(3)) { animation-delay: 0.11s; }
+:where(.sheet[open] .nav__link:nth-child(4)) { animation-delay: 0.14s; }
+:where(.sheet[open] .nav__link:nth-child(5)) { animation-delay: 0.17s; }
+:where(.sheet[open] .nav__link:nth-child(6)) { animation-delay: 0.2s; }
+:where(.sheet[open] .nav__link:nth-child(7)) { animation-delay: 0.23s; }
+:where(.sheet[open] .nav__link:nth-child(n + 8)) { animation-delay: 0.26s; }
+
+@keyframes mo-row {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+
+/* ---------- Home: the crown drops onto the top drop, the current step calls once ---------- */
+
+.topdrop__crown {
+  animation: mo-crown 0.7s var(--mo-spring) 0.35s backwards;
+}
+
+@keyframes mo-crown {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-40deg) scale(0.6);
+  }
+}
+
+.start__step.is-active .start__node {
+  animation: mo-node 0.6s var(--mo-spring) 0.5s backwards;
+}
+
+.start__step.is-done .start__node {
+  animation: mo-node 0.5s var(--mo-spring) backwards;
+}
+
+@keyframes mo-node {
+  from {
+    transform: scale(0.3);
+  }
+}
+
+.start__cta {
+  animation: mo-cta 0.5s var(--mo-spring) 0.65s backwards;
+}
+
+@keyframes mo-cta {
+  from {
+    opacity: 0;
+    transform: translateX(14px) scale(0.9);
+  }
+}
+
+/* The art of a case card settles a moment after its card. */
+:where(.case-card__art) {
+  animation: mo-art 0.6s var(--mo-spring) 0.12s backwards;
+}
+
+@keyframes mo-art {
+  from {
+    transform: translateY(10px) scale(0.86);
+  }
+}
+
+/* PC: cards and tiles lean toward the cursor. */
+@media (hover: hover) {
+  :where(.set-card, .invite, .rhome__tile, .gw-strip) {
+    transition: transform 0.3s var(--mo-out);
+  }
+
+  :where(.set-card, .rhome__tile, .gw-strip):hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* ---------- Calm modes ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.page > * > *),
+  :where(.sheet[open] .sheet__head),
+  :where(.sheet[open] .sheet__body > *),
+  :where(.sheet[open] .nav__link, .sidebar .nav__link),
+  :where(.case-card__art),
+  .tabbar__item[aria-current='page'] svg,
+  .tabbar__item[aria-current='page'] > span:last-child,
+  .chip.is-active,
+  [role='tab'][aria-selected='true'],
+  .topdrop__crown,
+  .start__node,
+  .start__cta,
+  .invite__percent {
+    animation: none !important;
+  }
+}
+
+:root[data-lite] :where(.page > * > *),
+:root[data-lite] :where(.sheet[open] .sheet__body > *),
+:root[data-lite] :where(.sheet[open] .nav__link, .sidebar .nav__link),
+:root[data-lite] :where(.case-card__art),
+:root[data-lite] .topdrop__crown,
+:root[data-lite] .invite__percent {
+  animation: none !important;
+}

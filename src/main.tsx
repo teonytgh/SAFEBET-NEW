@@ -38,17 +38,20 @@ import './styles/brand-neon.css';
 import './styles/rocket.css';
 import './styles/nova.css';
 import './styles/home2.css';
+import './styles/motion2.css';
 import { App } from './App';
 import { queryClient } from './api/queries';
 import { unlockAudioOnFirstTap } from './lib/sound';
 import { initTelegram } from './lib/telegram';
 import { installPressFeedback } from './lib/feedback';
+import { installMotion } from './lib/motion';
 import { initLayout } from './store/layout';
 
 initTelegram();
 initLayout();
 unlockAudioOnFirstTap();
 installPressFeedback();
+installMotion();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

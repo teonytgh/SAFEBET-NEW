@@ -1044,3 +1044,13 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   without new payouts: «В историю» = `shareStory` in telegram.ts (WebApp.shareToStory, Bot API 7.8; the link is the
   widget — Premium only — and is in the caption too) on the invite card (`summary.storyPhoto`) and next to «Поделиться»
   after a win (`/api/share/win` → `photo`). No reward for a story or a share: unverifiable, farmable.
+- Motion 2 (2026-11-12, the owner: «везде красивую анимацию… имбу»; `src/styles/motion2.css` loaded last,
+  `src/lib/motion.ts` `installMotion()` in main.tsx): one language — things rise into place on a soft spring and answer
+  a touch at once; every animation is ONE-SHOT, transform/opacity only (the Max FPS rule holds: no loops). A page's
+  first blocks arrive as a cascade (`:where(.page > * > *)`, zero specificity, so a component's own animation wins);
+  blocks that mount BELOW the screen (`BLOCKS` in motion.ts: page blocks, home blocks, case cards, theme pills) wait
+  with `data-rv="wait"` and rise in when scrolled to (one IntersectionObserver, a MutationObserver rescans, cascade of
+  up to 5; the attribute is removed after the animation); a ripple from the finger on buttons/chips/tiles (a clipped
+  `.rpl` span, so the button keeps its winter hat); the bottom bar's icon pops on the tab you land on; chips/tabs pop,
+  the switch thumb springs; sheets' content and the menu rows cascade in; the crown drops onto the top drop; the
+  «Старт» step's node and button arrive last. Off with reduced motion and «Облегчённые эффекты» (`data-lite`).
