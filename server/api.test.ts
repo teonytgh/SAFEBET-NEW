@@ -4624,3 +4624,36 @@ describe('«Кнопка» and «Бутылочка» (2026-11-12)', () => {
     expect(st.mine.length).toBeGreaterThan(0);
   });
 });
+
+describe('admin «% к пополнению» promo codes (2026-11-12)', () => {
+  it('a deposit code gives +N % to a Stars deposit once per player, counts an activation, and is refused at /code', async () => {
+    const U = 7941;
+    await ok(U, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/promos', { code: 'ВАЙБЗИМЫ', maxUses: 5, rewardType: 'deposit', amount: 20 });
+    expect((await call(OWNER, 'POST', '/api/admin/promos', { code: 'СЛИШКОМ', maxUses: 5, rewardType: 'deposit', amount: 80 })).status).toBe(400);
+    expect((await call(U, 'POST', '/api/promo', { code: 'вайбзимы' })).data.error).toBe('promo_deposit');
+    const check = await ok(U, 'GET', '/api/deposit-promo?via=stars&code=' + encodeURIComponent('вайбзимы'));
+    expect(check).toMatchObject({ kind: 'code', percent: 20 });
+    const inv = await ok(U, 'POST', '/api/stars/invoice', { stars: 100, promo: 'вайбзимы' });
+    expect(inv.percent).toBe(20);
+    const row = (await pool.query('SELECT promo_id, bonus, coins FROM star_orders WHERE id = $1', [inv.orderId])).rows[0];
+    expect(row.promo_id).not.toBeNull();
+    expect(Number(row.bonus)).toBeGreaterThan(0);
+    const before = (await ok(U, 'GET', '/api/me')).user.balance;
+    await hook({
+      update_id: 77,
+      message: {
+        message_id: 1,
+        from: { id: U, first_name: 'x' },
+        chat: { id: U, type: 'private' },
+        successful_payment: { currency: 'XTR', total_amount: 100, invoice_payload: `stars:${inv.orderId}`, telegram_payment_charge_id: 'deposit-code-1', provider_payment_charge_id: '' },
+      },
+    });
+    const after = (await ok(U, 'GET', '/api/me')).user.balance;
+    expect(after - before).toBeCloseTo(Number(row.coins) + Number(row.bonus), 2);
+    const used = (await pool.query(`SELECT uses FROM promo_codes WHERE code_key = 'вайбзимы'`)).rows[0];
+    expect(used.uses).toBe(1);
+    // Once per player.
+    expect((await call(U, 'GET', '/api/deposit-promo?via=stars&code=' + encodeURIComponent('вайбзимы'))).data.error).toBe('promo_used');
+  });
+});

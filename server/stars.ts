@@ -17,7 +17,7 @@ import {
 import { OWNER_IDS } from './env';
 import { afterResponse } from './live';
 import { HttpError, bad, notFound } from './errors';
-import { partnerStillBound, resolveDepositPromo, spendDepositPromo } from './depositPromo';
+import { partnerStillBound, resolveDepositPromo, spendDepositCode, spendDepositPromo } from './depositPromo';
 import { PANEL_BUTTON, QUEUE_BUTTON, adminReplyKeyboard, handleDepositCallback, handleDepositReply, isAdmin, sendQueue } from './itemDeposits';
 import { WITHDRAW_QUEUE_BUTTON, handleWithdrawCallback, handleWithdrawReply, sendWithdrawQueue } from './withdrawals';
 import { CODE_BUTTON, CODE_PROMPT, codePrompt, redeemFromBot, welcome } from './botWelcome';
@@ -44,6 +44,7 @@ interface OrderRow {
   promo_code: string | null;
   promo_window: string | null;
   partner_id: string | null;
+  promo_id?: string | null;
   status: 'pending' | 'paid';
   created_at: string;
   paid_at: string | null;
@@ -74,9 +75,9 @@ export async function createInvoice(v: Viewer, body: Body) {
   }
 
   const order = await one<{ id: string }>(
-    `INSERT INTO star_orders (user_id, stars, coins, bonus, bonus_percent, promo_code, promo_window, partner_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    [v.id, stars, coins, bonus, percent, promo?.code ?? null, promo?.window ?? null, promo?.partnerId ?? null],
+    `INSERT INTO star_orders (user_id, stars, coins, bonus, bonus_percent, promo_code, promo_window, partner_id, promo_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [v.id, stars, coins, bonus, percent, promo?.code ?? null, promo?.window ?? null, promo?.partnerId ?? null, promo?.promoId ?? null],
   );
   const orderId = num(order!.id);
   const total = coins + bonus;
@@ -244,7 +245,9 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
       exact && o.bonus_percent > 0
         ? o.partner_id !== null
           ? await partnerStillBound(c, userId, num(o.partner_id))
-          : o.promo_window !== null && (await spendDepositPromo(c, userId, num(o.promo_window), o.bonus_percent))
+          : o.promo_id != null
+            ? await spendDepositCode(c, userId, num(o.promo_id))
+            : o.promo_window !== null && (await spendDepositPromo(c, userId, num(o.promo_window), o.bonus_percent))
         : false;
     const total = exact ? num(o.coins) + (bonusOk ? num(o.bonus) : 0) : starsToCoins(sp.total_amount, (await getSettings()).starRate);
     const ins = await c.query(

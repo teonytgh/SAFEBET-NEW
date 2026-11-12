@@ -1364,7 +1364,7 @@ export function Promos() {
   const list = useAdminQuery<PromoData>(['promos'], '/promos');
   const [code, setCode] = useState('');
   const [maxUses, setMaxUses] = useState('100');
-  const [rewardType, setRewardType] = useState<'coins' | 'brainrot'>('coins');
+  const [rewardType, setRewardType] = useState<'coins' | 'brainrot' | 'deposit'>('coins');
   const [amount, setAmount] = useState('100');
   const [brainrotId, setBrainrotId] = useState<string | null>(null);
   const create = useAdminAction((body: object) => adminApi('/promos', 'POST', body), { success: 'Промокод создан' });
@@ -1403,7 +1403,7 @@ export function Promos() {
                 <input inputMode="numeric" value={maxUses} onChange={(e) => setMaxUses(e.target.value.replace(/\D/g, '').slice(0, 7))} />
               </span>
             </Field>
-            <Field label={rewardType === 'coins' ? 'Монет' : 'Штук'}>
+            <Field label={rewardType === 'coins' ? 'Монет' : rewardType === 'deposit' ? '% к пополнению (до 50)' : 'Штук'}>
               <span className="ainput">
                 <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 9))} />
               </span>
@@ -1414,13 +1414,17 @@ export function Promos() {
             value={rewardType}
             onChange={(t) => {
               setRewardType(t);
-              setAmount(t === 'coins' ? '100' : '1');
+              setAmount(t === 'coins' ? '100' : t === 'deposit' ? '20' : '1');
             }}
             options={[
               { value: 'coins', label: 'Монеты' },
               { value: 'brainrot', label: 'Брейнрот' },
+              { value: 'deposit', label: '% к депу' },
             ]}
           />
+          {rewardType === 'deposit' && (
+            <p className="acard__text">Игрок вводит код в окне пополнения (звёзды и брейнроты) и получает +{amount || 0}% к депозиту — один раз на игрока. Бонус отыгрывается вместе с депозитом.</p>
+          )}
           {rewardType === 'brainrot' && <BrainrotPicker value={brainrotId} onChange={setBrainrotId} />}
           <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={create.isPending || code.trim().length < 2 || (rewardType === 'brainrot' && !brainrotId)}>
             Создать промокод
@@ -1441,7 +1445,7 @@ export function Promos() {
                   <span className={cx('pill', done ? '' : 'pill--green')}>{done ? 'закончился' : 'активен'}</span>
                 </div>
                 <p className="alist__meta">
-                  {p.rewardType === 'coins' ? `${formatCoins(p.amount)} B` : `${b?.name ?? p.brainrotId}${p.amount > 1 ? ` ×${p.amount}` : ''}`} · создал {p.by ?? '—'} · {formatWhen(p.at)}
+                  {p.rewardType === 'coins' ? `${formatCoins(p.amount)} B` : p.rewardType === 'deposit' ? `+${p.amount}% к пополнению` : `${b?.name ?? p.brainrotId}${p.amount > 1 ? ` ×${p.amount}` : ''}`} · создал {p.by ?? '—'} · {formatWhen(p.at)}
                 </p>
                 <div className="abar" aria-label={`Использовано ${p.uses} из ${p.maxUses}`}>
                   <span style={{ width: `${Math.min(100, (p.uses / p.maxUses) * 100)}%` }} />

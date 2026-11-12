@@ -2,7 +2,7 @@ import { round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { ms, num, one, q, tx } from './db';
 import { depositMods, depositPrices } from './depositList';
-import { partnerStillBound, resolveDepositPromo, spendDepositPromo } from './depositPromo';
+import { partnerStillBound, resolveDepositPromo, spendDepositCode, spendDepositPromo } from './depositPromo';
 import { addCoins, addWager } from './economy';
 import { afterResponse, touch } from './live';
 import { bindReferral, markActiveReferral, notifyBound, notifyActiveFriend, notifyMilestones, payMilestones, type MilestonePaid } from './referrals';
@@ -31,6 +31,7 @@ interface DepositRow {
   bonus_percent: number;
   promo_window: string | null;
   partner_id?: string | null;
+  promo_id?: string | null;
   roblox_nick: string;
   status: Status;
   bot_nick: string | null;
@@ -122,9 +123,9 @@ export async function createItemDeposit(v: Viewer, body: Body) {
   let row: DepositRow | undefined;
   try {
     row = await one<DepositRow>(
-      `INSERT INTO item_deposits (user_id, items, value, bonus, bonus_percent, promo_window, roblox_nick, partner_id)
-       VALUES ($1, $2::jsonb, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [v.id, JSON.stringify(items), value, bonus, promo?.percent ?? 0, promo?.window ?? null, nick, promo?.partnerId ?? null],
+      `INSERT INTO item_deposits (user_id, items, value, bonus, bonus_percent, promo_window, roblox_nick, partner_id, promo_id)
+       VALUES ($1, $2::jsonb, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [v.id, JSON.stringify(items), value, bonus, promo?.percent ?? 0, promo?.window ?? null, nick, promo?.partnerId ?? null, promo?.promoId ?? null],
     );
   } catch (e) {
     if ((e as { code?: string }).code === '23505') throw new HttpError(409, 'already_open', 'У тебя уже есть активная заявка — дождись её или отмени');
@@ -335,7 +336,9 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
     if (num(d.bonus) > 0) {
       const bonusOk =
         d.bonus_percent > 0 &&
-        (d.promo_window !== null
+        (d.promo_id != null
+          ? await spendDepositCode(c, num(d.user_id), num(d.promo_id))
+          : d.promo_window !== null
           ? await spendDepositPromo(c, num(d.user_id), num(d.promo_window), d.bonus_percent)
           : d.partner_id !== null && d.partner_id !== undefined && (await partnerStillBound(c, num(d.user_id), num(d.partner_id))));
       if (!bonusOk) d = (await c.query<DepositRow>('UPDATE item_deposits SET bonus = 0, bonus_percent = 0, credited = value WHERE id = $1 RETURNING *', [d.id])).rows[0]!;

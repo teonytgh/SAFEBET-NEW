@@ -168,12 +168,12 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
   const asked = useDebounced(typed, 400);
   const partner = useQuery({
     queryKey: ['deposit-promo', 'brainrots', asked],
-    queryFn: () => api<{ kind: 'auto' | 'partner'; percent: number; partnerName: string | null }>(`/api/deposit-promo?via=brainrots&code=${encodeURIComponent(asked)}`),
+    queryFn: () => api<{ kind: 'auto' | 'partner' | 'code'; percent: number; partnerName: string | null }>(`/api/deposit-promo?via=brainrots&code=${encodeURIComponent(asked)}`),
     enabled: asked.length >= 2 && typed !== me.promo.code.toLowerCase(),
     staleTime: 60_000,
     retry: false,
   });
-  const partnerOk = !autoOk && asked === typed && partner.data?.kind === 'partner' ? partner.data : null;
+  const partnerOk = !autoOk && asked === typed && (partner.data?.kind === 'partner' || partner.data?.kind === 'code') ? partner.data : null;
   const partnerError = !autoOk && typed.length >= 2 && asked === typed && partner.isError ? errorMessage(partner.error) : null;
   const percent = autoOk ? me.promo.percent : (partnerOk?.percent ?? 0);
   const bonus = percent ? round2((value * percent) / 100) : 0;
@@ -289,7 +289,7 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
           <div className="promo-note promo-note--on" role="status">
             <Icon name="check" size={18} />
             <span>
-              {partnerOk ? `Код партнёра${partnerOk.partnerName ? ` ${partnerOk.partnerName}` : ''}` : 'Промокод'} +{percent}% — бонус <b>{formatCoins(bonus)}</b> B
+              {partnerOk && partnerOk.kind !== 'code' ? `Код партнёра${partnerOk.partnerName ? ` ${partnerOk.partnerName}` : ''}` : 'Промокод'} +{percent}% — бонус <b>{formatCoins(bonus)}</b> B
             </span>
           </div>
         )}

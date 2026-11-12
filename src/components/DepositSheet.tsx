@@ -114,7 +114,7 @@ export function DepositSheet() {
 const STAR_PRESETS = [50, 100, 250, 500, 1000];
 
 interface PromoCheck {
-  kind: 'auto' | 'partner';
+  kind: 'auto' | 'partner' | 'code';
   code: string;
   percent: number;
   partnerName: string | null;
@@ -142,7 +142,7 @@ function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boole
     staleTime: 60_000,
     retry: false,
   });
-  const partnerOk = !matches && asked === typed && partner.data?.kind === 'partner' ? partner.data : null;
+  const partnerOk = !matches && asked === typed && (partner.data?.kind === 'partner' || partner.data?.kind === 'code') ? partner.data : null;
   const partnerError = !matches && asked === typed && partner.isError ? errorMessage(partner.error) : null;
   const percent = matches && !promoUsed ? me.promo.percent : (partnerOk?.percent ?? 0);
   const bonus = depositBonus(coins, percent);
@@ -269,7 +269,7 @@ function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boole
         <div className="promo-note promo-note--on" role="status">
           <Icon name="check" size={18} />
           <span>
-            {partnerOk ? `Код партнёра принят${partnerOk.partnerName ? ` (${partnerOk.partnerName})` : ''} — +${percent}%` : `+${percent}% бонус`} — зачислится{' '}
+            {partnerOk ? (partnerOk.kind === 'code' ? `Промокод ${partnerOk.code} принят — +${percent}%` : `Код партнёра принят${partnerOk.partnerName ? ` (${partnerOk.partnerName})` : ''} — +${percent}%`) : `+${percent}% бонус`} — зачислится{' '}
             <b>{valid ? formatCoins(coins + bonus) : '…'}</b> <Coin size={15} />
           </span>
         </div>

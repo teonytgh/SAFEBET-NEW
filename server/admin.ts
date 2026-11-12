@@ -472,14 +472,18 @@ export async function promos() {
   };
 }
 
+/** The most an admin «% к пополнению» code may give: the deposit and its bonus are wagered ×2 before any withdrawal. */
+export const MAX_DEPOSIT_CODE_PERCENT = 50;
+
 export async function createPromo(admin: Viewer, body: Body) {
   const code = str(body.code, 'название', 2, 40).replace(/\s+/g, ' ');
   if (!/^[\p{L}\p{N} _\-!.]+$/u.test(code)) throw bad('invalid', 'Название: буквы (рус/англ), цифры, пробел, - _ ! .');
   const key = promoKey(code);
   if (AUTO_PROMO_WORDS.some((w) => w.toLowerCase() === key)) throw bad('invalid', 'Это слово занято авто-промокодами');
   const maxUses = int(body.maxUses, 'активации', 1, 1_000_000);
-  const rewardType = oneOf(body.rewardType, 'награда', ['coins', 'brainrot'] as const);
-  const amount = int(body.amount, 'количество', 1, rewardType === 'coins' ? 100_000_000 : 100);
+  const rewardType = oneOf(body.rewardType, 'награда', ['coins', 'brainrot', 'deposit'] as const);
+  // «% к пополнению» (2026-11-12): the amount is the percent, at most MAX_DEPOSIT_CODE_PERCENT.
+  const amount = int(body.amount, rewardType === 'deposit' ? 'процент' : 'количество', 1, rewardType === 'coins' ? 100_000_000 : rewardType === 'deposit' ? MAX_DEPOSIT_CODE_PERCENT : 100);
   let brainrotId: string | null = null;
   if (rewardType === 'brainrot') {
     const b = await one<{ id: string }>(`SELECT id FROM brainrots WHERE id = $1 AND status <> 'deleted' AND kind = 'brainrot'`, [str(body.brainrotId, 'брейнрот', 1, 80)]);

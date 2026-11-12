@@ -5,7 +5,8 @@ const plural = (n: number, one: string, few: string, many: string) =>
   n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 
 /** The reward as the announcement says it: «10🪙монет», «Name ×2», «кейс «Name»». */
-export function promoRewardText(r: { type: 'coins' | 'brainrot' | 'case'; amount: number; name?: string }): string {
+export function promoRewardText(r: { type: 'coins' | 'brainrot' | 'case' | 'deposit'; amount: number; name?: string }): string {
+  if (r.type === 'deposit') return `+${r.amount}% к пополнению`;
   if (r.type === 'coins') return `${r.amount}🪙${plural(r.amount, 'монета', 'монеты', 'монет')}`;
   if (r.type === 'case') return `кейс «${r.name ?? 'кейс'}»${r.amount > 1 ? ` ×${r.amount}` : ''}`;
   return `${r.name ?? 'брейнрот'}${r.amount > 1 ? ` ×${r.amount}` : ''}`;

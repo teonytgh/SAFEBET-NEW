@@ -1027,3 +1027,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   by WAAPI and stops on the rolled tile's angle (no near-miss). Shown chances = rolled chances. `scripts/sim-button-bottle.ts`
   (npx vite-node) checks both over 1 M rounds. Neither is a HOUSE_GAME (no cashback/RevShare); pass XP 0.5 / 1; both in
   the menu's «Игровые режимы», `WhatsNew` announces them (NEWS_ID `button-bottle-2026-11`).
+- Admin «% к пополнению» promo codes (2026-11-12, the owner: «в промокоде на проценты депозит»; Worker migration
+  `deposit_promo_codes`): admin «Промокоды» → награда «% к депу» = `promo_codes.reward_type 'deposit'`, `reward_amount` =
+  the percent (1…`MAX_DEPOSIT_CODE_PERCENT` 50). Typed in the deposit form (Stars and brainrots) → `resolveDepositPromo`
+  (kind 'code'); the order keeps `star_orders|item_deposits.promo_id`; when the deposit is credited `spendDepositCode`
+  claims ONE activation per player under the code's row lock (used or run out → paid without the bonus). The bonus is
+  wagered with the deposit. At /code or «Бонусы» such a code answers `promo_deposit` («введи в окне пополнения»).

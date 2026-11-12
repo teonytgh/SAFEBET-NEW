@@ -354,6 +354,7 @@ export async function activatePromo(v: Viewer, body: Body) {
       if (bound !== 'bound') throw bad('already_referred', 'Ты уже привязан к другу — партнёрский код вводится один раз');
       return { reward: { type: 'referral' as const }, referrer };
     }
+    if ((promo.reward_type as string) === 'deposit') throw bad('promo_deposit', `Это промокод +${num(promo.reward_amount)}% к пополнению — введи его в окне пополнения`);
     const owner = promo.owner_id ? num(promo.owner_id) : null;
     if (owner === v.id) throw bad('own_promo', 'Свой промокод активировать нельзя — он для друзей');
     if (promo.uses >= promo.max_uses) throw bad('promo_exhausted', 'Активации этого промокода закончились');
