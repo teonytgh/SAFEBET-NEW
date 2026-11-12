@@ -1,0 +1,621 @@
+/*
+ * «Почта» (2026-11-12): the header envelope, the mailbox, the letter and the admin composer. Nova's tokens; the hot
+ * envelope's red edge is static (Max FPS: no loops) and only pops once when it lights up.
+ */
+
+/* ---------- The envelope in the header ---------- */
+
+.topbar__mail {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  color: var(--text-2);
+}
+
+.topbar__mail.is-hot {
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 1.5px var(--red),
+    0 0 0 3px oklch(0.66 0.22 24 / 0.18),
+    0 6px 16px -6px oklch(0.62 0.24 24 / 0.7) !important;
+  animation: mail-hot 0.5s cubic-bezier(0.2, 1.25, 0.35, 1);
+}
+
+.topbar__mail-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font: 800 10.5px/1 var(--font-body);
+  color: oklch(1 0 0);
+  background: linear-gradient(135deg, oklch(0.7 0.22 28), oklch(0.58 0.24 20));
+  box-shadow: 0 0 0 2px var(--bg, oklch(0.13 0.01 280));
+}
+
+@keyframes mail-hot {
+  0% {
+    transform: scale(0.8) rotate(-10deg);
+  }
+
+  60% {
+    transform: scale(1.12) rotate(4deg);
+  }
+}
+
+@media (max-width: 380px) {
+  :root[data-ui='nova'] .topbar__inner .topbar__mail {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* ---------- The mailbox ---------- */
+
+.mailp {
+  display: grid;
+  gap: 14px;
+}
+
+.mailp__hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 24px;
+  background:
+    radial-gradient(110% 120% at 0% 0%, oklch(0.62 0.22 24 / 0.26), transparent 60%),
+    var(--nv-card, transparent),
+    var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.mailp__mascot {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 14px oklch(0 0 0 / 0.55));
+  animation: mail-mascot 0.7s cubic-bezier(0.2, 1.25, 0.35, 1) 0.1s backwards;
+}
+
+@keyframes mail-mascot {
+  from {
+    opacity: 0;
+    transform: translateY(16px) rotate(-12deg) scale(0.8);
+  }
+}
+
+.mailp__hero-body small {
+  font: 800 10.5px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.mailp__hero-body h1 {
+  margin: 6px 0 4px;
+  font: 800 19px/1.15 var(--font-display);
+  text-wrap: balance;
+}
+
+.mailp__hero-body p {
+  margin: 0;
+  font: 500 13px/1.35 var(--font-body);
+  color: var(--text-2);
+}
+
+.mailp__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mail-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  width: 100%;
+  padding: 12px 14px 12px 12px;
+  border: 0;
+  border-radius: 18px;
+  font: inherit;
+  text-align: left;
+  color: var(--text-2);
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.25s var(--nv-ease, ease-out);
+}
+
+.mail-row:active {
+  transform: scale(0.985);
+  transition-duration: 0s;
+}
+
+.mail-row--skeleton {
+  height: 76px;
+  cursor: default;
+  opacity: 0.5;
+}
+
+.mail-row.is-unread {
+  color: var(--text);
+  background: var(--nv-card, transparent), var(--surface-2);
+}
+
+.mail-row.has-gift {
+  background:
+    radial-gradient(90% 140% at 100% 0%, oklch(0.62 0.22 24 / 0.2), transparent 65%),
+    var(--surface-2);
+  box-shadow:
+    inset 0 0 0 1.5px oklch(0.66 0.22 24 / 0.65),
+    0 10px 24px -16px oklch(0.6 0.24 24 / 0.9);
+}
+
+.mail-row.is-expired {
+  opacity: 0.65;
+}
+
+.mail-row__from {
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border-radius: 14px;
+  object-fit: contain;
+  background: var(--bg-deep, var(--surface-2));
+}
+
+.mail-row__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mail-row__top {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.mail-row__top b {
+  overflow: hidden;
+  font: 800 14.5px/1.2 var(--font-body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.mail-row__top time {
+  flex: none;
+  font: 600 11px/1 var(--font-body);
+  color: var(--text-3);
+}
+
+.mail-row__text {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 500 12.5px/1.35 var(--font-body);
+  color: var(--text-3);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.mail-row__gifts {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.mail-row__dot {
+  position: absolute;
+  top: 12px;
+  left: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--surface-2);
+}
+
+.mail-tag {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font: 800 11px/1 var(--font-body);
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.mail-tag--gift {
+  color: oklch(1 0 0);
+  background: linear-gradient(135deg, oklch(0.7 0.22 28), oklch(0.58 0.24 20));
+}
+
+.mail-tag--off {
+  color: var(--text-3);
+  background: var(--surface-3);
+}
+
+.mailp__empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 36px 20px;
+  border-radius: 24px;
+  text-align: center;
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.mailp__empty-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  color: var(--text-3);
+  background: var(--surface-2);
+}
+
+.mailp__empty b {
+  font: 800 17px/1.2 var(--font-display);
+}
+
+.mailp__empty p {
+  max-width: 30ch;
+  margin: 0 0 6px;
+  font: 500 13px/1.4 var(--font-body);
+  color: var(--text-3);
+}
+
+/* ---------- The letter ---------- */
+
+.letter {
+  display: grid;
+  gap: 12px;
+}
+
+.letter__from {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.letter__from img {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border-radius: 16px;
+  object-fit: contain;
+  background: var(--surface-2);
+}
+
+.letter__from span {
+  display: grid;
+  gap: 3px;
+}
+
+.letter__from b {
+  font: 800 15px/1.1 var(--font-body);
+}
+
+.letter__from small {
+  font: 600 12px/1 var(--font-body);
+  color: var(--text-3);
+}
+
+.letter__title {
+  margin: 0;
+  font: 800 20px/1.2 var(--font-display);
+  text-wrap: balance;
+}
+
+.letter__body {
+  margin: 0;
+  padding: 14px;
+  border-radius: 16px;
+  font: 500 14.5px/1.5 var(--font-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+
+.letter__gifts h4 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 8px;
+  font: 800 12px/1 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.letter__gifts ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gift-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px 10px 10px;
+  border-radius: 16px;
+  background:
+    radial-gradient(80% 120% at 0% 50%, var(--gold-soft), transparent 70%),
+    var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  animation: gift-in 0.5s cubic-bezier(0.2, 1.25, 0.35, 1) backwards;
+}
+
+@keyframes gift-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+}
+
+.gift-card__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--bg-deep, var(--surface-1));
+}
+
+.gift-card__art img:not(.coin) {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+}
+
+.gift-card__count {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  font: 800 11px/1 var(--font-body);
+  font-style: normal;
+  color: var(--ink-on-bright);
+  background: var(--gold);
+}
+
+.gift-card__mc {
+  font: 800 16px/1 var(--font-display);
+  color: var(--blue);
+}
+
+.gift-card__body {
+  display: grid;
+  gap: 4px;
+}
+
+.gift-card__body b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font: 800 15px/1.2 var(--font-body);
+}
+
+.gift-card__body small {
+  font: 500 12.5px/1.35 var(--font-body);
+  color: var(--text-3);
+}
+
+.letter__expires {
+  margin: 8px 0 0;
+  font: 600 12px/1.3 var(--font-body);
+  color: var(--text-3);
+}
+
+.letter__actions {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.letter__state {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font: 700 14px/1.2 var(--font-body);
+  color: var(--text-3);
+}
+
+.letter__state.is-ok {
+  color: var(--green);
+}
+
+/* Taking the gifts: the cards jump once toward the player. */
+.letter.is-claimed .gift-card {
+  animation: gift-take 0.6s cubic-bezier(0.2, 1.25, 0.35, 1) both;
+}
+
+@keyframes gift-take {
+  40% {
+    transform: translateY(-6px) scale(1.04);
+  }
+
+  100% {
+    transform: none;
+    box-shadow: inset 0 0 0 1.5px var(--green-line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar__mail.is-hot,
+  .mailp__mascot,
+  .gift-card,
+  .letter.is-claimed .gift-card {
+    animation: none;
+  }
+}
+
+/* ---------- Admin composer ---------- */
+
+.amail__list {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.amail__warn {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--red-soft, oklch(0.62 0.22 24 / 0.14));
+}
+
+.amail__gift {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.amail__gift-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.amail__amount {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.amail__amount input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  outline: none;
+}
+
+.amail__demo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 600 13px/1 var(--font-body);
+}
+
+.amail__preview {
+  display: grid;
+  gap: 6px;
+}
+
+.amail__preview-label {
+  font: 700 11px/1 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.amail__letter {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1.5px oklch(0.66 0.22 24 / 0.5);
+}
+
+.amail__letter img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.amail__letter div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.amail__letter small {
+  color: var(--text-3);
+}
+
+.amail__letter p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.amail__preview-gifts {
+  color: var(--gold) !important;
+}
+
+.amail__sent {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amail__sent li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.amail__sent li.is-off {
+  opacity: 0.55;
+}
+
+.amail__sent li div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.amail__sent small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.amail__sent-gifts {
+  color: var(--gold) !important;
+}

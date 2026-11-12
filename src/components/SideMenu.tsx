@@ -42,6 +42,7 @@ const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
   giveaways: 'trophy',
   faq: 'faq',
   referrals: 'friends',
+  mail: 'mail',
 };
 
 /** Each menu button has its own colour (2026-11-04, the owner: «укрась меню, каждая кнопка выделялась красиво»). */
@@ -54,6 +55,7 @@ const ITEM_COLOR: Partial<Record<RouteName, string>> = {
   giveaways: '#ff9f43',
   faq: '#ffd9a8',
   referrals: '#ffc94d',
+  mail: '#ff8a7a',
 };
 
 export const NAV: { route: RouteName; label: string; icon: IconName; soon?: boolean; fresh?: boolean; tag?: string }[] = [
@@ -68,6 +70,7 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
   // «Ритуал» is hidden on purpose (2026-11-09, the owner hands out hints): a triple tap on Sammyni in the promo coupon.
   { route: 'bonuses', label: 'Бонусы', icon: 'gift' },
+  { route: 'mail', label: 'Почта', icon: 'mail' },
   { route: 'quests', label: 'Задания', icon: 'quests', fresh: true },
   { route: 'achievements', label: 'Достижения', icon: 'trophy', fresh: true },
   { route: 'pass', label: 'Батл пасс', icon: 'trophy', fresh: true },

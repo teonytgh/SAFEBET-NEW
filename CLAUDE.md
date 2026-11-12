@@ -1054,3 +1054,20 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `.rpl` span, so the button keeps its winter hat); the bottom bar's icon pops on the tab you land on; chips/tabs pop,
   the switch thumb springs; sheets' content and the menu rows cascade in; the crown drops onto the top drop; the
   «Старт» step's node and button arrive last. Off with reduced motion and «Облегчённые эффекты» (`data-lite`).
+- «Почта» (2026-11-12, the owner: «сообщение от админа или предмет… уведомление в боте только если что-то дано… от имени
+  Sammyni Fatini… одному, мульти, всем»; `shared/mail.ts`, `server/mail.ts`, Worker migration `mail`: `mail_letters` +
+  one `mail` row per recipient). Admin «Выдача» → «Почта от Sammyni Fatini» (`src/pages/admin/MailAdmin.tsx`): Одному /
+  Нескольким (≤ 300 @username/ID, resolved in one query, missing ones named) / Всем; title ≤ 80, text ≤ 1 500 (plain
+  text, rendered as text), up to 6 gifts — coins, brainrot, case openings (case_keys), tickets, media coins, a title;
+  coins/brainrot/case can be «Для демо»; per-gift caps `MAIL_GIFT_MAX`; optional «забрать до N дней»; a live preview;
+  the sent list with read / taken counts and «Отозвать» (gifts not taken yet can't be taken; an untaken recalled letter
+  leaves every mailbox; its broadcast stops). Gifts to everyone and «Без отыгрыша» are owners' only. Credits follow
+  «Выдача»: real coins and brainrots wagered ×bonus, demo stays demo (demo coins switch an empty wallet to demo), a
+  brainrot/case deleted since is paid as its snapshot price in coins. A gift is taken once: `claimed_at` under the
+  row's lock, in one transaction (`claimMail`, «Забрать всё» `claimAllMail`). The bot pings ONLY for letters with
+  gifts: list letters via `mail.notify_pending` (`sendMailNotices` after the response, then the tick, quiet hours
+  too), a letter to everyone as a broadcast (`mail_letters.broadcast_id`). Player: the header envelope (`MailButton`,
+  red edge + count while `me.mail` {unread, gifts} > 0), menu «Почта», `#/mail` (`src/pages/Mail.tsx`, `mail.css`):
+  Sammyni's hero, letters (unread dot, «Подарок»), the letter sheet with a card per gift (`giftLine` +
+  `giftDescription`), «Забрать», «Удалить письмо» once nothing waits. `catalog.mailAll` (the newest letter to
+  everyone) makes open apps refetch the mailbox. The danger zone wipes `mail`.

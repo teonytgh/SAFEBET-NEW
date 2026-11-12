@@ -4657,3 +4657,94 @@ describe('admin «% к пополнению» promo codes (2026-11-12)', () => {
     expect((await call(U, 'GET', '/api/deposit-promo?via=stars&code=' + encodeURIComponent('вайбзимы'))).data.error).toBe('promo_used');
   });
 });
+
+describe('«Почта» (2026-11-12)', () => {
+  it('an owner mails gifts; the player sees the envelope, takes them once; the bot pings only for gifts', async () => {
+    const P = 7951;
+    const Q = 7952;
+    await ok(P, 'GET', '/api/me');
+    await ok(Q, 'GET', '/api/me');
+    const title = (await pool.query(`INSERT INTO titles (name, description, icon, color, created_by) VALUES ('Почтальон', '', '/titles/x.webp', '#ff0000', $1) RETURNING id`, [OWNER])).rows[0].id;
+    const sentBefore = botCalls.length;
+    const r = await ok(OWNER, 'POST', '/api/admin/mail', {
+      target: 'list',
+      users: `${P}, ${Q}`,
+      title: 'С наступающим!',
+      body: 'Держи подарок',
+      expiresDays: 7,
+      gifts: [
+        { kind: 'coins', amount: 150 },
+        { kind: 'coins', amount: 40, demo: true },
+        { kind: 'brainrot', ref: 'meowl', amount: 2 },
+        { kind: 'case', ref: 'noobini', amount: 3 },
+        { kind: 'tickets', amount: 50 },
+        { kind: 'title', ref: String(title) },
+      ],
+    });
+    expect(r.recipients).toBe(2);
+    // The gift notice goes through the bot (after the response or by the tick).
+    await runTick();
+    const notices = botCalls.slice(sentBefore).filter((c) => String(c.params.text ?? c.params.caption ?? '').includes('В почте подарок'));
+    expect(notices.map((c) => c.params.chat_id).sort()).toEqual([P, Q].sort());
+
+    const me0 = await ok(P, 'GET', '/api/me');
+    expect(me0.mail).toEqual({ unread: 1, gifts: 1 });
+    const box = await ok(P, 'GET', '/api/mail');
+    expect(box.from.name).toBe('Sammyni Fatini');
+    expect(box.list[0]).toMatchObject({ title: 'С наступающим!', read: false, claimed: false, expired: false });
+    const id = box.list[0].id;
+    // Someone else's letter is not found.
+    expect((await call(Q, 'POST', `/api/mail/${id}/claim`)).status).toBe(404);
+    // A letter with gifts waiting can't be deleted.
+    expect((await call(P, 'DELETE', `/api/mail/${id}`)).data.error).toBe('has_gifts');
+
+    const before = me0.user;
+    const claimed = await ok(P, 'POST', `/api/mail/${id}/claim`);
+    expect(claimed.result.given).toHaveLength(6);
+    const me1 = claimed.me;
+    expect(me1.user.balance - before.balance).toBeCloseTo(190, 2);
+    expect(me1.user.demoBalance - before.demoBalance).toBeCloseTo(40, 2);
+    expect(me1.user.tickets - before.tickets).toBe(50);
+    expect(me1.inventory.filter((i: { brainrotId: string }) => i.brainrotId === 'meowl')).toHaveLength(2);
+    expect(me1.caseKeys.noobini).toBe(3);
+    expect(me1.user.titles.some((t: { name: string }) => t.name === 'Почтальон')).toBe(true);
+    // Real coins and the brainrots are wagered like any gift; the demo coins aren't.
+    expect(me1.user.wager.left).toBeGreaterThan(before.wager.left);
+    expect(me1.mail).toEqual({ unread: 0, gifts: 0 });
+    // Once.
+    expect((await call(P, 'POST', `/api/mail/${id}/claim`)).data.error).toBe('claimed');
+    expect((await call(P, 'POST', '/api/mail/claim-all')).data.error).toBe('nothing');
+    // Taken: the letter can go.
+    expect((await ok(P, 'DELETE', `/api/mail/${id}`)).list).toHaveLength(0);
+  });
+
+  it('a plain letter pings nobody; gifts to everyone are an owner\'s; a recalled gift can no longer be taken', async () => {
+    const P = 7953;
+    await ok(P, 'GET', '/api/me');
+    await pool.query('INSERT INTO admins (user_id, added_by) VALUES ($1, $2) ON CONFLICT DO NOTHING', [CAROL, OWNER]);
+    const before = botCalls.length;
+    await ok(CAROL, 'POST', '/api/admin/mail', { target: 'one', user: String(P), title: 'Привет', body: 'Просто письмо' });
+    await runTick();
+    expect(botCalls.slice(before).some((c) => c.params.chat_id === P)).toBe(false);
+    expect((await ok(P, 'GET', '/api/me')).mail).toEqual({ unread: 1, gifts: 0 });
+
+    // An admin can't gift everyone, nor send «без отыгрыша»; an empty letter is refused.
+    expect((await call(CAROL, 'POST', '/api/admin/mail', { target: 'all', title: 'Всем', gifts: [{ kind: 'coins', amount: 5 }] })).status).toBe(403);
+    expect((await call(CAROL, 'POST', '/api/admin/mail', { target: 'one', user: String(P), title: 'x', noWager: true, gifts: [{ kind: 'coins', amount: 5 }] })).status).toBe(403);
+    expect((await call(CAROL, 'POST', '/api/admin/mail', { target: 'one', user: String(P), title: 'x' })).data.error).toBe('empty');
+    expect((await call(CAROL, 'POST', '/api/admin/mail', { target: 'one', user: String(P), title: 'x', gifts: [{ kind: 'coins', amount: 1_000_000 }] })).status).toBe(400);
+    expect((await call(ALICE, 'POST', '/api/admin/mail', { target: 'one', user: String(P), title: 'x', body: 'y' })).status).toBe(403);
+
+    // The owner mails everyone; the letter rides with the catalog and the broadcast goes out.
+    const all = await ok(OWNER, 'POST', '/api/admin/mail', { target: 'all', title: 'Всем по монетке', gifts: [{ kind: 'coins', amount: 1 }] });
+    expect(all.recipients).toBeGreaterThan(5);
+    expect((await ok(P, 'GET', '/api/catalog')).mailAll).toBe(all.letterId);
+    const box = await ok(P, 'GET', '/api/mail');
+    const letter = box.list.find((m: { title: string }) => m.title === 'Всем по монетке');
+    expect(letter).toBeTruthy();
+    await ok(OWNER, 'POST', `/api/admin/mail/${all.letterId}/recall`);
+    expect((await call(P, 'POST', `/api/mail/${letter.id}/claim`)).data.error).toBe('expired');
+    // A recalled, untaken letter leaves the mailbox.
+    expect((await ok(P, 'GET', '/api/mail')).list.some((m: { title: string }) => m.title === 'Всем по монетке')).toBe(false);
+  });
+});

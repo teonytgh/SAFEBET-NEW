@@ -55,6 +55,7 @@ interface MeRow {
   best: string | null;
   keys: { case_id: string; count: number; demo?: number }[];
   consolations: number[];
+  mail: { unread: number; gifts: number } | null;
   settings: SettingsRow;
   rev: number;
 }
@@ -81,6 +82,10 @@ const ME_SQL = `
     (SELECT coalesce(json_agg(json_build_object('case_id', k.case_id, 'count', k.count, 'demo', k.demo_count)), '[]'::json) FROM case_keys k WHERE k.user_id = u.id AND k.count > 0) AS keys,
     (SELECT coalesce(json_agg(x.id ORDER BY x.id), '[]'::json)
        FROM (SELECT id FROM consolations WHERE user_id = u.id AND opened_at IS NULL ORDER BY id LIMIT 10) x) AS consolations,
+    (SELECT json_build_object('unread', count(*) FILTER (WHERE m.read_at IS NULL),
+        'gifts', count(*) FILTER (WHERE m.claimed_at IS NULL AND jsonb_array_length(l.gifts) > 0 AND (l.expires_at IS NULL OR l.expires_at > now())))
+       FROM mail m JOIN mail_letters l ON l.id = m.letter_id
+      WHERE m.user_id = u.id AND m.deleted_at IS NULL AND l.recalled_at IS NULL) AS mail,
     (SELECT row_to_json(s) FROM (SELECT ${SETTINGS_COLUMNS}) s) AS settings,
     (extract(epoch FROM clock_timestamp()) * 1000)::float8 AS rev
   FROM users u WHERE u.id = $1`;
@@ -171,6 +176,8 @@ export async function buildMe(v: Viewer) {
     })),
     /** Unopened consolation spins (from big upgrade losses). */
     consolations: consolations.map((c) => num(c.id)),
+    /** «Почта»: letters not opened yet and letters whose gifts wait (the header's envelope glows red). */
+    mail: { unread: num(row?.mail?.unread ?? 0), gifts: num(row?.mail?.gifts ?? 0) },
     promo: {
       code: promo.code,
       percent: promo.percent,

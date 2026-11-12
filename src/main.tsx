@@ -38,6 +38,7 @@ import './styles/brand-neon.css';
 import './styles/rocket.css';
 import './styles/nova.css';
 import './styles/home2.css';
+import './styles/mail.css';
 import './styles/motion2.css';
 import { App } from './App';
 import { queryClient } from './api/queries';

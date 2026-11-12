@@ -38,6 +38,7 @@ import troll from '../netlify/database/migrations/20261212100000_troll.sql';
 import friendWin from '../netlify/database/migrations/20261212200000_friend_win.sql';
 import buttonBottle from '../netlify/database/migrations/20261212300000_button_bottle.sql';
 import depositPromoCodes from '../netlify/database/migrations/20261212400000_deposit_promo_codes.sql';
+import mail from '../netlify/database/migrations/20261212500000_mail.sql';
 import { q, tx } from './db';
 
 /**
@@ -89,6 +90,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261212200000_friend_win.sql', sql: friendWin },
   { name: '20261212300000_button_bottle.sql', sql: buttonBottle },
   { name: '20261212400000_deposit_promo_codes.sql', sql: depositPromoCodes },
+  { name: '20261212500000_mail.sql', sql: mail },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

@@ -1,3 +1,4 @@
+import { MailAdmin } from './MailAdmin';
 import '../../styles/admin.css';
 import { Icon, type IconName } from '../../components/Icon';
 import { useMe } from '../../api/queries';
@@ -61,7 +62,12 @@ export function Admin({ section }: { section: string | null }) {
       </nav>
       <div className="admin__body">
         {current === 'overview' && <Overview />}
-        {current === 'give' && <Give />}
+        {current === 'give' && (
+          <>
+            <Give />
+            <MailAdmin />
+          </>
+        )}
         {current === 'punish' && <Punish />}
         {current === 'blacklist' && <Blacklist />}
         {current === 'promos' && <Promos />}

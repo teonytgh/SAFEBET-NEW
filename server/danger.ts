@@ -106,6 +106,8 @@ async function wipe(c: Queryable, userIds: number[] | null) {
     'flight_rounds',
     // «Ритуал» trials (2026-11-09).
     'ritual_trials',
+    // «Почта» (2026-11-12): letters and their unclaimed gifts go with the coins they would have added.
+    'mail',
   ]) {
     await c.query(`DELETE FROM ${table} ${only('user_id')}`, p);
   }

@@ -5,6 +5,7 @@ import { healCases } from './caseHealth';
 import { expireOverdue } from './itemDeposits';
 import { advanceWithdrawals } from './withdrawals';
 import { runNotifications } from './notifications';
+import { sendMailNotices } from './mail';
 import { broadcast } from './live';
 import { bumpCatalogVersion } from './catalog';
 import { settleDueGiveaways } from './giveaways';
@@ -95,6 +96,8 @@ export async function runTick() {
   });
   // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
   await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
+  // «Почта»: gift notices of list letters the request itself didn't get to (sent in quiet hours too: the admin sent them).
+  const mail = await job('mail', () => sendMailNotices(25, started + NOTIFY_UNTIL_MS));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
+  return { mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
 }

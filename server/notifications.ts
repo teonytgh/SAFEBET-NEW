@@ -82,9 +82,13 @@ async function sendChunk(targets: { id: number; message: Outgoing }[]): Promise<
  * Queues a message for every player. A newer broadcast of the same kind replaces an unfinished older one, unless
  * `replace` is off (admin announcements wait for each other).
  */
-export async function queueBroadcast(c: Queryable, by: number, kind: string, m: Outgoing, replace = true) {
+export async function queueBroadcast(c: Queryable, by: number, kind: string, m: Outgoing, replace = true): Promise<number> {
   if (replace) await c.query('UPDATE broadcasts SET finished_at = now() WHERE kind = $1 AND finished_at IS NULL', [kind]);
-  await c.query('INSERT INTO broadcasts (kind, text, photo, button, created_by) VALUES ($1, $2, $3, $4::jsonb, $5)', [kind, m.html, m.photo ?? null, JSON.stringify(m.button ?? null), by]);
+  const { rows } = await c.query<{ id: string }>(
+    'INSERT INTO broadcasts (kind, text, photo, button, created_by) VALUES ($1, $2, $3, $4::jsonb, $5) RETURNING id',
+    [kind, m.html, m.photo ?? null, JSON.stringify(m.button ?? null), by],
+  );
+  return num(rows[0]!.id);
 }
 
 interface BroadcastRow {
@@ -319,6 +323,11 @@ export async function runNotifications(now = new Date(), deadline = Date.now() +
     deadline,
   );
   return { broadcast, revshare, free, comeback, friendWins, quiet: false };
+}
+
+/** Messages the rows a claim marks (as `remind` does for the reminders): «Почта» sends its gift notices with it. */
+export function sendNotices<R extends { id: string }>(claim: (limit: number) => Promise<R[]>, message: (row: R) => Outgoing | null, budget: number, deadline: number) {
+  return remind(claim, message, budget, deadline);
 }
 
 // ---------- «Друг выиграл» ----------

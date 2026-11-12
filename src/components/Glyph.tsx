@@ -8,6 +8,13 @@ import type { ReactNode } from 'react';
 const F = ({ d }: { d: string }) => <path className="g-fill" d={d} />;
 
 const GLYPHS = {
+  mail: (
+    <>
+      <F d="M3.500 6.500h17v11.500h-17z" />
+      <rect x="3.500" y="6" width="17" height="12.500" rx="2.400" />
+      <path d="M4.500 7.500l7.500 6 7.500-6" />
+    </>
+  ),
   button: (
     <>
       <F d="M5 13.5a7 3.2 0 0 1 14 0v1.6a7 3.2 0 0 1-14 0z" />

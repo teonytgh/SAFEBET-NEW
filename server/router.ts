@@ -10,6 +10,7 @@ import { setWalletMode } from './economy';
 import * as pass from './pass';
 import { checkDepositPromo } from './depositPromo';
 import * as admin from './admin';
+import * as mail from './mail';
 import * as cryptoPay from './crypto';
 import * as audit from './audit';
 import { authenticate, type Viewer } from './auth';
@@ -80,8 +81,8 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, topDrop, liveNow, ritual, machine] = await Promise.all([
-          getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), machineView(db),
+        const [settings, brainrots, cases, sections, topDrop, liveNow, ritual, machine, mailAll] = await Promise.all([
+          getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), machineView(db), mail.latestLetterToAll(),
         ]);
         // Mutated copies go in short form (~1 800 rows → a few KB); the app expands them (shared/mutations.ts).
         const packed = packBrainrots(brainrots);
@@ -109,6 +110,8 @@ const routes: Route[] = [
           // «Ритуал» and «Админ-машина» (2026-11-09): the circle for everybody, the hourly roll.
           ritual,
           adminMachine: machine,
+          // «Почта» (2026-11-12): the newest letter to everyone — a new one makes every open app refetch its mailbox.
+          mailAll,
         };
       }),
   },
@@ -117,6 +120,11 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/ritual/trial/:id/move', access: 'user', handler: ({ v, params, body }) => moveTrial(v, params.id!, body) },
   { method: 'POST', path: '/api/ritual/trial/:id/open', access: 'user', handler: ({ v, params, body }) => openTrialChest(v, params.id!, body) },
   { method: 'POST', path: '/api/ritual/offer', access: 'user', withMe: true, handler: ({ v, body }) => offerRitual(v, body) },
+  { method: 'GET', path: '/api/mail', access: 'user', handler: ({ v }) => mail.myMail(v) },
+  { method: 'POST', path: '/api/mail/claim-all', access: 'user', withMe: true, handler: ({ v }) => mail.claimAllMail(v) },
+  { method: 'POST', path: '/api/mail/:id/read', access: 'user', handler: ({ v, params }) => mail.readMail(v, params.id!) },
+  { method: 'POST', path: '/api/mail/:id/claim', access: 'user', withMe: true, handler: ({ v, params }) => mail.claimMail(v, params.id!) },
+  { method: 'DELETE', path: '/api/mail/:id', access: 'user', handler: ({ v, params }) => mail.deleteMail(v, params.id!) },
   { method: 'GET', path: '/api/history', access: 'user', handler: ({ v }) => games.history(v) },
   { method: 'GET', path: '/api/withdrawals', access: 'user', handler: ({ v }) => withdrawals.myWithdrawals(v) },
   { method: 'POST', path: '/api/withdrawals', access: 'user', withMe: true, handler: ({ v, body }) => withdrawals.createWithdrawal(v, body) },
@@ -243,6 +251,9 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/admin/users/:id', access: 'admin', handler: ({ params }) => admin.userDetail(params.id!) },
   { method: 'GET', path: '/api/admin/users/:id/audit', access: 'admin', handler: ({ v, params }) => audit.playerAudit(v, params.id!) },
   { method: 'POST', path: '/api/admin/give', access: 'admin', handler: ({ v, body }) => admin.give(v, body) },
+  { method: 'GET', path: '/api/admin/mail', access: 'admin', handler: () => mail.adminLetters() },
+  { method: 'POST', path: '/api/admin/mail', access: 'admin', handler: ({ v, body }) => mail.sendMail(v, body) },
+  { method: 'POST', path: '/api/admin/mail/:id/recall', access: 'admin', handler: ({ v, params }) => mail.recallLetter(v, params.id!) },
   { method: 'POST', path: '/api/admin/users/:id/ref-code', access: 'admin', handler: ({ v, params, body }) => setPartnerCode(v, params.id!, body) },
   { method: 'GET', path: '/api/pass', access: 'user', handler: ({ v }) => pass.passState(v) },
   { method: 'POST', path: '/api/pass/claim', access: 'user', withMe: true, handler: ({ v, body }) => pass.claimPass(v, body) },

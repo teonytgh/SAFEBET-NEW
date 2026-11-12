@@ -8,7 +8,7 @@ import { MachineFx, RitualFx } from './components/ritual/RitualFx';
 import { WhatsNew } from './components/WhatsNew';
 import { SpookyLayer } from './components/HalloweenArt';
 import { Spiders } from './components/Spiders';
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { DepositSheet } from './components/DepositSheet';
 import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnlyScreen } from './components/GateScreen';
 import { Header } from './components/Header';
@@ -27,7 +27,7 @@ import { WinterSnow } from './components/WinterSnow';
 import { SquidInvite } from './components/SquidInvite';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
-import { catalogQuery, meQuery, useMe } from './api/queries';
+import { catalogQuery, meQuery, queryClient, useCatalog, useMe } from './api/queries';
 import { useLiveUpdates } from './lib/live';
 import { navigate, useRoute, type RouteState } from './lib/router';
 import { bindBackButton, getInitData, takePendingSheet } from './lib/telegram';
@@ -61,6 +61,7 @@ const LOADERS = {
   giveaways: () => import('./pages/Giveaways'),
   fuse: () => import('./pages/Fuse'),
   quests: () => import('./pages/Quests'),
+  mail: () => import('./pages/Mail'),
   achievements: () => import('./pages/Achievements'),
   pass: () => import('./pages/Pass'),
   ranks: () => import('./pages/Ranks'),
@@ -84,6 +85,7 @@ const Squid = lazy(() => LOADERS.squid().then((m) => ({ default: m.Squid })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
 const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
 const Quests = lazy(() => LOADERS.quests().then((m) => ({ default: m.Quests })));
+const Mail = lazy(() => LOADERS.mail().then((m) => ({ default: m.Mail })));
 const Achievements = lazy(() => LOADERS.achievements().then((m) => ({ default: m.Achievements })));
 const Pass = lazy(() => LOADERS.pass().then((m) => ({ default: m.Pass })));
 const Ranks = lazy(() => LOADERS.ranks().then((m) => ({ default: m.Ranks })));
@@ -136,6 +138,8 @@ function Page({ route }: { route: RouteState }) {
       return <Battles key={route.param ?? 'lobby'} id={route.param} />;
     case 'quests':
       return <Quests />;
+    case 'mail':
+      return <Mail />;
     case 'achievements':
       return <Achievements />;
     case 'pass':
@@ -216,6 +220,7 @@ function Shell() {
       </div>
       <AutumnLeaves />
       <WinterSnow />
+      <MailWatch />
       <TacosRain />
       <EventsHud phone={mode === 'phone'} />
       {mode === 'phone' && <BottomNav />}
@@ -239,6 +244,21 @@ function Shell() {
       <Toaster />
     </>
   );
+}
+
+/** A letter to everyone reaches open apps with the catalog: the envelope and the mailbox refetch at once. */
+function MailWatch() {
+  const catalog = useCatalog();
+  const last = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    const id = catalog.mailAll ?? null;
+    if (last.current !== undefined && id !== last.current) {
+      void queryClient.invalidateQueries({ queryKey: ['me'] });
+      void queryClient.invalidateQueries({ queryKey: ['mail'] });
+    }
+    last.current = id;
+  }, [catalog.mailAll]);
+  return null;
 }
 
 export function App() {
