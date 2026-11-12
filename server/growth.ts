@@ -80,7 +80,8 @@ export async function shareWin(v: Viewer) {
     allow_channel_chats: true,
   });
   const preparedId = prepared && !(prepared instanceof BotRefusal) ? prepared.id : null;
-  return { preparedId, text: caption.replace(/<[^>]+>/g, ''), url: link };
+  // `photo`: the same card for a Telegram story (WebApp.shareToStory), with the link as its widget.
+  return { preparedId, text: caption.replace(/<[^>]+>/g, ''), url: link, photo };
 }
 
 // ---------- Owners: partners, traffic sources, the economy ----------

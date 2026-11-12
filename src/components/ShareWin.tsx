@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { api, errorMessage } from '../api/client';
 import { cx } from '../lib/format';
 import { sfx } from '../lib/sound';
-import { haptic, share, shareMessage } from '../lib/telegram';
+import { canShareStory, haptic, share, shareMessage, shareStory } from '../lib/telegram';
 import { toast } from '../store/toast';
 
 /**
@@ -35,9 +35,31 @@ export function ShareWinButton({ className }: { className?: string }) {
     }
   }
 
+  /** The same card as a Telegram story with the player's link (2026-11-12): friends see the win without being sent it. */
+  async function story() {
+    setBusy(true);
+    try {
+      const prepared = await api<{ text: string; url: string; photo: string }>('/api/share/win', { body: {} });
+      if (shareStory(prepared.photo, prepared.text, prepared.url)) haptic('success');
+      else share(prepared.text, prepared.url);
+    } catch (e) {
+      sfx.error();
+      toast(errorMessage(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <button type="button" className={cx('btn btn--ghost share-win', className)} onClick={() => void go()} disabled={busy} aria-busy={busy}>
-      <Icon name="send" size={18} /> {busy ? 'Готовим…' : 'Поделиться'}
-    </button>
+    <span className={cx('share-win-row', className)}>
+      <button type="button" className="btn btn--ghost share-win" onClick={() => void go()} disabled={busy} aria-busy={busy}>
+        <Icon name="send" size={18} /> {busy ? 'Готовим…' : 'Поделиться'}
+      </button>
+      {canShareStory() && (
+        <button type="button" className="btn btn--ghost share-win share-win--story" onClick={() => void story()} disabled={busy}>
+          <Icon name="sparkle" size={18} /> В историю
+        </button>
+      )}
+    </span>
   );
 }

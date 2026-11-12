@@ -1033,3 +1033,14 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (kind 'code'); the order keeps `star_orders|item_deposits.promo_id`; when the deposit is credited `spendDepositCode`
   claims ONE activation per player under the code's row lock (used or run out → paid without the bonus). The bonus is
   wagered with the deposit. At /code or «Бонусы» such a code answers `promo_deposit` («введи в окне пополнения»).
+- Home 2 (2026-11-12, the owner: «максимально детализированный… новичкам и постоянным… клиенты рекламили сами, без
+  дисбаланса»; `src/components/HomeHero.tsx`, `src/styles/home2.css` loaded after nova.css): the home page starts with
+  «Старт» (`StartPath`: free case → first deposit +20 % → upgrader; shown until all three are done — from
+  `stats.casesOpened|freeCaseAt`, `deposited`, `stats.upgrades`; NO reward for finishing, each step's own benefit already
+  exists), then `QuickTiles` (free case with its timer / «Забрать» — the old `.free-row` under the promo is gone —,
+  quests with the tickets held, bonuses), LIVE (a gold crown on the day's top drop), the promo coupon, `InviteCard`
+  («Зови друзей»: the existing 15 % RevShare, friends + this week's income from `/api/referrals`, «Позвать друга»,
+  «В историю», copy), the countdown, the admin machine, the channel strip (moved down), the cases. Self-marketing
+  without new payouts: «В историю» = `shareStory` in telegram.ts (WebApp.shareToStory, Bot API 7.8; the link is the
+  widget — Premium only — and is in the caption too) on the invite card (`summary.storyPhoto`) and next to «Поделиться»
+  after a win (`/api/share/win` → `photo`). No reward for a story or a share: unverifiable, farmable.

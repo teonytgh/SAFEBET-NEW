@@ -1,0 +1,498 @@
+/*
+ * Home 2 (2026-11-12, the owner: «максимально детализированный… новичкам и постоянным… сам себя рекламит»): the
+ * newcomer's three steps, the quick tiles, the invite card, the crown on the day's top drop. Nova's tokens only;
+ * nothing here loops — entrances run once, presses are transforms.
+ */
+
+/* ---------- «Старт»: three steps ---------- */
+
+.start {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 12px;
+  padding: 16px 14px 14px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--accent-soft), transparent 60%),
+    var(--nv-card),
+    var(--surface-1);
+  box-shadow:
+    inset 0 0 0 1px var(--accent-line),
+    var(--nv-shadow);
+  animation: home2-in 0.5s var(--nv-ease) both;
+}
+
+.start__head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: end;
+}
+
+.start__eyebrow {
+  grid-column: 1;
+  justify-self: start;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font: 800 10.5px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  background: var(--nv-grad);
+}
+
+.start__title {
+  grid-column: 1;
+  margin: 6px 0 0;
+  font: 800 18px/1.15 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.start__count {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font: 700 14px/1 var(--font-display);
+  color: var(--text-3);
+}
+
+.start__count b {
+  font-size: 28px;
+  color: var(--text);
+}
+
+.start__steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start__step {
+  position: relative;
+}
+
+/* The line that ties the three nodes together. */
+.start__step + .start__step::before {
+  content: '';
+  position: absolute;
+  left: 25px;
+  top: -8px;
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.start__step.is-done + .start__step::before {
+  background: var(--green-line);
+}
+
+.start__row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: var(--text-2);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.25s var(--nv-ease);
+}
+
+span.start__row {
+  cursor: default;
+}
+
+.start__row:active:not(span) {
+  transform: scale(0.985);
+  transition-duration: 0s;
+}
+
+.start__node {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font: 800 13px/1 var(--font-display);
+  color: var(--text-3);
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.start__body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.start__body b {
+  font: 700 14.5px/1.2 var(--font-body);
+}
+
+.start__body small {
+  font: 500 12.5px/1.3 var(--font-body);
+  color: var(--text-3);
+}
+
+.start__step.is-done .start__body b {
+  color: var(--text-3);
+}
+
+.start__step.is-done .start__node {
+  color: var(--ink-on-bright);
+  background: var(--green);
+  box-shadow: none;
+}
+
+.start__step.is-active .start__row {
+  padding: 12px;
+  color: var(--text);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.start__step.is-active .start__node {
+  color: var(--accent-ink);
+  background: var(--nv-grad);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.start__step.is-active .start__body b {
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+.start__cta {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 11px 13px;
+  border-radius: 12px;
+  font: 800 13px/1 var(--font-body);
+  white-space: nowrap;
+  color: var(--accent-ink);
+  background: var(--nv-grad);
+  box-shadow: 0 8px 18px -8px var(--accent-glow);
+}
+
+@media (max-width: 359px) {
+  .start__row {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .start__cta {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* ---------- Quick tiles ---------- */
+
+.quick {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 10px;
+}
+
+.quick__tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 108px;
+  padding: 10px 12px 12px;
+  border-radius: 20px;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--nv-card), var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+  touch-action: manipulation;
+  transition: transform 0.25s var(--nv-ease);
+  animation: home2-in 0.5s var(--nv-ease) both;
+}
+
+.quick__tile:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.quick__tile:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.quick__tile:active {
+  transform: scale(0.97);
+  transition-duration: 0s;
+}
+
+@media (hover: hover) {
+  .quick__tile:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.quick__tile small {
+  font: 600 11.5px/1.1 var(--font-body);
+  color: var(--text-3);
+}
+
+.quick__tile b {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font: 800 14px/1.15 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.quick__art,
+.quick__icon {
+  display: grid;
+  margin-bottom: 6px;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+}
+
+.quick__art {
+  width: 46px;
+  height: 46px;
+  margin: -3px 0 3px -4px;
+}
+
+.quick__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.quick__tile--quests .quick__icon {
+  color: var(--gold);
+  background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1px var(--gold-line);
+}
+
+.quick__tile--bonus .quick__icon {
+  color: var(--accent-top);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.quick__tile--bonus b {
+  font-size: 12.5px;
+}
+
+.quick__tile--free {
+  background:
+    radial-gradient(110% 100% at 0% 0%, var(--green-soft), transparent 70%),
+    var(--surface-1);
+}
+
+.quick__tile--free.is-ready {
+  box-shadow:
+    inset 0 0 0 1.5px var(--green-line),
+    0 12px 26px -16px var(--green-glow);
+}
+
+.quick__go {
+  justify-self: start;
+  padding: 7px 10px;
+  border-radius: 10px;
+  color: var(--ink-on-bright);
+  background: linear-gradient(135deg, oklch(0.86 0.19 150), oklch(0.74 0.19 158));
+}
+
+/* ---------- «Зови друзей» ---------- */
+
+.invite {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px 14px 14px;
+  border-radius: 24px;
+  background:
+    radial-gradient(90% 80% at 100% 0%, var(--blue-soft), transparent 65%),
+    var(--nv-card),
+    var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* The signature: the percent as a giant outlined numeral behind the copy. */
+.invite__percent {
+  position: absolute;
+  z-index: -1;
+  top: -14px;
+  right: -6px;
+  font: 800 92px/1 var(--font-display);
+  letter-spacing: -0.06em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--blue-line);
+  opacity: 0.32;
+  pointer-events: none;
+  user-select: none;
+}
+
+.invite__percent i {
+  font-size: 0.5em;
+  font-style: normal;
+}
+
+.invite__body {
+  display: grid;
+  gap: 6px;
+  max-width: 78%;
+}
+
+.invite__eyebrow {
+  font: 800 10.5px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.invite__title {
+  margin: 0;
+  font: 800 17px/1.18 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.invite__text {
+  margin: 0;
+  max-width: none;
+  font: 500 13px/1.4 var(--font-body);
+  color: var(--text-2);
+}
+
+.invite__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 16px;
+  text-decoration: none;
+  color: var(--text-3);
+  background: var(--bg-deep);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.invite__stats span {
+  display: grid;
+  gap: 4px;
+}
+
+.invite__stats small {
+  font: 600 11.5px/1 var(--font-body);
+  color: var(--text-3);
+}
+
+.invite__stats b {
+  font: 800 16px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.invite__stats b.is-plus {
+  color: var(--green);
+}
+
+.invite__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.invite__actions .btn {
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
+.invite__send {
+  flex: 1;
+}
+
+.invite__copy {
+  flex: none;
+  width: 48px;
+  padding: 0;
+}
+
+/* ---------- The crown of the day's top drop ---------- */
+
+.topdrop__art {
+  position: relative;
+}
+
+.topdrop__crown {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  left: -5px;
+  width: 26px;
+  fill: var(--gold);
+  transform: rotate(-16deg);
+  filter: drop-shadow(0 2px 3px oklch(0 0 0 / 0.6));
+}
+
+/* ---------- «Поделиться» + «В историю» ---------- */
+
+.share-win-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.share-win-row .btn {
+  flex: 1 1 140px;
+}
+
+@keyframes home2-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start,
+  .quick__tile {
+    animation: none;
+  }
+}
+
+:root[data-lite] .start,
+:root[data-lite] .quick__tile {
+  animation: none;
+}
+
+/* PC: the invite and the steps don't stretch across the whole page. */
+:root[data-layout='pc'] .start,
+:root[data-layout='pc'] .quick {
+  max-width: 720px;
+}
+
+.invite__copy svg {
+  width: 18px;
+  height: 18px;
+}

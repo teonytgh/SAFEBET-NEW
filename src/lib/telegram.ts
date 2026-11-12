@@ -155,6 +155,25 @@ export function shareMessage(preparedId: string): Promise<boolean | null> {
   });
 }
 
+/**
+ * Posts a picture as a Telegram story with a caption (Bot API 7.8). The link rides as the story's widget — Telegram
+ * shows it for Premium accounts only, so the caption carries the link too. False when this client can't.
+ */
+export function canShareStory(): boolean {
+  return typeof (supports('7.8') as unknown as { shareToStory?: unknown } | null)?.shareToStory === 'function';
+}
+
+export function shareStory(mediaUrl: string, text: string, link: string): boolean {
+  const tg = supports('7.8') as unknown as { shareToStory?: (url: string, params?: object) => void } | null;
+  if (!tg?.shareToStory) return false;
+  try {
+    tg.shareToStory(mediaUrl, { text: `${text}\n${link}`.slice(0, 200), widget_link: { url: link, name: 'Играть' } });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** An outside link (YouTube, Twitch…): Telegram's in-app browser, else a new tab. */
 export function openLink(url: string) {
   const tg = supports('6.1') as unknown as { openLink?: (u: string) => void } | null;

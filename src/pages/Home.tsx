@@ -8,7 +8,6 @@ import { Ticket } from '../components/Ticket';
 import { api } from '../api/client';
 import { useCatalog, useMe } from '../api/queries';
 import { GIVEAWAY_KIND_NAMES, type GiveawayCard } from '../../shared/giveaways';
-import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { PROMO_WINDOW_MS } from '../../shared/promo';
 import { routeHref } from '../lib/router';
@@ -27,6 +26,7 @@ import { tierOf } from '../lib/tier';
 import { ChannelStrip } from '../components/ChannelStrip';
 import { XmasCountdown } from '../components/XmasCountdown';
 import { LiveMediaStrip } from '../components/LiveMediaStrip';
+import { InviteCard, QuickTiles, StartPath } from '../components/HomeHero';
 
 
 /** Theme headings as gradient pills (2026-11-08, the owner's reference): a tone per section in turn, an icon by its name. */
@@ -65,10 +65,6 @@ function PromoBar({ endsAt }: { endsAt: number }) {
 }
 
 /** «6ч 54м»: the free case's time left. */
-const hm = (ms: number) => {
-  const m = Math.max(0, Math.ceil(ms / 60_000));
-  return `${Math.floor(m / 60)}ч ${m % 60}м`;
-};
 
 /** «1:02:12» — hours without padding, like a stopwatch. */
 const hms = (ms: number) => {
@@ -90,8 +86,6 @@ export function Home() {
   const drop = catalog.topDrop ? { ...catalog.topDrop, brainrot: catalog.byId.get(catalog.topDrop.brainrotId) } : null;
   const who = useWhois(drop?.playerId ? [drop.playerId] : []);
   const freeCase = catalog.cases.find((c) => c.kind === 'free');
-  const freeAt = me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0;
-  const freeReady = useReached(freeAt);
   const query = search.trim().toLowerCase();
   // Ticket cases sit in their own theme («Бесплатные») next to the paid ones.
   const paid = catalog.cases.filter((c) => (c.kind === 'paid' || c.kind === 'tickets') && (!query || c.name.toLowerCase().includes(query)));
@@ -175,6 +169,9 @@ export function Home() {
           </span>
         </a>
       )}
+      {/* 2026-11-12: a newcomer's three steps, then what a regular comes back for (free case · quests · bonuses). */}
+      <StartPath freeCase={freeCase} />
+      <QuickTiles freeCase={freeCase} />
       <div className="home__top">
 
 
@@ -193,7 +190,6 @@ export function Home() {
         )}
 
         <LiveMediaStrip />
-        <ChannelStrip />
 
         <section className="live-panel" aria-label="Дропы игроков в реальном времени">
           <span className="live-panel__badge" aria-hidden="true">
@@ -208,6 +204,10 @@ export function Home() {
               aria-label={`Топ дроп дня: ${drop.brainrot.name} у ${drop.player}. Открыть профиль`}
             >
               <span className="topdrop__art">
+                <svg className="topdrop__crown" viewBox="0 0 32 22" aria-hidden="true">
+                  <path d="M3 19 1.5 5.5l8 6L16 1.5l6.5 10 8-6L29 19Z" />
+                  <rect x="3" y="18" width="26" height="3.2" rx="1.2" />
+                </svg>
                 <span className="topdrop__halo" aria-hidden="true" />
                 <img src={drop.brainrot.image} alt="" />
               </span>
@@ -287,6 +287,7 @@ export function Home() {
             Пополнить с +{promo.percent}%
           </button>
         </section>
+        <InviteCard />
         {/* «Рождественская обнова» countdown to 1 December (2026-11-12), then the admin machine and the free case. */}
         <XmasCountdown />
         {/* «Ритуал» and «Админ-машина» (2026-11-09): what the circle needs and when the next hourly event rolls. */}
@@ -305,36 +306,9 @@ export function Home() {
         </div>
       </div>
 
+      <ChannelStrip />
       {autumnSeason() && <AutumnMeowl />}
 
-      {/* The free case right above the themes (2026-11-08, the owner's reference): a slim card — picture, «Бесплатно»,
-          the name, «каждые 12 ч», then the time left or «Открыть». */}
-      {freeCase && (
-        <a className={cx('free-row', freeReady && 'is-ready')} href={routeHref('case', freeCase.id)} data-tour="free-case">
-          <span className="free-row__art">
-            <CaseArt kase={freeCase} lazy />
-          </span>
-          <span className="free-row__body">
-            <small className="free-row__label">Бесплатно</small>
-            <b className="free-row__name">{freeCase.name}</b>
-            <span className="free-row__every">каждые {FREE_CASE_COOLDOWN_MS / 3_600_000} ч</span>
-          </span>
-          <span className="free-row__state">
-            {freeReady ? (
-              <span className="free-row__go">
-                Открыть <Icon name="arrowRight" size={14} />
-              </span>
-            ) : (
-              <>
-                <small>Следующий через</small>
-                <b>
-                  <Countdown to={freeAt} format={hm} />
-                </b>
-              </>
-            )}
-          </span>
-        </a>
-      )}
       <div className="case-tools">
         <div className="chips" role="tablist" aria-label="Темы кейсов">
           {[{ key: 'all', title: 'Все' }, ...groups].map((g) => (

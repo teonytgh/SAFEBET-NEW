@@ -1,4 +1,4 @@
-import { isOwnerId } from './env';
+import { isOwnerId, promo, siteUrl } from './env';
 import { randomInt } from 'node:crypto';
 import { piggyFriend } from './mediaCoins';
 import {
@@ -441,6 +441,8 @@ export async function referralSummary(v: Viewer) {
   return {
     code,
     link: refLink(code),
+    /** The picture of an invite posted as a Telegram story (the home page's «В историю»). */
+    storyPhoto: `${siteUrl()}${promo('share.jpg')}`,
     /** RevShare: this share of friends' net loss, credited on Fridays at 17:00 MSK. */
     percent: REF_REVSHARE_PERCENT,
     invited: num(invited?.n),
