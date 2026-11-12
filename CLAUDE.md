@@ -1071,3 +1071,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Sammyni's hero, letters (unread dot, «Подарок»), the letter sheet with a card per gift (`giftLine` +
   `giftDescription`), «Забрать», «Удалить письмо» once nothing waits. `catalog.mailAll` (the newest letter to
   everyone) makes open apps refetch the mailbox. The danger zone wipes `mail`.
+- 2026-11-12 evening OUTAGE: the site answered «Не удалось загрузиться» for everybody — Cloudflare Error 1027, the
+  Workers FREE plan's 100 000 requests a day (account-wide, resets 00:00 UTC = 03:00 MSK) ran out: 75k on the 11th,
+  then 24k / 39k an hour from 16:00 UTC on the 12th (the evening crowd + a mail to everyone). Static pages still load
+  (assets are free), every `/api/*` gets 429. The only instant fix is Workers Paid ($5/month, 10 M requests) — the
+  owner's billing. Polls cut the same day: `/api/me` 5 min with the live socket (1 min without), the catalog 5 min,
+  LIVE drops not polled at all while the socket is up (30 s without), the home invite card 5 min. Before adding any
+  poll, count it × every open app.

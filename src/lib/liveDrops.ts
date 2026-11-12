@@ -17,7 +17,7 @@ export const liveDropsQuery = queryOptions({
   staleTime: 5_000,
   // Pushes do the work while the socket is up; without one (local dev, a dropped connection) the list is polled —
   // gently: hundreds of apps polling every few seconds is what a crowd can't afford.
-  refetchInterval: () => (liveSocketOpen() ? 120_000 : 15_000),
+  refetchInterval: () => (liveSocketOpen() ? false : 30_000),
 });
 
 /** Newest first, no repeats, at most LIVE_KEEP. */

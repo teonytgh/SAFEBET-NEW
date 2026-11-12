@@ -77,7 +77,8 @@ export const meQuery = queryOptions({
   queryFn: async () => newest(await api<Me>('/api/me'), queryClient.getQueryData<Me>(['me'])),
   // Changes made elsewhere arrive over the live socket (src/lib/live.ts); this poll is only the safety net, and a
   // slow one while the socket is up. A running game animation holds it (below) so the balance can't jump early.
-  refetchInterval: () => (meHeld ? false : liveSocketOpen() ? 120_000 : 45_000),
+  // 2026-11-12: the free plan's 100 000 requests a day ran out — every poll is a request × every open app.
+  refetchInterval: () => (meHeld ? false : liveSocketOpen() ? 300_000 : 60_000),
 });
 
 /**
@@ -120,7 +121,8 @@ export const catalogQuery = queryOptions({
   queryKey: ['catalog'],
   queryFn: fetchCatalog,
   staleTime: 60_000,
-  refetchInterval: 120_000,
+  // Admin writes reach open apps over the live socket at once; the poll is only the safety net.
+  refetchInterval: 300_000,
 });
 
 /** Only rendered below the app gate, so the data is always present. */

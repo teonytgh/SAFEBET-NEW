@@ -167,7 +167,7 @@ const INVITE_TEXT = '🎁 Залетай в BrainrotCrash: бесплатный 
  * new is paid: the income is the same 15 % of what the games kept from friends (shared/bonuses.ts).
  */
 export function InviteCard() {
-  const q = useQuery({ queryKey: ['referrals'], queryFn: () => api<Summary>('/api/referrals'), staleTime: 60_000 });
+  const q = useQuery({ queryKey: ['referrals'], queryFn: () => api<Summary>('/api/referrals'), staleTime: 300_000 });
   const s = q.data;
   const link = s?.link;
 
