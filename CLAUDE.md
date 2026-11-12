@@ -1006,3 +1006,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   400px tile per loop by transform — the one endless decoration allowed, cheap (3 compositor layers, z-index 61 so it
   falls over the case opening too); lite keeps one layer, reduced motion none. The case opening wears the winter
   backdrop, a garland, a snow cap on the reel and «❄» after its title.
+- «Рождественская обнова» countdown (2026-11-12, the owner's banner): `XmasCountdown` on home right before the admin machine
+  tile (then the free case) until 1 Dec 2026 00:00 MSK (`XMAS_UPDATE_AT`), then gone by itself (`useReached`). The art is
+  the owner's picture with its printed numbers painted out (cv2 inpaint) → `public/winter/xmas-countdown.webp` (2172×724);
+  the live days/hours/minutes/seconds sit in the four boxes by percentages + container units (`src/styles/xmas.css`);
+  only `Digits` re-renders each second. A tap opens the news channel (`NEWS_URL`), where the update is announced.

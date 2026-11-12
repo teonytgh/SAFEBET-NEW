@@ -25,6 +25,7 @@ import { AutumnMeowl } from '../components/AutumnMeowl';
 import { autumnSeason } from '../lib/season';
 import { tierOf } from '../lib/tier';
 import { ChannelStrip } from '../components/ChannelStrip';
+import { XmasCountdown } from '../components/XmasCountdown';
 import { LiveMediaStrip } from '../components/LiveMediaStrip';
 
 
@@ -286,6 +287,8 @@ export function Home() {
             Пополнить с +{promo.percent}%
           </button>
         </section>
+        {/* «Рождественская обнова» countdown to 1 December (2026-11-12), then the admin machine and the free case. */}
+        <XmasCountdown />
         {/* «Ритуал» and «Админ-машина» (2026-11-09): what the circle needs and when the next hourly event rolls. */}
         <div className="rhome">
           {catalog.adminMachine?.enabled && catalog.adminMachine.next && (

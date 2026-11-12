@@ -1,0 +1,45 @@
+/* «Рождественская обнова» countdown (XmasCountdown.tsx). The art is 2172 × 724; the boxes' centres are at 24.4 / 37.06 /
+   49.72 / 62.38 % across and 71.8 % down, so the numbers ride on percentages and the card's own height (container units). */
+.xmas-cd {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 12px;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #120a14;
+  container-type: inline-size;
+  box-shadow: 0 0 0 1px rgba(190, 225, 255, .25), 0 14px 34px -14px rgba(255, 60, 60, .55);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.xmas-cd:active { transform: scale(.985); }
+.xmas-cd__art { display: block; width: 100%; height: auto; }
+.xmas-cd__n {
+  position: absolute;
+  top: 71.8%;
+  transform: translate(-50%, -50%);
+  font: 900 4.9cqw/1 var(--font-display, system-ui);
+  letter-spacing: .02em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 .25cqw 0 #5b0710, 0 0 1.2cqw rgba(255, 90, 90, .6);
+  pointer-events: none;
+}
+.xmas-cd__n--0 { left: 24.4%; }
+.xmas-cd__n--1 { left: 37.06%; }
+.xmas-cd__n--2 { left: 49.72%; }
+.xmas-cd__n--3 { left: 62.38%; }
+.xmas-cd__more {
+  position: absolute;
+  right: 2.2%;
+  top: 4%;
+  padding: .7cqw 1.6cqw;
+  border-radius: 999px;
+  background: rgba(10, 6, 14, .72);
+  color: #fff;
+  font: 800 max(10px, 1.9cqw)/1 var(--font-body, system-ui);
+  pointer-events: none;
+}
