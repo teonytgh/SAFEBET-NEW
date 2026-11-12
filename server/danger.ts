@@ -87,6 +87,9 @@ async function wipe(c: Queryable, userIds: number[] | null) {
     'road_runs',
     'mines_seeds',
     'mines_runs',
+    'button_seeds',
+    'button_runs',
+    'bottle_boards',
     'giveaway_entries',
     // Claimed quests: the progress comes from the drops wiped above, so the running quests start over too.
     'quest_claims',

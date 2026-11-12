@@ -1011,3 +1011,19 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   the owner's picture with its printed numbers painted out (cv2 inpaint) → `public/winter/xmas-countdown.webp` (2172×724);
   the live days/hours/minutes/seconds sit in the four boxes by percentages + container units (`src/styles/xmas.css`);
   only `Digits` re-renders each second. A tap opens the news channel (`NEWS_URL`), where the update is announced.
+- «Кнопка» and «Бутылочка» (2026-11-12, the owner's reference video «два режима», «60 %, не обанкротиться»; Worker migration
+  `button_bottle`). «Кнопка» (`#/button`, `shared/button.ts`, `server/button.ts`, `ButtonGame.tsx`, art
+  `public/games/button-up|down.webp` from `scripts/blender/button_bottle.py`): stake 1–6 brainrots, every press holds
+  with 60 % (`BUTTON_STEP_CHANCE`); after k held rungs «Забрать» pays M_k = floor2((0.92 − (1 − 0.6^k)·0.03)/0.6^k) ×
+  stake as `payoutFor` (×1.51 / 2.5 / 4.15 / 6.89 / 11.47 / 19.1 / 31.82); a failed press burns the stake and pays 3 %
+  of it in coins («за участие», counted INSIDE the 92 % — any strategy returns ≤ 92 %); rungs past ×50 or 25 000 B aren't
+  offered (the top one cashes out by itself); presses come from a pre-committed key like mines (`button_seeds`,
+  sha256("button:key:k") < 0.6); the tick closes idle rounds (`closeIdleButtons`). «Бутылочка» (`#/bottle`,
+  `shared/bottle.ts`, `server/bottle.ts`, `Bottle.tsx`, `public/games/bottle.webp`): stake 1–5; `POST /api/bottle/board`
+  builds 6 tiles from the catalog closest to stake × 0.3/0.5/0.75/1.1/2/6 (≤ ×10, ≤ 25 000 B; refused `no_board` when the
+  catalog can't make the cheapest ≤ 0.6× and the dearest ≥ 1.5×) with chances solved to return exactly 88 % (base
+  weights tilted by one λ, each ≥ 0.2 %); the board is stored (`bottle_boards`, 10 min, once) and the spin plays exactly
+  it — a changed stake or price → `board_stale`; the roll is the player's «Честная игра» pair (`fairRoll`); the bottle turns
+  by WAAPI and stops on the rolled tile's angle (no near-miss). Shown chances = rolled chances. `scripts/sim-button-bottle.ts`
+  (npx vite-node) checks both over 1 M rounds. Neither is a HOUSE_GAME (no cashback/RevShare); pass XP 0.5 / 1; both in
+  the menu's «Игровые режимы», `WhatsNew` announces them (NEWS_ID `button-bottle-2026-11`).

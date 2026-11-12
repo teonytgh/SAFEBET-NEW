@@ -36,6 +36,7 @@ import promoRollback from '../netlify/database/migrations/20261210300000_promo_r
 import ritualTrials from '../netlify/database/migrations/20261210400000_ritual_trials.sql';
 import troll from '../netlify/database/migrations/20261212100000_troll.sql';
 import friendWin from '../netlify/database/migrations/20261212200000_friend_win.sql';
+import buttonBottle from '../netlify/database/migrations/20261212300000_button_bottle.sql';
 import { q, tx } from './db';
 
 /**
@@ -85,6 +86,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261210400000_ritual_trials.sql', sql: ritualTrials },
   { name: '20261212100000_troll.sql', sql: troll },
   { name: '20261212200000_friend_win.sql', sql: friendWin },
+  { name: '20261212300000_button_bottle.sql', sql: buttonBottle },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

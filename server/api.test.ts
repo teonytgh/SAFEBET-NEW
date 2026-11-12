@@ -4538,3 +4538,89 @@ describe('owner «Партнёры» funnel (2026-11-12)', () => {
     expect(me).toMatchObject({ friends: 1, played: 200, kept: 140, paid: 10, result: 130 });
   });
 });
+
+describe('«Кнопка» and «Бутылочка» (2026-11-12)', () => {
+  const sha = (x: string) => createHash('sha256').update(x).digest('hex');
+  const U = 7931;
+
+  it('Кнопка math: whatever the player takes, the stake returns ≤ 92 % with the consolation counted in', async () => {
+    const { BUTTON_RTP, BUTTON_STEP_CHANCE, BUTTON_CONSOLATION, buttonMultiplier, buttonLadder } = await import('../shared/button');
+    expect(BUTTON_STEP_CHANCE).toBe(0.6);
+    const ladder = buttonLadder(100);
+    expect(ladder.length).toBeGreaterThan(3);
+    for (let k = 1; k <= ladder.length; k++) {
+      const P = BUTTON_STEP_CHANCE ** k;
+      expect(P * buttonMultiplier(k) + (1 - P) * BUTTON_CONSOLATION).toBeLessThanOrEqual(BUTTON_RTP + 1e-9);
+    }
+    expect(Math.max(...ladder)).toBeLessThanOrEqual(50);
+    // A big stake: no rung past 25 000 B.
+    expect(buttonLadder(5000).every((m) => 5000 * m <= 25_000)).toBe(true);
+  });
+
+  it('Кнопка: presses follow the committed key; a failed press burns the stake and pays 3 %; «Забрать» pays the rung', async () => {
+    const { buttonMessage, pressHolds, buttonMultiplier } = await import('../shared/button');
+    await ok(U, 'GET', '/api/me');
+    await pool.query('UPDATE users SET balance = balance + 2000 WHERE id = $1', [U]);
+    const s = await ok(U, 'GET', '/api/button');
+    expect(s.nextHash).toMatch(/^[0-9a-f]{64}$/);
+    expect((await call(U, 'POST', '/api/button/start', { coins: 10 })).data.error).toBe('items_only');
+    expect((await call(U, 'POST', '/api/button/press')).data.error).toBe('no_run');
+    // Find keys: one whose first two presses hold, one whose first press fails.
+    let good = '';
+    let badKey = '';
+    for (let i = 0; !good || !badKey; i++) {
+      const k = `button-key-${i}`;
+      const h1 = pressHolds(sha(buttonMessage(k, 1)));
+      const h2 = pressHolds(sha(buttonMessage(k, 2)));
+      if (!good && h1 && h2) good = k;
+      if (!badKey && !h1) badKey = k;
+    }
+    const plant = (seed: string) =>
+      pool.query('INSERT INTO button_seeds (user_id, seed, hash) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET seed = EXCLUDED.seed, hash = EXCLUDED.hash', [U, seed, sha(seed)]);
+    await plant(good);
+    const started = await ok(U, 'POST', '/api/button/start', { itemIds: [await buy(U, 'garama-and-madundung')] });
+    expect(started.result.run).toMatchObject({ held: 0, status: 'active', stakeValue: 45, seed: null, hash: sha(good) });
+    expect((await call(U, 'POST', '/api/button/cashout')).data.error).toBe('no_step');
+    expect((await call(U, 'POST', '/api/button/start', { itemIds: [await buy(U, 'garama-and-madundung')] })).data.error).toBe('run_active');
+    expect((await ok(U, 'POST', '/api/button/press')).result).toMatchObject({ held: true, run: { held: 1 } });
+    expect((await ok(U, 'POST', '/api/button/press')).result).toMatchObject({ held: true, run: { held: 2 } });
+    const out = await ok(U, 'POST', '/api/button/cashout');
+    expect(out.result.run).toMatchObject({ status: 'cashed', multiplier: buttonMultiplier(2), seed: good });
+    expect(out.result.run.payout.value).toBeCloseTo(45 * buttonMultiplier(2), 2);
+
+    await plant(badKey);
+    await ok(U, 'POST', '/api/button/start', { itemIds: [await buy(U, 'garama-and-madundung')] });
+    const before = (await ok(U, 'GET', '/api/me')).user.balance;
+    const boom = await ok(U, 'POST', '/api/button/press');
+    expect(boom.result).toMatchObject({ held: false, run: { status: 'busted', consolation: 1.35, seed: badKey } });
+    expect(boom.me.user.balance).toBeCloseTo(before + 1.35, 2);
+    const drop = (await pool.query(`SELECT result, payout_value FROM drops WHERE user_id = $1 AND game = 'button' ORDER BY id DESC LIMIT 1`, [U])).rows[0];
+    expect(drop).toMatchObject({ result: 'lose' });
+    expect(Number(drop.payout_value)).toBeCloseTo(1.35, 2);
+  });
+
+  it('Бутылочка: the board returns 88 %, the spin plays exactly the board shown, a changed stake is refused', async () => {
+    const { BOTTLE_RTP } = await import('../shared/bottle');
+    const a = await buy(U, 'garama-and-madundung');
+    const b = await buy(U, 'garama-and-madundung');
+    const board = { result: await ok(U, 'POST', '/api/bottle/board', { itemIds: [a, b] }) };
+    const tiles = board.result.tiles as { brainrotId: string; price: number; chance: number }[];
+    expect(tiles).toHaveLength(6);
+    expect(tiles.reduce((s, t) => s + t.chance, 0)).toBeCloseTo(1, 6);
+    expect(tiles.reduce((s, t) => s + t.chance * t.price, 0)).toBeLessThanOrEqual(BOTTLE_RTP * board.result.stakeValue + 1e-6);
+    expect(tiles.reduce((s, t) => s + t.chance * t.price, 0)).toBeGreaterThan(BOTTLE_RTP * board.result.stakeValue - 0.01);
+    expect((await call(U, 'POST', '/api/bottle/spin', { boardId: board.result.id, itemIds: [a] })).data.error).toBe('board_stale');
+    useFairOverride(() => 0.999999);
+    try {
+      const spun = await ok(U, 'POST', '/api/bottle/spin', { boardId: board.result.id, itemIds: [a, b] });
+      expect(spun.result.tile).toBe(5);
+      expect(spun.result.board[5].brainrotId).toBe(tiles[5]!.brainrotId);
+    } finally {
+      useFairOverride(() => Math.random());
+    }
+    // A board plays once.
+    expect((await call(U, 'POST', '/api/bottle/spin', { boardId: board.result.id })).data.error).toBe('board_stale');
+    const st = await ok(U, 'GET', '/api/bottle');
+    expect(st.mine.length).toBeGreaterThan(0);
+  });
+});

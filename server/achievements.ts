@@ -14,7 +14,7 @@ import { bad } from './errors';
 import { touch } from './live';
 import { botApi, escapeHtml } from './telegram';
 
-const GAMES = ['case', 'battle', 'upgrade', 'crash', 'dice', 'mines', 'fuse'];
+const GAMES = ['case', 'battle', 'upgrade', 'crash', 'dice', 'mines', 'fuse', 'button', 'bottle'];
 
 /** One row per player: every stat the achievements read. */
 const STATS_SQL = `

@@ -21,6 +21,8 @@ import { crashRoundView, waitCrashRound } from './crashRound';
 import { fuseState, runFuse } from './fuse';
 import * as tacos from './tacos';
 import { cashoutMines, minesState, pickMines, startMines } from './mines';
+import { buttonState, cashoutButton, pressButton, startButton } from './button';
+import { bottleBoardFor, bottleState, spinBottle } from './bottle';
 import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, partnerFunnel, setPartnerCode, shareWin } from './growth';
 import { claimQuest, questsState } from './quests';
 import { claimRankGift, rankState } from './ranks';
@@ -161,6 +163,13 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/mines/start', access: 'user', withMe: true, handler: ({ v, body }) => startMines(v, body) },
   { method: 'POST', path: '/api/mines/pick', access: 'user', withMe: true, handler: ({ v, body }) => pickMines(v, body) },
   { method: 'POST', path: '/api/mines/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutMines(v) },
+  { method: 'GET', path: '/api/button', access: 'user', handler: ({ v }) => buttonState(v) },
+  { method: 'POST', path: '/api/button/start', access: 'user', withMe: true, handler: ({ v, body }) => startButton(v, body) },
+  { method: 'POST', path: '/api/button/press', access: 'user', withMe: true, handler: ({ v }) => pressButton(v) },
+  { method: 'POST', path: '/api/button/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutButton(v) },
+  { method: 'GET', path: '/api/bottle', access: 'user', handler: ({ v }) => bottleState(v) },
+  { method: 'POST', path: '/api/bottle/board', access: 'user', handler: ({ v, body }) => bottleBoardFor(v, body) },
+  { method: 'POST', path: '/api/bottle/spin', access: 'user', withMe: true, handler: ({ v, body }) => spinBottle(v, body) },
   { method: 'GET', path: '/api/giveaways', access: 'user', handler: () => giveaways.listGiveaways() },
   { method: 'GET', path: '/api/giveaways/:id', access: 'user', handler: ({ v, params }) => giveaways.giveawayDetail(v, params.id!) },
   { method: 'POST', path: '/api/giveaways/:id/join', access: 'user', handler: ({ v, params }) => giveaways.joinGiveaway(v, params.id!) },

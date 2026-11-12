@@ -10,6 +10,7 @@ import { bumpCatalogVersion } from './catalog';
 import { settleDueGiveaways } from './giveaways';
 import { closeIdleRoads } from './road';
 import { closeIdleMines } from './mines';
+import { closeIdleButtons } from './button';
 import { ensureSchema } from './autoMigrate';
 import { payPlayedMilestones, settleRevShare } from './referrals';
 import { q } from './db';
@@ -67,6 +68,7 @@ export async function runTick() {
   const soloBattles = await job('battles', () => resolveStaleBattles());
   const roads = await job('roads', () => closeIdleRoads());
   const mines = await job('mines', () => closeIdleMines());
+  const buttons = await job('button', () => closeIdleButtons());
   const giveaways = await job('giveaways', () => settleDueGiveaways());
   const milestones = await job('milestones', () => payPlayedMilestones());
   // RevShare: the week before a Friday 17:00 MSK onto the referral balances (once; the bot tells them in `notify`).
@@ -94,5 +96,5 @@ export async function runTick() {
   // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
   await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
+  return { floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
 }

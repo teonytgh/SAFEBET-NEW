@@ -52,6 +52,8 @@ const LOADERS = {
   media: () => import('./pages/Media'),
   crash: () => import('./pages/Crash'),
   mines: () => import('./pages/Mines'),
+  button: () => import('./pages/ButtonGame'),
+  bottle: () => import('./pages/Bottle'),
   ritual: () => import('./pages/Ritual'),
   trial: () => import('./pages/Trial'),
   sky: () => import('./pages/Sky'),
@@ -73,6 +75,8 @@ const Media = lazy(() => LOADERS.media().then((m) => ({ default: m.Media })));
 /** The Meowl tour: only new players (and replays from Настройки) load it. */
 const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
+const ButtonGame = lazy(() => LOADERS.button().then((m) => ({ default: m.ButtonGame })));
+const Bottle = lazy(() => LOADERS.bottle().then((m) => ({ default: m.Bottle })));
 const Ritual = lazy(() => LOADERS.ritual().then((m) => ({ default: m.Ritual })));
 const Trial = lazy(() => LOADERS.trial().then((m) => ({ default: m.Trial })));
 const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
@@ -107,6 +111,10 @@ function Page({ route }: { route: RouteState }) {
       return <Fuse />;
     case 'mines':
       return <Mines />;
+    case 'button':
+      return <ButtonGame />;
+    case 'bottle':
+      return <Bottle />;
     case 'ritual':
       return <Ritual />;
     case 'trial':
