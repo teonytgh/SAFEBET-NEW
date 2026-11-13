@@ -1092,3 +1092,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   JSON goes to Postgres as text — `jsonb_populate_recordset` — so the Worker never parses it), production's LIVE strip
   and «Топ дроп дня» (cached 15 s, polled every 20 s by test apps). Same KV for uploaded pictures. Deploy:
   `npm run deploy:test`. Both Workers share the account's daily request limit.
+- Request budget, day 2 (2026-11-13): 123k requests by 20:00 UTC with no spike — steady 5–10k an hour from the
+  morning: the crowd outgrew the free plan. A sample of the fetches: `/api/live` + `/api/live/ticket` ≈ 33 %
+  (every return to the Telegram app reconnected the socket = a ticket request + the socket + `me` read twice),
+  `/api/me` ≈ 18 %, `/api/withdrawals/current`, the free-case gate, the catalog. Cut: the live ticket lives 10 min
+  (`TICKET_TTL_MS`) and the app reuses it (`cachedTicket` in src/lib/live.ts, dropped when a socket never opened),
+  `me` refetches on return/open only if older than 20 s (`refreshMe`), the withdrawal poll is 2 min with the socket
+  (30 s without), the gate is fresh for 15 s. It saves maybe a quarter; the real fix is still Workers Paid.

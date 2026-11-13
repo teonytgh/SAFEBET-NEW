@@ -25,6 +25,19 @@ const MAX_BACKOFF_MS = 30_000;
 /** Catalog refetches after an admin edit are spread over this long. */
 const CATALOG_SPREAD_MS = 4000;
 
+/** The socket pass, kept until a minute before it runs out: a reconnect after the app comes back needs no request. */
+let cachedTicket: { value: string; until: number } | null = null;
+const ticketUntil = (t: string) => Number(t.split('.')[1] ?? 0);
+
+/** `me` again only if it is older than this: coming back to the app and the socket opening used to read it twice. */
+const ME_FRESH_MS = 20_000;
+function refreshMe() {
+  if (meIsHeld()) return;
+  const at = queryClient.getQueryState(['me'])?.dataUpdatedAt ?? 0;
+  if (Date.now() - at < ME_FRESH_MS) return;
+  void queryClient.invalidateQueries({ queryKey: ['me'] });
+}
+
 export function useLiveUpdates(enabled: boolean) {
   useEffect(() => {
     if (!enabled || typeof WebSocket === 'undefined') return;
@@ -53,7 +66,11 @@ export function useLiveUpdates(enabled: boolean) {
       let ticket: string | null;
       connecting = true;
       try {
-        ticket = (await api<{ ticket: string | null }>('/api/live/ticket')).ticket;
+        if (cachedTicket && cachedTicket.until - Date.now() > 60_000) ticket = cachedTicket.value;
+        else {
+          ticket = (await api<{ ticket: string | null }>('/api/live/ticket')).ticket;
+          cachedTicket = ticket ? { value: ticket, until: ticketUntil(ticket) } : null;
+        }
       } catch {
         schedule();
         return;
@@ -71,7 +88,7 @@ export function useLiveUpdates(enabled: boolean) {
         clearInterval(ping);
         ping = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), PING_MS);
         // Anything that happened while we were offline (unless a game is mid-animation — it catches up on release).
-        if (!meIsHeld()) void queryClient.invalidateQueries({ queryKey: ['me'] });
+        refreshMe();
       };
       socket.onmessage = (ev) => {
         if (typeof ev.data !== 'string' || ev.data === 'pong') return;
@@ -96,7 +113,11 @@ export function useLiveUpdates(enabled: boolean) {
           // Not ours.
         }
       };
+      let opened = false;
+      socket.addEventListener('open', () => (opened = true));
       socket.onclose = () => {
+        // Never opened (the pass was refused, or the network failed): ask for a fresh pass next time.
+        if (!opened) cachedTicket = null;
         clearInterval(ping);
         setLiveSocketOpen(false);
         if (ws === socket) ws = null;
@@ -107,7 +128,7 @@ export function useLiveUpdates(enabled: boolean) {
     // Telegram keeps the WebView alive in the background: reconnect and catch up when it comes back.
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      if (!meIsHeld()) void queryClient.invalidateQueries({ queryKey: ['me'] });
+      refreshMe();
       backoff = 1000;
       void connect();
     };

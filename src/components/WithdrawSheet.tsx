@@ -1,3 +1,4 @@
+import { liveSocketOpen } from '../lib/socketState';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { BrainrotCard, BrainrotThumb } from './BrainrotCard';
@@ -33,8 +34,9 @@ export function useCurrentWithdrawal() {
   return useQuery({
     queryKey: ['withdrawal'],
     queryFn: () => api<Withdrawal | null>('/api/withdrawals/current'),
-    staleTime: 10_000,
-    refetchInterval: (q) => (isOpenWithdrawal(q.state.data) ? 30_000 : false),
+    // Status changes arrive over the live socket (topic «withdrawal»); the poll is the fallback.
+    refetchInterval: (q) => (isOpenWithdrawal(q.state.data) ? (liveSocketOpen() ? 120_000 : 30_000) : false),
+    staleTime: 60_000,
   });
 }
 

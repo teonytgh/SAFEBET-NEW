@@ -39,7 +39,7 @@ let shareInFlight = false;
 
 /** Server state of the free case conditions; re-checked whenever the player comes back to the app. */
 export function useFreeGate(enabled: boolean) {
-  const q = useQuery({ queryKey: GATE_KEY, queryFn: () => api<FreeGateState>('/api/free-case/gate'), enabled, staleTime: 0 });
+  const q = useQuery({ queryKey: GATE_KEY, queryFn: () => api<FreeGateState>('/api/free-case/gate'), enabled, staleTime: 15_000 });
   useEffect(() => (enabled ? onAppReturn(() => void (shareInFlight || q.refetch())) : undefined), [enabled, q.refetch]);
   return q;
 }

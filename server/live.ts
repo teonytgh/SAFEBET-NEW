@@ -107,7 +107,8 @@ export async function withLiveScope<T>(fn: () => Promise<T>) {
 
 // ---------- WebSocket tickets ----------
 
-const TICKET_TTL_MS = 60_000;
+// 10 minutes: the app keeps its ticket and reconnects without asking for a new one (each ask was a request).
+const TICKET_TTL_MS = 10 * 60_000;
 
 function ticketKey() {
   return createHmac('sha256', env('BOT_TOKEN') ?? '').update('brainrotcrash-live').digest();
