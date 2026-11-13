@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "dev:local": "node scripts/local-dev.mjs",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:test": "node scripts/gen-test-migrations.mjs && npm run build && wrangler deploy -c wrangler.test.jsonc"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",

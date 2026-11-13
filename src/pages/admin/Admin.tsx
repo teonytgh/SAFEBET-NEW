@@ -1,3 +1,4 @@
+import { TestersAdmin } from './TestersAdmin';
 import { MailAdmin } from './MailAdmin';
 import '../../styles/admin.css';
 import { Icon, type IconName } from '../../components/Icon';
@@ -64,6 +65,7 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'overview' && <Overview />}
         {current === 'give' && (
           <>
+            <TestersAdmin />
             <Give />
             <MailAdmin />
           </>

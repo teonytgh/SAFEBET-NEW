@@ -96,17 +96,28 @@ const MIGRATIONS: { name: string; sql: string }[] = [
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */
 let applied = false;
 
+/**
+ * The test Worker (worker/test.ts) builds its own fresh database: it hands in EVERY migration file in name order
+ * (server/testMigrations.gen.ts), applied here like the Worker's own ones and recorded in the same `_migrations`.
+ */
+let bootstrap: { name: string; sql: string }[] | null = null;
+export function useBootstrapMigrations(list: { name: string; sql: string }[]) {
+  bootstrap = list;
+  applied = false;
+}
+
 export async function ensureSchema(): Promise<void> {
   if (applied) return;
+  const list = bootstrap ?? MIGRATIONS;
   let done = new Set<string>();
   try {
-    const rows = await q<{ name: string }>('SELECT name FROM _migrations WHERE name = ANY($1)', [MIGRATIONS.map((m) => m.name)]);
+    const rows = await q<{ name: string }>('SELECT name FROM _migrations WHERE name = ANY($1)', [list.map((m) => m.name)]);
     done = new Set(rows.map((r) => r.name));
   } catch (e) {
     // No _migrations table yet (a fresh local database): everything below is idempotent.
     if ((e as { code?: string }).code !== '42P01') throw e;
   }
-  for (const m of MIGRATIONS) {
+  for (const m of list) {
     if (done.has(m.name)) continue;
     await tx(async (c) => {
       // Two isolates starting at once: one applies, the other finds it done.

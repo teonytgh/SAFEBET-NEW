@@ -28,6 +28,7 @@ import { SquidInvite } from './components/SquidInvite';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
 import { catalogQuery, meQuery, queryClient, useCatalog, useMe } from './api/queries';
+import { TestStrip } from './components/TestStrip';
 import { useLiveUpdates } from './lib/live';
 import { navigate, useRoute, type RouteState } from './lib/router';
 import { bindBackButton, getInitData, takePendingSheet } from './lib/telegram';
@@ -208,6 +209,7 @@ function Shell() {
     <>
       <SpookyLayer />
       <Header />
+      <TestStrip />
       <AnnouncementBanner />
       <div className="shell">
         {mode === 'pc' && steel && <LiveRail />}

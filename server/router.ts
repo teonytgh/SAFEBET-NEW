@@ -11,6 +11,8 @@ import * as pass from './pass';
 import { checkDepositPromo } from './depositPromo';
 import * as admin from './admin';
 import * as mail from './mail';
+import * as stage from './stage';
+import { resolveUser } from './users';
 import * as cryptoPay from './crypto';
 import * as audit from './audit';
 import { authenticate, type Viewer } from './auth';
@@ -81,9 +83,11 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, topDrop, liveNow, ritual, machine, mailAll] = await Promise.all([
+        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, machine, mailAll, prod] = await Promise.all([
           getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), machineView(db), mail.latestLetterToAll(),
+          stage.isTestStage() ? stage.prodLive() : Promise.resolve(null),
         ]);
+        const topDrop = (prod?.topDrop as typeof ownTop | undefined) ?? ownTop;
         // Mutated copies go in short form (~1 800 rows → a few KB); the app expands them (shared/mutations.ts).
         const packed = packBrainrots(brainrots);
         return {
@@ -112,6 +116,8 @@ const routes: Route[] = [
           adminMachine: machine,
           // «Почта» (2026-11-12): the newest letter to everyone — a new one makes every open app refetch its mailbox.
           mailAll,
+          // Тест-сервер (2026-11-13): the app shows the «ТЕСТ-СЕРВЕР» strip and production's LIVE.
+          stage: stage.isTestStage() ? 'test' : null,
         };
       }),
   },
@@ -135,7 +141,22 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/inventory/sell', access: 'user', withMe: true, handler: ({ v, body }) => games.sell(v, body) },
   { method: 'POST', path: '/api/upgrade', access: 'user', withMe: true, handler: ({ v, body }) => games.upgrade(v, body) },
   { method: 'POST', path: '/api/dice', access: 'user', withMe: true, handler: ({ v, body }) => games.dice(v, body) },
-  { method: 'GET', path: '/api/drops/live', access: 'user', handler: () => recentDrops() },
+  { method: 'GET', path: '/api/drops/live', access: 'user', handler: async () => (stage.isTestStage() ? ((await stage.prodLive())?.drops ?? []) : recentDrops()) },
+  { method: 'POST', path: '/api/test/coins', access: 'user', withMe: true, handler: ({ v }) => {
+    if (!stage.isTestStage()) throw new HttpError(404, 'not_found', 'Нет такого адреса');
+    return stage.takeTestCoins(v.id);
+  } },
+  { method: 'GET', path: '/api/admin/testers', access: 'admin', handler: () => stage.listTesters() },
+  { method: 'POST', path: '/api/admin/mirror', access: 'admin', handler: async () => {
+    if (!stage.isTestStage()) throw new HttpError(404, 'not_found', 'Нет такого адреса');
+    return { version: await stage.mirrorCatalog(true) };
+  } },
+  { method: 'POST', path: '/api/admin/testers', access: 'admin', handler: async ({ v, body }) => {
+    if (!stage.isTestStage()) throw new HttpError(404, 'not_found', 'Нет такого адреса');
+    if (!v.isOwner) throw forbidden('Тестеров добавляют только владельцы');
+    const user = await resolveUser(body.user, { createById: true });
+    return stage.setTester(Number(user.id), body.on !== false);
+  } },
   { method: 'GET', path: '/api/online', access: 'user', handler: () => publicOnline() },
   { method: 'POST', path: '/api/case/open', access: 'user', withMe: true, handler: ({ v, body }) => games.openCase(v, body) },
   { method: 'GET', path: '/api/case/opened/:requestId', access: 'user', withMe: true, handler: ({ v, params }) => games.openedCase(v, params.requestId!) },
@@ -395,6 +416,15 @@ export async function handle(req: Request): Promise<Response> {
       return json({ error: 'server_error' }, 500);
     }
   }
+  // Тест-сервер: production hands its catalog and LIVE drops to the test Worker (shared secret, server/stage.ts).
+  if (url.pathname.startsWith('/api/mirror/') && req.method === 'GET') {
+    if (!stage.mirrorAllowed(req)) return json({ error: 'not_found', message: 'Нет такого адреса' }, 404);
+    if (url.pathname === '/api/mirror/catalog') return stage.mirrorCatalogResponse(url.searchParams.get('since') ?? '');
+    if (url.pathname === '/api/mirror/live') {
+      const [drops, top] = await Promise.all([recentDrops(), topDrop24h()]);
+      return json({ drops, topDrop: top });
+    }
+  }
   // Telegram's own calls: authenticated by the webhook secret header, not by initData.
   if (url.pathname === '/api/telegram/webhook' && req.method === 'POST') {
     try {
@@ -427,6 +457,11 @@ export async function handle(req: Request): Promise<Response> {
     }
     const v = await authenticate(req, { refreshProfile: url.pathname === '/api/me' });
     markViewer(v.id);
+    // Тест-сервер: testers only, and no real money in or out.
+    if (stage.isTestStage()) {
+      await stage.assertTester(v);
+      stage.assertTestRoute(url.pathname, req.method);
+    }
     // Anti-spam: every action (not a read) counts against the player's per-second budget.
     if (req.method !== 'GET') rateLimit(`act:${v.id}`, ACTION_LIMIT);
     if (route.access === 'admin' && !v.isAdmin) throw forbidden();

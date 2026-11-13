@@ -1,0 +1,192 @@
+/**
+ * Тест-сервер (2026-11-13, the owner: «другой сервер, но связки одни — дропы живые, а деньги другие и вся эко»).
+ *
+ * The same code runs as a second Worker (`wrangler.test.jsonc`: `safebet-test`, STAGE=test) with its OWN database and
+ * its OWN bot. Balances, inventories, history and every game there are test-only. Shared with production, read-only:
+ * the catalog (brainrots, cases with their chances, themes, the deposit list) is copied from production by the tick
+ * (`mirrorCatalog`), and the LIVE strip / «Топ дроп дня» show production's real drops (`prodLiveDrops`).
+ * Production answers both through `/api/mirror/*` with the shared secret MIRROR_KEY; without it they don't exist.
+ *
+ * Only testers get in (owners, admins, setting `testers`), money never moves for real: Stars/crypto/brainrot deposits,
+ * withdrawals and BPlus are refused, and a tester takes test coins with one button (`/api/test/coins`).
+ */
+import { env } from './env';
+import { HttpError, forbidden } from './errors';
+import { ms, num, one, q, tx } from './db';
+import type { LiveDrop } from './liveDrops';
+
+export const isTestStage = () => env('STAGE') === 'test';
+
+/** Real money paths: none of them may run on the test server. */
+const MONEY_ROUTES = [
+  /^\/api\/stars\/invoice$/,
+  /^\/api\/crypto\/invoice$/,
+  /^\/api\/item-deposits$/,
+  /^\/api\/withdrawals$/,
+  /^\/api\/withdrawals\/exchange$/,
+  /^\/api\/pass\/buy$/,
+];
+
+export function assertTestRoute(path: string, method: string) {
+  if (method !== 'GET' && MONEY_ROUTES.some((r) => r.test(path))) {
+    throw new HttpError(403, 'test_server', 'Это тест-сервер: пополнения и выводы тут выключены — бери тестовые монеты кнопкой сверху');
+  }
+}
+
+// ---------- Who may come in ----------
+
+let testersCache: { at: number; ids: Set<number> } | null = null;
+
+export async function testerIds(): Promise<Set<number>> {
+  if (testersCache && Date.now() - testersCache.at < 30_000) return testersCache.ids;
+  const row = await one<{ v: unknown }>(`SELECT value AS v FROM settings WHERE key = 'testers'`);
+  const ids = new Set(Array.isArray(row?.v) ? (row.v as unknown[]).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0) : []);
+  testersCache = { at: Date.now(), ids };
+  return ids;
+}
+
+export async function assertTester(v: { id: number; isAdmin: boolean }) {
+  if (v.isAdmin) return;
+  if ((await testerIds()).has(v.id)) return;
+  throw forbidden('Это тест-сервер BrainrotCrash — вход только для тестеров. Попроси владельца добавить тебя.');
+}
+
+export async function listTesters() {
+  const ids = [...(await testerIds())];
+  const rows = ids.length
+    ? await q<{ id: string; username: string | null; first_name: string | null }>('SELECT id, username, first_name FROM users WHERE id = ANY($1::bigint[])', [ids])
+    : [];
+  const known = new Map(rows.map((r) => [num(r.id), r]));
+  return ids.map((id) => ({ id, username: known.get(id)?.username ?? null, name: known.get(id)?.first_name ?? null }));
+}
+
+export async function setTester(id: number, on: boolean) {
+  const ids = await testerIds();
+  if (on) ids.add(id);
+  else ids.delete(id);
+  await q(`INSERT INTO settings (key, value) VALUES ('testers', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify([...ids])]);
+  testersCache = null;
+  return listTesters();
+}
+
+// ---------- Test coins ----------
+
+export const TEST_COINS = 10_000;
+const TEST_COINS_CAP = 1_000_000;
+
+/** +10 000 own (not demo) coins, no wagering; a balance can't grow past a million this way. */
+export async function takeTestCoins(userId: number) {
+  return tx(async (c) => {
+    const { rows } = await c.query<{ balance: string }>('SELECT balance FROM users WHERE id = $1 FOR UPDATE', [userId]);
+    const balance = num(rows[0]?.balance ?? 0);
+    if (balance >= TEST_COINS_CAP) throw new HttpError(400, 'enough', 'Хватит монет — сначала потрать эти');
+    await c.query('UPDATE users SET balance = balance + $2, wallet_mode = $3 WHERE id = $1', [userId, TEST_COINS, 'real']);
+    return { added: TEST_COINS };
+  });
+}
+
+// ---------- Production → test ----------
+
+const prodUrl = () => (env('PROD_URL') ?? 'https://safebet.teonytofficial.workers.dev').replace(/\/$/, '');
+
+async function prodFetch(path: string): Promise<Response | null> {
+  const key = env('MIRROR_KEY');
+  if (!key) return null;
+  try {
+    const r = await fetch(`${prodUrl()}${path}`, { headers: { 'x-mirror-key': key } });
+    return r.ok ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+let liveCache: { at: number; data: { drops: LiveDrop[]; topDrop: unknown } } | null = null;
+
+/** Production's LIVE strip and «Топ дроп дня», cached 15 s per isolate (a few testers, a light read). */
+export async function prodLive(): Promise<{ drops: LiveDrop[]; topDrop: unknown } | null> {
+  if (liveCache && Date.now() - liveCache.at < 15_000) return liveCache.data;
+  const r = await prodFetch('/api/mirror/live');
+  if (!r) return liveCache?.data ?? null;
+  const data = (await r.json()) as { drops: LiveDrop[]; topDrop: unknown };
+  liveCache = { at: Date.now(), data };
+  return data;
+}
+
+/** Catalog tables copied from production, parents first. */
+export const MIRROR_TABLES = ['case_sections', 'brainrots', 'cases', 'case_items', 'deposit_items'] as const;
+
+/**
+ * Copies production's catalog when its version moved (checked by the test tick every 5 minutes). The JSON is passed
+ * to Postgres as text and unpacked there (`jsonb_populate_recordset`), so the Worker never parses it — its CPU stays
+ * within the free plan's budget. Rows are upserted by primary key; case compositions are replaced per case.
+ */
+export async function mirrorCatalog(force = false): Promise<string | null> {
+  const last = await one<{ v: string | null }>(`SELECT value #>> '{}' AS v FROM settings WHERE key = 'mirror_version'`);
+  const head = await prodFetch(`/api/mirror/catalog?since=${encodeURIComponent(force ? '' : (last?.v ?? ''))}`);
+  if (!head) return null;
+  if (head.status === 204) return 'same';
+  const version = head.headers.get('x-catalog-version') ?? '';
+  const text = await head.text();
+  await tx(async (c) => {
+    for (const table of MIRROR_TABLES) {
+      const cols = (
+        await c.query<{ column_name: string }>(
+          `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position`,
+          [table],
+        )
+      ).rows.map((r) => r.column_name);
+      const keys = (
+        await c.query<{ attname: string }>(
+          `SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
+            WHERE i.indrelid = $1::regclass AND i.indisprimary`,
+          [table],
+        )
+      ).rows.map((r) => r.attname);
+      const list = cols.map((x) => `"${x}"`).join(', ');
+      const src = `jsonb_populate_recordset(NULL::${table}, $1::jsonb -> '${table}')`;
+      if (table === 'case_items') {
+        await c.query(`DELETE FROM case_items WHERE case_id IN (SELECT DISTINCT case_id FROM ${src})`, [text]);
+        await c.query(`INSERT INTO case_items (${list}) SELECT ${list} FROM ${src} ON CONFLICT DO NOTHING`, [text]);
+        continue;
+      }
+      if (!keys.length) continue;
+      const set = cols.filter((x) => !keys.includes(x)).map((x) => `"${x}" = EXCLUDED."${x}"`).join(', ');
+      await c.query(
+        `INSERT INTO ${table} (${list}) SELECT ${list} FROM ${src}
+         ON CONFLICT (${keys.map((k) => `"${k}"`).join(', ')}) DO ${set ? `UPDATE SET ${set}` : 'NOTHING'}`,
+        [text],
+      );
+    }
+    await c.query(`INSERT INTO settings (key, value) VALUES ('mirror_version', to_jsonb($1::text)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [version]);
+    await c.query(`INSERT INTO settings (key, value) VALUES ('mirror_at', to_jsonb($1::bigint)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [Date.now()]);
+  });
+  return version;
+}
+
+// ---------- Production side ----------
+
+/** `/api/mirror/*` exist only when MIRROR_KEY is set, and answer only that key. */
+export function mirrorAllowed(req: Request): boolean {
+  const key = env('MIRROR_KEY');
+  if (!key || isTestStage()) return false;
+  const got = req.headers.get('x-mirror-key') ?? '';
+  if (got.length !== key.length) return false;
+  let diff = 0;
+  for (let i = 0; i < key.length; i++) diff |= got.charCodeAt(i) ^ key.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Production: the catalog tables as one JSON text built by Postgres (204 when the version hasn't moved). */
+export async function mirrorCatalogResponse(since: string): Promise<Response> {
+  const v = await one<{ v: string | null }>(`SELECT value #>> '{}' AS v FROM settings WHERE key = 'catalog_version'`);
+  const version = v?.v ?? '0';
+  if (since && since === version) return new Response(null, { status: 204 });
+  const parts = MIRROR_TABLES.map((t) => `'${t}', coalesce((SELECT jsonb_agg(x) FROM ${t} x), '[]'::jsonb)`).join(', ');
+  const row = await one<{ j: string }>(`SELECT jsonb_build_object(${parts})::text AS j`);
+  return new Response(row?.j ?? '{}', { headers: { 'content-type': 'application/json', 'x-catalog-version': version, 'cache-control': 'no-store' } });
+}
+
+export const mirrorStamp = async () => {
+  const r = await one<{ v: unknown }>(`SELECT value AS v FROM settings WHERE key = 'mirror_at'`);
+  return typeof r?.v === 'number' ? ms(new Date(r.v).toISOString()) : null;
+};

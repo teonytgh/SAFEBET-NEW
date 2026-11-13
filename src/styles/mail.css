@@ -619,3 +619,33 @@
 .amail__sent-gifts {
   color: var(--gold) !important;
 }
+
+/* ---------- Тест-сервер strip (server/stage.ts) ---------- */
+
+.test-strip {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  font: 700 12px/1 var(--font-body);
+  color: oklch(0.18 0.03 90);
+  background: repeating-linear-gradient(135deg, oklch(0.86 0.17 90), oklch(0.86 0.17 90) 14px, oklch(0.8 0.17 80) 14px, oklch(0.8 0.17 80) 28px);
+}
+
+.test-strip b {
+  font: 800 12px/1 var(--font-display, inherit);
+  letter-spacing: 0.08em;
+}
+
+.test-strip button {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  font: 800 12px/1 var(--font-body);
+  color: oklch(0.98 0 0);
+  background: oklch(0.22 0.02 280);
+  cursor: pointer;
+}

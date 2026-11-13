@@ -1,0 +1,33 @@
+// Тест-сервер BrainrotCrash (2026-11-13): the same code as production with its OWN database (secret DATABASE_URL —
+// the test Supabase project), its OWN bot (secret BOT_TOKEN) and STAGE=test (server/stage.ts). Production's catalog
+// and LIVE drops come over /api/mirror/* with the shared secret MIRROR_KEY (set on both Workers).
+// Deploy: npm run deploy:test
+{
+  "name": "safebet-test",
+  "main": "worker/test.ts",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application" },
+  // Uploaded pictures (admin uploads) are production's: the mirrored catalog points at them.
+  "kv_namespaces": [{ "binding": "UPLOADS", "id": "9fa1ea5b196841deaf507ddda78723af" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "LIVE", "class_name": "LiveHub" },
+      { "name": "ROOMS", "class_name": "GameRoom" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["LiveHub"] },
+    { "tag": "v2", "new_sqlite_classes": ["GameRoom"] }
+  ],
+  "placement": { "region": "aws:eu-north-1" },
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "URL": "https://safebet-test.teonytofficial.workers.dev",
+    "PROD_URL": "https://safebet.teonytofficial.workers.dev",
+    "STAGE": "test",
+    "LIVE_UPDATES": "1"
+  },
+  "observability": { "enabled": true },
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }]
+}

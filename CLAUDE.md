@@ -1078,3 +1078,17 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   owner's billing. Polls cut the same day: `/api/me` 5 min with the live socket (1 min without), the catalog 5 min,
   LIVE drops not polled at all while the socket is up (30 s without), the home invite card 5 min. Before adding any
   poll, count it × every open app.
+- Тест-сервер (2026-11-13, the owner: «другой сервер, но связки одни — дропы живые, а деньги другие и вся эко»):
+  `wrangler.test.jsonc` → Worker `safebet-test` (https://safebet-test.teonytofficial.workers.dev, placement eu-north-1),
+  entry `worker/test.ts` = production's Worker + EVERY migration file (`server/testMigrations.gen.ts`, written by
+  `scripts/gen-test-migrations.mjs`; `useBootstrapMigrations` in autoMigrate) so its own fresh database builds itself on
+  the first request. Own database: the owner's separate Supabase account, project `gktcvtjytuoxhcfuzoys` (Stockholm),
+  secret DATABASE_URL (transaction pooler); own bot (secret BOT_TOKEN). `STAGE=test` (`server/stage.ts`): testers only
+  (owners, admins, setting `testers`; admin «Выдача» → «Тест-сервер: тестеры», owners add/remove), Stars/crypto/brainrot
+  deposits, withdrawals, exchange and BPlus refused (`test_server`), the «ТЕСТ-СЕРВЕР» strip with «+10 000» test coins
+  (`/api/test/coins`, no wagering, up to 1 M held). Shared with production, read-only, over `/api/mirror/catalog|live`
+  (secret MIRROR_KEY on BOTH Workers; production answers 404 without it): the catalog tables (`MIRROR_TABLES`, copied
+  by the test tick every 5 min when production's `catalog_version` moved, or «Скопировать каталог с прода сейчас»; the
+  JSON goes to Postgres as text — `jsonb_populate_recordset` — so the Worker never parses it), production's LIVE strip
+  and «Топ дроп дня» (cached 15 s, polled every 20 s by test apps). Same KV for uploaded pictures. Deploy:
+  `npm run deploy:test`. Both Workers share the account's daily request limit.

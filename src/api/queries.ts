@@ -44,6 +44,8 @@ export interface CatalogResponse {
   adminMachine?: AdminMachineView;
   /** «Почта»: the newest letter to everyone; a new one refetches the mailbox (and the envelope's count). */
   mailAll?: number | null;
+  /** «test» on the test server (server/stage.ts). */
+  stage?: 'test' | null;
   liveMedia?: { platform: 'youtube' | 'twitch' | 'tiktok'; channel: string; url: string; title: string | null; avatar: string | null }[];
 }
 
