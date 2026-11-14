@@ -230,7 +230,7 @@ export function Lift() {
           ? `Этаж ${floor}`
           : brokeHere!.failFloor >= LIFT_FLOORS
             ? 'Крыша! Все, кто остался, забирают'
-            : `Сорвался после ${brokeHere!.failFloor} этажа`;
+            : brokeHere!.failFloor < 1 ? 'Сорвался сразу' : `Сорвался после ${brokeHere!.failFloor} этажа`;
 
   return (
     <section className="game lift-game" aria-labelledby="lift-title">
@@ -239,7 +239,7 @@ export function Lift() {
           Лифт
         </h1>
         <span className="road-head__tag">
-          <Icon name="bolt" size={14} /> этаж {STEP_PCT}% · до {mult(liftMultiplier(LIFT_FLOORS))}
+          <Icon name="bolt" size={14} /> {STEP_PCT}% на этаж · до {mult(liftMultiplier(LIFT_FLOORS))}
         </span>
       </div>
 
@@ -256,7 +256,7 @@ export function Lift() {
       <div className={cx('lift-stage', `is-${phase}`, phase === 'done' && brokeHere!.failFloor < LIFT_FLOORS && 'is-broke')}>
         <div className="lift-shaft" aria-hidden="true">
           {MARKS.map((m) => (
-            <span key={m} className={cx('lift-mark', floor >= m && 'is-passed')} style={{ bottom: `${(m / LIFT_FLOORS) * 100}%` }}>
+            <span key={m} className={cx('lift-mark', floor >= m && 'is-passed')} style={{ bottom: `calc(${m / LIFT_FLOORS} * (100% - 22px))` }}>
               <b>{m}</b> {mult(liftMultiplier(m))}
             </span>
           ))}
@@ -269,7 +269,7 @@ export function Lift() {
         <div className="lift-board">
           <span className="lift-board__status">{status}</span>
           <span className={cx('lift-board__mult', phase === 'done' && brokeHere!.failFloor < LIFT_FLOORS && 'is-red')}>
-            {phase === 'bet' || phase === 'wait' ? 'x1.00' : mult(phase === 'done' ? liftMultiplier(Math.max(1, brokeHere!.failFloor)) : shownMult)}
+            {phase === 'bet' || phase === 'wait' ? 'x1.00' : phase === 'done' ? (brokeHere!.failFloor >= 1 ? mult(liftMultiplier(brokeHere!.failFloor)) : 'x1.00') : mult(shownMult)}
           </span>
           {myExit || myBet?.floor ? (
             <span className="lift-board__me is-green">
