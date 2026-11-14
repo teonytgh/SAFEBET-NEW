@@ -29,7 +29,6 @@ import { bottleBoardFor, bottleState, spinBottle } from './bottle';
 import { cashoutChests, chestsState, openChest, startChests } from './chests';
 import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, partnerFunnel, setPartnerCode, shareWin } from './growth';
 import { claimQuest, questsState } from './quests';
-import { claimDaily } from './daily';
 import { claimRankGift, rankState } from './ranks';
 import * as giveaways from './giveaways';
 import { env } from './env';
@@ -191,7 +190,6 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/privacy', access: 'user', withMe: true, handler: ({ v, body }) => setPrivacy(v, body) },
   { method: 'GET', path: '/api/achievements', access: 'user', handler: ({ v }) => achievements.achievementsState(v) },
   { method: 'POST', path: '/api/achievements/wear', access: 'user', withMe: true, handler: ({ v, body }) => achievements.wearAchievement(v, body) },
-  { method: 'POST', path: '/api/daily/claim', access: 'user', withMe: true, handler: ({ v }) => claimDaily(v) },
   { method: 'POST', path: '/api/quests/:id/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimQuest(v, params.id!) },
   { method: 'POST', path: '/api/share/win', access: 'user', handler: ({ v }) => shareWin(v) },
   { method: 'GET', path: '/api/mines', access: 'user', handler: ({ v }) => minesState(v) },

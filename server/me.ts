@@ -148,8 +148,6 @@ export async function buildMe(v: Viewer) {
       deposited: num(row?.deposited),
       /** Quest tickets (spent on the ticket cases). */
       tickets: num(user.tickets ?? 0),
-      /** «Ежедневный вход» (shared/daily.ts): the streak day last claimed and its MSK day index. */
-      daily: { streak: Number(user.login_streak ?? 0), day: user.login_day == null ? null : Number(user.login_day) },
       /** The Meowl tour was done or skipped (true until its migration ran, so nobody sees a half-ready tour). */
       onboarded: user.onboarded_at === undefined ? true : user.onboarded_at !== null,
       freeCaseAt: ms(user.free_case_at),

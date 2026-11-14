@@ -26,7 +26,7 @@ import { tierOf } from '../lib/tier';
 import { ChannelStrip } from '../components/ChannelStrip';
 import { XmasCountdown } from '../components/XmasCountdown';
 import { LiveMediaStrip } from '../components/LiveMediaStrip';
-import { DailyStreak, InviteCard, QuickTiles, StartPath } from '../components/HomeHero';
+import { InviteCard, QuickTiles, StartPath } from '../components/HomeHero';
 
 
 /** Theme headings as gradient pills (2026-11-08, the owner's reference): a tone per section in turn, an icon by its name. */
@@ -172,7 +172,6 @@ export function Home() {
       {/* 2026-11-12: a newcomer's three steps, then what a regular comes back for (free case · quests · bonuses). */}
       <StartPath freeCase={freeCase} />
       <QuickTiles freeCase={freeCase} />
-      <DailyStreak />
       <div className="home__top">
 
 

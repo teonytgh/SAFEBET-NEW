@@ -1,13 +1,10 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { CaseDef } from '../../shared/types';
 import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
 import { FIRST_DEPOSIT_MAX, FIRST_DEPOSIT_MIN, FIRST_DEPOSIT_PERCENT } from '../../shared/firstDeposit';
 import { REF_REVSHARE_PERCENT } from '../../shared/bonuses';
-import { api, errorMessage } from '../api/client';
-import { DAILY_REWARDS, dailyView } from '../../shared/daily';
-import { act, setMe, useMe } from '../api/queries';
-import { sfx } from '../lib/sound';
+import { api } from '../api/client';
+import { useMe } from '../api/queries';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { canShareStory, haptic, share, shareStory } from '../lib/telegram';
@@ -226,64 +223,6 @@ export function InviteCard() {
           <Icon name="copy" size={17} />
         </button>
       </div>
-    </section>
-  );
-}
-
-/**
- * «Ежедневный вход» (2026-11-14, shared/daily.ts): seven days in a row, the tickets grow; a missed day starts over.
- * Opens after the first deposit and counts a day once the player has really played that day (no twink farming).
- */
-export function DailyStreak() {
-  const me = useMe();
-  const [busy, setBusy] = useState(false);
-  const { streak, day: lastDay } = me.user.daily;
-  const view = dailyView(streak, lastDay);
-  const deposited = me.user.deposited > 0;
-
-  async function claim() {
-    if (busy) return;
-    if (!deposited) return openSheet('deposit');
-    setBusy(true);
-    try {
-      const r = await act<{ reward: number }>('/api/daily/claim');
-      setMe(r.me);
-      sfx.cashout();
-      haptic('success');
-      toast(`День ${view.day}: +${r.result.reward} билетов`, 'success');
-    } catch (e) {
-      sfx.error();
-      toast(errorMessage(e), 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="daily" aria-labelledby="daily-title">
-      <div className="daily__head">
-        <h2 id="daily-title">Ежедневный вход</h2>
-        <small>{view.claimed ? 'Завтра — следующий день' : `День ${view.day} из ${DAILY_REWARDS.length}`}</small>
-      </div>
-      <ol className="daily__days">
-        {DAILY_REWARDS.map((r, i) => {
-          const n = i + 1;
-          const done = view.claimed ? n <= view.day : n < view.day;
-          const here = !view.claimed && n === view.day;
-          return (
-            <li key={n} className={cx('daily__day', done && 'is-done', here && 'is-here', n === DAILY_REWARDS.length && 'is-big')}>
-              <small>{n}</small>
-              <b>
-                <Ticket size={13} /> {r}
-              </b>
-            </li>
-          );
-        })}
-      </ol>
-      <button type="button" className={cx('btn btn--block', view.claimed ? 'btn--ghost' : 'btn--primary')} disabled={busy || view.claimed} onClick={claim}>
-        {view.claimed ? 'Награда дня получена' : deposited ? `Забрать ${view.reward} билетов` : 'Открывается после первого пополнения'}
-      </button>
-      <p className="daily__note">Сыграй сегодня хоть раз — и забирай. Пропустил день — серия начнётся заново.</p>
     </section>
   );
 }

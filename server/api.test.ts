@@ -41,9 +41,8 @@ import { REF_MILESTONE_TURNOVER, REF_MILESTONES } from '../shared/bonuses';
 import { TERMS_VERSION } from '../shared/legal';
 import { PASS_FREE, PASS_LEVELS, PASS_PLUS_STARS, passLevelOf } from '../shared/pass';
 import { RANKS, RANK_GIFT_TURNOVER } from '../shared/ranks';
-import { DEPOSIT_QUEST, FRIEND_QUEST_REWARD, dayIndex, type Quest } from '../shared/quests';
+import { DEPOSIT_QUEST, FRIEND_QUEST_REWARD, type Quest } from '../shared/quests';
 import { CHESTS, CHESTS_RTP, CHEST_SAFE, chestMessage, chestMultiplier, chestSurvive, trapsFromDigests } from '../shared/chests';
-import { DAILY_REWARDS, dailyView } from '../shared/daily';
 import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, minesMultiplier, nextPickProblem } from '../shared/mines';
 
 // Anti-spam is off for the suite (it fires requests back to back on purpose); its own test switches it on.
@@ -4791,32 +4790,4 @@ describe('2026-11-14: «Сундуки Сэмми»', () => {
     expect(boom.result).toMatchObject({ trapped: true, run: { status: 'busted' } });
   }, 30_000);
 
-});
-
-describe('2026-11-14: «Ежедневный вход»', () => {
-  it('after a deposit and a real stake today: one claim a day, the streak grows and breaks', async () => {
-    const P = 3951;
-    await ok(P, 'GET', '/api/me');
-    expect((await call(P, 'POST', '/api/daily/claim')).data.error).toBe('need_deposit');
-    await pool.query(`INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited) VALUES ('daily-1', NULL, $1, 0, 100)`, [P]);
-    expect((await call(P, 'POST', '/api/daily/claim')).data.error).toBe('need_play');
-    // A demo stake doesn't count, a real one does.
-    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, demo) VALUES ($1, 'case', 'lose', 10, true)`, [P]);
-    expect((await call(P, 'POST', '/api/daily/claim')).data.error).toBe('need_play');
-    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value) VALUES ($1, 'case', 'lose', 10)`, [P]);
-    const before = (await ok(P, 'GET', '/api/me')).user.tickets;
-    const r = await ok(P, 'POST', '/api/daily/claim');
-    expect(r.result.reward).toBe(DAILY_REWARDS[0]);
-    expect(r.me.user.tickets).toBe(before + DAILY_REWARDS[0]);
-    expect((await call(P, 'POST', '/api/daily/claim')).data.error).toBe('claimed');
-    // Yesterday was day 3 → today is day 4; a gap of two days → day 1 again.
-    const today = dayIndex(Date.now());
-    await pool.query('UPDATE users SET login_streak = 3, login_day = $2 WHERE id = $1', [P, today - 1]);
-    expect((await ok(P, 'POST', '/api/daily/claim')).result.reward).toBe(DAILY_REWARDS[3]);
-    await pool.query('UPDATE users SET login_streak = 7, login_day = $2 WHERE id = $1', [P, today - 1]);
-    expect((await ok(P, 'POST', '/api/daily/claim')).result.reward).toBe(DAILY_REWARDS[0]);
-    await pool.query('UPDATE users SET login_streak = 5, login_day = $2 WHERE id = $1', [P, today - 2]);
-    expect((await ok(P, 'POST', '/api/daily/claim')).result.reward).toBe(DAILY_REWARDS[0]);
-    expect(dailyView(5, today - 1)).toMatchObject({ day: 6, claimed: false });
-  });
 });
