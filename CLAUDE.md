@@ -1105,12 +1105,15 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   the catalog is staged in 64 KB pieces into the plain tables `mirror_parts` → `mirror_json` (test database only),
   then upserted. The test tick (every 5 min) mirrors whenever production's `catalog_version` moved. Meme cases
   (Вась 25, Птичка 55, Верити 129, Медведь 239, Котость 449, theme «Мемные») and the partner case Гехор 89
-  («Партнёры») live in `20261214100000_meme_cases_admin_snapshot.sql` — on the test server only until the owner says
-  «на прод» (then add the file to autoMigrate's MIGRATIONS).
+  («Партнёры») live in `20261214100000_meme_cases_admin_snapshot.sql` — on production too since 2026-11-14 (the owner:
+  «все делай прод»; in autoMigrate's MIGRATIONS, items of brainrots missing from the catalog are skipped; the tests mark
+  it applied).
 - «Сундуки Сэмми» (2026-11-14, the owner: «шанс норм… чтоб люди не выигрывали всегда, мы и так нищие»; Worker migration
   `liftChests` = `20261215100000_lift_chests.sql`). EARLY ACCESS: `EARLY_GAMES` in server/stage.ts — open on the test
   server and for admins; on production only once listed in the setting `games_live` (JSON array, e.g. `["chests"]`), else
-  403 `game_closed`; `catalog.gamesLive` hides it from the menu's «Игровые режимы». `#/chests`, `shared/chests.ts`,
+  403 `game_closed`; `catalog.gamesLive` hides it from the menu's «Игровые режимы». Opened on production 2026-11-14 by
+  Worker migration `20261216100000_games_live.sql` (`["chests"]`, the tests mark it applied); `WhatsNew` NEWS_ID
+  `chests-meme-2026-11` announces it with the meme cases. `#/chests`, `shared/chests.ts`,
   `server/chests.ts`, `Chests.tsx`, `src/styles/games3.css`: stake 1–5 brainrots, 6 chests, 2 hide Meowl-mimics; after k
   safe ones «Забрать» pays 0.88 / P(k safe) = ×1.32 / 2.2 / 4.4 / 13.2 (88 % wherever you stop); traps = the 2 chests with
   the smallest sha256("chests:" + key + ":" + i), key committed before the stake (`chests_seeds`/`chests_runs`, like

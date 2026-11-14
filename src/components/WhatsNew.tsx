@@ -6,7 +6,7 @@ import { sfx } from '../lib/sound';
  * «Что нового» (2026-11-05, the owner: «при входе в мини-апп о новой обнове — добавили мутации … приятной игры»): shown
  * once per device for each NEWS_ID, a little after the app opens. A new update = a new NEWS_ID and new lines.
  */
-const NEWS_ID = 'button-bottle-2026-11';
+const NEWS_ID = 'chests-meme-2026-11';
 const KEY = 'brainrotcrash:news-seen';
 
 const seen = () => {
@@ -36,21 +36,21 @@ export function WhatsNew() {
   }
 
   return (
-    <Sheet open={open} onClose={close} title="Новые игры: Кнопка и Бутылочка!" className="news-sheet">
+    <Sheet open={open} onClose={close} title="Новое: Сундуки Сэмми и мемные кейсы!" className="news-sheet">
       <div className="news-art" aria-hidden="true">
-        <img src="/games/button-up.webp" alt="" decoding="async" />
-        <img src="/games/bottle.webp" alt="" decoding="async" />
+        <img src="/brainrots/sammyni-fatini.webp" alt="" decoding="async" />
+        <img src="/cases/meme-vas.webp" alt="" decoding="async" />
       </div>
       <ul className="news-list">
         <li>
-          <b>Кнопка</b> — поставь брейнротов и жми: каждое нажатие поднимает множитель (шанс шага 60%), забери вовремя. Сгорело — получишь монетки
-          за участие.
+          <b>Сундуки Сэмми</b> — поставь брейнротов и открывай сундуки: в 4 из 6 добыча, в 2 прячется мимик. Каждый сундук поднимает множитель до
+          x13.20 — забери вовремя.
         </li>
         <li>
-          <b>Бутылочка</b> — вокруг бутылки 6 брейнротов под твою ставку, у каждого написан настоящий шанс. Крути — на кого укажет, тот твой.
+          <b>Мемные кейсы</b> — Вась, Птичка, Верити, Медведь и Котость в новой теме «Мемные» на главной.
         </li>
         <li>
-          <b>Где найти</b> — Меню → «Игровые режимы».
+          <b>Где найти</b> — сундуки: Меню → «Игровые режимы».
         </li>
       </ul>
       <button type="button" className="btn btn--primary btn--lg btn--block" onClick={close}>

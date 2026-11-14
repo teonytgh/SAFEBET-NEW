@@ -149,6 +149,9 @@ beforeAll(async () => {
   // for production; the tests check the usual model unless they turn it on.
   await pool.query(`INSERT INTO settings (key, value) VALUES ('case_mutants_swap', '"tests"')`).catch(() => null);
   await pool.query(`INSERT INTO settings (key, value) VALUES ('case_swap_garama', '"tests"')`).catch(() => null);
+  // Production catalog data (meme cases) and the switch that opens «Сундуки» — the tests keep the seed lineup.
+  await pool.query('CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT now())');
+  await pool.query(`INSERT INTO _migrations (name) VALUES ('20261214100000_meme_cases_admin_snapshot.sql'), ('20261216100000_games_live.sql') ON CONFLICT DO NOTHING`);
   await ensureSchema();
   await pool.query(`DELETE FROM settings WHERE key = 'okup_cut'`);
   // The first-deposit bonus (+20 %) is checked by its own test; every other test player has had it.
@@ -4762,6 +4765,7 @@ describe('2026-11-14: «Сундуки Сэмми»', () => {
   it('Сундуки: traps follow the key; a trap burns the stake, «Забрать» pays the ladder', async () => {
     await ok(P, 'GET', '/api/me');
     await pool.query('UPDATE users SET balance = balance + 1000 WHERE id = $1', [P]);
+    await pool.query(`DELETE FROM settings WHERE key = 'games_live'`);
     expect((await call(P, 'POST', '/api/chests/start', { itemIds: [1] })).data.error).toBe('game_closed');
     await pool.query(`INSERT INTO settings (key, value) VALUES ('games_live', '["chests"]'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
     const plant = (seed: string) =>
