@@ -21,7 +21,7 @@
     { "tag": "v2", "new_sqlite_classes": ["GameRoom"] }
   ],
   "placement": { "region": "aws:eu-north-1" },
-  "triggers": { "crons": ["* * * * *"] },
+  "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
     "URL": "https://safebet-test.teonytofficial.workers.dev",
     "PROD_URL": "https://safebet.teonytofficial.workers.dev",
