@@ -55,7 +55,6 @@ const LOADERS = {
   mines: () => import('./pages/Mines'),
   button: () => import('./pages/ButtonGame'),
   bottle: () => import('./pages/Bottle'),
-  lift: () => import('./pages/Lift'),
   chests: () => import('./pages/Chests'),
   ritual: () => import('./pages/Ritual'),
   trial: () => import('./pages/Trial'),
@@ -81,7 +80,6 @@ const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
 const ButtonGame = lazy(() => LOADERS.button().then((m) => ({ default: m.ButtonGame })));
 const Bottle = lazy(() => LOADERS.bottle().then((m) => ({ default: m.Bottle })));
-const Lift = lazy(() => LOADERS.lift().then((m) => ({ default: m.Lift })));
 const Chests = lazy(() => LOADERS.chests().then((m) => ({ default: m.Chests })));
 const Ritual = lazy(() => LOADERS.ritual().then((m) => ({ default: m.Ritual })));
 const Trial = lazy(() => LOADERS.trial().then((m) => ({ default: m.Trial })));
@@ -122,8 +120,6 @@ function Page({ route }: { route: RouteState }) {
       return <ButtonGame />;
     case 'bottle':
       return <Bottle />;
-    case 'lift':
-      return <Lift />;
     case 'chests':
       return <Chests />;
     case 'ritual':

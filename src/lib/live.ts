@@ -95,8 +95,6 @@ export function useLiveUpdates(enabled: boolean) {
         try {
           const msg = JSON.parse(ev.data) as { type?: string; topics?: string[]; drops?: LiveDrop[] };
           if (msg.type === 'drops') return receiveDrops(msg.drops ?? []);
-          // «Лифт»: the break (at its moment, from the hub's alarm) and other players' exits.
-          if (msg.type === 'lift' || msg.type === 'lift_out') return void window.dispatchEvent(new CustomEvent('brc:lift', { detail: msg }));
           if (msg.type !== 'refresh') return;
           for (const t of msg.topics ?? []) {
             const key = TOPIC_KEYS[t];

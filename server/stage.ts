@@ -226,7 +226,7 @@ export const mirrorStamp = async () => {
 // ---------- Games still in early access ----------
 
 /** New games, open on the test server and — on production — only once listed in the setting `games_live`. */
-export const EARLY_GAMES = ['lift', 'chests'] as const;
+export const EARLY_GAMES = ['chests'] as const;
 
 export async function liveGames(): Promise<string[]> {
   const r = await one<{ v: unknown }>(`SELECT value AS v FROM settings WHERE key = 'games_live'`);

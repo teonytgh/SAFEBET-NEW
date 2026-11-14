@@ -1,124 +1,11 @@
-/* «Лифт» and «Сундуки Сэмми» (2026-11-14). Transform/opacity only for anything that moves; nothing loops. */
+/* «Сундуки Сэмми» (2026-11-14). Transform/opacity only for anything that moves; nothing loops. */
 
-/* ---------- Лифт ---------- */
-.lift-history { margin-top: -4px; }
-.history__chip.is-mid { color: var(--gold, #ffcf4a); }
-
-.lift-stage {
-  position: relative;
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  gap: 14px;
-  align-items: stretch;
-  padding: 14px;
-  border-radius: 22px;
-  background: radial-gradient(120% 90% at 100% 0%, var(--accent-soft, rgba(255, 90, 60, 0.14)), transparent 60%), var(--surface-1, #17171f);
-  box-shadow: inset 0 0 0 1px var(--line, rgba(255, 255, 255, 0.08));
-}
-.lift-stage.is-broke { animation: lift-shake 0.5s ease-out; }
-@keyframes lift-shake {
+@keyframes ch-shake {
   20% { transform: translateX(-6px); }
   40% { transform: translateX(5px); }
   60% { transform: translateX(-3px); }
   80% { transform: translateX(2px); }
 }
-
-.lift-shaft {
-  position: relative;
-  height: 330px;
-  border-radius: 14px;
-  background:
-    repeating-linear-gradient(0deg, transparent 0 12px, rgba(255, 255, 255, 0.035) 12px 13px),
-    linear-gradient(180deg, #0c0c14, #15151f);
-  box-shadow: inset 0 0 0 1px var(--line, rgba(255, 255, 255, 0.08));
-  overflow: hidden;
-}
-.lift-mark {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  display: flex;
-  justify-content: space-between;
-  transform: translateY(50%);
-  font: 700 10px/1 var(--font-body, system-ui);
-  color: var(--text-3, #888);
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
-  padding-bottom: 2px;
-}
-.lift-mark b { color: var(--text-2, #bbb); }
-.lift-mark.is-passed { color: var(--gold, #ffcf4a); }
-.lift-mark.is-passed b { color: var(--green, #46e08a); }
-.lift-cable {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 2px;
-  height: calc(100% - 46px);
-  margin-left: -1px;
-  background: linear-gradient(180deg, #8a8aa0, #44445a);
-  transform-origin: top;
-}
-.lift-cabin {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 52px;
-  height: 46px;
-  margin-left: -26px;
-  transition: transform 0.1s linear;
-}
-.lift-cabin__box {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #3a3a52, #262636);
-  box-shadow: inset 0 0 0 2px var(--gold, #ffcf4a), 0 6px 14px -6px rgba(0, 0, 0, 0.8);
-}
-.lift-stage.is-broke .lift-cabin { transition: transform 0.7s cubic-bezier(0.55, 0, 1, 0.45); transform: translateY(0) !important; }
-.lift-stage.is-broke .lift-cabin__box { box-shadow: inset 0 0 0 2px var(--red, #ff5a5a); }
-.lift-stage.is-broke .lift-cable { opacity: 0.25; }
-
-.lift-board { position: relative; display: grid; align-content: center; justify-items: start; gap: 8px; min-width: 0; }
-.lift-board__status { font: 800 12px/1 var(--font-body, system-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3, #999); }
-.lift-board__mult {
-  font: 800 clamp(40px, 13vw, 64px)/1 var(--font-display, system-ui);
-  color: var(--text, #fff);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.lift-stage.is-ride .lift-board__mult { color: var(--green, #46e08a); }
-.lift-board__mult.is-red { color: var(--red, #ff5a5a); }
-.lift-board__me { font: 700 13px/1.35 var(--font-body, system-ui); color: var(--text-2, #ccc); }
-.lift-board__me.is-green { color: var(--green, #46e08a); }
-.lift-board__me.is-red { color: var(--red, #ff5a5a); }
-.lift-board__prize { display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px 6px 6px; border-radius: 12px; background: var(--surface-2, #22222e); }
-.lift-board__prize small { font: 600 12px/1.2 var(--font-body, system-ui); color: var(--text-2, #ccc); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.lift-auto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.lift-auto > span { font: 700 12px/1 var(--font-body, system-ui); color: var(--text-3, #999); margin-right: 2px; }
-.lift-auto .chip { min-height: 34px; padding: 0 10px; font-size: 12px; }
-.lift-out { min-height: 64px; }
-
-.lift-riders ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.lift-riders li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: var(--surface-2, #22222e);
-  font-size: 13px;
-}
-.lift-riders li b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.lift-riders li span { display: inline-flex; gap: 3px; align-items: center; color: var(--text-2, #ccc); }
-.lift-riders li em { font-style: normal; font-weight: 700; font-size: 12px; color: var(--text-3, #999); }
-.lift-riders li.is-me { box-shadow: inset 0 0 0 1px var(--accent-line, rgba(255, 90, 60, 0.5)); }
-.lift-riders li.is-out em { color: var(--green, #46e08a); }
-.lift-riders li.is-lost { opacity: 0.6; }
-.lift-riders li.is-lost em { color: var(--red, #ff5a5a); }
 
 /* ---------- Сундуки Сэмми ---------- */
 .ch-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -150,7 +37,7 @@
   background: radial-gradient(90% 70% at 50% 0%, rgba(255, 70, 70, 0.16), transparent 70%), var(--surface-1, #17171f);
   box-shadow: inset 0 0 0 1px var(--line, rgba(255, 255, 255, 0.08));
 }
-.ch-stage.is-trap { animation: lift-shake 0.45s ease-out; }
+.ch-stage.is-trap { animation: ch-shake 0.45s ease-out; }
 .ch-host { width: 84px; height: 84px; object-fit: contain; margin-bottom: -6px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5)); }
 .ch-say {
   margin: 0;
@@ -217,7 +104,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lift-stage.is-broke,
   .ch-stage.is-trap,
   .ch-chest__loot,
   .ch-chest__mimic { animation: none; }

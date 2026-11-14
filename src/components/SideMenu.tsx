@@ -18,14 +18,13 @@ const GAMES: { route: RouteName; label: string; hint: string }[] = [
   { route: 'mines', label: 'Мины', hint: 'Обойди все мины' },
   { route: 'button', label: 'Кнопка', hint: 'Жми и поднимай множитель' },
   { route: 'bottle', label: 'Бутылочка', hint: 'Крути — куда укажет' },
-  { route: 'lift', label: 'Лифт', hint: 'Выйди, пока не сорвался' },
   { route: 'chests', label: 'Сундуки Сэмми', hint: 'Открывай — не попадись' },
   { route: 'fuse', label: 'FUSE', hint: 'Сплавь в одного' },
   { route: 'dice', label: 'Дайсы', hint: 'Бросай и выигрывай' },
   { route: 'battle', label: 'Батлы', hint: 'Сражайся с игроками' },
 ];
 const GAME_ROUTES = new Set<RouteName>(GAMES.map((g) => g.route));
-const EARLY = new Set<RouteName>(['lift', 'chests']);
+const EARLY = new Set<RouteName>(['chests']);
 
 /** Our own icon per section (2026-11-10, the «Nova» redesign: custom icons instead of brainrot pictures). */
 const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
@@ -35,7 +34,6 @@ const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
   mines: 'mines',
   button: 'button',
   bottle: 'bottle',
-  lift: 'lift',
   chests: 'chest',
   fuse: 'fuse',
   dice: 'dice',
