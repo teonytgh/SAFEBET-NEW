@@ -58,7 +58,8 @@ describe('live updates', () => {
     const now = Date.now();
     const t = liveTicket(42, now);
     expect(verifyLiveTicket(t, now)).toBe(42);
-    expect(verifyLiveTicket(t, now + 61_000)).toBeNull();
+    expect(verifyLiveTicket(t, now + 9 * 60_000)).toBe(42);
+    expect(verifyLiveTicket(t, now + 11 * 60_000)).toBeNull();
     expect(verifyLiveTicket(t.replace(/^42\./, '43.'), now)).toBeNull();
     expect(verifyLiveTicket('garbage', now)).toBeNull();
   });

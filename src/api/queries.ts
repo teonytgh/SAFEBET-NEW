@@ -46,6 +46,8 @@ export interface CatalogResponse {
   mailAll?: number | null;
   /** «test» on the test server (server/stage.ts). */
   stage?: 'test' | null;
+  /** Early-access games open here (server/stage.ts EARLY_GAMES). */
+  gamesLive?: string[];
   liveMedia?: { platform: 'youtube' | 'twitch' | 'tiktok'; channel: string; url: string; title: string | null; avatar: string | null }[];
 }
 

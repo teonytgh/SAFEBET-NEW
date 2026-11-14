@@ -1107,3 +1107,17 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (Вась 25, Птичка 55, Верити 129, Медведь 239, Котость 449, theme «Мемные») and the partner case Гехор 89
   («Партнёры») live in `20261214100000_meme_cases_admin_snapshot.sql` — on the test server only until the owner says
   «на прод» (then add the file to autoMigrate's MIGRATIONS).
+- «Лифт» and «Сундуки Сэмми» (2026-11-14, the owner: «шанс норм… чтоб люди не выигрывали всегда, мы и так нищие»; Worker
+  migration `liftChests` = `20261215100000_lift_chests.sql`). EARLY ACCESS: `EARLY_GAMES` in server/stage.ts — open on the
+  test server and for admins; on production only once listed in the setting `games_live` (JSON array, e.g.
+  `["lift","chests"]`), else 403 `game_closed`; `catalog.gamesLive` hides them from the menu's «Игровые режимы».
+  «Сундуки Сэмми» (`#/chests`, `shared/chests.ts`, `server/chests.ts`, `Chests.tsx`): stake 1–5 brainrots, 6 chests, 2 hide
+  Meowl-mimics; after k safe ones «Забрать» pays 0.88 / P(k safe) = ×1.32 / 2.2 / 4.4 / 13.2 (88 % wherever you stop);
+  traps = the 2 chests with the smallest sha256("chests:" + key + ":" + i), key committed before the stake
+  (`chests_seeds`/`chests_runs`, like mines); the tick closes idle runs. «Лифт» (`#/lift`, `shared/lift.ts`,
+  `server/lift.ts`, `Lift.tsx`): one shared round like crash — 10 s of bets, then a floor every 1.6 s up to 25; it breaks
+  after floor F, P(F ≥ f) = 0.86^f from sha256("lift:" + seed); leaving at floor f pays 0.9 / 0.86^f (×1.05 … ×39; 90 %
+  wherever you leave), auto exit 1–25, a 25 000 B cap per bet (`max_floor`). Exits by the server's clock; nobody polls the
+  break: the round's creator asks `LiveHub` to broadcast it at that moment (`scheduleAll` → DO alarm), `lift_out` pushes
+  others' exits (`pushAll`); settlement is lazy (state / bet / cashout / tick). Pass XP 0.5 each; danger zone wipes them.
+  Not HOUSE_GAMES.

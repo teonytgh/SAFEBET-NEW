@@ -12,6 +12,8 @@ import { bumpCatalogVersion } from './catalog';
 import { settleDueGiveaways } from './giveaways';
 import { closeIdleRoads } from './road';
 import { closeIdleMines } from './mines';
+import { closeIdleChests } from './chests';
+import { settleLiftRounds } from './lift';
 import { closeIdleButtons } from './button';
 import { ensureSchema } from './autoMigrate';
 import { payPlayedMilestones, settleRevShare } from './referrals';
@@ -70,6 +72,8 @@ export async function runTick() {
   const soloBattles = await job('battles', () => resolveStaleBattles());
   const roads = await job('roads', () => closeIdleRoads());
   const mines = await job('mines', () => closeIdleMines());
+  const chests = await job('chests', () => closeIdleChests());
+  const lift = await job('lift', () => settleLiftRounds());
   const buttons = await job('button', () => closeIdleButtons());
   const giveaways = await job('giveaways', () => settleDueGiveaways());
   const milestones = await job('milestones', () => payPlayedMilestones());
@@ -108,5 +112,5 @@ export async function runTick() {
   // «Почта»: gift notices of list letters the request itself didn't get to (sent in quiet hours too: the admin sent them).
   const mail = await job('mail', () => sendMailNotices(25, started + NOTIFY_UNTIL_MS));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { mirror, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
+  return { chests, lift, mirror, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
 }

@@ -87,6 +87,10 @@ async function wipe(c: Queryable, userIds: number[] | null) {
     'road_runs',
     'mines_seeds',
     'mines_runs',
+    // «Лифт» and «Сундуки Сэмми» (2026-11-14).
+    'lift_bets',
+    'chests_seeds',
+    'chests_runs',
     'button_seeds',
     'button_runs',
     'bottle_boards',

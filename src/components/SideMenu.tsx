@@ -18,11 +18,14 @@ const GAMES: { route: RouteName; label: string; hint: string }[] = [
   { route: 'mines', label: 'Мины', hint: 'Обойди все мины' },
   { route: 'button', label: 'Кнопка', hint: 'Жми и поднимай множитель' },
   { route: 'bottle', label: 'Бутылочка', hint: 'Крути — куда укажет' },
+  { route: 'lift', label: 'Лифт', hint: 'Выйди, пока не сорвался' },
+  { route: 'chests', label: 'Сундуки Сэмми', hint: 'Открывай — не попадись' },
   { route: 'fuse', label: 'FUSE', hint: 'Сплавь в одного' },
   { route: 'dice', label: 'Дайсы', hint: 'Бросай и выигрывай' },
   { route: 'battle', label: 'Батлы', hint: 'Сражайся с игроками' },
 ];
 const GAME_ROUTES = new Set<RouteName>(GAMES.map((g) => g.route));
+const EARLY = new Set<RouteName>(['lift', 'chests']);
 
 /** Our own icon per section (2026-11-10, the «Nova» redesign: custom icons instead of brainrot pictures). */
 const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
@@ -32,6 +35,8 @@ const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
   mines: 'mines',
   button: 'button',
   bottle: 'bottle',
+  lift: 'lift',
+  chests: 'chest',
   fuse: 'fuse',
   dice: 'dice',
   battle: 'battle',
@@ -102,8 +107,10 @@ function MenuContent() {
   const { user } = me;
   const walletShown = user.walletMode === 'demo' ? user.demoBalance : Math.max(0, Math.round((user.balance - user.demoBalance) * 100) / 100);
   const route = useRoute();
-  const { sky, squid } = useCatalog();
+  const { sky, squid, gamesLive } = useCatalog();
   const [games, setGames] = useState(() => GAME_ROUTES.has(route.name));
+  // Early-access games (server/stage.ts) show only where they are open: the test server, or once switched on.
+  const games2 = GAMES.filter((g) => !EARLY.has(g.route) || (gamesLive ?? []).includes(g.route) || user.isAdmin);
 
   const renderItem = (item: (typeof NAV)[number]) => (
     <li key={item.route}>
@@ -182,12 +189,12 @@ function MenuContent() {
                 <Glyph name="flame" size={21} />
               </span>
               <span className="nav__label">Игровые режимы</span>
-              <span className="nav__count">{GAMES.length}</span>
+              <span className="nav__count">{games2.length}</span>
               <Icon name="chevronDown" className="nav__chev" size={18} />
             </button>
             {games && (
               <div className="gmodes">
-                {GAMES.map((g) => (
+                {games2.map((g) => (
                   <a key={g.route} className="gmode" href={routeHref(g.route)} aria-current={route.name === g.route ? 'page' : undefined} onClick={closeMenu}>
                     <span className="gmode__glyph">
                       <Glyph name={ITEM_GLYPH[g.route] ?? 'dice'} size={24} />

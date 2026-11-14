@@ -222,3 +222,19 @@ export const mirrorStamp = async () => {
   const r = await one<{ v: unknown }>(`SELECT value AS v FROM settings WHERE key = 'mirror_at'`);
   return typeof r?.v === 'number' ? ms(new Date(r.v).toISOString()) : null;
 };
+
+// ---------- Games still in early access ----------
+
+/** New games, open on the test server and — on production — only once listed in the setting `games_live`. */
+export const EARLY_GAMES = ['lift', 'chests'] as const;
+
+export async function liveGames(): Promise<string[]> {
+  const r = await one<{ v: unknown }>(`SELECT value AS v FROM settings WHERE key = 'games_live'`);
+  return Array.isArray(r?.v) ? (r.v as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+}
+
+export async function assertGameOpen(id: (typeof EARLY_GAMES)[number], v: { isAdmin: boolean }) {
+  if (isTestStage() || v.isAdmin) return;
+  if ((await liveGames()).includes(id)) return;
+  throw new HttpError(403, 'game_closed', 'Эта игра скоро откроется');
+}

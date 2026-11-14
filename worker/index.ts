@@ -102,6 +102,10 @@ async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>, tim
       const publish = (pushes: LivePush[]) => (pushes.length ? hub(env).publish(pushes) : Promise.resolve());
       await Promise.all([publish(scoped.pending()), scoped.settle().then(publish)]);
       // New winning drops go to every open app's «LIVE» feed (read back now that the request has committed).
+      // Game events for every open app (now), and the ones the hub sends at their moment (its alarm).
+      const events = scoped.takeEvents();
+      if (events.length) await hub(env).publishAll(events);
+      for (const s of scoped.takeScheduled()) await hub(env).schedule(s.at, s.msg);
       const ids = scoped.takeDrops();
       if (ids.length) {
         const drops = await db(() => dropsByIds(ids)).catch(() => []);
@@ -240,6 +244,39 @@ export class LiveHub extends DurableObject<Env> {
         // Closing socket.
       }
     }
+  }
+
+  /** Game events for every open app (a «Лифт» exit). */
+  async publishAll(msgs: unknown[]): Promise<void> {
+    for (const m of msgs) {
+      const msg = JSON.stringify(m);
+      for (const ws of this.ctx.getWebSockets()) {
+        try {
+          ws.send(msg);
+        } catch {
+          // Closing socket.
+        }
+      }
+    }
+  }
+
+  /** A message for every open app at `at` (the lift breaking): kept in storage, sent by the alarm. */
+  async schedule(at: number, msg: unknown): Promise<void> {
+    const list = ((await this.ctx.storage.get<{ at: number; msg: unknown }[]>('scheduled')) ?? []).filter((x) => x.at > Date.now() - 60_000);
+    list.push({ at, msg });
+    list.sort((a, b) => a.at - b.at);
+    await this.ctx.storage.put('scheduled', list.slice(0, 50));
+    await this.ctx.storage.setAlarm(list[0]!.at);
+  }
+
+  async alarm(): Promise<void> {
+    const list = (await this.ctx.storage.get<{ at: number; msg: unknown }[]>('scheduled')) ?? [];
+    const now = Date.now();
+    const due = list.filter((x) => x.at <= now + 50);
+    const rest = list.filter((x) => x.at > now + 50);
+    await this.publishAll(due.map((x) => x.msg));
+    await this.ctx.storage.put('scheduled', rest);
+    if (rest.length) await this.ctx.storage.setAlarm(rest[0]!.at);
   }
 
   /** The admin's «Онлайн сейчас»: distinct players with an open app, and the open sockets. */

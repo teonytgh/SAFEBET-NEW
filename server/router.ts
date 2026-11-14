@@ -26,6 +26,8 @@ import * as tacos from './tacos';
 import { cashoutMines, minesState, pickMines, startMines } from './mines';
 import { buttonState, cashoutButton, pressButton, startButton } from './button';
 import { bottleBoardFor, bottleState, spinBottle } from './bottle';
+import { cashoutChests, chestsState, openChest, startChests } from './chests';
+import { betLift, cashoutLift, liftState } from './lift';
 import { acceptTerms, createSource, economyReport, finishOnboarding, listSources, partnerFunnel, setPartnerCode, shareWin } from './growth';
 import { claimQuest, questsState } from './quests';
 import { claimRankGift, rankState } from './ranks';
@@ -83,9 +85,10 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, machine, mailAll, prod] = await Promise.all([
+        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, machine, mailAll, prod, gamesLive] = await Promise.all([
           getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), machineView(db), mail.latestLetterToAll(),
           stage.isTestStage() ? stage.prodLive() : Promise.resolve(null),
+          stage.liveGames(),
         ]);
         const topDrop = (prod?.topDrop as typeof ownTop | undefined) ?? ownTop;
         // Mutated copies go in short form (~1 800 rows → a few KB); the app expands them (shared/mutations.ts).
@@ -118,6 +121,8 @@ const routes: Route[] = [
           mailAll,
           // Тест-сервер (2026-11-13): the app shows the «ТЕСТ-СЕРВЕР» strip and production's LIVE.
           stage: stage.isTestStage() ? 'test' : null,
+          // Games in early access that are open on production (setting `games_live`); the test server opens them all.
+          gamesLive: stage.isTestStage() ? [...stage.EARLY_GAMES] : gamesLive,
         };
       }),
   },
@@ -196,6 +201,13 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/button/start', access: 'user', withMe: true, handler: ({ v, body }) => startButton(v, body) },
   { method: 'POST', path: '/api/button/press', access: 'user', withMe: true, handler: ({ v }) => pressButton(v) },
   { method: 'POST', path: '/api/button/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutButton(v) },
+  { method: 'GET', path: '/api/chests', access: 'user', handler: ({ v }) => chestsState(v) },
+  { method: 'POST', path: '/api/chests/start', access: 'user', withMe: true, handler: ({ v, body }) => startChests(v, body) },
+  { method: 'POST', path: '/api/chests/open', access: 'user', withMe: true, handler: ({ v, body }) => openChest(v, body) },
+  { method: 'POST', path: '/api/chests/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutChests(v) },
+  { method: 'GET', path: '/api/lift', access: 'user', handler: ({ v }) => liftState(v) },
+  { method: 'POST', path: '/api/lift/bet', access: 'user', withMe: true, handler: ({ v, body }) => betLift(v, body) },
+  { method: 'POST', path: '/api/lift/cashout', access: 'user', withMe: true, handler: ({ v }) => cashoutLift(v) },
   { method: 'GET', path: '/api/bottle', access: 'user', handler: ({ v }) => bottleState(v) },
   { method: 'POST', path: '/api/bottle/board', access: 'user', handler: ({ v, body }) => bottleBoardFor(v, body) },
   { method: 'POST', path: '/api/bottle/spin', access: 'user', withMe: true, handler: ({ v, body }) => spinBottle(v, body) },

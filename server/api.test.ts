@@ -42,6 +42,8 @@ import { TERMS_VERSION } from '../shared/legal';
 import { PASS_FREE, PASS_LEVELS, PASS_PLUS_STARS, passLevelOf } from '../shared/pass';
 import { RANKS, RANK_GIFT_TURNOVER } from '../shared/ranks';
 import { DEPOSIT_QUEST, FRIEND_QUEST_REWARD, type Quest } from '../shared/quests';
+import { CHESTS, CHESTS_RTP, CHEST_SAFE, chestMessage, chestMultiplier, chestSurvive, trapsFromDigests } from '../shared/chests';
+import { LIFT_FLOOR_MS, LIFT_FLOORS, LIFT_RTP, LIFT_STEP, liftFailFloor, liftMultiplier } from '../shared/lift';
 import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, minesMultiplier, nextPickProblem } from '../shared/mines';
 
 // Anti-spam is off for the suite (it fires requests back to back on purpose); its own test switches it on.
@@ -4747,4 +4749,74 @@ describe('«Почта» (2026-11-12)', () => {
     // A recalled, untaken letter leaves the mailbox.
     expect((await ok(P, 'GET', '/api/mail')).list.some((m: { title: string }) => m.title === 'Всем по монетке')).toBe(false);
   });
+});
+
+describe('2026-11-14: «Лифт» and «Сундуки Сэмми»', () => {
+  const sha = (x: string) => createHash('sha256').update(x).digest('hex');
+  const P = 3901;
+
+  it('rules: chests return 88 %, the lift 90 % wherever you leave', () => {
+    for (let k = 1; k <= CHEST_SAFE; k++) expect(chestSurvive(k) * chestMultiplier(k)).toBeLessThanOrEqual(CHESTS_RTP + 1e-9);
+    expect([1, 2, 3, 4].map(chestMultiplier)).toEqual([1.32, 2.2, 4.4, 13.2]);
+    for (let f = 1; f <= LIFT_FLOORS; f++) expect(LIFT_STEP ** f * liftMultiplier(f)).toBeLessThanOrEqual(LIFT_RTP + 1e-9);
+    // P(broken floor ≥ f) = 0.86^f: check the digest mapping on many keys.
+    let n = 0, reach3 = 0;
+    for (let i = 0; i < 4000; i++, n++) if (liftFailFloor(sha(`k${i}`)) >= 3) reach3++;
+    expect(reach3 / n).toBeGreaterThan(LIFT_STEP ** 3 - 0.04);
+    expect(reach3 / n).toBeLessThan(LIFT_STEP ** 3 + 0.04);
+  });
+
+  it('Сундуки: traps follow the key; a trap burns the stake, «Забрать» pays the ladder', async () => {
+    await ok(P, 'GET', '/api/me');
+    await pool.query('UPDATE users SET balance = balance + 1000 WHERE id = $1', [P]);
+    expect((await call(P, 'POST', '/api/chests/start', { itemIds: [1] })).data.error).toBe('game_closed');
+    await pool.query(`INSERT INTO settings (key, value) VALUES ('games_live', '["lift","chests"]'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+    const plant = (seed: string) =>
+      pool.query('INSERT INTO chests_seeds (user_id, seed, hash) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET seed = EXCLUDED.seed, hash = EXCLUDED.hash', [P, seed, sha(seed)]);
+    const traps = (seed: string) => trapsFromDigests(Array.from({ length: CHESTS }, (_, i) => sha(chestMessage(seed, i))));
+    expect((await call(P, 'POST', '/api/chests/start', { coins: 10 })).data.error).toBe('items_only');
+    await plant('chest-one');
+    const t1 = traps('chest-one');
+    const safe = [0, 1, 2, 3, 4, 5].filter((i) => !t1.includes(i));
+    const st = await ok(P, 'POST', '/api/chests/start', { itemIds: [await buy(P, 'garama-and-madundung')] });
+    expect(st.result.run).toMatchObject({ status: 'active', picks: [], hash: sha('chest-one'), seed: null });
+    await ok(P, 'POST', '/api/chests/open', { chest: safe[0] });
+    await ok(P, 'POST', '/api/chests/open', { chest: safe[1] });
+    const out = await ok(P, 'POST', '/api/chests/cashout');
+    expect(out.result.run).toMatchObject({ status: 'cashed', seed: 'chest-one' });
+    expect(out.result.run.payout.value).toBeCloseTo(45 * 2.2, 2);
+
+    await plant('chest-two');
+    const t2 = traps('chest-two');
+    await ok(P, 'POST', '/api/chests/start', { itemIds: [await buy(P, 'garama-and-madundung')] });
+    const boom = await ok(P, 'POST', '/api/chests/open', { chest: t2[0] });
+    expect(boom.result).toMatchObject({ trapped: true, run: { status: 'busted' } });
+  }, 30_000);
+
+  it('Лифт: a bet waits for the ride, «Выйти» pays the floor by the server clock, the rest lose at the break', async () => {
+    const Q = 3902;
+    await ok(P, 'GET', '/api/lift');
+    await ok(Q, 'GET', '/api/me');
+    await pool.query('UPDATE users SET balance = balance + 1000 WHERE id = ANY($1)', [[P, Q]]);
+    const s = await ok(P, 'POST', '/api/lift/bet', { itemIds: [await buy(P, 'garama-and-madundung')], auto: null });
+    const roundId = s.result.round.id;
+    expect(s.result.round.bets).toHaveLength(1);
+    expect((await call(P, 'POST', '/api/lift/bet', { itemIds: [await buy(P, 'garama-and-madundung')] })).data.error).toBe('already');
+    await ok(Q, 'POST', '/api/lift/bet', { itemIds: [await buy(Q, 'garama-and-madundung')], auto: 25 });
+    expect((await call(P, 'POST', '/api/lift/cashout')).data.error).toBe('not_started');
+    // Ride: started 3.5 floors ago, breaks at floor 6.
+    const start = Date.now() - 3.5 * LIFT_FLOOR_MS;
+    await pool.query('UPDATE lift_rounds SET fail_floor = 6, starts_at = to_timestamp($2 / 1000.0), break_at = to_timestamp($3 / 1000.0) WHERE id = $1', [roundId, start, start + 7 * LIFT_FLOOR_MS]);
+    expect((await call(P, 'POST', '/api/lift/bet', { itemIds: [await buy(P, 'garama-and-madundung')] })).data.error).toBe('riding');
+    const out = await ok(P, 'POST', '/api/lift/cashout');
+    expect(out.result).toMatchObject({ floor: 3, multiplier: liftMultiplier(3) });
+    expect(out.result.payout.value).toBeCloseTo(45 * liftMultiplier(3), 2);
+    // The break: Q is still inside and loses.
+    await pool.query(`UPDATE lift_rounds SET break_at = now() - interval '1 second' WHERE id = $1`, [roundId]);
+    expect((await call(Q, 'POST', '/api/lift/cashout')).data.error).toBe('no_bet');
+    const lost = (await pool.query('SELECT lost, cashed_floor FROM lift_bets WHERE round_id = $1 AND user_id = $2', [roundId, Q])).rows[0];
+    expect(lost).toMatchObject({ lost: true, cashed_floor: null });
+    const st = await ok(Q, 'GET', '/api/lift');
+    expect(st.history[0]).toBe(6);
+  }, 30_000);
 });

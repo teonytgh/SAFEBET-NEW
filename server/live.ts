@@ -20,6 +20,10 @@ interface Scope {
   background: Promise<unknown>[];
   /** Winning drops recorded here, for the «LIVE» feed of every open app. */
   drops: number[];
+  /** Messages for every open app (game events: «Лифт» exits). */
+  events: unknown[];
+  /** Messages the hub sends to every open app at a moment (the lift breaking), by its alarm. */
+  scheduled: { at: number; msg: unknown }[];
 }
 
 const scope = new AsyncLocalStorage<Scope>();
@@ -39,6 +43,16 @@ export function broadcast(...topics: LiveTopic[]) {
 }
 
 /** A new winning drop: every open app gets it in its «LIVE» feed once the request is over. */
+/** A message for every open app, sent right after the response. */
+export function pushAll(msg: unknown) {
+  scope.getStore()?.events.push(msg);
+}
+
+/** A message for every open app at a given moment (the hub's alarm sends it; a later one replaces nothing). */
+export function scheduleAll(at: number, msg: unknown) {
+  scope.getStore()?.scheduled.push({ at, msg });
+}
+
 export function noteDrop(dropId: number) {
   scope.getStore()?.drops.push(dropId);
 }
@@ -71,7 +85,7 @@ export interface LivePush {
  * out right after the answer); settle() waits for the background work and lists what it added.
  */
 export async function withLiveScope<T>(fn: () => Promise<T>) {
-  const s: Scope = { touched: new Map(), everyone: new Set(), viewer: null, background: [], drops: [] };
+  const s: Scope = { touched: new Map(), everyone: new Set(), viewer: null, background: [], drops: [], events: [], scheduled: [] };
   const sent = new Map<number, Set<LiveTopic>>();
   const sentToAll = new Set<LiveTopic>();
   const result = await scope.run(s, fn);
@@ -102,6 +116,8 @@ export async function withLiveScope<T>(fn: () => Promise<T>) {
     },
     /** The drop ids recorded so far (each handed out once). */
     takeDrops: (): number[] => s.drops.splice(0),
+    takeEvents: (): unknown[] => s.events.splice(0),
+    takeScheduled: (): { at: number; msg: unknown }[] => s.scheduled.splice(0),
   };
 }
 
