@@ -142,16 +142,25 @@ export async function mirrorCatalog(force = false): Promise<string | null> {
   if (head.status === 204) return 'same';
   const version = head.headers.get('x-catalog-version') ?? '';
   const text = await head.text();
-  await tx(async (c) => {
-    // The JSON goes over the wire ONCE, into a temporary table the statements below read (five copies of ~900 KB in
-    // one transaction made the pooler drop the connection).
-    // In 64 KB pieces: Supabase's pooler drops the connection on one ~900 KB message.
-    await c.query('CREATE TEMP TABLE _mirror_parts (i int, t text) ON COMMIT DROP');
+  // In 64 KB pieces into a plain staging table (Supabase's pooler dropped the connection both on one ~900 KB
+  // message and on a temporary table), each piece its own statement outside the transaction.
+  let step = 'stage';
+  try {
+    await q('CREATE TABLE IF NOT EXISTS mirror_parts (i int PRIMARY KEY, t text NOT NULL)');
+    await q('DELETE FROM mirror_parts');
     const PART = 64_000;
     for (let i = 0, n = 0; i < text.length; i += PART, n++) {
-      await c.query('INSERT INTO _mirror_parts VALUES ($1, $2)', [n, text.slice(i, i + PART)]);
+      step = `part ${n}`;
+      await q('INSERT INTO mirror_parts VALUES ($1, $2)', [n, text.slice(i, i + PART)]);
     }
-    await c.query(`CREATE TEMP TABLE _mirror ON COMMIT DROP AS SELECT string_agg(t, '' ORDER BY i)::jsonb AS j FROM _mirror_parts`);
+  } catch (e) {
+    console.error('mirror: staging failed at', step, e);
+    throw e;
+  }
+  await tx(async (c) => {
+    await c.query(`CREATE TABLE IF NOT EXISTS mirror_json (id int PRIMARY KEY, j jsonb NOT NULL)`);
+    await c.query(`INSERT INTO mirror_json (id, j) SELECT 1, string_agg(t, '' ORDER BY i)::jsonb FROM mirror_parts
+                   ON CONFLICT (id) DO UPDATE SET j = EXCLUDED.j`);
     for (const table of MIRROR_TABLES) {
       const cols = (
         await c.query<{ column_name: string }>(
@@ -167,7 +176,7 @@ export async function mirrorCatalog(force = false): Promise<string | null> {
         )
       ).rows.map((r) => r.attname);
       const list = cols.map((x) => `"${x}"`).join(', ');
-      const src = `jsonb_populate_recordset(NULL::${table}, (SELECT j -> '${table}' FROM _mirror))`;
+      const src = `jsonb_populate_recordset(NULL::${table}, (SELECT j -> '${table}' FROM mirror_json WHERE id = 1))`;
       if (table === 'case_items') {
         await c.query(`DELETE FROM case_items WHERE case_id IN (SELECT DISTINCT case_id FROM ${src})`);
         await c.query(`INSERT INTO case_items (${list}) SELECT ${list} FROM ${src} ON CONFLICT DO NOTHING`);
