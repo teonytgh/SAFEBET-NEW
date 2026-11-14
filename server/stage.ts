@@ -89,13 +89,25 @@ export async function takeTestCoins(userId: number) {
 
 const prodUrl = () => (env('PROD_URL') ?? 'https://safebet.teonytofficial.workers.dev').replace(/\/$/, '');
 
+/**
+ * Production as a service binding (wrangler.test.jsonc `services` → PROD): a Worker can't fetch another Worker of
+ * the same account over its workers.dev address (Cloudflare refuses it), so the test Worker calls production directly.
+ */
+let prodService: { fetch(req: Request): Promise<Response> } | null = null;
+export function useProdService(s: { fetch(req: Request): Promise<Response> } | null) {
+  prodService = s;
+}
+
 async function prodFetch(path: string): Promise<Response | null> {
   const key = env('MIRROR_KEY');
   if (!key) return null;
   try {
-    const r = await fetch(`${prodUrl()}${path}`, { headers: { 'x-mirror-key': key } });
+    const req = new Request(`${prodUrl()}${path}`, { headers: { 'x-mirror-key': key } });
+    const r = prodService ? await prodService.fetch(req) : await fetch(req);
+    if (!r.ok) console.error('mirror: production answered', r.status, path);
     return r.ok ? r : null;
-  } catch {
+  } catch (e) {
+    console.error('mirror: production unreachable', e);
     return null;
   }
 }

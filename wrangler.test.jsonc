@@ -20,6 +20,8 @@
     { "tag": "v1", "new_sqlite_classes": ["LiveHub"] },
     { "tag": "v2", "new_sqlite_classes": ["GameRoom"] }
   ],
+  // Production, called directly (a Worker can't fetch another Worker of the account over workers.dev).
+  "services": [{ "binding": "PROD", "service": "safebet" }],
   "placement": { "region": "aws:eu-north-1" },
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {

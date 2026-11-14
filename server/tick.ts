@@ -97,8 +97,8 @@ export async function runTick() {
   });
   // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
   await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
-  // Тест-сервер: production's catalog every 5 minutes (only when its version moved).
-  const mirror = isTestStage() && new Date().getUTCMinutes() % 5 === 0
+  // Тест-сервер: production's catalog at every tick — every 5 minutes there (only when its version moved).
+  const mirror = isTestStage()
     ? await job('mirror', async () => {
         const v = await mirrorCatalog();
         if (v && v !== 'same') await bumpCatalogVersion();

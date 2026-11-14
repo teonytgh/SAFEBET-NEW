@@ -15,6 +15,7 @@ import { SkyRoom } from '../server/rooms/sky';
 import { SquidRoom } from '../server/rooms/squid';
 import type { RoomLogic, RoomSocket } from '../server/rooms/types';
 import { useImageStore } from '../server/storage';
+import { useProdService } from '../server/stage';
 import { runTick } from '../server/tick';
 
 interface KV {
@@ -43,6 +44,8 @@ const room = (env: Env, name: string) => env.ROOMS.get(env.ROOMS.idFromName(name
 
 function setup(env: Env) {
   useEnv(env);
+  // Тест-сервер: production as a service binding (wrangler.test.jsonc), for the catalog and LIVE mirror.
+  useProdService((env.PROD as { fetch(req: Request): Promise<Response> } | undefined) ?? null);
   useOnline(() => hub(env).online());
   useRooms({
     send: (name, msg) => room(env, name).send(name, msg),
