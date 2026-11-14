@@ -1099,3 +1099,11 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (`TICKET_TTL_MS`) and the app reuses it (`cachedTicket` in src/lib/live.ts, dropped when a socket never opened),
   `me` refetches on return/open only if older than 20 s (`refreshMe`), the withdrawal poll is 2 min with the socket
   (30 s without), the gate is fresh for 15 s. It saves maybe a quarter; the real fix is still Workers Paid.
+- Тест-сервер mirror, lessons (2026-11-14): a Worker can't fetch another Worker of the same account over workers.dev —
+  the test Worker reaches production through a service binding (`services` → PROD in wrangler.test.jsonc,
+  `useProdService`). Supabase's transaction pooler dropped the connection on one ~900 KB message and on a TEMP table:
+  the catalog is staged in 64 KB pieces into the plain tables `mirror_parts` → `mirror_json` (test database only),
+  then upserted. The test tick (every 5 min) mirrors whenever production's `catalog_version` moved. Meme cases
+  (Вась 25, Птичка 55, Верити 129, Медведь 239, Котость 449, theme «Мемные») and the partner case Гехор 89
+  («Партнёры») live in `20261214100000_meme_cases_admin_snapshot.sql` — on the test server only until the owner says
+  «на прод» (then add the file to autoMigrate's MIGRATIONS).
