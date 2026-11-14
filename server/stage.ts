@@ -145,7 +145,13 @@ export async function mirrorCatalog(force = false): Promise<string | null> {
   await tx(async (c) => {
     // The JSON goes over the wire ONCE, into a temporary table the statements below read (five copies of ~900 KB in
     // one transaction made the pooler drop the connection).
-    await c.query('CREATE TEMP TABLE _mirror ON COMMIT DROP AS SELECT $1::jsonb AS j', [text]);
+    // In 64 KB pieces: Supabase's pooler drops the connection on one ~900 KB message.
+    await c.query('CREATE TEMP TABLE _mirror_parts (i int, t text) ON COMMIT DROP');
+    const PART = 64_000;
+    for (let i = 0, n = 0; i < text.length; i += PART, n++) {
+      await c.query('INSERT INTO _mirror_parts VALUES ($1, $2)', [n, text.slice(i, i + PART)]);
+    }
+    await c.query(`CREATE TEMP TABLE _mirror ON COMMIT DROP AS SELECT string_agg(t, '' ORDER BY i)::jsonb AS j FROM _mirror_parts`);
     for (const table of MIRROR_TABLES) {
       const cols = (
         await c.query<{ column_name: string }>(
