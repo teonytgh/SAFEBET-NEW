@@ -100,7 +100,10 @@ export function useProdService(s: { fetch(req: Request): Promise<Response> } | n
 
 async function prodFetch(path: string): Promise<Response | null> {
   const key = env('MIRROR_KEY');
-  if (!key) return null;
+  if (!key) {
+    console.error('mirror: no MIRROR_KEY on this Worker');
+    return null;
+  }
   try {
     const req = new Request(`${prodUrl()}${path}`, { headers: { 'x-mirror-key': key } });
     const r = prodService ? await prodService.fetch(req) : await fetch(req);
@@ -140,6 +143,9 @@ export async function mirrorCatalog(force = false): Promise<string | null> {
   const version = head.headers.get('x-catalog-version') ?? '';
   const text = await head.text();
   await tx(async (c) => {
+    // The JSON goes over the wire ONCE, into a temporary table the statements below read (five copies of ~900 KB in
+    // one transaction made the pooler drop the connection).
+    await c.query('CREATE TEMP TABLE _mirror ON COMMIT DROP AS SELECT $1::jsonb AS j', [text]);
     for (const table of MIRROR_TABLES) {
       const cols = (
         await c.query<{ column_name: string }>(
@@ -155,10 +161,10 @@ export async function mirrorCatalog(force = false): Promise<string | null> {
         )
       ).rows.map((r) => r.attname);
       const list = cols.map((x) => `"${x}"`).join(', ');
-      const src = `jsonb_populate_recordset(NULL::${table}, $1::jsonb -> '${table}')`;
+      const src = `jsonb_populate_recordset(NULL::${table}, (SELECT j -> '${table}' FROM _mirror))`;
       if (table === 'case_items') {
-        await c.query(`DELETE FROM case_items WHERE case_id IN (SELECT DISTINCT case_id FROM ${src})`, [text]);
-        await c.query(`INSERT INTO case_items (${list}) SELECT ${list} FROM ${src} ON CONFLICT DO NOTHING`, [text]);
+        await c.query(`DELETE FROM case_items WHERE case_id IN (SELECT DISTINCT case_id FROM ${src})`);
+        await c.query(`INSERT INTO case_items (${list}) SELECT ${list} FROM ${src} ON CONFLICT DO NOTHING`);
         continue;
       }
       if (!keys.length) continue;
@@ -166,7 +172,6 @@ export async function mirrorCatalog(force = false): Promise<string | null> {
       await c.query(
         `INSERT INTO ${table} (${list}) SELECT ${list} FROM ${src}
          ON CONFLICT (${keys.map((k) => `"${k}"`).join(', ')}) DO ${set ? `UPDATE SET ${set}` : 'NOTHING'}`,
-        [text],
       );
     }
     await c.query(`INSERT INTO settings (key, value) VALUES ('mirror_version', to_jsonb($1::text)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [version]);
