@@ -40,6 +40,9 @@ export interface UserRow {
   /** Iteration 32 (absent until its migration ran): quest tickets and the Meowl tour (done or skipped). */
   tickets?: number;
   onboarded_at?: string | null;
+  /** «Ежедневный вход» (shared/daily.ts). */
+  login_streak?: number;
+  login_day?: number | null;
   /** The achievement title worn next to the name (shared/achievements.ts). */
   ach_title?: string | null;
   /** Настройки → «Скрыть свою статистику». */
