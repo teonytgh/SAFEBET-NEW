@@ -1162,3 +1162,14 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   chip gives way, its number ellipsizes), «Пополнить» becomes «+» under 400 px, the gear hides under 350 px. Cause: a
   long balance next to «Пополнить» made the header 6–13 px wider than the phone. Checked with a Playwright sweep of 19
   pages × iPhone 13 / Galaxy S9+ / iPhone SE (scrollWidth vs clientWidth + every element past the edge).
+- 2026-11-16 (the owner's BrainrotFarm upgrader screenshots: «так, но под свой; пшеницу убрать — наша марка; кружок
+  сияет, как новая машина»; «звуки тапа, когда трогаешь кейс или листаешь — убери»; «тяжёлый вес, чтоб нормально
+  листался»; «временно отключи у всех зимний стиль»). v3 dial: an outer rim of fine white ticks, a thick bezel in dark car
+  paint (a conic paint in `.uring__track`, the reflections in `.uring__bezel` on top, a sheen crossing it once when a spin
+  starts and on the result), the chance arc running inside the bezel, a perforated grille in the middle with a ring of
+  hair ticks and our BC mark pressed faintly into it (`.uring__logo`, grayscale 13 %), «—» while empty. Slots: «Твой
+  вклад» / «Цель» on top, our mascot Sammyni's silhouette on the stage with ember chevrons down (stake) / gold up
+  (target), «Выбрать из инвентаря» / «Выбрать цель» under it. Press sounds, haptics and the ripple now fire on «click»
+  (`feedback.ts`, `motion.ts`), so a finger that starts a scroll makes no sound; case cards are silent. Under v3 blocks no
+  longer rise in on scroll (`installMotion` returns early) and the first screen only fades in (0.22 s) — a solid page.
+  Winter is paused for everybody: `var WINTER = false` in index.html (true brings it back until 15 Jan).

@@ -343,7 +343,7 @@ export function Upgrader() {
           <Slot
             brainrot={result?.win && !stake ? result.target : target}
             won={!!won && !stake}
-            emptyText={stake ? 'выбери, во что прокачать' : 'появится после выбора ставки'}
+            emptyText={stake ? 'Выбрать цель' : 'Сначала выбери вклад'}
             active={tab === 'targets'}
             onClick={() => setTab('targets')}
             onClear={!busy && target ? () => setTargetId(null) : undefined}
@@ -562,7 +562,7 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
           </>
         ) : (
           <>
-            <b className="slot__title">Твоя ставка</b>
+            <b className="slot__title">Твой вклад</b>
             <small className="slot__sub">Выбрать из инвентаря</small>
           </>
         )}
@@ -590,17 +590,11 @@ function Ship({ kind, image, icon, count }: { kind: 'pad' | 'fly'; image: string
         <img className="ustage__art" src={image} alt="" decoding="async" />
       ) : (
         <span className="ustage__ghost">
-          {icon === 'plus' ? (
-            <svg viewBox="0 0 48 48" width="56" height="56">
-              <path d="M12 10l12 9 12-9M12 21l12 9 12-9M12 32l12 9 12-9" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 48 48" width="56" height="56">
-              <circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="5 5" />
-              <circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" strokeWidth="3" />
-              <circle cx="24" cy="24" r="2" fill="currentColor" />
-            </svg>
-          )}
+          {/* Our mascot's silhouette waits on the stage (v3, 2026-11-16) with chevrons: down = put yours in, up = aim. */}
+          <img className="ustage__sil" src="/brainrots/sammyni-fatini.webp" alt="" decoding="async" />
+          <svg className="ustage__chev" viewBox="0 0 48 48" width="58" height="58">
+            <path d={icon === 'plus' ? 'M12 9l12 9 12-9M12 20l12 9 12-9M12 31l12 9 12-9' : 'M12 39l12-9 12 9M12 28l12-9 12 9M12 17l12-9 12 9'} fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </span>
       )}
       {count > 1 && <span className="ustage__count">×{count}</span>}

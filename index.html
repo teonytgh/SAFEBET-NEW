@@ -38,7 +38,9 @@
         // Настройки → «Зимняя тема» (brainrotcrash:winter = off) brings the usual look and music back on this device.
         var winterOff = false;
         try { winterOff = localStorage.getItem('brainrotcrash:winter') === 'off'; } catch (e) {}
-        if (Date.now() < Date.UTC(2027, 0, 14, 21) && !winterOff) root.dataset.season = 'winter';
+        // Paused for everybody (2026-11-16, the owner: «временно отключи у всех зимний стиль») — set WINTER = true to bring it back.
+        var WINTER = false;
+        if (WINTER && Date.now() < Date.UTC(2027, 0, 14, 21) && !winterOff) root.dataset.season = 'winter';
         if (root.dataset.ui === 'nova') return; // «Nova»: one look for everybody, no themes or seasons
         if (theme === 'autumn' || theme === 'halloween') delete root.dataset.skin;
         if (theme === 'halloween') {

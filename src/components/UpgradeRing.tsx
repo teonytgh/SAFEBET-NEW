@@ -206,7 +206,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
         {art === 'crash' && <img className="uring__logo" src="/logo-bc-256.webp" alt="" aria-hidden="true" />}
         {/* v3 (2026-11-15): the result as one big word over the chance — «СУПЕР!» / «МИМО» — then the line under it. */}
         <span className={cx('uring__chance', result && 'uring__word')} aria-live="polite">
-          {result === 'win' ? 'СУПЕР!' : result === 'lose' ? 'МИМО' : shownChance === null ? (art === 'crash' ? '0%' : '—') : formatChance(shownChance)}
+          {result === 'win' ? 'СУПЕР!' : result === 'lose' ? 'МИМО' : shownChance === null ? '—' : formatChance(shownChance)}
         </span>
         <span className="uring__label">
           {result === 'win'

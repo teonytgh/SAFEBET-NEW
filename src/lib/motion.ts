@@ -15,6 +15,9 @@ const calm = () =>
 export function installMotion() {
   if (typeof window === 'undefined') return;
   installRipple();
+  // v3 (2026-11-16, the owner: «тяжёлый вес, чтоб нормально листался»): blocks no longer rise in while you scroll —
+  // the page is solid and scrolls like a native list. Only the first screen's cascade (CSS) stays.
+  if ('v3' in document.documentElement.dataset) return;
   if (!('IntersectionObserver' in window) || !('MutationObserver' in window)) return;
 
   const seen = new WeakSet<Element>();
@@ -72,8 +75,9 @@ export function installMotion() {
 }
 
 function installRipple() {
+  // On «click» (a real tap), never on a finger that only starts a scroll.
   document.addEventListener(
-    'pointerdown',
+    'click',
     (e) => {
       if (calm()) return;
       const el = (e.target as Element | null)?.closest?.<HTMLElement>(RIPPLE);

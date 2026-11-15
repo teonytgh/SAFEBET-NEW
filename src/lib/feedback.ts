@@ -13,13 +13,16 @@ const SOFT = '[role="tab"], [role="radio"], [role="switch"], .chip, .tabs__tab, 
  */
 export function installPressFeedback() {
   let last = 0;
+  // On «click», not «pointerdown» (2026-11-16, the owner: «когда трогаешь кейс или листаешь — звуки тапа, убери»): a
+  // finger that starts a scroll on a button no longer clicks — the browser sends «click» only for a real tap. Case
+  // cards stay silent (the case page has its own sounds).
   document.addEventListener(
-    'pointerdown',
+    'click',
     (e) => {
       const el = (e.target as Element | null)?.closest?.(PRESSABLE);
       if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
       // The bottom bar plays its own liquid drop (BottomNav).
-      if (el.closest('.tabbar')) return;
+      if (el.closest('.tabbar, .case-card')) return;
       const now = performance.now();
       if (now - last < 70) return;
       last = now;
