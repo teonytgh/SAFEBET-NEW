@@ -63,6 +63,18 @@ Load the matching skill (Skill tool) before doing the work, every time:
 - before saying «готово» → `verification-before-completion`
 - 3D graphics → Blender (MCP server `blender`, see below)
 
+Installed 2026-11-15 (the owner: «всех установи… автоматически применялся каждом чате»), also in `.claude/skills/`
+and loaded in every session of this repo: ui-ux-pro-max set (ui-ux-pro-max, design, design-system, ui-styling, brand,
+banner-design, slides ← nextlevelbuilder/ui-ux-pro-max-skill); Cloudflare (cloudflare, wrangler, cf-cli, agents-sdk,
+durable-objects, workers-best-practices, workers-profiling, workers-development, web-perf, … ← cloudflare/skills) +
+`security-audit` (cloudflare/security-audit-skill); hyperframes set (heygen-com/hyperframes); Anthropic's (docx, xlsx,
+pptx, pdf, skill-creator, canvas-design, theme-factory, mcp-builder, claude-api, … ← anthropics/skills; its
+frontend-design/webapp-testing were skipped — ours stay); `playwright-cli` (microsoft/playwright-cli); `impeccable`
+(pbakaus/impeccable). Cybersecurity: 818 skills (mukul975/Anthropic-Cybersecurity-Skills) live in
+`.claude/skill-library/cybersecurity/` (NOT auto-listed — they'd fill every context) behind one `cybersecurity` skill that
+points to `INDEX.md`. All Apache-2.0/MIT, licenses kept in each folder. Use them by the same rule: Cloudflare/Workers work →
+`workers-best-practices` + `wrangler`; design → also `ui-ux-pro-max` / `impeccable`; security → `security-audit`.
+
 Skills live in `.claude/skills/` (frontend-design, ux-designer ← github.com/Kevinchamplin/claude-skills;
 design-review, tanstack-query, api-design-principles, code-review, technical-specification, playwright-testing
 (= its `playwright` plugin) ← github.com/secondsky/claude-skills; owasp-security, full-review, webapp-testing,
