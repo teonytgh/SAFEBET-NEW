@@ -40,6 +40,7 @@ import './styles/nova.css';
 import './styles/home2.css';
 import './styles/mail.css';
 import './styles/motion2.css';
+import './styles/fit.css';
 import { App } from './App';
 import { queryClient } from './api/queries';
 import { unlockAudioOnFirstTap } from './lib/sound';

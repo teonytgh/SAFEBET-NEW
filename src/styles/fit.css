@@ -1,0 +1,53 @@
+/*
+ * Fit the phone (2026-11-16, the owner: «с телефона экран вылетает за края»): the header was wider than a narrow phone
+ * — a long balance (47 761,48) next to «Пополнить» pushed the row 6–13 px past the edge, and the whole app could be
+ * dragged sideways. Loaded last, for every look.
+ */
+html {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+body {
+  max-width: 100%;
+}
+
+/* The header row shrinks instead of spilling: the chip gives way first, its number ellipsizes. */
+.topbar__inner > * {
+  flex-shrink: 0;
+}
+
+.topbar__inner,
+.topbar__inner > .balance-chip {
+  min-width: 0;
+}
+
+.topbar__inner > .balance-chip {
+  flex-shrink: 1;
+  overflow: hidden;
+}
+
+.balance-chip__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Narrow phones: «Пополнить» becomes the plain «+» (it still opens the deposit), the settings gear lives in the profile. */
+@media (max-width: 400px) {
+  :root:not(#fit1):not(#fit2):not(#fit3):not(#fit4) .balance-chip__cta {
+    display: none;
+  }
+
+  :root:not(#fit1):not(#fit2):not(#fit3):not(#fit4) .balance-chip--cta .balance-chip__plus {
+    width: 32px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 350px) {
+  :root:not(#fit1):not(#fit2):not(#fit3):not(#fit4) .topbar__inner > .topbar__settings {
+    display: none;
+  }
+}
