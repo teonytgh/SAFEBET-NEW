@@ -717,6 +717,19 @@
     max-height: 192px;
   }
 
+  /* The events row leaves the header (it would cover the sections): a dock in the bottom-right corner. */
+  @media (min-width: 760px) {
+    .ev-hud:not(.ev-hud--phone) {
+      top: auto;
+      bottom: 24px;
+      left: auto;
+      right: 92px;
+      max-width: calc(100vw - 420px);
+      transform: none;
+      justify-content: flex-end;
+    }
+  }
+
   &[data-layout='pc'] .lrail {
     background: oklch(0.17 0.006 285 / 0.96);
     border-right: 1px solid var(--line);
