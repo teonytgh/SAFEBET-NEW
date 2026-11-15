@@ -194,7 +194,7 @@ function MenuContent() {
             {games && (
               <div className="gmodes">
                 {games2.map((g) => (
-                  <a key={g.route} className="gmode" href={routeHref(g.route)} aria-current={route.name === g.route ? 'page' : undefined} onClick={closeMenu}>
+                  <a key={g.route} className="gmode" data-g={g.route} href={routeHref(g.route)} aria-current={route.name === g.route ? 'page' : undefined} onClick={closeMenu}>
                     <span className="gmode__glyph">
                       <Glyph name={ITEM_GLYPH[g.route] ?? 'dice'} size={24} />
                     </span>

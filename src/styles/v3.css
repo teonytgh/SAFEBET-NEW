@@ -444,13 +444,60 @@
     }
   }
 
-  /* Brainrot cards: the same spotlight, in the card's rarity colour. */
+  /* Brainrot cards (v3.1, the owner's «в дропе кейсов фон красиво»): the card is filled with its rarity — strong at the
+     top, sinking into the graphite at the bottom where the name and the price sit on the left; the dear ones carry a
+     thin lit edge. Inventory, case prizes, upgrade targets — every grid. */
   .bcard {
+    align-items: stretch;
+    gap: 2px;
+    padding: 6px 8px 9px;
+    border: 0;
     border-radius: 14px;
+    text-align: left;
     background:
-      radial-gradient(70% 55% at 50% 38%, var(--tier-soft, oklch(1 0 0 / 0.05)), transparent 74%),
-      radial-gradient(90% 30% at 50% 100%, oklch(0 0 0 / 0.35), transparent 70%),
-      var(--surface-1);
+      radial-gradient(70% 45% at 50% 34%, oklch(1 0 0 / 0.16), transparent 70%),
+      linear-gradient(180deg, color-mix(in oklch, var(--tier) 62%, oklch(0.2 0.01 285)) 0%, color-mix(in oklch, var(--tier) 22%, oklch(0.19 0.007 285)) 58%, var(--surface-1) 100%);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), inset 0 0 0 1px color-mix(in oklch, var(--tier) 40%, transparent);
+  }
+
+  .bcard::before {
+    display: none;
+  }
+
+  .bcard.tier-legendary,
+  .bcard.tier-mythic,
+  .bcard.tier-god,
+  .bcard.tier-secret {
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.22),
+      inset 0 0 0 1.5px color-mix(in oklch, var(--tier) 75%, white 10%),
+      0 10px 22px -14px var(--tier);
+  }
+
+  .bcard.is-selected {
+    box-shadow:
+      inset 0 0 0 2px var(--accent-top),
+      0 10px 24px -12px var(--accent-glow);
+  }
+
+  .bcard__art img {
+    max-width: 88%;
+    max-height: 88%;
+    filter: drop-shadow(0 8px 10px oklch(0 0 0 / 0.5));
+  }
+
+  .bcard__name {
+    min-height: 2.4em;
+    font: 800 11.5px/1.2 var(--font-body);
+    color: var(--text);
+  }
+
+  .bcard__price {
+    font-size: 12.5px;
+  }
+
+  .bcard__meta {
+    background: oklch(0.12 0.01 285 / 0.75);
   }
 
   /* ---------- Demo: a flask, never a word ---------- */
@@ -698,6 +745,313 @@
     box-shadow: inset 0 0 0 1px var(--line);
   }
 
+
+  /* ---------- v3.1 (2026-11-16): «Топ дроп дня» — a plate in the drop's rarity colour ---------- */
+  .topdrop.topdrop--v3 {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 42%;
+    align-items: end;
+    min-height: 118px;
+    width: 100%;
+    padding: 14px 14px 14px 16px;
+    border: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    isolation: isolate;
+    text-align: left;
+    color: oklch(0.99 0.004 80);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.14), 0 18px 34px -20px var(--tier, var(--accent));
+    animation: v3-top-in 0.7s var(--v3-ease) both;
+  }
+
+  .topdrop--v3:active {
+    transform: scale(0.985);
+  }
+
+  .topdrop__bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(70% 120% at 82% 50%, oklch(1 0 0 / 0.28), transparent 60%),
+      linear-gradient(115deg, oklch(0.2 0.02 285) 18%, color-mix(in oklch, var(--tier, var(--accent)) 70%, black) 58%, var(--tier, var(--accent)));
+  }
+
+  /* Our crash arrow, big, behind the brainrot — the brand mark doing the shevron's job. */
+  .topdrop__arrow {
+    position: absolute;
+    right: -4%;
+    top: 0;
+    width: 72%;
+    height: 100%;
+    fill: none;
+    stroke: oklch(1 0 0 / 0.22);
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .topdrop--v3 .topdrop__price {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 9px;
+    font: 800 14px/1 var(--font-display);
+    color: var(--gold);
+    background: oklch(0.12 0.01 285 / 0.72);
+  }
+
+  .topdrop--v3 .topdrop__art {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .topdrop--v3 .topdrop__art img {
+    width: auto;
+    max-width: 100%;
+    max-height: 104px;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 14px oklch(0 0 0 / 0.55));
+  }
+
+  .topdrop__faces {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 46px;
+    align-self: end;
+  }
+
+  .topdrop__face {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.45s var(--v3-ease), transform 0.45s var(--v3-ease);
+    pointer-events: none;
+  }
+
+  .topdrop__face.is-on {
+    opacity: 1;
+    transform: none;
+  }
+
+  .topdrop--v3 .topdrop__dot {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px oklch(1 0 0 / 0.85);
+  }
+
+  .topdrop__text {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+
+    & b {
+      overflow: hidden;
+      font: 900 16px/1.15 var(--font-display);
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & small {
+      overflow: hidden;
+      font: 700 12px/1.2 var(--font-body);
+      color: oklch(1 0 0 / 0.72);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* LIVE tiles: each drop under a spotlight in its rarity colour, its name under it. */
+  .live-strip {
+    --ld-size: 76px;
+  }
+
+  .ld {
+    position: relative;
+    height: calc(var(--ld-size) + 18px);
+    align-content: start;
+    padding: 6px 4px 4px;
+    overflow: hidden;
+    border-radius: 14px;
+    background:
+      radial-gradient(80% 60% at 50% 100%, color-mix(in oklch, var(--tier, var(--accent)) 26%, transparent), transparent 75%),
+      var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--tier-line, var(--line));
+  }
+
+  .ld::before {
+    content: '';
+    position: absolute;
+    inset: 0 18% 30%;
+    z-index: 0;
+    background: linear-gradient(180deg, color-mix(in oklch, var(--tier, var(--accent)) 55%, transparent), transparent 85%);
+    clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+    opacity: 0.75;
+  }
+
+  .ld .ld__art {
+    position: relative;
+    z-index: 1;
+    width: calc(var(--ld-size) - 22px);
+    height: calc(var(--ld-size) - 22px);
+    object-fit: contain;
+  }
+
+  .ld__name {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    font: 700 9.5px/1.15 var(--font-body);
+    color: var(--text-2);
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ld.is-new::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px var(--tier, var(--accent));
+    animation: v3-flash 0.9s var(--v3-ease) both;
+  }
+
+
+  /* ---------- v3.1: every game has its own colour (our palette) — menu tiles and the PC «Игры» panel ---------- */
+  [data-g] {
+    --g: var(--accent);
+  }
+
+  [data-g='upgrader'] { --g: oklch(0.68 0.21 38); }
+  [data-g='crash'] { --g: oklch(0.58 0.17 262); }
+  [data-g='mines'] { --g: oklch(0.6 0.22 22); }
+  [data-g='button'] { --g: oklch(0.62 0.22 345); }
+  [data-g='bottle'] { --g: oklch(0.64 0.13 185); }
+  [data-g='chests'] { --g: oklch(0.74 0.15 72); }
+  [data-g='fuse'] { --g: oklch(0.56 0.2 300); }
+  [data-g='dice'] { --g: oklch(0.66 0.14 232); }
+  [data-g='battle'] { --g: oklch(0.6 0.13 55); }
+
+  .gmodes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .gmode {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    align-content: space-between;
+    justify-items: start;
+    gap: 14px;
+    min-height: 96px;
+    padding: 10px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 14px;
+    color: oklch(0.99 0.004 80);
+    background:
+      radial-gradient(90% 70% at 80% 0%, oklch(1 0 0 / 0.22), transparent 60%),
+      linear-gradient(160deg, var(--g), color-mix(in oklch, var(--g) 35%, oklch(0.16 0.01 285)) 85%);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 10px 20px -14px var(--g);
+
+    &[aria-current='page'] {
+      box-shadow: inset 0 0 0 2px oklch(1 0 0 / 0.85), 0 10px 20px -12px var(--g);
+    }
+
+    &:active {
+      transform: scale(0.96);
+    }
+  }
+
+  .gmode__glyph {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    color: white;
+    background: oklch(1 0 0 / 0.16);
+    box-shadow: none;
+
+    & .g-fill {
+      opacity: 0.35;
+    }
+  }
+
+  .gmode__text {
+    display: grid;
+    gap: 2px;
+
+    & b {
+      overflow: visible;
+      font: 900 11px/1.1 var(--font-display);
+      letter-spacing: 0;
+      text-transform: uppercase;
+      text-overflow: clip;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    & small {
+      font: 600 10px/1.2 var(--font-body);
+      color: oklch(1 0 0 / 0.75);
+    }
+  }
+
+  .tnav__game .tnav__game-ico {
+    color: white;
+    background: linear-gradient(160deg, var(--g), color-mix(in oklch, var(--g) 40%, oklch(0.16 0.01 285)));
+  }
+
+  /* Case cards: the name on top, the chest on its stage, «N предм.» on the stage's floor, the price at the bottom. */
+  .case-card__count {
+    top: auto;
+    right: auto;
+    bottom: 52px;
+    left: 12px;
+    z-index: 2;
+  }
+
+  .case-card__name {
+    padding: 4px 6px 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    order: -1;
+    text-align: center;
+    font: 900 13px/1.15 var(--font-display);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
   /* ---------- PC layout ---------- */
   &[data-layout='pc'] .shell {
     grid-template-columns: 236px minmax(0, 1fr);
@@ -733,6 +1087,23 @@
   &[data-layout='pc'] .lrail {
     background: oklch(0.17 0.006 285 / 0.96);
     border-right: 1px solid var(--line);
+  }
+}
+
+@keyframes v3-top-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+    filter: brightness(1.8);
+  }
+}
+
+@keyframes v3-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 

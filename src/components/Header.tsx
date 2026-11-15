@@ -51,7 +51,7 @@ export function Header() {
         >
           <Coin size={18} />
           <span key={shown} className="balance-chip__value">
-            {formatCompactCoins(shown)}
+            {formatCompactCoins(shown >= 1000 ? Math.floor(shown) : shown)}
           </span>
           <span className="balance-chip__plus">
             <Icon name="plus" size={14} />

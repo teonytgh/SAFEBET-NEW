@@ -70,6 +70,7 @@ export function LiveDrops() {
         >
           <PlayerDot player={d.player} />
           <img className="ld__art" src={b.image} alt="" loading="lazy" decoding="async" draggable={false} />
+          <span className="ld__name">{b.name}</span>
           {atName(who[d.player.publicId ?? '']) && <span className="ld__nick">{atName(who[d.player.publicId ?? ''])}</span>}
         </button>
       ))}

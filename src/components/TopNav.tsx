@@ -70,7 +70,7 @@ export function TopNav() {
         {open && (
           <div className="tnav__panel" role="menu">
             {games.map((g) => (
-              <a key={g.route} role="menuitem" href={routeHref(g.route)} className="tnav__game" aria-current={route.name === g.route ? 'page' : undefined}>
+              <a key={g.route} role="menuitem" data-g={g.route} href={routeHref(g.route)} className="tnav__game" aria-current={route.name === g.route ? 'page' : undefined}>
                 <span className="tnav__game-ico">{ITEM_GLYPH[g.route] && <Glyph name={ITEM_GLYPH[g.route]!} size={24} />}</span>
                 <b>{g.label}</b>
                 <small>{g.hint}</small>

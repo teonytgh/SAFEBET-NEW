@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { useOnscreen } from '../components/CaseWalkers';
 import { Coin } from '../components/Coin';
@@ -196,41 +196,14 @@ export function Home() {
             <i /> LIVE
           </span>
           {drop?.brainrot ? (
-            <button
+            <TopDrop
               key={`${drop.brainrotId}-${drop.at}`}
-              type="button"
-              className={cx('topdrop', `tier-${tierOf(drop.brainrot.price)}`)}
-              onClick={() => openPlayer(drop.playerId)}
-              aria-label={`Топ дроп дня: ${drop.brainrot.name} у ${drop.player}. Открыть профиль`}
-            >
-              <span className="topdrop__art">
-                <svg className="topdrop__crown" viewBox="0 0 32 22" aria-hidden="true">
-                  <path d="M3 19 1.5 5.5l8 6L16 1.5l6.5 10 8-6L29 19Z" />
-                  <rect x="3" y="18" width="26" height="3.2" rx="1.2" />
-                </svg>
-                <span className="topdrop__halo" aria-hidden="true" />
-                <img src={drop.brainrot.image} alt="" />
-              </span>
-              <span className="topdrop__body">
-                <span className="topdrop__label">
-                  <Icon name="trophy" size={14} /> <span className="topdrop__label-text">Топ дроп дня</span>
-                </span>
-                <span className="topdrop__name">{drop.brainrot.name}</span>
-                <span className="topdrop__meta">
-                  <span className="topdrop__price">
-                    <Coin size={16} /> {formatCoins(drop.brainrot.price)}
-                  </span>
-                  <span className="topdrop__who">
-                    <PlayerDot player={{ publicId: drop.playerId, name: drop.player, photo: drop.photo ?? null }} className="topdrop__dot" />
-                    <span>
-                      {drop.player}
-                      {atName(who[drop.playerId ?? '']) && <small className="topdrop__nick"> {atName(who[drop.playerId ?? ''])}</small>}
-                    </span>
-                  </span>
-                </span>
-              </span>
-              <Icon name="chevronRight" size={20} className="topdrop__chev" />
-            </button>
+              name={drop.brainrot.name}
+              image={drop.brainrot.image}
+              price={drop.brainrot.price}
+              player={{ publicId: drop.playerId, name: drop.player, photo: drop.photo ?? null }}
+              nick={atName(who[drop.playerId ?? ''])}
+            />
           ) : (
             <a className="topdrop topdrop--empty" href={routeHref('upgrader')}>
               <span className="topdrop__art topdrop__art--empty">
@@ -363,5 +336,57 @@ export function Home() {
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * «Топ дроп дня» (2026-11-16, v3.1 — the owner's BrainrotFarm video: «обрати внимание на топ дроп дня и анимацию… свой
+ * аналог, наши цвета»): a wide plate filled with the drop's rarity colour, our crash arrow and rays behind the brainrot,
+ * the price in the corner. Every 4.5 s it turns between «who» (the player) and «what» (the brainrot) — one class
+ * flip, transform/opacity only; a fresh top drop lands with one flash. Paused while the app is hidden.
+ */
+function TopDrop({ name, image, price, player, nick }: { name: string; image: string; price: number; player: { publicId: string | null; name: string; photo: string | null }; nick: string | null }) {
+  const [face, setFace] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      if (!document.hidden) setFace((f) => 1 - f);
+    }, 4500);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <button
+      type="button"
+      className={cx('topdrop', 'topdrop--v3', `tier-${tierOf(price)}`)}
+      onClick={() => openPlayer(player.publicId)}
+      aria-label={`Топ дроп дня: ${name} у ${player.name}. Открыть профиль`}
+    >
+      <span className="topdrop__bg" aria-hidden="true">
+        <svg className="topdrop__arrow" viewBox="0 0 120 80" preserveAspectRatio="xMaxYMid slice">
+          <path d="M8 74 44 40l18 14 38-40" />
+          <path d="M82 14h18v18" />
+        </svg>
+      </span>
+      <span className="topdrop__price">
+        <Coin size={15} /> {formatCoins(price)}
+      </span>
+      <span className="topdrop__art">
+        <img src={image} alt="" decoding="async" />
+      </span>
+      <span className="topdrop__faces">
+        <span className={cx('topdrop__face', face === 0 && 'is-on')}>
+          <PlayerDot player={player} className="topdrop__dot" />
+          <span className="topdrop__text">
+            <b>{player.name}</b>
+            <small>{nick ? `${nick} · ` : ''}Топ дроп дня</small>
+          </span>
+        </span>
+        <span className={cx('topdrop__face', face === 1 && 'is-on')}>
+          <span className="topdrop__text">
+            <b>{name}</b>
+            <small>Топ дроп дня</small>
+          </span>
+        </span>
+      </span>
+    </button>
   );
 }

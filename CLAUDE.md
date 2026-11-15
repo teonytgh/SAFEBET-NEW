@@ -1147,3 +1147,18 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   Shown chance = rolled chance, as always. Demo is a flask icon everywhere (`DemoIcon` / `DemoTag` in DemoTag.tsx, the
   wallet switch's knob) — no «ДЕМО» word. Speed: the deposit, settings/fair and player sheets are lazy chunks mounted on
   first open (`Later` in App.tsx, prefetched when idle), main JS −13 KB gz; two meme case pictures re-encoded.
+- v3.1 (2026-11-16, the owner's second BrainrotFarm video: «топ дроп дня с анимацией… в дропе кейсов фон красиво…
+  другие дизайны… свой аналог, наши цвета, не копируй»). «Топ дроп дня» = `TopDrop` in Home.tsx: a wide plate filled
+  with the drop's rarity colour, our crash arrow drawn big behind the brainrot, the price chip in the corner; every 4.5 s
+  it turns between «who» (photo + name) and «what» (the brainrot) — one class flip, paused while hidden; a new top drop
+  lands with one flash. LIVE tiles: a spotlight cone in the rarity colour + the name under the art (`.ld__name`).
+  Brainrot cards (`.bcard`, every grid: case prizes, inventory, targets) are filled with their rarity, strong at the top
+  and sinking into graphite; legendary+ get a lit edge. Each game has its own colour (`data-g` on the menu's `.gmode`
+  and TopNav's tiles, `--g` per route in v3.css): upgrader ember, crash space blue, mines red, button magenta, bottle
+  teal, chests gold, fuse violet, dice sky, battles amber — gradient tiles with a white glyph. Case cards: the name on
+  top in capitals, «N предм.» on the stage's floor. Header chip drops the kopecks from 1 000 B.
+- Phone fit (2026-11-16, the owner: «с телефона экран вылетает за края», HOTFIXED ON PRODUCTION the same hour):
+  `src/styles/fit.css`, loaded last for every look — `html { overflow-x: clip }`, the header row shrinks (the balance
+  chip gives way, its number ellipsizes), «Пополнить» becomes «+» under 400 px, the gear hides under 350 px. Cause: a
+  long balance next to «Пополнить» made the header 6–13 px wider than the phone. Checked with a Playwright sweep of 19
+  pages × iPhone 13 / Galaxy S9+ / iPhone SE (scrollWidth vs clientWidth + every element past the edge).
