@@ -94,6 +94,7 @@ import m90 from '../netlify/database/migrations/20261212400000_deposit_promo_cod
 import m91 from '../netlify/database/migrations/20261212500000_mail.sql';
 import m92 from '../netlify/database/migrations/20261214100000_meme_cases_admin_snapshot.sql';
 import m93 from '../netlify/database/migrations/20261215100000_lift_chests.sql';
+import m94 from '../netlify/database/migrations/20261216100000_games_live.sql';
 
 export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261017150000_schema.sql', sql: m0 },
@@ -190,4 +191,5 @@ export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261212500000_mail.sql', sql: m91 },
   { name: '20261214100000_meme_cases_admin_snapshot.sql', sql: m92 },
   { name: '20261215100000_lift_chests.sql', sql: m93 },
+  { name: '20261216100000_games_live.sql', sql: m94 },
 ];
