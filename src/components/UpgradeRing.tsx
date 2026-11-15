@@ -204,14 +204,15 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       <div className="uring__core">
         {/* Crash: our BC mark in the middle (the owner's reference gauge), the chance under it. */}
         {art === 'crash' && <img className="uring__logo" src="/logo-bc-256.webp" alt="" aria-hidden="true" />}
-        <span className="uring__chance" aria-live="polite">
-          {shownChance === null ? (art === 'crash' ? '0%' : '—') : formatChance(shownChance)}
+        {/* v3 (2026-11-15): the result as one big word over the chance — «СУПЕР!» / «МИМО» — then the line under it. */}
+        <span className={cx('uring__chance', result && 'uring__word')} aria-live="polite">
+          {result === 'win' ? 'СУПЕР!' : result === 'lose' ? 'МИМО' : shownChance === null ? (art === 'crash' ? '0%' : '—') : formatChance(shownChance)}
         </span>
         <span className="uring__label">
           {result === 'win'
-            ? steel ? 'удачно' : 'выигрыш!'
+            ? 'брейнрот твой'
             : result === 'lose'
-              ? steel ? 'проигрыш' : 'не повезло'
+              ? 'ставка сгорела'
               : shownChance === null && art === 'crash'
                 ? idle ?? 'ожидание ставки'
                 : steel && shownChance !== null

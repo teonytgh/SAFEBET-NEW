@@ -1134,3 +1134,16 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   server, rules, routes, menu item and the hub's scheduled broadcasts are gone; its tables `lift_rounds|lift_bets` (same
   migration) stay as history, the danger zone still wipes `lift_bets`, and `LiveHub.alarm()` only clears a leftover
   `scheduled` key.
+- «v3» look (2026-11-15, the owner's BrainrotFarm video: «ультра красиво, как у них, но свой вариант… максимально быстро…
+  убери текст у демо, поставь значок»): `<html … data-v3>` in index.html + `src/styles/v3.css` (loaded last, under
+  `:root[data-v3]:not(#v3a):not(#v3b):not(#v3c)` — three ids beat Nova and winter; delete the attribute to get Nova back).
+  World: graphite floor, light as the material — every brainrot / chest stands in a pool of its rarity's colour; denser
+  (56 px header, 14 px body); browser surfaces themed. PC: the sidebar is gone, the sections sit in the header row
+  (`TopNav.tsx`: Главная · «Игры» panel of game tiles · Бонусы · Задания · Батл пасс · Розыгрыши · Рефералы · «Ещё» =
+  the menu drawer; `v3On()` in Header.tsx), the live column stays left. Upgrader: the rocket capsules are replaced by lit
+  stages (`Ship` in Upgrader.tsx now renders `.ustage`: light pool, floor shadow, big art; empty stake = violet chevrons,
+  empty target = a dashed aim), a thick gauge band (68–92 %) green for the chance on a dark-red rest, the result as one
+  word in the ring («СУПЕР!» / «МИМО» + «брейнрот твой» / «ставка сгорела»), a one-shot ray burst behind a won target.
+  Shown chance = rolled chance, as always. Demo is a flask icon everywhere (`DemoIcon` / `DemoTag` in DemoTag.tsx, the
+  wallet switch's knob) — no «ДЕМО» word. Speed: the deposit, settings/fair and player sheets are lazy chunks mounted on
+  first open (`Later` in App.tsx, prefetched when idle), main JS −13 KB gz; two meme case pictures re-encoded.

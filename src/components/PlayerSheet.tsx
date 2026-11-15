@@ -102,7 +102,7 @@ export function PlayerSheet() {
                     </span>
                   ))}
                 </div>
-                {items.some((i) => i.demo > 0) && <p className="hint hint--left">«ДЕМО» — выдано игроку для демо: играть можно, вывести нельзя.</p>}
+                {items.some((i) => i.demo > 0) && <p className="hint hint--left">Значок колбы — выдано игроку для демо: играть можно, вывести нельзя.</p>}
               </>
             ) : (
               <p className="hint hint--left">Пусто — всё продано или выведено.</p>

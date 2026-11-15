@@ -547,7 +547,7 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
     <div className="slot-wrap">
       <button
         type="button"
-        className={cx('slot slot--rocket', stake && 'slot--filled', top && `tier-${tierOf(top.price)}`, active && 'is-active', burnt && 'is-burnt', hidden && 'is-launched')}
+        className={cx('slot slot--rocket slot--stage', stake && 'slot--filled', top && `tier-${tierOf(top.price)}`, active && 'is-active', burnt && 'is-burnt', hidden && 'is-launched')}
         onClick={onClick}
         aria-label={stake ? `Ставка: ${formatCoins(stake.value)} B` : 'Твоя ставка: выбери до 5 своих брейнротов'}
       >
@@ -563,7 +563,7 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
         ) : (
           <>
             <b className="slot__title">Твоя ставка</b>
-            <small className="slot__sub">выбери до {MAX_ITEMS} своих брейнротов</small>
+            <small className="slot__sub">Выбрать из инвентаря</small>
           </>
         )}
       </button>
@@ -577,16 +577,33 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
 }
 
 /**
- * The slot's rocket capsule (2026-11-09, the owner: «ракетная капсула» instead of a competitor's arcade cabinet): the
- * brainrot sits behind the porthole (the art has a hole there), the stake stands on its launch pad, the target is
- * already lifting off. Art: scripts/blender/rocket_shell.py.
+ * The slot's stage (2026-11-15, «v3», the owner: «как у brainrotfarm, детализация»): the brainrot big on a lit stage —
+ * a light pool in its rarity colour behind it and a soft floor shadow; an empty stake shows a ghost with chevrons
+ * («put something here»), an empty target a dashed aim. Replaced the rocket capsules (rocket.css stays for history).
  */
 function Ship({ kind, image, icon, count }: { kind: 'pad' | 'fly'; image: string | null; icon: 'plus' | 'gauge'; count: number }) {
   return (
-    <span className={cx('ship', `ship--${kind}`, !image && 'is-empty')} aria-hidden="true">
-      <span className="ship__window">{image ? <img src={image} alt="" /> : <Icon name={icon} size={20} />}</span>
-      <img className="ship__hull" src={`/rocket/capsule-${kind}.webp`} alt="" decoding="async" />
-      {count > 1 && <span className="ship__count">×{count}</span>}
+    <span className={cx('ustage', kind === 'pad' ? 'ustage--stake' : 'ustage--target', !image && 'is-empty')} aria-hidden="true">
+      <span className="ustage__light" />
+      <span className="ustage__floor" />
+      {image ? (
+        <img className="ustage__art" src={image} alt="" decoding="async" />
+      ) : (
+        <span className="ustage__ghost">
+          {icon === 'plus' ? (
+            <svg viewBox="0 0 48 48" width="56" height="56">
+              <path d="M12 10l12 9 12-9M12 21l12 9 12-9M12 32l12 9 12-9" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 48 48" width="56" height="56">
+              <circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="5 5" />
+              <circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" strokeWidth="3" />
+              <circle cx="24" cy="24" r="2" fill="currentColor" />
+            </svg>
+          )}
+        </span>
+      )}
+      {count > 1 && <span className="ustage__count">×{count}</span>}
     </span>
   );
 }
@@ -606,7 +623,7 @@ function Slot({ brainrot, won, emptyText, active, onClick, onClear }: SlotProps)
     <div className="slot-wrap">
       <button
         type="button"
-        className={cx('slot slot--rocket', brainrot && `slot--filled tier-${tierOf(brainrot.price)}`, active && 'is-active', won && 'is-won')}
+        className={cx('slot slot--rocket slot--stage', brainrot && `slot--filled tier-${tierOf(brainrot.price)}`, active && 'is-active', won && 'is-won')}
         onClick={onClick}
         aria-label={brainrot ? `Цель: ${brainrot.name}` : `Цель: ${emptyText}`}
       >

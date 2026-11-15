@@ -2,6 +2,8 @@ import { Avatar } from './Avatar';
 import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
+import { DemoIcon } from './DemoTag';
+import { TopNav } from './TopNav';
 import { AutumnGarland } from './AutumnGarland';
 import { useEffect, useState } from 'react';
 import { useLayout } from '../store/layout';
@@ -12,6 +14,9 @@ import { toast } from '../store/toast';
 import { cx, formatCoins, formatCompactCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { openMenu, openSheet } from '../store/ui';
+
+/** «v3» look (2026-11-15): `<html data-v3>` in index.html. */
+export const v3On = () => typeof document !== 'undefined' && 'v3' in document.documentElement.dataset;
 
 export function Header() {
   const { user, maintenance } = useMe();
@@ -34,6 +39,8 @@ export function Header() {
           <Icon name="settings" size={20} />
         </button>
         <MailButton />
+        {/* v3 (2026-11-15): the PC sections live in the header row, BrainrotFarm-style; the sidebar is gone. */}
+        {mode === 'pc' && v3On() && <TopNav />}
         <button
           type="button"
           className={cx('balance-chip', !user.deposited && 'balance-chip--cta', demoMode && 'balance-chip--demo')}
@@ -97,8 +104,7 @@ function WalletSwitch({ demo }: { demo: boolean }) {
         }
       }}
     >
-      <span className="wallet-switch__knob" aria-hidden="true">{demo ? 'Д' : 'С'}</span>
-      <span className="wallet-switch__txt">{demo ? 'ДЕМО' : 'СВОИ'}</span>
+      <span className="wallet-switch__knob" aria-hidden="true">{demo ? <DemoIcon size={12} /> : <Coin size={14} />}</span>
     </button>
   );
 }

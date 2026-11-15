@@ -6,13 +6,14 @@ import { Glyph, type GlyphName } from './Glyph';
 import { MediaBadge } from './MediaBadge';
 import { Sheet } from './Sheet';
 import { useCatalog, useMe } from '../api/queries';
+import { DemoIcon } from './DemoTag';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { closeMenu, openSheet, useUi } from '../store/ui';
 import { useState } from 'react';
 
 /** Every stake game behind one «Игровые режимы» button (2026-11-09, the owner's reference): a 2-column grid. */
-const GAMES: { route: RouteName; label: string; hint: string }[] = [
+export const GAMES: { route: RouteName; label: string; hint: string }[] = [
   { route: 'upgrader', label: 'Апгрейд', hint: 'Улучшай брейнротов' },
   { route: 'crash', label: 'Краш', hint: 'Забери до взрыва' },
   { route: 'mines', label: 'Мины', hint: 'Обойди все мины' },
@@ -24,10 +25,10 @@ const GAMES: { route: RouteName; label: string; hint: string }[] = [
   { route: 'battle', label: 'Батлы', hint: 'Сражайся с игроками' },
 ];
 const GAME_ROUTES = new Set<RouteName>(GAMES.map((g) => g.route));
-const EARLY = new Set<RouteName>(['chests']);
+export const EARLY = new Set<RouteName>(['chests']);
 
 /** Our own icon per section (2026-11-10, the «Nova» redesign: custom icons instead of brainrot pictures). */
-const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
+export const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
   home: 'home',
   upgrader: 'upgrade',
   crash: 'crash',
@@ -152,7 +153,7 @@ function MenuContent() {
           <a className={cx('profile__coins', formatCoins(walletShown).length > 6 && 'is-long', formatCoins(walletShown).length > 9 && 'is-longer', user.walletMode === 'demo' && 'is-demo')} href={routeHref('profile')} onClick={closeMenu}>
             <Coin size={22} />
             {formatCoins(walletShown)}
-            {user.walletMode === 'demo' && <small className="profile__demo">ДЕМО</small>}
+            {user.walletMode === 'demo' && <small className="profile__demo" title="Демо-кошелёк"><DemoIcon size={12} /></small>}
           </a>
           <button type="button" className="btn btn--primary btn--sm" onClick={() => openSheet('deposit')} data-private="money">
             Пополнить

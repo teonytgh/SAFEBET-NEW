@@ -1,4 +1,4 @@
-import { openSheet } from './store/ui';
+import { openSheet, useUi } from './store/ui';
 import { useQuery } from '@tanstack/react-query';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
@@ -8,13 +8,10 @@ import { MachineFx, RitualFx } from './components/ritual/RitualFx';
 import { WhatsNew } from './components/WhatsNew';
 import { SpookyLayer } from './components/HalloweenArt';
 import { Spiders } from './components/Spiders';
-import { Suspense, lazy, useEffect, useRef } from 'react';
-import { DepositSheet } from './components/DepositSheet';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnlyScreen } from './components/GateScreen';
-import { Header } from './components/Header';
-import { PlayerSheet } from './components/PlayerSheet';
+import { Header, v3On } from './components/Header';
 import { PromoSheet } from './components/PromoSheet';
-import { FairSheet, SettingsSheet } from './components/SettingsSheet';
 import { NAV, SideMenu, Sidebar } from './components/SideMenu';
 import { LiveRail } from './components/LiveRail';
 import { steelSkin } from './lib/season';
@@ -68,6 +65,10 @@ const LOADERS = {
   pass: () => import('./pages/Pass'),
   ranks: () => import('./pages/Ranks'),
   legal: () => import('./pages/Legal'),
+  // Sheets (2026-11-15, speed): loaded on first open and prefetched when idle, not in the first bundle.
+  deposit: () => import('./components/DepositSheet'),
+  settings: () => import('./components/SettingsSheet'),
+  player: () => import('./components/PlayerSheet'),
 };
 const Admin = lazy(() => LOADERS.admin().then((m) => ({ default: m.Admin })));
 const Battles = lazy(() => LOADERS.battles().then((m) => ({ default: m.Battles })));
@@ -92,6 +93,20 @@ const Mail = lazy(() => LOADERS.mail().then((m) => ({ default: m.Mail })));
 const Achievements = lazy(() => LOADERS.achievements().then((m) => ({ default: m.Achievements })));
 const Pass = lazy(() => LOADERS.pass().then((m) => ({ default: m.Pass })));
 const Ranks = lazy(() => LOADERS.ranks().then((m) => ({ default: m.Ranks })));
+const DepositSheet = lazy(() => LOADERS.deposit().then((m) => ({ default: m.DepositSheet })));
+const SettingsSheet = lazy(() => LOADERS.settings().then((m) => ({ default: m.SettingsSheet })));
+const FairSheet = lazy(() => LOADERS.settings().then((m) => ({ default: m.FairSheet })));
+const PlayerSheet = lazy(() => LOADERS.player().then((m) => ({ default: m.PlayerSheet })));
+
+/** Mounts a lazy sheet the first time it is wanted and keeps it (its close animation and state stay as before). */
+function Later({ when, children }: { when: boolean; children: React.ReactNode }) {
+  const [on, setOn] = useState(when);
+  useEffect(() => {
+    if (when) setOn(true);
+  }, [when]);
+  return on ? <Suspense fallback={null}>{children}</Suspense> : null;
+}
+
 const Legal = lazy(() => LOADERS.legal().then((m) => ({ default: m.Legal })));
 
 function prefetchPages() {
@@ -180,6 +195,7 @@ function Shell() {
   const route = useRoute();
   const { mode } = useLayout();
   const steel = steelSkin();
+  const ui = useUi();
 
   useEffect(prefetchPages, []);
   // Background music is back (2026-11-08, the owner): the first CC0 playlist, its own switch in Настройки.
@@ -217,7 +233,7 @@ function Shell() {
       <AnnouncementBanner />
       <div className="shell">
         {mode === 'pc' && steel && <LiveRail />}
-        {mode === 'pc' && <Sidebar />}
+        {mode === 'pc' && !v3On() && <Sidebar />}
         <main className="page">
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
             <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
@@ -236,11 +252,19 @@ function Shell() {
       <RitualFx />
       <MachineFx />
       <SideMenu />
-      <DepositSheet />
+      <Later when={ui.sheet === 'deposit'}>
+        <DepositSheet />
+      </Later>
       <PromoSheet />
-      <SettingsSheet />
-      <FairSheet />
-      <PlayerSheet />
+      <Later when={ui.sheet === 'settings'}>
+        <SettingsSheet />
+      </Later>
+      <Later when={ui.sheet === 'fair'}>
+        <FairSheet />
+      </Later>
+      <Later when={!!ui.player}>
+        <PlayerSheet />
+      </Later>
       <WithdrawSheet />
       <WithdrawalWatcher />
       <SnapOverlay />
