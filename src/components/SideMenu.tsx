@@ -74,7 +74,6 @@ export const NAV: { route: RouteName; label: string; icon: IconName; soon?: bool
   { route: 'fuse', label: 'FUSE', icon: 'fuse', fresh: true },
   // «Ритуал» is hidden on purpose (2026-11-09, the owner hands out hints): a triple tap on Sammyni in the promo coupon.
   { route: 'bonuses', label: 'Бонусы', icon: 'gift' },
-  { route: 'mail', label: 'Почта', icon: 'mail' },
   { route: 'quests', label: 'Задания', icon: 'quests', fresh: true },
   { route: 'achievements', label: 'Достижения', icon: 'trophy', fresh: true },
   { route: 'pass', label: 'Батл пасс', icon: 'trophy', fresh: true },

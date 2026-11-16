@@ -126,8 +126,11 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       // The trail fades as the wheel slows (opacity — also on the compositor).
       if (trail.current) anims.current.push(trail.current.animate([{ opacity: 1 }, { opacity: 0.85, offset: 0.4 }, { opacity: 0 }], { duration: ms, easing: 'ease-in', fill: 'forwards' }));
       return new Promise((resolve) => {
+        // The animation's own clock (2026-11-16): a late first compositor frame must not end the spin early.
+        const flight = anims.current[0];
         const step = (now: number) => {
-          const t = Math.min(1, (now - started) / ms);
+          const ct = flight?.currentTime;
+          const t = Math.min(1, (typeof ct === 'number' ? ct : now - started) / ms);
           const a = from + (to - from) * spinAt(t);
           const speed = Math.min(1, (a - lastA) / Math.max(1, now - lastT) / top);
           lastA = a;
@@ -178,11 +181,6 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       <span className="uring__bezel" aria-hidden="true" />
       <span className="uring__arc" aria-hidden="true" />
       <span className="uring__trail" ref={trail} aria-hidden="true" />
-      {/* v3: a white dot at each end of the win zone (it grows with the chance, it can't be moved). */}
-      <span className="uring__ends" aria-hidden="true">
-        <i />
-        <i />
-      </span>
       <span className="uring__glow" aria-hidden="true" />
       <span className="uring__ticks" aria-hidden="true" />
       {steel ? (

@@ -1756,3 +1756,110 @@
     inset 0 1px 0 oklch(0.9 0.12 60 / 0.14),
     0 30px 80px -30px var(--tier);
 }
+
+/* ---------- v3.4 (2026-11-16, the owner: «не копируем — свой стиль», «баланс чётко», «кейсы жирнее, движения меньше»,
+   «дроп крутился без остановки») ---------- */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) {
+  /* The prize strip runs without a stop: two copies slide left by one copy's width, one linear CSS animation. The one
+     endless motion on the case page, asked for by the owner; transform only. */
+  .case-bay .case-strip.case-strip--run {
+    overflow: hidden;
+    padding: 6px 0;
+  }
+
+  .case-bay .case-strip--run .case-strip__track {
+    gap: 0;
+    animation: v3-strip-run var(--run, 20s) linear infinite !important;
+  }
+
+  .case-bay .case-strip--run .case-strip__item {
+    margin-right: 8px;
+  }
+
+  /* The ring is ours: no dots at the win zone's ends. */
+  .uring__ends {
+    display: none !important;
+  }
+
+  /* Home case cards: bigger, bolder, still — the chest fills its stage, the name and the price read at a glance, no
+     lift, no settling animation. */
+  .case-card,
+  .case-card:nth-child(2n) {
+    padding: 8px 8px 10px;
+    border-radius: 20px;
+    background:
+      radial-gradient(100% 60% at 50% 30%, oklch(0.6 0.2 34 / 0.12), transparent 70%),
+      var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    transform: none !important;
+    transition: none;
+  }
+
+  .case-card__stage {
+    aspect-ratio: 1 / 0.92;
+  }
+
+  .case-card__art {
+    animation: none !important;
+    transform: scale(1.12);
+  }
+
+  .case-card__name {
+    padding-top: 6px;
+    font-size: 14.5px;
+  }
+
+  .case-card__price {
+    min-height: 40px;
+    border-radius: 12px;
+    color: oklch(0.2 0.05 70);
+    background: linear-gradient(180deg, oklch(0.88 0.15 85), oklch(0.76 0.16 70));
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.4);
+    font-size: 16px;
+  }
+
+  .case-card__price .coin {
+    filter: none;
+  }
+
+  /* Header: the balance always reads in full — the logo and the gear give way first. */
+  .topbar__inner > .balance-chip {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+  .balance-chip__value {
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 16px;
+  }
+
+  /* «Почта» in «Бонусы». */
+  .bonus-alert--mail.is-hot {
+    box-shadow: inset 0 0 0 1.5px oklch(0.66 0.22 25);
+  }
+}
+
+@media (max-width: 430px) {
+  :root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .topbar__inner > .topbar__settings {
+    display: none;
+  }
+
+  :root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .topbar__logo {
+    flex-shrink: 1;
+    min-width: 40px;
+  }
+}
+
+@keyframes v3-strip-run {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* The «Новый / Редизайн» ribbon sits on the stage, under the name (it covered the name). */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .case-card__badge {
+  top: 40px;
+  left: 14px;
+  right: auto;
+}

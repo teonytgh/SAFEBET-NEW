@@ -50,7 +50,8 @@ const TEASE_BELOW = 0.45;
 export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 1.2, winIndex, step, durationMs, running, instant, ticks = true, onLanded }: Options) {
   const landed = useRef(onLanded);
   landed.current = onLanded;
-  const jitter = useRef((Math.random() - 0.5) * (step - 40));
+  // Where in the card the reel stops: a little off-centre, but inside the v3 frame (it was up to ±36 px).
+  const jitter = useRef((Math.random() - 0.5) * (step - 40) * 0.35);
 
   useEffect(() => {
     const el = track.current;
@@ -68,6 +69,7 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     const lensWidth = lensTrack?.parentElement?.clientWidth ?? 0;
     const lensAt = (x: number) => `translate3d(${lensWidth / 2 + (x - width / 2) * lensScale}px, 0, 0) scale(${lensScale})`;
     let anims: Animation[] = [];
+    let safety = 0;
     const place = (x: number, speed: number, sound: boolean, move = true) => {
       if (move) {
         el.style.transform = `translate3d(${x}px, 0, 0)`;
@@ -92,6 +94,7 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     const finish = () => {
       if (finished) return;
       finished = true;
+      window.clearTimeout(safety);
       cancelAnimationFrame(frame);
       place(end, 0, false);
       anims.forEach((a) => a.cancel());
@@ -119,18 +122,30 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     const opts: KeyframeAnimationOptions = { duration: durationMs, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'forwards' };
     anims = [el.animate([{ transform: 'translate3d(0px, 0, 0)' }, { transform: `translate3d(${end}px, 0, 0)` }], opts)];
     if (lensTrack) anims.push(lensTrack.animate([{ transform: lensAt(0) }, { transform: lensAt(end) }], opts));
+    // The clock is the animation's own (2026-11-16, the owner: «кейсы в конце падает в тайминге»): a busy first frame
+    // (64 cards' pictures decoding) starts the compositor's flight late, and a wall-clock timer then declared the
+    // landing while the reel was still a few cards away — the result jumped in. Now the loop reads the animation's
+    // currentTime and the landing waits for the animation to really finish (a late safety net only).
+    const flight = anims[0]!;
+    const clock = (now: number) => {
+      const ct = flight.currentTime;
+      return typeof ct === 'number' ? ct : now - started;
+    };
+    void flight.finished.then(finish, () => {});
+    safety = window.setTimeout(finish, durationMs + 4000);
     const loop = (now: number) => {
-      const t = Math.min(1, (now - started) / durationMs);
+      const t = Math.min(1, clock(now) / durationMs);
       const x = reelX(t, end);
       const speed = Math.abs(x - lastX) / Math.max(1, now - lastT) / topSpeed;
       lastX = x;
       lastT = now;
       place(x, speed, true, false);
-      if (t >= 1) finish();
-      else frame = requestAnimationFrame(loop);
+      if (t < 1) frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => {
+      finished = true;
+      window.clearTimeout(safety);
       cancelAnimationFrame(frame);
       anims.forEach((a) => a.cancel());
     };

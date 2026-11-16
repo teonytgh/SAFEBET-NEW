@@ -1,4 +1,4 @@
-import { sfx } from './sound';
+import { sfx, warmSounds } from './sound';
 import { haptic } from './telegram';
 
 const PRESSABLE = 'button, a[href], [role="tab"], [role="radio"], [role="switch"], summary, label.chip';
@@ -31,6 +31,8 @@ export function installPressFeedback() {
     },
     { capture: true, passive: true },
   );
+  // The recorded UI sounds start loading at the first touch, so the first real click already has them.
+  document.addEventListener('pointerdown', warmSounds, { once: true, passive: true });
   // iOS WebViews show :active (the pressed-in look) only when the page listens to touches.
   document.addEventListener('touchstart', () => {}, { passive: true });
 }

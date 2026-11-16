@@ -18,7 +18,8 @@ const USUAL = ['/music/arplands.mp3', '/music/champloo-loop.mp3'];
 /** Winter theme (2026-11-12): our own arrangements of public-domain carols — «Jingle Bells» and «We Wish You a Merry
  * Christmas» (scripts/music/carols.py); the usual playlist comes back with «Зимняя тема» off. */
 const PLAYLIST = winterSeason() ? ['/music/jingle-bells.mp3', '/music/we-wish.mp3'] : USUAL;
-const VOLUME = 0.18;
+/** Quiet, in the background (2026-11-16, the owner: «уменьши, чтоб не раздражал максимально»; was 0.18). */
+const VOLUME = 0.06;
 
 function readOn(): boolean {
   try {

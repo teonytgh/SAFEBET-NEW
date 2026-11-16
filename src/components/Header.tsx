@@ -38,7 +38,6 @@ export function Header() {
         <button type="button" className="icon-btn topbar__settings" aria-label="Настройки" onClick={() => openSheet('settings')}>
           <Icon name="settings" size={20} />
         </button>
-        <MailButton />
         {/* v3 (2026-11-15): the PC sections live in the header row, BrainrotFarm-style; the sidebar is gone. */}
         {mode === 'pc' && v3On() && <TopNav />}
         <button
@@ -143,24 +142,3 @@ function FullscreenButton() {
   );
 }
 
-/**
- * «Почта» (2026-11-12): an envelope by the settings; its edge glows red while a letter is unread or a gift waits,
- * with the count on it (the owner: «если что-то есть — горел край красным»).
- */
-function MailButton() {
-  const { mail } = useMe();
-  const unread = mail?.unread ?? 0;
-  const gifts = mail?.gifts ?? 0;
-  const hot = unread > 0 || gifts > 0;
-  const count = Math.max(unread, gifts);
-  return (
-    <a
-      href={routeHref('mail')}
-      className={cx('icon-btn topbar__mail', hot && 'is-hot', gifts > 0 && 'has-gift')}
-      aria-label={hot ? `Почта: ${gifts ? `подарков ${gifts}` : `новых писем ${unread}`}` : 'Почта'}
-    >
-      <Icon name="mail" size={20} />
-      {hot && <span className="topbar__mail-badge">{count > 9 ? '9+' : count}</span>}
-    </a>
-  );
-}

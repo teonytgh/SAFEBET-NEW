@@ -37,6 +37,8 @@ export function Bonuses() {
   const freeAt = me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0;
   const nickAt = s?.nick.readyAt ?? 0;
   const referralKeys = me.caseKeys.referral ?? 0;
+  const mailCount = Math.max(me.mail?.unread ?? 0, me.mail?.gifts ?? 0);
+  const mailHot = mailCount > 0;
   const pendingConsolations = s?.consolations ?? me.consolations.map((id) => ({ id, stake: 0 }));
 
   return (
@@ -48,6 +50,17 @@ export function Bonuses() {
         <p className="bonuses__lead">Бесплатные кейсы, кэшбэк и награды за друзей — всё в одном месте.</p>
       </header>
       <StartPath freeCase={catalog.cases.find((c) => c.kind === 'free')} />
+      {/* «Почта» lives here since 2026-11-16 (the owner: «почту с меню и возле профиля убери, поставь в бонусы»). */}
+      <a className={cx('bonus-alert bonus-alert--mail', mailHot && 'is-hot')} href={routeHref('mail')}>
+        <span className="bonus-alert__icon" aria-hidden="true">
+          <Icon name="mail" size={22} />
+        </span>
+        <span className="bonus-alert__text">
+          <b>Почта{mailCount > 0 ? ` · ${mailCount > 9 ? '9+' : mailCount}` : ''}</b>
+          <small>{(me.mail?.gifts ?? 0) > 0 ? 'Тебя ждёт подарок — забери' : (me.mail?.unread ?? 0) > 0 ? 'Новые письма' : 'Письма и подарки от Sammyni Fatini'}</small>
+        </span>
+        <Icon name="chevronRight" size={20} />
+      </a>
 
       {pendingConsolations.length > 0 && (
         <button type="button" className="bonus-alert" onClick={() => setConsolation(pendingConsolations[0]!.id)}>

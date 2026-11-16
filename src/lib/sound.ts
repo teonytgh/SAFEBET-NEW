@@ -67,6 +67,51 @@ function audio(): AudioContext | null {
   }
 }
 
+/**
+ * Recorded UI sounds (2026-11-16, the owner: «обычные звуки везде поменяй на качественные»): small WAVs rendered by
+ * scripts/music/ui_sounds.py (layered partials, a soft room). Loaded once, on the first sound; until a file is there
+ * (or if it fails) the old synthesised version plays instead. The upgrader's and the case reel's sounds don't use them.
+ */
+type SampleName = 'click' | 'cta' | 'soft' | 'tab' | 'coin' | 'cashout' | 'error';
+const SAMPLES: SampleName[] = ['click', 'cta', 'soft', 'tab', 'coin', 'cashout', 'error'];
+const buffers = new Map<SampleName, AudioBuffer>();
+let samplesLoading = false;
+
+function loadSamples(ac: AudioContext) {
+  if (samplesLoading) return;
+  samplesLoading = true;
+  for (const name of SAMPLES) {
+    fetch(`/sfx/${name}.wav`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => ac.decodeAudioData(b))
+      .then((buf) => buffers.set(name, buf))
+      .catch(() => {});
+  }
+}
+
+/** Plays a recorded sound; false when it isn't loaded yet (the caller falls back to the synth). */
+function sample(name: SampleName, vol = 1, detune = 0): boolean {
+  const ac = audio();
+  if (!ac) return true; // muted: nothing at all
+  loadSamples(ac);
+  const buf = buffers.get(name);
+  if (!buf) return false;
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  if (detune) src.playbackRate.value = 1 + (Math.random() - 0.5) * detune;
+  const gain = ac.createGain();
+  gain.gain.value = vol;
+  src.connect(gain).connect(dest(ac));
+  src.start();
+  return true;
+}
+
+/** Starts loading the recorded sounds early (the first tap), so the very first press already plays the good one. */
+export function warmSounds() {
+  const ac = audio();
+  if (ac) loadSamples(ac);
+}
+
 function noiseBuffer(ac: AudioContext): AudioBuffer {
   if (noise) return noise;
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
@@ -175,6 +220,7 @@ export interface WindLoop {
 export const sfx = {
   tap: () => {
     if (performance.now() - lastPress < 160) return;
+    if (sample('soft', 0.9, 0.06)) return;
     tone({ freq: 620, type: 'triangle', dur: 0.05, vol: 0.06 });
   },
   /**
@@ -184,6 +230,7 @@ export const sfx = {
    */
   press: (kind: 'click' | 'cta' | 'soft' = 'click') => {
     lastPress = performance.now();
+    if (sample(kind, 0.9, 0.05)) return;
     if (kind === 'cta') {
       tone({ freq: 340, to: 150, type: 'sine', dur: 0.075, vol: 0.085, attack: 0.002 });
       tone({ freq: 1180, to: 980, type: 'triangle', dur: 0.03, vol: 0.014, attack: 0.002, delay: 0.004 });
@@ -199,6 +246,7 @@ export const sfx = {
   /** The bottom bar's liquid glass moving to another tab: a soft water «bloop» (a quick rising sine + a tiny drip). */
   liquid: () => {
     lastPress = performance.now();
+    if (sample('tab', 0.8, 0.04)) return;
     tone({ freq: 260, to: 720, type: 'sine', dur: 0.11, vol: 0.07 });
     tone({ freq: 900, to: 1400, type: 'sine', dur: 0.05, vol: 0.025, delay: 0.07 });
   },
@@ -368,6 +416,7 @@ export const sfx = {
     tone({ freq: 1700, type: 'square', dur: 0.02, vol: 0.025 });
   },
   coin: () => {
+    if (sample('coin', 0.75, 0.04)) return;
     tone({ freq: 1320, type: 'triangle', dur: 0.08, vol: 0.08 });
     tone({ freq: 1980, type: 'triangle', dur: 0.14, vol: 0.07, delay: 0.07 });
   },
@@ -426,8 +475,8 @@ export const sfx = {
     burst({ dur: 0.9, vol: 0.35, from: 1800, to: 60 });
     tone({ freq: 120, to: 40, type: 'sine', dur: 0.7, vol: 0.25 });
   },
-  cashout: () => [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.12, vol: 0.04, delay: i * 0.05 })),
-  error: () => tone({ freq: 200, type: 'square', dur: 0.12, vol: 0.05 }),
+  cashout: () => sample('cashout', 0.8) || [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.12, vol: 0.04, delay: i * 0.05 })),
+  error: () => sample('error', 0.75) || tone({ freq: 200, type: 'square', dur: 0.12, vol: 0.05 }),
   /** The case gathering power before it bursts open: a rising hum and a swelling hiss. */
   charge: (seconds: number, delay = 0, out?: AudioNode) => {
     tone({ freq: 110, to: 440, type: 'sawtooth', dur: seconds, vol: 0.035, delay, out });

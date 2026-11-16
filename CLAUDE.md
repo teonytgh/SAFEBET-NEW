@@ -1203,3 +1203,18 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   reel under v3 has no lens or garland: the same rarity plates, a lit white frame in the middle instead of the line;
   the win card is warm. Home: «Старт» moved to «Бонусы» (top), «Зови друзей» (`InviteCard onRefs`, no stats row) to
   «Рефералы» (top).
+- v3.4 (2026-11-16, the owner: «не копируем, свой стиль», «кейсы в конце падают в тайминге», «обычные звуки — качественные,
+  апгрейдер и кейс не трогай», «почту — в бонусы», «баланс чётко», «кейсы на главной жирнее, движения меньше», «дроп
+  крутился без остановки», «музыку тише»). Ring: the white end dots are gone (ours, not the reference's). Case opening
+  fix: the result used to jump in while the reel was still 1–2 cards away — the compositor's flight started late (the
+  first frame decodes 64 pictures) and a wall-clock timer ended it; `useReelSpin` now reads the animation's own
+  `currentTime` and lands on `animation.finished` (a +4 s safety timer only); `UpgradeRing` reads the same clock; the
+  stop jitter is ±13 px so the drop sits inside the v3 frame. UI sounds: real samples `public/sfx/*.wav` (click, cta,
+  soft, tab, coin, cashout, error; 32 kHz, our own synthesis in `scripts/music/ui_sounds.py` — layered partials and a
+  soft room), played by `sample()` in sound.ts for `press`/`tap`/`liquid`/`coin`/`cashout`/`error`, loaded at the first
+  touch (`warmSounds`), the old synth as the fallback; the upgrader's and the reels' sounds unchanged. Background music
+  `VOLUME` 0.06 (was 0.18). «Почта» left the menu and the header — a row on top of «Бонусы» (count, red edge while
+  something waits). Header (v3): the balance never shrinks or ellipsizes; under 430 px the gear hides (settings stay in
+  the profile). Home case cards (v3): bigger art (scale 1.12), bolder name, a solid gold price plate, no lift / settle
+  animation; the «Новый» ribbon sits on the stage. Case page strip: `PrizeCarousel` runs without a stop — two copies, one
+  linear CSS animation (`v3-strip-run`, 2.2 s per prize, `--run`), the one endless motion on that page, at the owner's word.
