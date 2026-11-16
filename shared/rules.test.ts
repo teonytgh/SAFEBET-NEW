@@ -42,9 +42,9 @@ describe('payout', () => {
 });
 
 describe('upgrader', () => {
-  it('chance is the price ratio times the 80 % payback (the shown chance is the rolled one)', () => {
-    expect(upgradeChance(50, 100)).toBeCloseTo(0.5 * UPGRADE_RTP, 10);
-    expect(UPGRADE_RTP).toBe(0.8);
+  it('chance is the plain price ratio — 50 B at a 100 B target is 50 % (no commission since 2026-11-16)', () => {
+    expect(UPGRADE_RTP).toBe(1);
+    expect(upgradeChance(50, 100)).toBeCloseTo(0.5, 10);
   });
 
   it('targets are strictly more expensive', () => {

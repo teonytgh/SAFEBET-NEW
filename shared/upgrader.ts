@@ -14,11 +14,13 @@ export const MIN_UPGRADE_STAKE = 0.01;
 export const MAX_UPGRADE_CHANCE = 0.75;
 
 /**
- * What an upgrade pays back on average: its chance is the stake/target price ratio times this, so the house keeps
- * 20 % (iteration 38; 12 % before). The chance on the ring IS the chance the server rolls — the commission makes the
- * green sector smaller, it is never a hidden number.
+ * What an upgrade pays back on average: its chance is the stake/target price ratio times this. 1 since 2026-11-16 (the
+ * owner: «честный по своим шансам — поставил на 50, сделал x2, получил 100»): no commission, 50 B → a 100 B target is
+ * exactly 50 %. (Iteration 38 – 2026-11-16 it was 0.8, before that 0.88.) With no edge the upgrader pays nothing it
+ * hasn't earned: it is out of RevShare, quests tickets, pass XP and wagering (see CLAUDE.md). The chance on the ring IS
+ * the chance the server rolls.
  */
-export const UPGRADE_RTP = 0.8;
+export const UPGRADE_RTP = 1;
 
 /**
  * Small stakes can't aim at anything (2026-11-04, the owner: a 9 B glove at a 200 000 B brainrot still had a chance —

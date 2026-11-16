@@ -23,7 +23,7 @@ export const passXpFor = (level: number) => 120 + 10 * (level - 1);
 export const PASS_XP_TOTAL = Array.from({ length: PASS_LEVELS }, (_, i) => passXpFor(i + 1)).reduce((a, b) => a + b, 0);
 
 /** XP per 1 B staked, by game: the 6 % games give half (their edge pays half as much). */
-export const PASS_XP_PER_B: Record<string, number> = { case: 1, battle: 1, upgrade: 1, fuse: 1, dice: 1, mines: 0.5, road: 0.5, crash: 0.5, button: 0.5, bottle: 1, chests: 0.5 };
+export const PASS_XP_PER_B: Record<string, number> = { case: 1, battle: 1, upgrade: 0, fuse: 1, dice: 1, mines: 0.5, road: 0.5, crash: 0.5, button: 0.5, bottle: 1, chests: 0.5 };
 export const PASS_QUEST_XP = { daily: 20, weekly: 60 };
 
 /** The level reached with `xp`, and the progress towards the next one. */

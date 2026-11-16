@@ -1530,3 +1530,229 @@
     font-size: 12px;
   }
 }
+
+/* ---------- v3.3 (2026-11-16, the owner's reference video): the upgrader ring ----------
+   A thick band: the win zone bright green, the rest bright red, the green zone CENTRED AT THE BOTTOM and growing to both
+   sides with the chance — it can't be moved; a white dot at each of its ends; the pointer waits at the bottom, in the
+   middle of the zone. The arc, its dots, the trail and the needle are all turned by the same --dial-turn, so the server's
+   roll frame (pointerAngle: [0, chance) clockwise from the needle's zero) is unchanged. A soft glow while it spins. */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) {
+  .uring.uring--steel {
+    --dial-turn: calc(180deg - var(--chance) / 2);
+  }
+
+  .uring--steel .uring__arc,
+  .uring--steel .uring__ends,
+  .uring--steel .uring__trail {
+    transition: rotate 0.45s var(--v3-ease);
+  }
+
+  .uring--steel .uring__needle {
+    transition: rotate 0.45s var(--v3-ease);
+  }
+
+  .uring--steel.is-spinning .uring__needle {
+    transition: none;
+  }
+
+  .uring--steel .uring__arc,
+  .uring--steel .uring__trail {
+    -webkit-mask: radial-gradient(closest-side, transparent 66%, #000 66.5%, #000 84%, transparent 84.5%);
+    mask: radial-gradient(closest-side, transparent 66%, #000 66.5%, #000 84%, transparent 84.5%);
+  }
+
+  .uring--steel .uring__arc {
+    background: conic-gradient(from 0deg, oklch(0.78 0.2 150) 0, oklch(0.84 0.19 152) calc(var(--chance) / 2), oklch(0.76 0.2 150) var(--chance), oklch(0.62 0.23 25) var(--chance), oklch(0.66 0.22 22) 360deg);
+  }
+
+  .uring--steel.is-empty .uring__arc {
+    background: oklch(0.28 0.05 28);
+  }
+
+  .uring--steel .uring__ends {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    rotate: var(--dial-turn);
+    pointer-events: none;
+
+    & i {
+      position: absolute;
+      inset: 0;
+    }
+
+    & i:last-child {
+      transform: rotate(var(--chance));
+    }
+
+    & i::before {
+      content: '';
+      position: absolute;
+      left: calc(50% - 6px);
+      top: calc(12.5% - 6px);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 0 2px oklch(0.2 0.04 150 / 0.6), 0 0 10px oklch(1 0 0 / 0.6);
+    }
+  }
+
+  .uring--steel.is-empty .uring__ends,
+  .uring--steel.is-win .uring__ends,
+  .uring--steel.is-lose .uring__ends {
+    display: none;
+  }
+
+  /* While it spins: a soft glow around the band (opacity only). */
+  .uring--steel .uring__glow {
+    position: absolute;
+    inset: -7%;
+    z-index: 0;
+    display: block;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side, transparent 72%, oklch(0.7 0.2 35 / 0.32) 84%, transparent 100%);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .uring--steel.is-spinning .uring__glow {
+    opacity: 1;
+  }
+
+  /* The pointer: a bold ember triangle outside the band, pointing in. */
+  .uring--steel .uring__tip {
+    top: -6px;
+    width: 26px;
+    height: 26px;
+    margin-left: -13px;
+    background: linear-gradient(180deg, oklch(0.92 0.12 75), oklch(0.68 0.23 32));
+    clip-path: polygon(50% 100%, 100% 8%, 50% 26%, 0 8%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-v3] .uring--steel .uring__arc,
+  :root[data-v3] .uring--steel .uring__ends,
+  :root[data-v3] .uring--steel .uring__needle {
+    transition: none;
+  }
+}
+
+/* ---------- v3.3: the case page's strip turns by itself; the opening reel wears the same plates ---------- */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) {
+  .case-bay .case-strip.case-strip--carousel {
+    overflow: hidden;
+    padding: 8px 0 6px;
+    scroll-snap-type: none;
+  }
+
+  .case-strip--carousel .case-strip__track {
+    transition: transform 0.65s cubic-bezier(0.22, 0.9, 0.24, 1);
+  }
+
+  .case-strip--carousel .case-strip__track.is-snap {
+    transition: none;
+  }
+
+  .case-strip--carousel .case-strip__item {
+    opacity: 0.62;
+    transform: scale(0.94);
+    transition: transform 0.65s cubic-bezier(0.22, 0.9, 0.24, 1), opacity 0.65s ease;
+  }
+
+  .case-strip--carousel .case-strip__item.is-center {
+    opacity: 1;
+    transform: scale(1.04);
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in oklch, var(--tier) 80%, white),
+      0 10px 24px -10px var(--tier);
+  }
+
+  .case-strip--carousel .is-snap .case-strip__item {
+    transition: none;
+  }
+
+  /* The opening: no autumn garland, plates like the strip, a lit frame in the middle instead of a line. */
+  .reel__leaves,
+  .garland--reel {
+    display: none;
+  }
+
+  .reel--case:not(.reel--compact) {
+    padding: 14px 0;
+    border-radius: 22px;
+    border: 0;
+    background:
+      radial-gradient(90% 60% at 50% 0%, oklch(0.6 0.2 34 / 0.22), transparent 72%),
+      linear-gradient(180deg, var(--surface-2), var(--surface-1));
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+
+  .reel--case .reel__window {
+    background: none;
+    border: 0;
+  }
+
+  .reel--case:not(.reel--compact) .reel__card {
+    height: 132px;
+    padding: 8px 6px 7px;
+    border: 0;
+    border-radius: 14px;
+    background:
+      radial-gradient(80% 60% at 50% 30%, color-mix(in oklch, var(--tier) 62%, transparent), transparent 78%),
+      linear-gradient(180deg, color-mix(in oklch, var(--tier) 34%, var(--surface-1)), var(--bg-deep));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tier) 50%, transparent);
+  }
+
+  .reel--case:not(.reel--compact) .reel__card img {
+    width: 84px;
+    height: 84px;
+  }
+
+  .reel--case:not(.reel--compact) .reel__card span {
+    font-size: 10.5px;
+    color: var(--text);
+  }
+
+  .reel--case:not(.reel--compact) .reel__marker {
+    top: 8px;
+    bottom: 8px;
+    width: 116px;
+    border-radius: 16px;
+    background: none;
+    box-shadow:
+      inset 0 0 0 2px oklch(1 0 0 / 0.85),
+      0 0 22px oklch(0.75 0.17 50 / 0.45);
+  }
+
+  .reel--case:not(.reel--compact) .reel__marker::before,
+  .reel--case:not(.reel--compact) .reel__marker::after {
+    display: none;
+  }
+
+  .reel--case:not(.reel--compact) .reel__card.is-center {
+    transform: scale(1.03);
+    box-shadow: inset 0 0 0 1px var(--tier), 0 10px 26px -10px var(--tier);
+  }
+
+  .reel--case:not(.reel--compact) .reel__card.is-won {
+    transform: scale(1.08);
+    box-shadow: inset 0 0 0 2px var(--tier), 0 0 34px -4px var(--tier);
+  }
+}
+
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .win-card {
+  border-radius: 24px;
+  border: 0;
+  background:
+    radial-gradient(80% 55% at 50% 36%, color-mix(in oklch, var(--tier) 45%, transparent), transparent 75%),
+    radial-gradient(90% 40% at 50% 0%, oklch(0.6 0.2 34 / 0.22), transparent 72%),
+    linear-gradient(180deg, var(--surface-2), var(--surface-1));
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    inset 0 1px 0 oklch(0.9 0.12 60 / 0.14),
+    0 30px 80px -30px var(--tier);
+}

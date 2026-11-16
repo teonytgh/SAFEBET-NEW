@@ -5965,3 +5965,9 @@ button.history-row {
 /* The ritual tile is hidden now (the owner's hint game): the machine tile takes the whole row. */
 .rhome { grid-template-columns: 1fr; }
 .apromo2__mascot { pointer-events: auto; cursor: default; -webkit-tap-highlight-color: transparent; }
+
+/* v3.3: the win zone's end dots and the spin glow exist only in the v3 look (v3.css). */
+.uring__ends,
+.uring__glow {
+  display: none;
+}

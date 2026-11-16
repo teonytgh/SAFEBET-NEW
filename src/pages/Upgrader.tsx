@@ -371,6 +371,44 @@ export function Upgrader() {
           />
         </div>
 
+        <button type="button" className="btn btn--primary btn--lg btn--block up-go" disabled={!!hint || busy} onClick={start}>
+          {spinning ? 'Крутим…' : pending ? 'Секунду…' : (
+            <>
+              <Icon name="gauge" size={20} /> Апгрейд {liveChance !== null && <span className="up-go__chance">{formatChance(liveChance)}</span>}
+            </>
+          )}
+        </button>
+        <p className={cx('result-line', result && (result.win ? 'is-win' : 'is-lose'))} role="status">
+          {result
+            ? result.win
+              ? `Выигрыш! ${result.target.name} в инвентаре`
+              : 'Проигрыш — ставка сгорела'
+            : spinning
+              ? `Крутим… шанс ${formatChance(spinChance ?? 0)}`
+              : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро' : 'обычно'}, ${((fast ? SPIN.fast : SPIN.normal).ms / 1000).toLocaleString('ru-RU')} с`}
+        </p>
+        {result?.win && <ShareWinButton className="up-share" />}
+        {stake && target && multiplier !== null && !result && (
+          <dl className="up-summary">
+            <div>
+              <dt>Шанс</dt>
+              <dd className="is-green">
+                <Rolling value={liveChance ?? spinChance ?? 0} format={formatChance} />
+              </dd>
+            </div>
+            <div>
+              <dt>Множитель</dt>
+              <dd className="is-gold">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</dd>
+            </div>
+            <div>
+              <dt>Профит</dt>
+              <dd>
+                +{formatCoins(cents(target.price - stakeValue))} <Coin size={12} />
+              </dd>
+            </div>
+          </dl>
+        )}
+
         <div className="up-quick" role="group" aria-label="Быстрый выбор цели">
           {QUICK_X.map((x) => {
             const on = multiplier !== null && Math.abs(Math.log(multiplier / x)) < 0.08;
@@ -432,43 +470,6 @@ export function Upgrader() {
           </button>
         </div>
 
-        <button type="button" className="btn btn--primary btn--lg btn--block up-go" disabled={!!hint || busy} onClick={start}>
-          {spinning ? 'Крутим…' : pending ? 'Секунду…' : (
-            <>
-              <Icon name="gauge" size={20} /> Апгрейд {liveChance !== null && <span className="up-go__chance">{formatChance(liveChance)}</span>}
-            </>
-          )}
-        </button>
-        <p className={cx('result-line', result && (result.win ? 'is-win' : 'is-lose'))} role="status">
-          {result
-            ? result.win
-              ? `Выигрыш! ${result.target.name} в инвентаре`
-              : 'Проигрыш — ставка сгорела'
-            : spinning
-              ? `Крутим… шанс ${formatChance(spinChance ?? 0)}`
-              : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро' : 'обычно'}, ${((fast ? SPIN.fast : SPIN.normal).ms / 1000).toLocaleString('ru-RU')} с`}
-        </p>
-        {result?.win && <ShareWinButton className="up-share" />}
-        {stake && target && multiplier !== null && !result && (
-          <dl className="up-summary">
-            <div>
-              <dt>Шанс</dt>
-              <dd className="is-green">
-                <Rolling value={liveChance ?? spinChance ?? 0} format={formatChance} />
-              </dd>
-            </div>
-            <div>
-              <dt>Множитель</dt>
-              <dd className="is-gold">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</dd>
-            </div>
-            <div>
-              <dt>Профит</dt>
-              <dd>
-                +{formatCoins(cents(target.price - stakeValue))} <Coin size={12} />
-              </dd>
-            </div>
-          </dl>
-        )}
       </div>
 
       <Tabs

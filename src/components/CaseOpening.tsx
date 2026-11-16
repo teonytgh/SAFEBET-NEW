@@ -397,7 +397,8 @@ function CaseReel({ pool, won, mystery, compact, stage, durationMs, running, ins
   const marker = useRef<HTMLSpanElement>(null);
   const lensTrack = useRef<HTMLDivElement>(null);
   // «Сталь»: one reel gets the magnifying lens in the middle (several compact reels stay plain).
-  const [lens] = useState(() => !compact && steelSkin());
+  // No lens in the v3 look (2026-11-16): the reel is plain plates with the middle one lit, like the case page's strip.
+  const [lens] = useState(() => !compact && steelSkin() && !document.documentElement.hasAttribute('data-v3'));
   const [done, setDone] = useState(false);
   const { length, winIndex, step } = compact ? COMPACT : { length: REEL_LENGTH, winIndex: WIN_INDEX, step: STEP };
   const items = useMemo(() => buildReel(pool, length, winIndex, won), [pool, length, winIndex, won]);

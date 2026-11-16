@@ -1185,3 +1185,21 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   pick x1.5 added (8 chips in one row), a «Честная игра» shield button by the sound one, tabs «Мои · n/5 / Брейнроты /
   Желаемые» — «Желаемые» are targets starred with «В желаемые» (device-local `brainrotcrash:up-wish`, ≤ 60). BF's coin
   slider in the stake was NOT taken: stakes are brainrots only.
+- v3.3 + fair upgrader (2026-11-16, the owner's two BrainrotFarm videos: «апгрейдер честный по своим шансам — поставил на
+  50, сделал x2, получил 100»; asked, he chose «без комиссии»). `UPGRADE_RTP` = 1: chance = stake / target, 50 % ↔ x2.
+  With no edge the upgrader pays nothing it didn't earn: out of `REVSHARE_GAMES` (case, battle only), pass XP 0
+  (`PASS_XP_PER_B.upgrade`), quest tickets 0 and its quest templates removed, and its stakes no longer play wagering
+  down (Worker migration `upgrade_fair` = `20261217100000_upgrade_fair.sql`: `drops_wager` skips game 'upgrade' —
+  else a bonus could be «wagered» at no cost and withdrawn). Cashback / milestones / rank gifts already counted only
+  HOUSE_GAMES. The consolation spin stays (once a day, ≤ 30 B, wagered). Ring (v3): a thick band, the win zone bright
+  green CENTRED AT THE BOTTOM and growing to both sides with the chance (`--dial-turn: 180deg − chance/2`, turning the
+  arc, its end dots `.uring__ends`, the trail and the needle together — the server's roll frame is unchanged), the rest
+  bright red, white dots at the zone's ends, the pointer waits at the bottom in the zone's middle (`UpgradeRing` sets
+  the rest angle chance × 180°), a glow while it spins (`.uring__glow`); the «Апгрейд» button sits right under the
+  stake/target pair, then the quick picks and tools. Sound: `sfx.pegTick` — a crisp quiet click (≈ 6.5 kHz burst + a
+  small glassy body, ≤ 1 per 42 ms) per 7.5° the pointer passes, measured from the reference video (~20/s, spreading
+  out as it slows). Case page: `PrizeCarousel` (CasePage.tsx) steps the prizes one card every 1.8 s with the middle
+  one lit (three copies, a jump back with no transition; waits while hidden, still with reduced motion); the opening
+  reel under v3 has no lens or garland: the same rarity plates, a lit white frame in the middle instead of the line;
+  the win card is warm. Home: «Старт» moved to «Бонусы» (top), «Зови друзей» (`InviteCard onRefs`, no stats row) to
+  «Рефералы» (top).

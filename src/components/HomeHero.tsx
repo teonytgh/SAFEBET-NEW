@@ -166,7 +166,7 @@ const INVITE_TEXT = '🎁 Залетай в BrainrotCrash: бесплатный 
  * already exists, sold where everybody sees it — one tap sends the link, another posts it as a Telegram story. Nothing
  * new is paid: the income is the same 15 % of what the games kept from friends (shared/bonuses.ts).
  */
-export function InviteCard() {
+export function InviteCard({ onRefs = false }: { onRefs?: boolean }) {
   const q = useQuery({ queryKey: ['referrals'], queryFn: () => api<Summary>('/api/referrals'), staleTime: 300_000 });
   const s = q.data;
   const link = s?.link;
@@ -199,6 +199,7 @@ export function InviteCard() {
         </h2>
         <p className="invite__text">Другу по твоей ссылке — реферальный кейс. Тебе — {REF_REVSHARE_PERCENT}% того, что игра заработала на друзьях за неделю.</p>
       </div>
+      {!onRefs && (
       <a className="invite__stats" href={routeHref('referrals')}>
         <span>
           <small>Друзей</small>
@@ -210,6 +211,7 @@ export function InviteCard() {
         </span>
         <Icon name="chevronRight" size={18} />
       </a>
+      )}
       <div className="invite__actions">
         <button type="button" className="btn btn--primary invite__send" disabled={!link} onClick={() => link && share(INVITE_TEXT, link)}>
           <Icon name="send" size={17} /> Позвать друга

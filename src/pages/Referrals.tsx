@@ -18,6 +18,7 @@ import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic, openTelegramLink, share } from '../lib/telegram';
 import { toast } from '../store/toast';
+import { InviteCard } from '../components/HomeHero';
 
 type Summary = Awaited<ReturnType<typeof referralSummary>>;
 type Friend = Awaited<ReturnType<typeof referralFriends>>[number];
@@ -62,6 +63,7 @@ export function Referrals() {
         <p className="hint">{summary.isError ? errorMessage(summary.error) : 'Загружаем…'}</p>
       ) : (
         <>
+          <InviteCard onRefs />
           <CodeCard s={s} />
           <Income s={s} />
           <Balance s={s} />
@@ -182,7 +184,7 @@ function Income({ s }: { s: Summary }) {
       )}
       <Sheet open={help} onClose={() => setHelp(false)} title="Как считается доход" className="refs-sheet">
         <p>
-          Каждую неделю ты получаешь <b>{s.percent}%</b> от того, сколько проиграли приглашённые тобой друзья: сколько они потратили на кейсы, батлы и апгрейды
+          Каждую неделю ты получаешь <b>{s.percent}%</b> от того, сколько проиграли приглашённые тобой друзья: сколько они потратили на кейсы и батлы
           минус стоимость того, что им выпало.
         </p>
         <p>Засчитывается не больше, чем друг пополнил за эту неделю. Если он играет без пополнений, на доход это не влияет.</p>

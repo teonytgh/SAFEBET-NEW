@@ -495,6 +495,20 @@ export const sfx = {
    * A pawl of the upgrader's ratchet (2026-11-06, the owner: «звук крутки гррр»): while the wheel flies the growl loop
    * carries the sound, so a tick is quiet; as it brakes each pawl knocks louder and lower — «тррр… тр… тк».
    */
+  /**
+   * The upgrader's pointer clicking past the pegs (2026-11-16, the owner's reference video: «звуки приятные крутки»):
+   * a crisp, quiet «тик» — a 2–3 ms bright burst (≈ 6.5 kHz) with a small glassy body, about 20 a second at full
+   * speed (never denser) and spreading out as the wheel slows. Each click is a hair higher or lower, so it never drones.
+   */
+  pegTick: (speed: number) => {
+    const now = performance.now();
+    if (now - lastTick < 42) return;
+    lastTick = now;
+    const calm = 1 - Math.min(1, speed);
+    const jitter = 0.94 + Math.random() * 0.12;
+    burst({ dur: 0.012, vol: 0.05 + calm * 0.05, from: 7200 * jitter, to: 5200 * jitter, type: 'bandpass' });
+    tone({ freq: 2350 * jitter, to: 1900 * jitter, type: 'sine', dur: 0.03, vol: 0.018 + calm * 0.035, attack: 0.001 });
+  },
   dialTick: (speed: number) => {
     const now = performance.now();
     // 2026-11-08 (the owner: «газонокосилка», «сделай приятнее»): a soft wooden «ток», rarer and quieter at full speed,

@@ -26,7 +26,7 @@ import { tierOf } from '../lib/tier';
 import { ChannelStrip } from '../components/ChannelStrip';
 import { XmasCountdown } from '../components/XmasCountdown';
 import { LiveMediaStrip } from '../components/LiveMediaStrip';
-import { InviteCard, QuickTiles, StartPath } from '../components/HomeHero';
+import { QuickTiles } from '../components/HomeHero';
 
 
 /** Theme headings as gradient pills (2026-11-08, the owner's reference): a tone per section in turn, an icon by its name. */
@@ -169,8 +169,8 @@ export function Home() {
           </span>
         </a>
       )}
-      {/* 2026-11-12: a newcomer's three steps, then what a regular comes back for (free case · quests · bonuses). */}
-      <StartPath freeCase={freeCase} />
+      {/* What a regular comes back for (free case · quests · bonuses); «Старт» moved to «Бонусы» and «Зови друзей» to
+          «Рефералы» on 2026-11-16 (the owner: «эти места убери и перенеси»). */}
       <QuickTiles freeCase={freeCase} />
       <div className="home__top">
 
@@ -260,7 +260,6 @@ export function Home() {
             Пополнить с +{promo.percent}%
           </button>
         </section>
-        <InviteCard />
         {/* «Рождественская обнова» countdown to 1 December (2026-11-12), then the admin machine and the free case. */}
         <XmasCountdown />
         {/* «Ритуал» and «Админ-машина» (2026-11-09): what the circle needs and when the next hourly event rolls. */}

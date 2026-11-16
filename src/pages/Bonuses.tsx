@@ -18,6 +18,7 @@ import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
+import { StartPath } from '../components/HomeHero';
 
 type Summary = Awaited<ReturnType<typeof bonusSummary>>;
 
@@ -46,6 +47,7 @@ export function Bonuses() {
         </h1>
         <p className="bonuses__lead">Бесплатные кейсы, кэшбэк и награды за друзей — всё в одном месте.</p>
       </header>
+      <StartPath freeCase={catalog.cases.find((c) => c.kind === 'free')} />
 
       {pendingConsolations.length > 0 && (
         <button type="button" className="bonus-alert" onClick={() => setConsolation(pendingConsolations[0]!.id)}>

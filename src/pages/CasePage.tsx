@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Brainrot } from '../../shared/types';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { CaseArt } from '../components/CaseArt';
 import { CaseOpening, type CaseWin, type OpenMode } from '../components/CaseOpening';
@@ -84,6 +85,69 @@ async function findOpening(requestId: string): Promise<{ result: CaseDrop & { dr
     }
   }
   return null;
+}
+
+/** Card width (104) + gap (8) of the prize strip. */
+const STRIP_STEP = 112;
+const STRIP_EVERY_MS = 1800;
+
+/**
+ * The prizes of the case, one card forward every 1.8 s with the middle card lit (2026-11-16, the owner's reference video:
+ * «дропы перелистывались»). Three copies in a row; once the middle copy is passed the track jumps back by one copy with
+ * no transition, so it runs forever. transform only; it waits while the page is hidden, never moves with reduced motion.
+ */
+function PrizeCarousel({ prizes }: { prizes: { brainrot: Brainrot }[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const n = prizes.length;
+  const [i, setI] = useState(n);
+  const [snap, setSnap] = useState(false);
+  const [w, setW] = useState(0);
+  const list = useMemo(() => (n ? [...prizes, ...prizes, ...prizes] : []), [prizes, n]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    setW(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    if (n < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) setI((v) => v + 1);
+    }, STRIP_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [n]);
+  useEffect(() => {
+    if (n && i >= 2 * n) {
+      const t = window.setTimeout(() => {
+        setSnap(true);
+        setI((v) => v - n);
+      }, 700);
+      return () => window.clearTimeout(t);
+    }
+    if (snap) {
+      let r2 = 0;
+      const r1 = requestAnimationFrame(() => (r2 = requestAnimationFrame(() => setSnap(false))));
+      return () => {
+        cancelAnimationFrame(r1);
+        cancelAnimationFrame(r2);
+      };
+    }
+  }, [i, n, snap]);
+  const x = w / 2 - (i * STRIP_STEP + (STRIP_STEP - 8) / 2);
+  return (
+    <div className="case-strip case-strip--carousel" ref={box} aria-hidden="true">
+      <div className={cx('case-strip__track', snap && 'is-snap')} style={{ transform: `translate3d(${x}px, 0, 0)` }}>
+        {list.map((p, k) => (
+          <span key={k} className={cx('case-strip__item', `tier-${tierOf(p.brainrot.price)}`, k === i && 'is-center')}>
+            <img src={p.brainrot.image} alt="" loading="lazy" />
+            <i className="case-strip__name">{p.brainrot.name}</i>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function CasePage({ id }: { id: string }) {
@@ -271,16 +335,7 @@ export function CasePage({ id }: { id: string }) {
       )}
 
       <div className="case-bay">
-      <div className="case-strip" aria-hidden="true">
-        <div className="case-strip__track">
-          {prizes.map((p, i) => (
-            <span key={i} className={cx('case-strip__item', `tier-${tierOf(p.brainrot.price)}`)}>
-              <img src={p.brainrot.image} alt="" loading="lazy" />
-              <i className="case-strip__name">{p.brainrot.name}</i>
-            </span>
-          ))}
-        </div>
-      </div>
+      <PrizeCarousel key={kase.id} prizes={prizes} />
 
       {!costless && (
         <div className="segmented segmented--count" role="radiogroup" aria-label="Сколько кейсов открыть за раз">

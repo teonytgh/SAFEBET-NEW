@@ -136,7 +136,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           const tick = Math.floor(a / TICK_DEG);
           if (tick !== lastTick) {
             lastTick = tick;
-            sfx.dialTick(speed);
+            sfx.pegTick(speed);
             if (speed < 0.25) haptic('tick');
           }
           if (t < 1) frame.current = requestAnimationFrame(step);
@@ -157,6 +157,15 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
     },
   }));
 
+  // At rest the pointer sits in the middle of the win zone (2026-11-16: v3 centres the zone at the bottom, so the pointer
+  // waits at the bottom like the owner's reference); a new chance moves it there. Never while a spin is running.
+  useEffect(() => {
+    if (spinning.current || result) return;
+    const rest = (chance ?? 0) * 180;
+    angle.current = rest;
+    for (const e of [needle.current, trail.current]) if (e) e.style.transform = `rotate(${rest}deg)`;
+  }, [chance, result]);
+
   // The trail is a fixed comet behind 0°; the spin turns its element with the needle.
   const style = { '--chance': `${(chance ?? 0) * 360}deg`, '--needle': '0deg', '--trail': '70deg' } as CSSProperties;
 
@@ -169,6 +178,12 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       <span className="uring__bezel" aria-hidden="true" />
       <span className="uring__arc" aria-hidden="true" />
       <span className="uring__trail" ref={trail} aria-hidden="true" />
+      {/* v3: a white dot at each end of the win zone (it grows with the chance, it can't be moved). */}
+      <span className="uring__ends" aria-hidden="true">
+        <i />
+        <i />
+      </span>
+      <span className="uring__glow" aria-hidden="true" />
       <span className="uring__ticks" aria-hidden="true" />
       {steel ? (
         <span className="uring__marks uring__marks--steel" aria-hidden="true">
