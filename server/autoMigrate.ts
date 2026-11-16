@@ -42,6 +42,7 @@ import mail from '../netlify/database/migrations/20261212500000_mail.sql';
 import liftChests from '../netlify/database/migrations/20261215100000_lift_chests.sql';
 import memeCases from '../netlify/database/migrations/20261214100000_meme_cases_admin_snapshot.sql';
 import gamesLive from '../netlify/database/migrations/20261216100000_games_live.sql';
+import goBrainrots from '../netlify/database/migrations/20261218100000_go_brainrots.sql';
 import { q, tx } from './db';
 
 /**
@@ -97,6 +98,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261215100000_lift_chests.sql', sql: liftChests },
   { name: '20261214100000_meme_cases_admin_snapshot.sql', sql: memeCases },
   { name: '20261216100000_games_live.sql', sql: gamesLive },
+  { name: '20261218100000_go_brainrots.sql', sql: goBrainrots },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */
