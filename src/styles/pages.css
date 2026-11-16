@@ -1450,7 +1450,7 @@
 
 .up-stage .up-quick {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
   width: 100%;
   margin: 0;
@@ -4001,20 +4001,31 @@
 }
 
 /* ---------- Кейс за ник (страница кейса) ---------- */
+.case-bay {
+  display: contents;
+}
+
+.case-strip__name {
+  display: none;
+}
+
 .nick-gate {
   display: grid;
   gap: 10px;
-  justify-items: start;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--tier-epic-line);
-  background: var(--tier-epic-soft);
   font-size: 13px;
   line-height: 1.45;
 }
 
+.nick-gate__steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  color: var(--text-2);
+}
+
 .nick-gate b {
-  color: var(--tier-epic);
+  color: var(--green);
 }
 
 /* ---------- Профиль → рефералы ---------- */

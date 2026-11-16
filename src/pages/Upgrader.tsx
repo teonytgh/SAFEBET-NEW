@@ -19,16 +19,18 @@ import { SOUND_EVENT, isMuted, setMuted, sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { TIER_LABEL, tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
+import { openSheet } from '../store/ui';
 import { ShareWinButton } from '../components/ShareWin';
 import { MIXED_DEMO, mixesDemo } from '../lib/demo';
 
-type Tab = 'mine' | 'targets';
+type Tab = 'mine' | 'targets' | 'wish';
+const WISH_KEY = 'brainrotcrash:up-wish';
 
 /**
  * Quick picks (back at the owner's word, 2026-11-06): x2 / x5 / x10 take the target closest to that multiplier, 75 / 50 /
  * 30 / 10 % the target whose REAL chance is closest — the ring then shows that target's own chance, the one rolled.
  */
-const QUICK_X = [2, 5, 10];
+const QUICK_X = [1.5, 2, 5, 10];
 const QUICK = [0.75, 0.5, 0.3, 0.1];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
@@ -88,6 +90,24 @@ export function Upgrader() {
   const [targetId, setTargetId] = useState<string | null>(null);
   const [fast, setFast] = useState(false);
   const [tab, setTab] = useState<Tab>('mine');
+  // «Желаемые»: targets the player starred, kept on this device only.
+  const [wish, setWish] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(WISH_KEY) ?? '[]');
+      return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 60) : [];
+    } catch {
+      return [];
+    }
+  });
+  const toggleWish = (id: string) => {
+    const next = wish.includes(id) ? wish.filter((x) => x !== id) : [id, ...wish].slice(0, 60);
+    setWish(next);
+    try {
+      localStorage.setItem(WISH_KEY, JSON.stringify(next));
+    } catch {
+      // Stays for this visit only.
+    }
+  };
   const [locked, setLocked] = useState<Stake | null>(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -146,6 +166,7 @@ export function Upgrader() {
   const targets = stake
     ? catalog.active.filter((b) => !blockReason(b) || (catalog.mutantsOf.get(b.id) ?? []).some((m) => !blockReason(m))).sort((a, b) => a.price - b.price)
     : catalog.active.slice(1);
+  const shownTargets = tab === 'wish' ? targets.filter((b) => wish.includes(b.id)) : targets;
   const [mutBase, setMutBase] = useState<Brainrot | null>(null);
   const mutOptions = mutBase
     ? [mutBase, ...(catalog.mutantsOf.get(mutBase.id) ?? [])]
@@ -344,7 +365,7 @@ export function Upgrader() {
             brainrot={result?.win && !stake ? result.target : target}
             won={!!won && !stake}
             emptyText={stake ? 'Выбрать цель' : 'Сначала выбери вклад'}
-            active={tab === 'targets'}
+            active={tab !== 'mine'}
             onClick={() => setTab('targets')}
             onClear={!busy && target ? () => setTargetId(null) : undefined}
           />
@@ -403,6 +424,9 @@ export function Upgrader() {
             />
             <b>{sliderPct ?? (liveChance !== null ? Math.round(liveChance * 100) : '—')}%</b>
           </label>
+          <button type="button" className="up-tool up-tool--icon" onClick={() => openSheet('fair')} aria-label="Честная игра">
+            <Icon name="shield" size={18} />
+          </button>
           <button type="button" className={cx('up-tool', 'up-tool--icon', !muted && 'is-on')} onClick={toggleSound} aria-pressed={!muted} aria-label={muted ? 'Включить звук' : 'Выключить звук'}>
             <Icon name={muted ? 'volumeOff' : 'volume'} size={18} />
           </button>
@@ -452,8 +476,9 @@ export function Upgrader() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'mine', label: `Мои брейнроты${pickedItems.length ? ` · ${pickedItems.length}/${MAX_ITEMS}` : ''}` },
+          { value: 'mine', label: `Мои${pickedItems.length ? ` · ${pickedItems.length}/${MAX_ITEMS}` : ''}` },
           { value: 'targets', label: 'Брейнроты' },
+          { value: 'wish', label: `Желаемые${wish.length ? ` · ${wish.length}` : ''}` },
         ]}
       />
 
@@ -478,10 +503,18 @@ export function Upgrader() {
           />
         </>
       )}
-      {tab === 'targets' &&
-        (targets.length ? (
+      {tab !== 'mine' && target && (
+        <p className="up-pick-hint">
+          {target.name}
+          <button type="button" className="link-btn" onClick={() => toggleWish(target.base ?? target.id)}>
+            <Icon name="star" size={14} /> {wish.includes(target.base ?? target.id) ? 'Убрать из желаемых' : 'В желаемые'}
+          </button>
+        </p>
+      )}
+      {tab !== 'mine' &&
+        (shownTargets.length ? (
           <div className="grid">
-            {targets.map((b) => {
+            {shownTargets.map((b) => {
               // The chosen target stands in for its regular brainrot's card when it is one of its mutations.
               const shown = target && target.base === b.id ? target : b;
               const muts = catalog.mutantsOf.get(b.id)?.length ?? 0;
@@ -511,7 +544,13 @@ export function Upgrader() {
             })}
           </div>
         ) : (
-          <p className="hint">Дороже твоей ставки брейнротов нет — апгрейдить некуда.</p>
+          <p className="hint">
+            {tab === 'wish'
+              ? wish.length
+                ? 'Желаемые сейчас не подходят под ставку — выбери вклад побольше или поменьше.'
+                : 'Тут будут брейнроты, которых ты хочешь выбить: выбери цель во вкладке «Брейнроты» и нажми «В желаемые».'
+              : 'Дороже твоей ставки брейнротов нет — апгрейдить некуда.'}
+          </p>
         ))}
       <ConsolationSheet id={consolation} onClose={() => setConsolation(null)} />
       <MutationPicker

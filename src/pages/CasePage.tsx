@@ -270,11 +270,13 @@ export function CasePage({ id }: { id: string }) {
         </div>
       )}
 
+      <div className="case-bay">
       <div className="case-strip" aria-hidden="true">
         <div className="case-strip__track">
-          {[...pool, ...pool].map((p, i) => (
+          {prizes.map((p, i) => (
             <span key={i} className={cx('case-strip__item', `tier-${tierOf(p.brainrot.price)}`)}>
-              <img src={p.brainrot.image} alt="" />
+              <img src={p.brainrot.image} alt="" loading="lazy" />
+              <i className="case-strip__name">{p.brainrot.name}</i>
             </span>
           ))}
         </div>
@@ -309,17 +311,16 @@ export function CasePage({ id }: { id: string }) {
       )}
       {nick && !cooling && (
         <div className="nick-gate">
-          <p>
-            Имя в Telegram должно заканчиваться на <b>{NICK_TAG}</b> — например, «{me.user.name.replace(new RegExp(`\\s*${NICK_TAG}$`, 'i'), '') || 'Игрок'} {NICK_TAG}».
-            Проверяем при каждом открытии.
-          </p>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            onClick={() => copyText(` ${NICK_TAG}`, `«${NICK_TAG}» скопирован`)}
-          >
-            <Icon name="copy" size={16} /> Скопировать тег
+          <button type="button" className="btn btn--green btn--block nick-gate__copy" onClick={() => copyText(` ${NICK_TAG}`, `«${NICK_TAG}» скопирован`)}>
+            <Icon name="copy" size={16} /> Скопировать {NICK_TAG}
           </button>
+          <ol className="nick-gate__steps">
+            <li>Telegram → Настройки → Изменить профиль</li>
+            <li>
+              Допиши тег в конец имени: «{me.user.name.replace(new RegExp(`\\s*${NICK_TAG}$`, 'i'), '') || 'Игрок'} <b>{NICK_TAG}</b>»
+            </li>
+            <li>Вернись и открой кейс — проверяем имя при каждом открытии</li>
+          </ol>
         </div>
       )}
       {free && !cooling && gate.data && <FreeGate gate={gate.data} share={freeShare} />}
@@ -392,8 +393,9 @@ export function CasePage({ id }: { id: string }) {
                   : `${pool.length} предметов внутри`}
         {kase.mystery && ' · мистери: дроп скрыт до остановки'}
       </p>
+      </div>
 
-      <h2 className="section-title">Возможные призы</h2>
+      <h2 className="section-title case-page__prizes">Возможные призы</h2>
       <div className="grid">
         {prizes.map((p) => (
           <BrainrotCard key={p.brainrot.id} brainrot={p.brainrot} />

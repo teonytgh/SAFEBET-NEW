@@ -156,9 +156,9 @@
   margin: 0 auto;
 }
 
-:root[data-layout='pc'] .case-page > .segmented,
-:root[data-layout='pc'] .case-page > .btn,
-:root[data-layout='pc'] .case-page > .case-strip {
+:root[data-layout='pc'] .case-bay > .segmented,
+:root[data-layout='pc'] .case-bay > .btn,
+:root[data-layout='pc'] .case-bay > .case-strip {
   max-width: 560px;
   margin-inline: auto;
   width: 100%;

@@ -14,23 +14,28 @@
  */
 :root[data-v3]:not(#v3a):not(#v3b):not(#v3c) {
   /* ---------- Tokens ---------- */
-  --bg: oklch(0.158 0.006 285);
-  --bg-deep: oklch(0.13 0.005 285);
-  --bg-glass: oklch(0.158 0.006 285 / 0.94);
-  --surface-1: oklch(0.19 0.007 285);
-  --surface-2: oklch(0.228 0.008 285);
-  --surface-3: oklch(0.275 0.009 285);
-  --line: oklch(1 0 0 / 0.06);
-  --line-strong: oklch(1 0 0 / 0.12);
-  --text: oklch(0.97 0.003 285);
-  --text-2: oklch(0.82 0.008 285);
-  --text-3: oklch(0.66 0.01 285);
+  --bg: oklch(0.168 0.032 27);
+  --bg-deep: oklch(0.135 0.028 25);
+  --bg-glass: oklch(0.168 0.032 27 / 0.94);
+  --surface-1: oklch(0.205 0.04 28);
+  --surface-2: oklch(0.248 0.048 30);
+  --surface-3: oklch(0.3 0.056 32);
+  --line: oklch(0.85 0.09 45 / 0.09);
+  --line-strong: oklch(0.85 0.1 45 / 0.18);
+  --text: oklch(0.97 0.0045 60);
+  --text-2: oklch(0.82 0.012 60);
+  --text-3: oklch(0.66 0.015 60);
   --nv-card: linear-gradient(180deg, oklch(1 0 0 / 0.035), oklch(1 0 0 / 0));
-  --gauge-disc: oklch(0.14 0.006 285);
-  --gauge-track: oklch(0.23 0.008 285);
-  --stage-top: oklch(0.2 0.007 285);
-  --stage-bottom: oklch(0.14 0.006 285);
-  --tg-color: #141418;
+  --gauge-disc: oklch(0.14 0.0216 28);
+  --gauge-track: oklch(0.23 0.0288 28);
+  --stage-top: oklch(0.2 0.0252 28);
+  --stage-bottom: oklch(0.14 0.0216 28);
+  --tg-color: #1f100d;
+  --scrim: oklch(0.09 0.025 25 / 0.8);
+  --ink-on-bright: oklch(0.2 0.04 30);
+  --panel-deep: oklch(0.14 0.028 26 / 0.96);
+  --overlay-bg: oklch(0.105 0.026 25 / 0.97);
+  --reel-bg: oklch(0.13 0.028 26 / 0.92);
   --r-xs: 8px;
   --r-sm: 10px;
   --r-md: 14px;
@@ -66,8 +71,9 @@
   /* The backdrop: one warm light from the top and the floor fading to black — no dot grid. */
   & body::before {
     background:
-      radial-gradient(70% 40% at 50% -6%, oklch(0.5 0.17 30 / 0.22), transparent 70%),
-      linear-gradient(180deg, transparent 50%, oklch(0.1 0.004 285 / 0.6));
+      radial-gradient(80% 44% at 50% -8%, oklch(0.56 0.2 34 / 0.34), transparent 70%),
+      radial-gradient(60% 30% at 100% 100%, oklch(0.45 0.17 20 / 0.2), transparent 70%),
+      linear-gradient(180deg, transparent 50%, oklch(0.1 0.0144 28 / 0.6));
   }
 
   .page-title {
@@ -162,7 +168,7 @@
 
   /* ---------- Header: 56 px, quiet; the balance is the loudest thing in it ---------- */
   .topbar {
-    background: oklch(0.145 0.006 285 / 0.96);
+    background: oklch(0.145 0.0216 28 / 0.96);
     border-bottom: 1px solid var(--line);
   }
 
@@ -341,7 +347,7 @@
     height: 40px;
     border-radius: 11px;
     color: var(--accent-top);
-    background: radial-gradient(circle at 50% 30%, oklch(0.62 0.2 32 / 0.3), oklch(0.22 0.008 285));
+    background: radial-gradient(circle at 50% 30%, oklch(0.62 0.2 32 / 0.3), oklch(0.22 0.0288 28));
     box-shadow: inset 0 0 0 1px var(--line);
   }
 
@@ -349,7 +355,7 @@
   .tabbar,
   .tabbar.tabbar--glass {
     border-radius: 18px;
-    background: oklch(0.17 0.006 285 / 0.97);
+    background: oklch(0.17 0.0216 28 / 0.97);
     box-shadow:
       inset 0 0 0 1px var(--line),
       0 16px 34px -12px oklch(0 0 0 / 0.85);
@@ -456,7 +462,7 @@
     text-align: left;
     background:
       radial-gradient(70% 45% at 50% 34%, oklch(1 0 0 / 0.16), transparent 70%),
-      linear-gradient(180deg, color-mix(in oklch, var(--tier) 62%, oklch(0.2 0.01 285)) 0%, color-mix(in oklch, var(--tier) 22%, oklch(0.19 0.007 285)) 58%, var(--surface-1) 100%);
+      linear-gradient(180deg, color-mix(in oklch, var(--tier) 62%, oklch(0.2 0.036 28)) 0%, color-mix(in oklch, var(--tier) 22%, oklch(0.19 0.0252 28)) 58%, var(--surface-1) 100%);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16), inset 0 0 0 1px color-mix(in oklch, var(--tier) 40%, transparent);
   }
 
@@ -497,7 +503,7 @@
   }
 
   .bcard__meta {
-    background: oklch(0.12 0.01 285 / 0.75);
+    background: oklch(0.12 0.036 28 / 0.75);
   }
 
   /* ---------- Demo: a flask, never a word ---------- */
@@ -538,8 +544,8 @@
   .uring--steel .uring__track {
     background:
       radial-gradient(closest-side, transparent 99%, oklch(1 0 0 / 0.1) 99.5%, transparent 100%),
-      radial-gradient(closest-side, transparent 64%, transparent 88.5%, oklch(0.13 0.006 285) 89% 90.5%, transparent 91%),
-      conic-gradient(from 200deg, oklch(0.2 0.006 285), oklch(0.34 0.008 285) 12%, oklch(0.18 0.006 285) 26%, oklch(0.27 0.007 285) 48%, oklch(0.16 0.005 285) 62%, oklch(0.31 0.008 285) 82%, oklch(0.2 0.006 285)) center / 100% 100% no-repeat;
+      radial-gradient(closest-side, transparent 64%, transparent 88.5%, oklch(0.13 0.0216 28) 89% 90.5%, transparent 91%),
+      conic-gradient(from 200deg, oklch(0.2 0.0216 28), oklch(0.34 0.0288 28) 12%, oklch(0.18 0.0216 28) 26%, oklch(0.27 0.0252 28) 48%, oklch(0.16 0.018 28) 62%, oklch(0.31 0.0288 28) 82%, oklch(0.2 0.0216 28)) center / 100% 100% no-repeat;
     -webkit-mask: radial-gradient(closest-side, #000 0 99.5%, transparent 100%);
     mask: radial-gradient(closest-side, #000 0 99.5%, transparent 100%);
     box-shadow: 0 26px 50px -20px oklch(0 0 0 / 0.95);
@@ -548,7 +554,7 @@
   /* Outside the bezel: the dark rim that carries the ticks. */
   .uring--steel .uring__halo {
     opacity: 1;
-    background: radial-gradient(closest-side, transparent 88.5%, oklch(0.12 0.005 285) 89% 100%);
+    background: radial-gradient(closest-side, transparent 88.5%, oklch(0.12 0.018 28) 89% 100%);
     -webkit-mask: none;
     mask: none;
   }
@@ -628,12 +634,12 @@
     overflow: hidden;
     background:
       radial-gradient(circle, oklch(1 0 0 / 0.1) 0.9px, transparent 1.3px) 0 0 / 7px 7px,
-      radial-gradient(circle at 50% 28%, oklch(0.22 0.006 285), oklch(0.12 0.005 285) 82%);
+      radial-gradient(circle at 50% 28%, oklch(0.22 0.0216 28), oklch(0.12 0.018 28) 82%);
     box-shadow:
       inset 0 0 0 1px oklch(1 0 0 / 0.1),
-      inset 0 0 0 9px oklch(0.1 0.005 285),
+      inset 0 0 0 9px oklch(0.1 0.018 28),
       inset 0 10px 24px oklch(0 0 0 / 0.7),
-      0 0 0 3px oklch(0.08 0.004 285);
+      0 0 0 3px oklch(0.08 0.0144 28);
   }
 
   .uring--steel .uring__core::before {
@@ -939,7 +945,7 @@
     z-index: -1;
     background:
       radial-gradient(70% 120% at 82% 50%, oklch(1 0 0 / 0.28), transparent 60%),
-      linear-gradient(115deg, oklch(0.2 0.02 285) 18%, color-mix(in oklch, var(--tier, var(--accent)) 70%, black) 58%, var(--tier, var(--accent)));
+      linear-gradient(115deg, oklch(0.2 0.04 28) 18%, color-mix(in oklch, var(--tier, var(--accent)) 70%, black) 58%, var(--tier, var(--accent)));
   }
 
   /* Our crash arrow, big, behind the brainrot — the brand mark doing the shevron's job. */
@@ -968,7 +974,7 @@
     border-radius: 9px;
     font: 800 14px/1 var(--font-display);
     color: var(--gold);
-    background: oklch(0.12 0.01 285 / 0.72);
+    background: oklch(0.12 0.036 28 / 0.72);
   }
 
   .topdrop--v3 .topdrop__art {
@@ -1144,7 +1150,7 @@
     color: oklch(0.99 0.004 80);
     background:
       radial-gradient(90% 70% at 80% 0%, oklch(1 0 0 / 0.22), transparent 60%),
-      linear-gradient(160deg, var(--g), color-mix(in oklch, var(--g) 35%, oklch(0.16 0.01 285)) 85%);
+      linear-gradient(160deg, var(--g), color-mix(in oklch, var(--g) 35%, oklch(0.16 0.036 28)) 85%);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 10px 20px -14px var(--g);
 
     &[aria-current='page'] {
@@ -1191,7 +1197,7 @@
 
   .tnav__game .tnav__game-ico {
     color: white;
-    background: linear-gradient(160deg, var(--g), color-mix(in oklch, var(--g) 40%, oklch(0.16 0.01 285)));
+    background: linear-gradient(160deg, var(--g), color-mix(in oklch, var(--g) 40%, oklch(0.16 0.036 28)));
   }
 
   /* Case cards: the name on top, the chest on its stage, «N предм.» on the stage's floor, the price at the bottom. */
@@ -1248,7 +1254,7 @@
   }
 
   &[data-layout='pc'] .lrail {
-    background: oklch(0.17 0.006 285 / 0.96);
+    background: oklch(0.17 0.0216 28 / 0.96);
     border-right: 1px solid var(--line);
   }
 }
@@ -1366,4 +1372,161 @@
 
 :root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .uring--steel .uring__needle {
   z-index: 3;
+}
+
+/* ---------- v3.2 (2026-11-16): the case page's «витрина» + «Кейс за ник» ---------- */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) {
+  .case-bay {
+    display: grid;
+    gap: 12px;
+    margin: 4px 0 22px;
+    padding: 14px;
+    border-radius: 22px;
+    background:
+      radial-gradient(90% 55% at 50% 0%, oklch(0.6 0.2 34 / 0.26), transparent 72%),
+      linear-gradient(180deg, var(--surface-2), var(--surface-1));
+    box-shadow:
+      inset 0 0 0 1px var(--line-strong),
+      inset 0 1px 0 oklch(0.9 0.12 60 / 0.16),
+      0 24px 40px -28px oklch(0.1 0.03 25);
+  }
+
+  .case-bay > * {
+    margin: 0;
+    max-width: none;
+  }
+
+  /* The strip: big prize plates the finger can drag — a look inside, not a result. */
+  .case-bay .case-strip {
+    overflow-x: auto;
+    margin: 0 -14px;
+    padding: 2px 14px 4px;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  }
+
+  .case-bay .case-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .case-bay .case-strip__track {
+    gap: 8px;
+    animation: none;
+  }
+
+  .case-bay .case-strip__item {
+    position: relative;
+    flex: none;
+    grid-template-rows: 1fr auto;
+    width: 104px;
+    height: 128px;
+    padding: 8px 6px 7px;
+    border: 0;
+    border-radius: 14px;
+    scroll-snap-align: center;
+    background:
+      radial-gradient(80% 60% at 50% 30%, color-mix(in oklch, var(--tier) 62%, transparent), transparent 78%),
+      linear-gradient(180deg, color-mix(in oklch, var(--tier) 34%, var(--surface-1)), var(--bg-deep));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tier) 50%, transparent);
+  }
+
+  .case-bay .case-strip__item img {
+    max-width: 92%;
+    max-height: 84px;
+  }
+
+  .case-bay .case-strip__name {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    font: 700 10.5px/1.2 var(--font-body);
+    font-style: normal;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
+  .case-bay .case-page__open,
+  .case-bay .case-page__short,
+  .case-bay .case-page__gift {
+    min-height: 56px;
+    border-radius: 16px;
+    font-size: 16px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .case-bay .hint {
+    text-align: center;
+    color: var(--text-3);
+  }
+
+  .nick-gate {
+    padding: 12px;
+    border-radius: 16px;
+    background: oklch(0.2 0.05 155 / 0.35);
+    box-shadow: inset 0 0 0 1px oklch(0.8 0.19 152 / 0.28);
+  }
+
+  .nick-gate__copy {
+    min-height: 46px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  .case-page__prizes {
+    font: 800 18px/1.2 var(--font-display);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    margin-bottom: 12px;
+  }
+}
+
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) {
+  /* The warm base reaches the chrome too: header, dock, small plates. */
+  .topbar {
+    background: oklch(0.15 0.03 26 / 0.92);
+  }
+
+  .tabbar--glass::before {
+    background: oklch(0.2 0.04 28 / 0.97);
+    box-shadow:
+      inset 0 0 0 1px var(--line-strong),
+      inset 0 1px 0 oklch(0.9 0.12 60 / 0.1);
+  }
+
+  .apromo2__stamp,
+  .case-card__count {
+    background: oklch(0.13 0.028 26 / 0.84);
+  }
+
+  /* Case page: the name first, the case itself compact above its «витрина». */
+  .case-page > .page-title {
+    margin-bottom: 2px;
+  }
+
+  .case-page > .case-hero {
+    width: min(52vw, 210px);
+    margin: 0 auto 6px;
+  }
+
+  .case-page > .case-hero::before {
+    background: radial-gradient(closest-side, oklch(0.62 0.2 34 / 0.5), transparent);
+  }
+}
+
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) {
+  .up-stage .up-quick {
+    gap: 4px;
+  }
+
+  .up-stage .up-quick .chip {
+    min-width: 0;
+    padding: 0 2px;
+    font-size: 12px;
+  }
 }

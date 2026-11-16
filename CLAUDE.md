@@ -1173,3 +1173,15 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (`feedback.ts`, `motion.ts`), so a finger that starts a scroll makes no sound; case cards are silent. Under v3 blocks no
   longer rise in on scroll (`installMotion` returns early) and the first screen only fades in (0.22 s) — a solid page.
   Winter is paused for everybody: `var WINTER = false` in index.html (true brings it back until 15 Jan).
+- v3.2 (2026-11-16, the owner: «не точь-в-точь цвета — чёрный в оранжево-красный под наш стиль», a BrainrotFarm «Кейс за ник»
+  video as the example, «свой, не копируй»). v3's base is warm now: every neutral in v3.css moved from hue 285 to an ember
+  maroon (hue ~27, `--bg` oklch(0.168 0.032 27), surfaces 0.205 / 0.248 / 0.3, warm hairlines, `--tg-color` #1f100d,
+  `--scrim|panel-deep|overlay-bg|reel-bg` too), the header and the dock follow; no violet anywhere (game tiles keep their
+  own colours). Case page (`CasePage.tsx`): `.case-bay` wraps the strip → counts → speed → gates → open button → hint
+  (`display: contents` in the older looks; desktop.css targets `.case-bay >`); under v3 it is a lit «витрина»: the strip is
+  the case's prizes dearest first as big rarity plates with names, dragged by the finger (no marquee, no marker — a look
+  inside, not a result), a 56 px capital open button; the case art is compact above it; «ВОЗМОЖНЫЕ ПРИЗЫ» centred.
+  «Кейс за ник»: a green «Скопировать @BrainrotCrash» button and three steps (`.nick-gate__copy|__steps`). Upgrader: quick
+  pick x1.5 added (8 chips in one row), a «Честная игра» shield button by the sound one, tabs «Мои · n/5 / Брейнроты /
+  Желаемые» — «Желаемые» are targets starred with «В желаемые» (device-local `brainrotcrash:up-wish`, ≤ 60). BF's coin
+  slider in the stake was NOT taken: stakes are brainrots only.
