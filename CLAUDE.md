@@ -1218,3 +1218,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   the profile). Home case cards (v3): bigger art (scale 1.12), bolder name, a solid gold price plate, no lift / settle
   animation; the «Новый» ribbon sits on the stage. Case page strip: `PrizeCarousel` runs without a stop — two copies, one
   linear CSS animation (`v3-strip-run`, 2.2 s per prize, `--run`), the one endless motion on that page, at the owner's word.
+- BrainrotGo brainrots (2026-11-16, the owner: «все брейнроты, которых у нас нет, из brainrotgo — в каталог с ценами, ищи
+  тщательно»): Worker migration `go_brainrots` = `20261218100000_go_brainrots.sql` adds the 60 the client's list had and
+  we lacked — 39 brainrots, 7 gears (Cursed / Rainbow / Phantom / Crystal / Eclipse Slap, Crystal / Rainbow Hammer) and 14
+  bases (`no_mutations`), at his prices (B 1:1), not in stock; the 39 get their 15 mutated copies at the market curve,
+  443 of them with the wiki's own art. Pictures from the Steal a Brainrot wiki (pageimages / base skin icons / the
+  «<Mutation> <Name>» files; a few names differ there: Spaghetti Tualetti, Mieteteira Bicicleteira, Los Sweethearts,
+  S'more Serat, Sammyni Truckini, Scarino Crowino), normalised to the 480 px stage; the four gears the wiki has no art for
+  are our glove / hammer recoloured. NOTE: importing `scripts/normalize_brainrots.py` runs its `main()` on the whole
+  public/brainrots folder — exec it with `main()` stripped.
