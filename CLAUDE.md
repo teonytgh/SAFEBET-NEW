@@ -1230,3 +1230,5 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   S'more Serat, Sammyni Truckini, Scarino Crowino), normalised to the 480 px stage; the four gears the wiki has no art for
   are our glove / hammer recoloured. NOTE: importing `scripts/normalize_brainrots.py` runs its `main()` on the whole
   public/brainrots folder — exec it with `main()` stripped.
+- v3 backdrop (2026-11-16, the owner's art: «замени фон… везде»): `body::before` in v3.css = `public/bg/v3-phone.webp`
+  (portrait) / `public/bg/v3-pc.webp` (from aspect 4:5 up, the mascot on the right) under a light veil, on every page.

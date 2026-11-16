@@ -68,12 +68,27 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The backdrop: one warm light from the top and the floor fading to black — no dot grid. */
+  /* The backdrop (2026-11-16, the owner's art): our mascot on every page — the portrait picture on phones, the wide one
+     from aspect 4:5 up, on the fixed layer under a light veil so text stays readable. */
   & body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background:
-      radial-gradient(80% 44% at 50% -8%, oklch(0.56 0.2 34 / 0.34), transparent 70%),
-      radial-gradient(60% 30% at 100% 100%, oklch(0.45 0.17 20 / 0.2), transparent 70%),
-      linear-gradient(180deg, transparent 50%, oklch(0.1 0.0144 28 / 0.6));
+      linear-gradient(180deg, oklch(0.1 0.03 25 / 0.1), oklch(0.1 0.03 25 / 0.3) 60%, oklch(0.08 0.03 25 / 0.6)),
+      url('/bg/v3-phone.webp') center top / cover no-repeat,
+      var(--bg);
+  }
+  @media (min-aspect-ratio: 4/5) {
+    & body::before {
+      background:
+        linear-gradient(90deg, oklch(0.1 0.03 25 / 0.55), oklch(0.1 0.03 25 / 0.35) 55%, oklch(0.1 0.03 25 / 0.1)),
+        linear-gradient(180deg, transparent 55%, oklch(0.08 0.03 25 / 0.55)),
+        url('/bg/v3-pc.webp') center / cover no-repeat,
+        var(--bg);
+    }
   }
 
   .page-title {
