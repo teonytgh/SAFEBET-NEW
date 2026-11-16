@@ -1,5 +1,8 @@
 # BrainrotCrash — notes for Claude
 
+**Everything goes to the TEST server first** (`npm run deploy:test`) — catalog/data changes too. Production only on the
+owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
+
 ## Palette & layout
 - DRAFT skin «Сталь» (2026-11-03, the owner: «как caser.gg, текущий сохрани — обязательно верну»): `index.html` has
   `<html data-palette="crash" data-skin="steel">`, `src/styles/skin-steel.css` restyles over Crash (gunmetal tiles, green

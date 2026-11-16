@@ -96,6 +96,7 @@ import m92 from '../netlify/database/migrations/20261214100000_meme_cases_admin_
 import m93 from '../netlify/database/migrations/20261215100000_lift_chests.sql';
 import m94 from '../netlify/database/migrations/20261216100000_games_live.sql';
 import m95 from '../netlify/database/migrations/20261217100000_upgrade_fair.sql';
+import m96 from '../netlify/database/migrations/20261218100000_go_brainrots.sql';
 
 export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261017150000_schema.sql', sql: m0 },
@@ -194,4 +195,5 @@ export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261215100000_lift_chests.sql', sql: m93 },
   { name: '20261216100000_games_live.sql', sql: m94 },
   { name: '20261217100000_upgrade_fair.sql', sql: m95 },
+  { name: '20261218100000_go_brainrots.sql', sql: m96 },
 ];
