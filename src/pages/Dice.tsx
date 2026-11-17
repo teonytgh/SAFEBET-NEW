@@ -265,58 +265,75 @@ function PayoutPreview({ stake }: { stake: Brainrot }) {
  * the colours, slowing down, and stops on the server's colour; an empty slot shows «?».
  */
 function DiceTile({ face, target, rolling, match, index, duration }: { face: DiceColorId | null; target: DiceColorId | null; rolling: boolean; match: boolean; index: number; duration: number }) {
-  const [shown, setShown] = useState<DiceColorId | null>(face);
+  const cube = useRef<HTMLSpanElement>(null);
+  const shown = rolling ? null : face;
 
+  // 2026-11-17 (the owner: «3D кубики»): a real CSS 3D cube with one colour per side. A roll tumbles it several turns
+  // on the compositor and lands it with the server's colour facing the player — the end pose IS the result.
   useEffect(() => {
+    const el = cube.current;
+    if (!el) return;
     if (!rolling || !target) {
-      setShown(face);
+      el.getAnimations().forEach((a) => a.cancel());
+      el.style.transform = face ? FACE_POSE[face] : IDLE_POSE;
       return;
     }
-    // Ever slower flicks through the colours, the last one on the drawn colour.
-    const order = DICE_COLORS.map((c) => c.id);
-    let i = index;
-    let t = 0;
-    let gap = 55;
+    const spins = 2 + (index % 2);
+    const [tx, ty] = POSE[target];
+    const end = FACE_POSE[target];
+    const anim = el.animate(
+      [{ transform: IDLE_POSE }, { transform: pose(tx + 360 * spins, ty + 360 * (spins + 1)) }],
+      { duration: duration * 0.95, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'forwards' },
+    );
+    // Clicks that space out as the cube slows.
     const timers: ReturnType<typeof setTimeout>[] = [];
-    while (t + gap < duration * 0.92) {
-      const pick = order[i++ % order.length]!;
-      timers.push(
-        setTimeout(() => {
-          setShown(pick);
-          sfx.tick();
-        }, t),
-      );
+    let t = 60;
+    let gap = 60;
+    while (t < duration * 0.85) {
+      timers.push(setTimeout(() => sfx.tick(), t));
+      gap *= 1.16;
       t += gap;
-      gap *= 1.12;
     }
-    timers.push(setTimeout(() => setShown(target), duration * 0.92));
-    return () => timers.forEach(clearTimeout);
+    void anim.finished.then(
+      () => {
+        el.style.transform = end;
+        anim.cancel();
+      },
+      () => {},
+    );
+    return () => {
+      timers.forEach(clearTimeout);
+    };
   }, [rolling, target, index, duration, face]);
 
-  const label = `Кубик ${index + 1}: ${face ? COLOR_LABEL[face] : rolling ? 'крутится' : 'пусто'}`;
-  const style = { '--die-ms': `${duration}ms`, '--c': shown ? `var(--dice-${shown})` : 'transparent' } as CSSProperties;
+  const label = `Кубик ${index + 1}: ${face && !rolling ? COLOR_LABEL[face] : rolling ? 'крутится' : 'пусто'}`;
   return (
-    <div className={cx('fdie', rolling && 'is-rolling', !shown && 'is-idle', face && !rolling && 'is-landed', match && 'is-match')} style={style} role="img" aria-label={label}>
-      <span className="fdie__face" key={rolling ? shown ?? 'x' : 'still'}>
-        <Pumpkin />
-        {!shown && <b className="fdie__q">?</b>}
+    <div className={cx('cdie', rolling && 'is-rolling', !shown && !rolling && 'is-idle', shown && 'is-landed', match && 'is-match')} role="img" aria-label={label}>
+      <span className="cdie__shadow" aria-hidden="true" />
+      <span className="cdie__tilt" aria-hidden="true">
+      <span className="cdie__cube" ref={cube} style={{ transform: face ? FACE_POSE[face] : IDLE_POSE }} aria-hidden="true">
+        {DICE_COLORS.map((c) => (
+          <span key={c.id} className={`cdie__side cdie__side--${SIDE[c.id]}`} style={{ '--c': `var(--dice-${c.id})` } as CSSProperties}>
+            <i className="cdie__gem" />
+          </span>
+        ))}
+      </span>
       </span>
     </div>
   );
 }
 
-
-/** A die is a pumpkin in the drawn colour (2026-11-04, the owner: «кубики — разноцветные тыквы»). Our own SVG. */
-function Pumpkin() {
-  return (
-    <svg className="pumpkin" viewBox="0 0 64 64" aria-hidden="true">
-      <ellipse className="pumpkin__lobe pumpkin__lobe--side" cx="19" cy="39" rx="16" ry="15" />
-      <ellipse className="pumpkin__lobe pumpkin__lobe--side" cx="45" cy="39" rx="16" ry="15" />
-      <ellipse className="pumpkin__lobe" cx="32" cy="39" rx="13" ry="16.5" />
-      <path className="pumpkin__rib" d="M25 25c-3 6-3 22 0 28M39 25c3 6 3 22 0 28" />
-      <ellipse className="pumpkin__shine" cx="26" cy="32" rx="3" ry="5" />
-      <path className="pumpkin__stem" d="M29.5 24c0-6 1.5-10 5.5-12l3 2.5c-3 2-4 5-4 9.5z" />
-      <path className="pumpkin__leaf" d="M35 17c4-5 11-6 15-3-4 4-10 5-15 3z" />
-    </svg>
-  );
-}
+/** Which side of the cube each colour sits on, and the pose that turns that side to the player. */
+const SIDE: Record<DiceColorId, string> = { red: 'front', orange: 'back', yellow: 'right', green: 'left', blue: 'top', purple: 'bottom' };
+const POSE: Record<DiceColorId, [number, number]> = {
+  red: [0, 0],
+  orange: [0, 180],
+  yellow: [0, -90],
+  green: [0, 90],
+  blue: [-90, 0],
+  purple: [90, 0],
+};
+// Same function list everywhere, so the browser interpolates the angles (and the full turns) instead of a matrix.
+const pose = (x: number, y: number) => `rotateX(${x}deg) rotateY(${y}deg)`;
+const FACE_POSE = Object.fromEntries(Object.entries(POSE).map(([k, [x, y]]) => [k, pose(x, y)])) as Record<DiceColorId, string>;
+const IDLE_POSE = pose(-20, 30);

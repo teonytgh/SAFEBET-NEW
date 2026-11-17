@@ -2,10 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import type { MutationId } from '../../shared/mutations';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../components/Avatar';
-import { BrainrotThumb } from '../components/BrainrotCard';
 import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
+import { Glyph } from '../components/Glyph';
 import { SpinReel } from '../components/SpinReel';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, serverOffset, setMe, useCatalog, useMe } from '../api/queries';
@@ -43,6 +43,7 @@ function BattleLobby() {
   const paid = catalog.cases.filter((c) => c.kind === 'paid' && !c.priceCycle);
   const [caseId, setCaseId] = useState(() => paid[0]?.id ?? null);
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
   const list = useQuery({
     queryKey: ['battles'],
     queryFn: () => api<{ waiting: BattleView[]; recent: BattleView[]; mine: BattleView[] }>('/api/battles'),
@@ -91,12 +92,19 @@ function BattleLobby() {
 
   return (
     <section className="battles" aria-labelledby="battles-title">
-      <h1 id="battles-title" className="page-title">
-        Батлы
-      </h1>
-      <p className="battles__lead">Ставишь кейс — соперник ставит такой же. Крутятся оба, у кого дроп дороже — забирает оба предмета. Ничья — каждый забирает свой дроп.</p>
+      {/* 2026-11-17 remake (the owner's reference): a header with one «Создать батл» button that unfolds the case
+          picker, then «Ожидают игроков», «Мои» and «Недавние» as cards. Same rules, same routes. */}
+      <div className="bt-head">
+        <h1 id="battles-title" className="bt-head__title">
+          <Glyph name="battle" size={30} /> Кейс-батлы
+        </h1>
+        <button type="button" className={cx('btn btn--primary', creating && 'is-on')} aria-expanded={creating} onClick={() => setCreating((v) => !v)}>
+          <Icon name={creating ? 'close' : 'plus'} size={18} /> {creating ? 'Закрыть' : 'Создать батл'}
+        </button>
+      </div>
+      <p className="battles__lead">Ставишь кейс — соперник ставит такой же. У кого дроп дороже — забирает оба. Ничья — каждый свой.</p>
 
-      <div className="panel battle-create">
+      {creating && <div className="panel battle-create">
         <h2 className="panel__title">Создать батл</h2>
         <div className="battle-create__cases" role="radiogroup" aria-label="Кейс для батла">
           {paid.map((c) => (
@@ -120,11 +128,15 @@ function BattleLobby() {
         )}
         <p className="hint">Если за 5 минут никто не зайдёт — кейс откроется тебе автоматически.</p>
         {me.user.demoBalance > 0 && <p className="hint">Батлы — только на свои монеты: демо-монеты здесь не тратятся.</p>}
-      </div>
+      </div>}
 
-      <h2 className="section-title">Открытые батлы</h2>
+      <h2 className="bt-section">Ожидают игроков</h2>
       {list.isPending && <p className="hint">Загружаем…</p>}
-      {list.data?.waiting.length === 0 && <p className="hint">Пока никого — создай первый батл!</p>}
+      {list.data?.waiting.length === 0 && (
+        <button type="button" className="bt-empty" onClick={() => setCreating(true)}>
+          Открытых батлов нет — создай свой!
+        </button>
+      )}
       <div className="battle-list">
         {list.data?.waiting.map((b) => {
           const k = catalog.caseById.get(b.caseId);
@@ -163,13 +175,13 @@ function BattleLobby() {
 
       {!!list.data?.mine.length && (
         <>
-          <h2 className="section-title">Мои батлы</h2>
+          <h2 className="bt-section">Мои батлы</h2>
           <BattleHistory items={list.data.mine} />
         </>
       )}
       {!!list.data?.recent.length && (
         <>
-          <h2 className="section-title">Последние батлы</h2>
+          <h2 className="bt-section">Недавние батлы</h2>
           <BattleHistory items={list.data.recent} />
         </>
       )}
@@ -180,27 +192,45 @@ function BattleLobby() {
 function BattleHistory({ items }: { items: BattleView[] }) {
   const catalog = useCatalog();
   return (
-    <div className="battle-history">
+    <div className="bt-cards">
       {items.map((b) => {
-        const last = b.rounds[b.rounds.length - 1];
-        const a = last ? catalog.byId.get(last.creator) : null;
-        const o = last?.opponent ? catalog.byId.get(last.opponent) : null;
-        const label = b.status === 'solo' ? 'авто' : b.status === 'cancelled' ? 'отменён' : b.you ? (b.winner === b.you ? 'победа' : b.winner ? 'поражение' : 'ничья') : '';
+        const k = catalog.caseById.get(b.caseId);
+        const label = b.status === 'solo' ? 'Никто не зашёл — открыт автоматически' : b.status === 'cancelled' ? 'Батл отменён' : b.winner ? null : 'Ничья';
+        const winner = b.winner === 'creator' ? b.creator : b.winner === 'opponent' ? b.opponent : null;
+        const mineWon = b.you && b.winner === b.you;
         return (
-          <a key={b.id} className={cx('battle-hist', b.you && b.winner === b.you && 'is-win', b.you && b.winner && b.winner !== b.you && 'is-lose')} href={routeHref('battle', String(b.id))}>
-            <span className={cx('battle-hist__side', b.winner === 'creator' && 'is-winner')}>
-              {a && <BrainrotThumb brainrot={a} size={40} />}
-              <small>{who(b.creator)}</small>
-            </span>
-            <span className="battle-hist__vs">
-              {b.caseName}
-              {label && <em>{label}</em>}
-            </span>
-            <span className={cx('battle-hist__side', b.winner === 'opponent' && 'is-winner')}>
-              {o && <BrainrotThumb brainrot={o} size={40} />}
-              <small>{b.opponent ? who(b.opponent) : '—'}</small>
-            </span>
-          </a>
+          <article key={b.id} className={cx('bt-card', mineWon && 'is-win', b.you && b.winner && b.winner !== b.you && 'is-lose')}>
+            <div className="bt-card__top">
+              <span className="bt-chip">2 игрока</span>
+              <span className="bt-chip">{b.caseName}</span>
+              <b className="bt-card__price">
+                <Coin size={16} /> {formatCoins(b.price)}
+              </b>
+            </div>
+            <div className="bt-card__mid">
+              {k && <CaseArt kase={k} lazy />}
+              <span className="bt-card__vs">
+                <Avatar user={b.creator} size={38} />
+                <em>vs</em>
+                {b.opponent ? <Avatar user={b.opponent} size={38} /> : <span className="bt-card__slot">?</span>}
+              </span>
+            </div>
+            <div className="bt-card__foot">
+              <span className="bt-card__result">
+                {winner ? (
+                  <>
+                    <small>{mineWon ? 'Ты победил' : 'Победил'}</small>
+                    <b>{who(winner)}</b>
+                  </>
+                ) : (
+                  <small>{label}</small>
+                )}
+              </span>
+              <a className="btn btn--ghost btn--sm" href={routeHref('battle', String(b.id))}>
+                Смотреть
+              </a>
+            </div>
+          </article>
         );
       })}
     </div>

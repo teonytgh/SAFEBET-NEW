@@ -1,3 +1,4 @@
+import { CASE_CURVE } from './spinCurve';
 import { useEffect, useRef, type RefObject } from 'react';
 import { sfx } from './sound';
 import { haptic } from './telegram';
@@ -26,14 +27,13 @@ interface Options {
   onLanded: () => void;
 }
 
-const easeOutQuart = (k: number) => 1 - (1 - k) ** 4;
 
 /**
  * One long flight that brakes into the exact stop: no pull back, no overshoot, no settle-back — the reel is still only
  * at its last frame, where the drop is (the owner, 2026-11-03: «остановился — и сразу дроп, без отката»).
  */
 function reelX(t: number, end: number) {
-  return end * easeOutQuart(t);
+  return end * CASE_CURVE.at(t);
 }
 
 
@@ -112,16 +112,16 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     }
 
     // Top speed is at the start of the flight: normalise against it.
-    const topSpeed = (4 * Math.abs(end)) / durationMs;
+    const topSpeed = (CASE_CURVE.peak * Math.abs(end)) / durationMs;
     const started = performance.now();
     let lastX = 0;
     let lastT = started;
     // The flight itself runs on the compositor (2026-11-05: «фпс везде максимум»): the track and the lens copy are
     // moved by the Web Animations API with easeOutQuart; the loop below only follows the card under the marker for
     // the highlight, the ticks and the haptics — it doesn't move anything.
-    const opts: KeyframeAnimationOptions = { duration: durationMs, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'forwards' };
-    anims = [el.animate([{ transform: 'translate3d(0px, 0, 0)' }, { transform: `translate3d(${end}px, 0, 0)` }], opts)];
-    if (lensTrack) anims.push(lensTrack.animate([{ transform: lensAt(0) }, { transform: lensAt(end) }], opts));
+    const opts: KeyframeAnimationOptions = { duration: durationMs, easing: 'linear', fill: 'forwards' };
+    anims = [el.animate(CASE_CURVE.frames(0, end, (v) => `translate3d(${v}px, 0, 0)`), opts)];
+    if (lensTrack) anims.push(lensTrack.animate(CASE_CURVE.frames(0, end, lensAt), opts));
     // The clock is the animation's own (2026-11-16, the owner: «кейсы в конце падает в тайминге»): a busy first frame
     // (64 cards' pictures decoding) starts the compositor's flight late, and a wall-clock timer then declared the
     // landing while the reel was still a few cards away — the result jumped in. Now the loop reads the animation's

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
+import { Glyph } from '../components/Glyph';
 import { Ticket } from '../components/Ticket';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
@@ -86,9 +87,11 @@ export function Quests() {
 
   const quests = list.data?.quests ?? [];
   const groups = [
-    { kind: 'daily' as const, title: 'Дневные', items: quests.filter((q) => q.kind === 'daily') },
-    { kind: 'weekly' as const, title: 'Недельные', items: quests.filter((q) => q.kind === 'weekly') },
+    { kind: 'daily' as const, title: 'Дневные', pill: 'Каждый день', name: 'Дневные задания', icon: 'quests' as const, items: quests.filter((q) => q.kind === 'daily') },
+    { kind: 'weekly' as const, title: 'Недельные', pill: 'Каждую неделю', name: 'Недельные задания', icon: 'trophy' as const, items: quests.filter((q) => q.kind === 'weekly') },
   ];
+  // Which group cards are unfolded (2026-11-17 remake: one big card per period, the list opens under it).
+  const [open, setOpen] = useState<Record<string, boolean>>({});
 
   return (
     <section className="quests" aria-labelledby="quests-title">
@@ -145,9 +148,33 @@ export function Quests() {
       )}
       {groups.map((g) =>
         g.items.length ? (
-          <section key={g.kind} className="quests__group" aria-label={g.title}>
-            <h2 className="section-title">{g.title}</h2>
-            <ul className="quests__list">
+          <section key={g.kind} className={cx('quests__group', `qgroup--${g.kind}`)} aria-label={g.title}>
+            {(() => {
+              const doneN = g.items.filter((q) => q.progress >= q.target).length;
+              const ready = g.items.some((q) => q.progress >= q.target && !q.claimed);
+              const total = g.items.reduce((sum, q) => sum + q.reward, 0);
+              const isOpen = open[g.kind] ?? ready;
+              return (
+                <>
+                  <span className="qgroup__pill">
+                    <Glyph name="quests" size={18} flat /> {g.pill}
+                  </span>
+                  <div className="qgroup__card">
+                    <div className="qgroup__copy">
+                      <h2 className="qgroup__title">{g.name}</h2>
+                      <p className="qgroup__text">
+                        {g.items.length} {g.items.length === 1 ? 'задание' : g.items.length < 5 ? 'задания' : 'заданий'} — до {formatCoins(total)} тикетов. Сброс через {resetIn((g.items[0]?.endsAt ?? 0) - now)}.
+                      </p>
+                      <button type="button" className={cx('qgroup__btn', ready && 'is-ready')} aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [g.kind]: !isOpen }))}>
+                        {ready ? 'Забрать награду' : `Задания ${doneN}/${g.items.length}`} <Icon name={isOpen ? 'chevronUp' : 'chevronDown'} size={16} />
+                      </button>
+                    </div>
+                    <Glyph name={g.icon} size={112} className="qgroup__art" />
+                  </div>
+                </>
+              );
+            })()}
+            {(open[g.kind] ?? g.items.some((q) => q.progress >= q.target && !q.claimed)) && <ul className="quests__list">
               {g.items.map((q) => {
                 const done = q.progress >= q.target;
                 const share = Math.max(0, Math.min(1, q.progress / q.target));
@@ -203,7 +230,7 @@ export function Quests() {
                   </li>
                 );
               })}
-            </ul>
+            </ul>}
           </section>
         ) : null,
       )}

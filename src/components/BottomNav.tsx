@@ -59,7 +59,7 @@ export function BottomNav() {
         onPointerDown={route.name === 'upgrader' ? undefined : feel}
       >
         <span className="tabbar__disc" aria-hidden="true">
-          <Glyph name="upgrade" size={28} />
+          <Glyph name="upgrade" size={28} flat />
         </span>
         <span>Апгрейд</span>
       </a>
