@@ -10,6 +10,9 @@ import { floor2, round2 } from './money';
  * 32-bit numbers of sha256("fuse:" + key).
  */
 export const FUSE_RTP = 0.88;
+/** «Winter Fuse» (2026-11-17, the owner: «недоступно, Coming in + таймер до 1 декабря»): opens 1 Dec 2026 00:00 MSK.
+ * Staff can play before it (to test); the setting `fuse_opens_at` (ms) overrides the moment (the tests set 0). */
+export const FUSE_OPENS_AT = Date.UTC(2026, 10, 30, 21, 0, 0);
 export const MIN_FUSE_ITEMS = 3;
 export const MAX_FUSE_ITEMS = 4;
 
@@ -166,6 +169,8 @@ export interface FuseResult {
 
 export interface FuseState {
   nextHash: string;
+  /** When it opens for players (0 = open now; the setting `fuse_opens_at` overrides). Staff may play before it. */
+  opensAt: number;
   mine: { from: string[]; brainrotId: string; stakeValue: number; value: number; at: number }[];
   top: { name: string; brainrotId: string; stakeValue: number; value: number; multiplier: number; at: number }[];
 }

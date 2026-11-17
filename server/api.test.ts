@@ -151,6 +151,7 @@ beforeAll(async () => {
   await pool.query(`INSERT INTO settings (key, value) VALUES ('case_mutants_swap', '"tests"')`).catch(() => null);
   await pool.query(`INSERT INTO settings (key, value) VALUES ('case_swap_garama', '"tests"')`).catch(() => null);
   await pool.query(`INSERT INTO settings (key, value) VALUES ('case_unmutate', '"tests"')`).catch(() => null);
+  await pool.query(`INSERT INTO settings (key, value) VALUES ('fuse_opens_at', '0')`).catch(() => null);
   // Production catalog data (meme cases) and the switch that opens «Сундуки» — the tests keep the seed lineup.
   await pool.query('CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT now())');
   await pool.query(`INSERT INTO _migrations (name) VALUES ('20261214100000_meme_cases_admin_snapshot.sql'), ('20261216100000_games_live.sql') ON CONFLICT DO NOTHING`);
@@ -4284,7 +4285,8 @@ describe('2026-11-17: mutated brainrots out of every case', () => {
     const before = await chances(caseId);
     await pool.query(`DELETE FROM settings WHERE key = 'case_unmutate'`);
     expect(await unmutateCases()).toBeGreaterThan(0);
-    expect(await unmutateCases()).toBeNull();
+    expect(await unmutateCases()).toBeNull(); // nothing left to swap
+    await pool.query(`INSERT INTO settings (key, value) VALUES ('case_unmutate', '"tests"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
     const { rows: left } = await pool.query(`SELECT 1 FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id WHERE b.base_id IS NOT NULL`);
     expect(left.length).toBe(0);
     const after = await chances(caseId);
@@ -4786,6 +4788,30 @@ describe('«Почта» (2026-11-12)', () => {
     expect((await call(P, 'POST', `/api/mail/${letter.id}/claim`)).data.error).toBe('expired');
     // A recalled, untaken letter leaves the mailbox.
     expect((await ok(P, 'GET', '/api/mail')).list.some((m: { title: string }) => m.title === 'Всем по монетке')).toBe(false);
+  });
+});
+
+describe('2026-11-17: battles against the bot', () => {
+  it('only the creator of a waiting battle can call the bot; one roll each, the dearer takes both', async () => {
+    const A = 3901;
+    const B = 3902;
+    await ok(A, 'GET', '/api/me');
+    await ok(B, 'GET', '/api/me');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(A), type: 'coins', amount: 1000, noWager: true });
+    const created = await ok(A, 'POST', '/api/battles', { caseId: 'lavaka' });
+    const id = created.result.id;
+    expect((await call(B, 'POST', `/api/battles/${id}/bot`)).data.error).toBe('not_yours');
+    const done = await ok(A, 'POST', `/api/battles/${id}/bot`);
+    expect(done.result).toMatchObject({ status: 'finished', vsBot: true, opponent: { name: 'Бот' } });
+    const round = done.result.rounds[0];
+    expect(round.creator && round.opponent).toBeTruthy();
+    const { rows } = await pool.query(`SELECT payout_value, meta FROM drops WHERE user_id = $1 AND game = 'battle' ORDER BY id DESC LIMIT 1`, [A]);
+    expect(rows[0].meta.bot).toBe(true);
+    const price = (id_: string) => pool.query(`SELECT price FROM brainrots WHERE id = $1`, [id_]).then((r) => Number(r.rows[0].price));
+    const [pa, po] = [await price(round.creator), await price(round.opponent)];
+    const expected = pa > po ? pa + po : pa === po ? pa : 0;
+    expect(Number(rows[0].payout_value)).toBeCloseTo(expected, 2);
+    expect((await call(A, 'POST', `/api/battles/${id}/bot`)).data.error).toBe('taken');
   });
 });
 

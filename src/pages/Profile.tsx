@@ -28,7 +28,7 @@ import { openPlayer, openSheet, openWithdraw } from '../store/ui';
 import { copyText } from '../lib/copy';
 import { DemoTag } from '../components/DemoTag';
 
-const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', dice: 'Дайс', crash: 'Краш', battle: 'Батл', pumpkins: 'Тыквы', halloween: 'Забег', trick: 'Сладость или гадость', fuse: 'Haunted Fuse' };
+const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', dice: 'Дайс', crash: 'Краш', battle: 'Батл', pumpkins: 'Тыквы', halloween: 'Забег', trick: 'Сладость или гадость', fuse: 'Winter Fuse' };
 const time = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const until = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' });
 

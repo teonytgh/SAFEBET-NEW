@@ -1280,3 +1280,15 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   title / aria-label on the rendered page (exact key or a prefix rule); Настройки → «Язык · Мова» (`brainrotcrash:lang`,
   reloads). Main screens only; server/bot texts stay Russian. New Russian UI text that should translate → add it to the
   JSON.
+- 2026-11-17 batch (the owner: «мутационные не убрал… Winter Fuse… Coming in… мины с картинками брейнов… бомба кубик…
+  баттл с ботом… цены лёдовые… свои анимации»; tickets keep their name — «ненадо оставь»). `unmutateCases` now runs on
+  EVERY tick while any case item is a mutant (the test server's mirror re-copies production's case_items; skipped only
+  when the setting `case_unmutate` is "tests" or {off: true}). «Winter Fuse» (was Haunted Fuse everywhere): closed for
+  players until 1 Dec 2026 00:00 MSK (`FUSE_OPENS_AT` in shared/fuse.ts, setting `fuse_opens_at` ms overrides it, 0 =
+  open; server `fuse_soon`, staff can still play to test), the page shows «Coming in Nд hh:mm:ss» (`.fuse-soon`).
+  Mines: the bomb is the owner's purple cube (`public/mines/bomb.webp`); a clear tile shows a random catalog brainrot
+  picture — decoration only, the rules and payouts are unchanged. Battles «Играть с ботом» (`POST /api/battles/:id/bot`,
+  creator of a waiting battle only; Worker migration `battle_bot` = `battles.vs_bot`, winner_id −1 = the bot): the bot
+  rolls the same case once by the same rules — dearer takes both, equal = draw — so it pays exactly like opening the case.
+  Price buttons (case cards, battle picker) are frosted ice with a one-shot shine; own one-shot animations (frost ring on
+  the win card, press scale on case cards, top drop drop-in), reduced-motion guarded.

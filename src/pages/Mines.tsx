@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { Burst, Confetti, CountUp } from '../components/Fx';
@@ -40,23 +40,28 @@ const TILES = Array.from({ length: MINES_TILES }, (_, i) => i);
 
 type Fx = { kind: 'boom' | 'win'; key: number } | null;
 
-/** A cartoon bomb, coloured by the palette. */
+/** The mine (2026-11-17, the owner's picture: a cube cage with a red core). */
 function Bomb() {
-  return (
-    <svg className="mn-bomb" viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="22" cy="28" r="14" />
-      <rect x="27" y="10" width="8" height="8" rx="2" transform="rotate(35 31 14)" />
-      <path className="mn-bomb__fuse" d="M33 11c2-4 6-6 9-4" />
-      <circle className="mn-bomb__spark" cx="42" cy="7" r="3" />
-      <circle className="mn-bomb__shine" cx="16" cy="22" r="3.5" />
-    </svg>
-  );
+  return <img className="mn-bomb mn-bomb--art" src="/mines/bomb.webp" alt="" draggable={false} />;
+}
+
+/**
+ * A clear tile shows a brainrot picture (2026-11-17, the owner: «вместо монеты картинки брейнов — просто украшение»).
+ * Decoration only: the picture is picked from the catalog by the tile and the round, it is NOT a prize — what a round
+ * pays is still its multiplier on the stake, exactly as before.
+ */
+function decorFor(pool: readonly { image: string }[], tile: number, salt: number) {
+  if (!pool.length) return '/coin-256.webp';
+  const h = Math.imul(tile + 1, 2654435761) ^ Math.imul(salt + 7, 40503);
+  return pool[Math.abs(h) % pool.length]!.image;
 }
 
 /** «Мины»: a 5×5 field on brainrot stakes — open clear tiles to raise the multiplier, a mine burns the stake. */
 export function Mines() {
   const me = useMe();
   const catalog = useCatalog();
+  // Pictures for the clear tiles: regular brainrots with art, decoration only.
+  const decor = useMemo(() => catalog.active.filter((b) => b.kind !== 'coins' && b.image), [catalog.active]);
   const state = useQuery({ queryKey: STATE_KEY, queryFn: () => api<MinesState>('/api/mines'), staleTime: 30_000 });
   const [mines, setMines] = useState(3);
   const [picked, setPicked] = useState<number[]>([]);
@@ -314,7 +319,7 @@ export function Mines() {
                 disabled={!active || open || busy || !!problem}
                 aria-label={open ? 'Открыто: чисто' : bust ? 'Мина' : shown ? (isMine ? 'Мина' : 'Чисто') : `Клетка ${t + 1}`}
               >
-                {shown && (isMine ? <Bomb /> : <img className="mn-gem coin" src="/coin-256.webp" alt="" draggable={false} />)}
+                {shown && (isMine ? <Bomb /> : <img className="mn-gem mn-gem--decor" src={decorFor(decor, t, run?.id ?? 0)} alt="" draggable={false} />)}
                 {bust && fx?.kind === 'boom' && <span key={fx.key} className="mn-blast" aria-hidden="true" />}
               </button>
             );

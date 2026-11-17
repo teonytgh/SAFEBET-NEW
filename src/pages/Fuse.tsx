@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { Countdown, useReached } from '../lib/useNow';
+import { formatCountdown } from '../lib/format';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
@@ -62,6 +64,9 @@ export function Fuse() {
   const catalog = useCatalog();
   const fuseEvent = useEvents(useNow(5000)).some((e) => e.id === 'fuse');
   const state = useQuery({ queryKey: STATE_KEY, queryFn: () => api<FuseState>('/api/fuse'), staleTime: 30_000 });
+  const opensAt = state.data?.opensAt ?? 0;
+  const opened = useReached(opensAt);
+  const soon = opensAt && !opened ? opensAt : 0;
   const [picked, setPicked] = useState<number[]>([]);
   const [fast, setFast] = useState(false);
   const [pending, setPending] = useState(false);
@@ -304,12 +309,22 @@ export function Fuse() {
         <div className="fuse-title">
           <span className="fuse-title__new">Новый режим</span>
           <h1 id="fuse-title" className="page-title">
-            Haunted Fuse
+            Winter Fuse
           </h1>
         </div>
         <FastToggle on={fast} onChange={setFast} disabled={busy} />
       </div>
       <p className="fuse-lead">Положи 3–4 брейнрота — машина переплавит их в одного случайного. Чем дороже набор, тем дороже может выпасть.</p>
+      {/* Closed until 1 December (2026-11-17, the owner): the machine stands there, a timer says when it opens. */}
+      {soon > 0 && (
+        <div className="fuse-soon" role="status">
+          <span className="fuse-soon__kicker">Coming in</span>
+          <b className="fuse-soon__timer">
+            <Countdown to={soon} format={(ms) => { const d = Math.floor(ms / 86400000); return (d > 0 ? d + 'д ' : '') + formatCountdown(ms % 86400000); }} />
+          </b>
+          <span className="fuse-soon__note">Winter Fuse откроется 1 декабря{me.user.isAdmin ? ' · админам открыто для теста' : ''}</span>
+        </div>
+      )}
 
       <div
         className={cx(
@@ -389,7 +404,7 @@ export function Fuse() {
           )}
         </div>
         <p className="fuse-status" role="status">
-          <span key={phase}>{STATUS[phase] ?? (phase === 'done' && prize ? `${prize.name} · ${formatCoins(r!.value)} B` : 'Haunted Fuse ждёт набор')}</span>
+          <span key={phase}>{STATUS[phase] ?? (phase === 'done' && prize ? `${prize.name} · ${formatCoins(r!.value)} B` : 'Winter Fuse ждёт набор')}</span>
         </p>
         <span className="pk-fog pk-fog--front" />
       </div>
@@ -444,7 +459,7 @@ export function Fuse() {
             </dd>
           </div>
         </dl>
-        <button type="button" className="btn btn--primary btn--lg btn--block fuse-go" disabled={!!problem || busy} onClick={go}>
+        <button type="button" className="btn btn--primary btn--lg btn--block fuse-go" disabled={!!problem || busy || (soon > 0 && !me.user.isAdmin)} onClick={go}>
           {pending ? 'Секунду…' : busy ? 'Фьюзим…' : problem ?? (
             <>
               <Icon name="fuse" size={20} /> Зафьюзить

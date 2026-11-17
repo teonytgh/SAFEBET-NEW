@@ -30,6 +30,7 @@ interface BattleRow {
   creator_id: string;
   opponent_id: string | null;
   status: 'waiting' | 'finished' | 'solo' | 'cancelled';
+  vs_bot?: boolean;
   rounds: Round[];
   winner_id: string | null;
   created_at: string;
@@ -59,6 +60,10 @@ async function players(ids: (string | null)[]): Promise<Map<string, PlayerRow>> 
 /** An opponent as other players see them: the Telegram name, never the @username. */
 const brief = (p: PlayerRow | undefined) => (p ? { publicId: publicIdOf(p), name: publicName(p), photoUrl: p.hide_stats ? null : p.photo_url } : null);
 
+/** The house's bot (2026-11-17): the opponent of a battle its creator chose to play alone. Its winner id is -1. */
+const BOT = { publicId: null as string | null, name: 'Бот', photoUrl: '/icons3d/robot.webp' as string | null };
+const BOT_ID = -1;
+
 /** What clients see: public ids only, the winner as a side. */
 function view(b: BattleRow, people: Map<string, PlayerRow>, viewerId: number) {
   const winner = b.winner_id === null ? null : String(b.winner_id) === String(b.creator_id) ? 'creator' : 'opponent';
@@ -69,7 +74,8 @@ function view(b: BattleRow, people: Map<string, PlayerRow>, viewerId: number) {
     price: num(b.price),
     status: b.status,
     creator: brief(people.get(String(b.creator_id)))!,
-    opponent: brief(people.get(String(b.opponent_id))),
+    opponent: b.vs_bot ? BOT : brief(people.get(String(b.opponent_id))),
+    vsBot: !!b.vs_bot,
     you: num(b.creator_id) === viewerId ? ('creator' as const) : b.opponent_id !== null && num(b.opponent_id) === viewerId ? ('opponent' as const) : null,
     rounds: b.rounds,
     winner: winner as 'creator' | 'opponent' | null,
@@ -218,6 +224,58 @@ export async function joinBattle(v: Viewer, idParam: string) {
     num(result.creator_id),
     `⚔️ ${escapeHtml(joiner ? publicName(joiner) : 'Игрок')} зашёл в твой батл #${result.id} («${escapeHtml(result.case_name)}») — смотри, кто победил!`,
   );
+  return (await views([result], v.id))[0]!;
+}
+
+/**
+ * «Играть с ботом» (2026-11-17, the owner): the creator of a waiting battle plays the house instead of waiting. The bot
+ * «pays» the same case, both are rolled once, the dearer drop takes both, a tie leaves each their own — the same rule as
+ * a battle with a person, so on average it pays exactly what opening the case pays (the two sides are symmetric). The
+ * bot's drop comes from the house when the player wins; when the bot wins, the player's drop stays with the house.
+ */
+export async function playBot(v: Viewer, idParam: string) {
+  assertActive(v);
+  const id = int(idParam, 'батл');
+  const result = await tx(async (c) => {
+    const { rows } = await c.query<BattleRow>(`SELECT * FROM battles WHERE id = $1 FOR UPDATE`, [id]);
+    const b = rows[0];
+    if (!b) throw notFound('Батл не найден');
+    if (num(b.creator_id) !== v.id) throw bad('not_yours', 'Играть с ботом может только создатель батла');
+    if (b.status !== 'waiting') throw bad('taken', 'В этот батл уже зашли');
+    const table = await caseDropTable(c, b.case_id);
+    if (table?.losing) throw rebalancing();
+    if (!table || !table.items.length || table.price !== num(b.price)) {
+      await refund(c, b);
+      return { refunded: true as const, reason: table && table.items.length ? 'price' : 'gone' };
+    }
+    const price = num(b.price);
+    const last: Round = { creator: pickWeighted(table.items).brainrotId, opponent: pickWeighted(table.items).brainrotId };
+    const pa = table.priceOf.get(last.creator)!;
+    const po = table.priceOf.get(last.opponent!)!;
+    const outcome = pa === po ? 'draw' : pa > po ? 'win' : 'lose';
+    if (outcome === 'draw') await deliverDrop(c, v.id, last.creator, `battle:${b.id}`);
+    if (outcome === 'win') {
+      await deliverDrop(c, v.id, last.creator, `battle:${b.id}`);
+      await deliverDrop(c, v.id, last.opponent!, `battle:${b.id}`);
+    }
+    await recordDrop(c, {
+      userId: v.id,
+      game: 'battle',
+      win: outcome !== 'lose',
+      stakeValue: price,
+      brainrotId: outcome === 'lose' ? null : last.creator,
+      payoutValue: outcome === 'win' ? pa + po : outcome === 'draw' ? pa : 0,
+      meta: { battleId: num(b.id), caseId: b.case_id, bot: true },
+    });
+    await c.query('UPDATE users SET cases_opened = cases_opened + 1 WHERE id = $1', [v.id]);
+    const { rows: done } = await c.query<BattleRow>(
+      `UPDATE battles SET vs_bot = true, status = 'finished', rounds = $2::jsonb, winner_id = $3, started_at = now(), finished_at = now()
+       WHERE id = $1 RETURNING *`,
+      [b.id, JSON.stringify([last]), outcome === 'draw' ? null : outcome === 'win' ? v.id : BOT_ID],
+    );
+    return done[0]!;
+  });
+  if ('refunded' in result) throw bad('case_changed', result.reason === 'price' ? 'Цена кейса изменилась — батл отменён, ставка возвращена' : 'Кейс этого батла больше недоступен — ставка возвращена');
   return (await views([result], v.id))[0]!;
 }
 

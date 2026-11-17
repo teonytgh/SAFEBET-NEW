@@ -329,6 +329,22 @@ function BattleRoom({ id }: { id: string }) {
     }
   }
 
+  /** «Играть с ботом» (2026-11-17): the creator stops waiting and plays the house's bot right now. */
+  async function playBot() {
+    setBusy(true);
+    try {
+      const r = await act<BattleView>(`/api/battles/${id}/bot`);
+      setMe(r.me);
+      queryClient.setQueryData(['battle', id], r.result);
+    } catch (e) {
+      sfx.error();
+      toast(errorMessage(e), 'error');
+      void battle.refetch();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function cancel() {
     setBusy(true);
     try {
@@ -392,7 +408,10 @@ function BattleRoom({ id }: { id: string }) {
             <>
               <span className="bdep-live__spinner" aria-hidden="true" />
               <p className="battle-side__wait">Ждём соперника · {formatCountdown(Math.max(0, b.expiresAt - now))}</p>
-              <p className="hint">Не дождёшься — кейс откроется тебе сам. Кинь ссылку другу!</p>
+              <p className="hint">Никто не заходит? Сыграй с ботом прямо сейчас — правила те же. Или кинь ссылку другу.</p>
+              <button type="button" className="btn btn--primary btn--lg btn--block" disabled={busy} onClick={playBot}>
+                <Glyph name="robot" size={24} /> Играть с ботом
+              </button>
               <button type="button" className="btn btn--ghost btn--block" disabled={busy} onClick={cancel}>
                 Отменить и вернуть {formatCoins(b.price)} B
               </button>

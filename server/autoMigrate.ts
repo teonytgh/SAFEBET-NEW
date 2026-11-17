@@ -44,6 +44,7 @@ import memeCases from '../netlify/database/migrations/20261214100000_meme_cases_
 import gamesLive from '../netlify/database/migrations/20261216100000_games_live.sql';
 import upgradeFair from '../netlify/database/migrations/20261217100000_upgrade_fair.sql';
 import goBrainrots from '../netlify/database/migrations/20261218100000_go_brainrots.sql';
+import battleBot from '../netlify/database/migrations/20261219100000_battle_bot.sql';
 import { q, tx } from './db';
 
 /**
@@ -101,6 +102,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261216100000_games_live.sql', sql: gamesLive },
   { name: '20261217100000_upgrade_fair.sql', sql: upgradeFair },
   { name: '20261218100000_go_brainrots.sql', sql: goBrainrots },
+  { name: '20261219100000_battle_bot.sql', sql: battleBot },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { MAX_FUSE_ITEMS, MIN_FUSE_ITEMS, fuseMessage, fuseOutcome, fuseTable, pickFuse, type FuseResult, type FuseState } from '../shared/fuse';
+import { FUSE_OPENS_AT, MAX_FUSE_ITEMS, MIN_FUSE_ITEMS, fuseMessage, fuseOutcome, fuseTable, pickFuse, type FuseResult, type FuseState } from '../shared/fuse';
 import { round2 } from '../shared/money';
 import { assertActive, type Viewer } from './auth';
 import { activeBrainrots, publicName } from './catalog';
@@ -42,8 +42,10 @@ export async function fuseState(v: Viewer): Promise<FuseState> {
        ORDER BY d.payout_value DESC, d.id LIMIT 10`,
     ),
   ]);
+  const opens = await fuseOpensAt();
   return {
     nextHash: seed.hash,
+    opensAt: opens > Date.now() ? opens : 0,
     mine: mine.map((d) => ({ from: d.meta?.from ?? [], brainrotId: d.brainrot_id, stakeValue: num(d.stake_value), value: num(d.payout_value), at: ms(d.created_at)! })),
     top: top.map((d) => ({
       name: publicName(d),
@@ -59,6 +61,7 @@ export async function fuseState(v: Viewer): Promise<FuseState> {
 /** One fuse: 3–4 brainrots go in, one random brainrot comes out (see shared/fuse.ts for the odds). */
 export async function runFuse(v: Viewer, body: Body): Promise<FuseResult> {
   assertActive(v);
+  if (!v.isAdmin && Date.now() < (await fuseOpensAt())) throw bad('fuse_soon', 'Winter Fuse откроется 1 декабря');
   if (body.coins) throw bad('items_only', 'Ставка — только брейнроты');
   const raw = body.itemIds;
   if (!Array.isArray(raw) || raw.length < MIN_FUSE_ITEMS || raw.length > MAX_FUSE_ITEMS) throw bad('invalid', `Положи от ${MIN_FUSE_ITEMS} до ${MAX_FUSE_ITEMS} брейнротов`);
@@ -89,4 +92,11 @@ export async function runFuse(v: Viewer, body: Body): Promise<FuseResult> {
     });
     return { stakeValue, brainrotId: won.id, itemId: itemId!, value: won.price, multiplier, seed: key.seed, hash: key.hash, nextHash: next.hash };
   });
+}
+
+/** When Winter Fuse opens for players (FUSE_OPENS_AT unless the setting `fuse_opens_at` says otherwise). */
+export async function fuseOpensAt(): Promise<number> {
+  const rows = await q<{ value: unknown }>(`SELECT value FROM settings WHERE key = 'fuse_opens_at'`);
+  const v = Number(rows[0]?.value);
+  return Number.isFinite(v) && rows.length ? v : FUSE_OPENS_AT;
 }

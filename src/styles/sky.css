@@ -1172,3 +1172,138 @@
   25% { transform: translateX(-3px) rotate(-0.6deg); }
   75% { transform: translateX(3px) rotate(0.6deg); }
 }
+
+/* ---------- Winter Fuse «Coming in» (2026-11-17) ---------- */
+.fuse-soon {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 10px 0 12px;
+  padding: 16px;
+  border-radius: 20px;
+  text-align: center;
+  background:
+    radial-gradient(80% 120% at 50% 0%, oklch(0.85 0.1 220 / 0.3), transparent 70%),
+    linear-gradient(180deg, oklch(0.3 0.07 240), oklch(0.2 0.045 250));
+  box-shadow: inset 0 0 0 1px oklch(0.9 0.08 220 / 0.35);
+}
+
+.fuse-soon__kicker {
+  font: 800 12px/1 var(--font-display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: oklch(0.9 0.08 220);
+}
+
+.fuse-soon__timer {
+  font: 900 32px/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  color: white;
+  text-shadow: 0 0 22px oklch(0.8 0.12 220 / 0.6);
+}
+
+.fuse-soon__note {
+  font: 600 13px/1.2 var(--font-body);
+  color: var(--text-2);
+}
+
+/* ---------- Mines: brainrot pictures on clear tiles (decoration), the owner's mine art (2026-11-17) ---------- */
+.mn-gem--decor {
+  width: 80%;
+  height: 80%;
+}
+
+.mn-bomb--art {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px oklch(0.5 0.25 330 / 0.55));
+}
+
+/* ---------- Ice price buttons (2026-11-17, the owner: «жёлтую кнопку цены — фулл ледяную») ---------- */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .case-card__price,
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .battle-create__case b {
+  position: relative;
+  overflow: hidden;
+  color: oklch(0.24 0.07 245);
+  background:
+    radial-gradient(120% 90% at 20% 0%, oklch(1 0 0 / 0.85), transparent 55%),
+    linear-gradient(180deg, oklch(0.95 0.04 215), oklch(0.82 0.09 225) 55%, oklch(0.72 0.12 232));
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.9),
+    inset 0 -2px 0 oklch(0.6 0.12 235 / 0.6),
+    inset 0 0 0 1px oklch(1 0 0 / 0.45),
+    0 6px 16px -8px oklch(0.75 0.13 225 / 0.8);
+  text-shadow: 0 1px 0 oklch(1 0 0 / 0.6);
+
+  /* frost crystals in the corners (static) */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 8% 85%, oklch(1 0 0 / 0.7) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 14% 70%, oklch(1 0 0 / 0.55) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 92% 22%, oklch(1 0 0 / 0.7) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 86% 36%, oklch(1 0 0 / 0.5) 0 1px, transparent 1.8px);
+  }
+
+  /* one shine across the ice when you point at it or tap it — a single pass, never a loop */
+  &::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: -40%;
+    width: 30%;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent, oklch(1 0 0 / 0.75), transparent);
+    transform: translateX(-120%) skewX(-18deg);
+  }
+}
+
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .case-card:hover .case-card__price::after,
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .case-card:active .case-card__price::after {
+  animation: sky-ice-shine 0.7s ease-out;
+}
+
+@keyframes sky-ice-shine {
+  to { transform: translateX(560%) skewX(-18deg); }
+}
+
+/* ---------- Our own one-shot motions (2026-11-17, «анимации на вкус») ---------- */
+/* The win card: a ring of frost bursts out once behind the drop. */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .win-card__stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px oklch(0.92 0.06 215 / 0.9), 0 0 30px 6px oklch(0.8 0.12 220 / 0.5);
+  animation: sky-frost-ring 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sky-frost-ring {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+/* A case card answers a tap with a quick press and an ice flash on the price. */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .case-card:active {
+  transform: scale(0.97);
+  transition: transform 0.08s;
+}
+
+/* The ice price chips on the case page tiles fade in with a little drop. */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .tdrop .tdrop__stage img {
+  animation: sky-drop-in 0.6s var(--v3-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-v3] .case-card__price::after,
+  :root[data-v3] .win-card__stage::before,
+  :root[data-v3] .tdrop .tdrop__stage img {
+    animation: none !important;
+  }
+}

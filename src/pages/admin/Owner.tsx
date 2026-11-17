@@ -30,7 +30,7 @@ const OPEN_OPTIONS: { value: string; label: string }[] = [
   { value: 'giveaways', label: 'Розыгрыши' },
   { value: 'mines', label: 'Мины' },
   { value: 'road', label: 'Дорога' },
-  { value: 'fuse', label: 'Haunted Fuse' },
+  { value: 'fuse', label: 'Winter Fuse' },
   { value: 'upgrader', label: 'Апгрейдер' },
   { value: 'battle', label: 'Батлы' },
   { value: 'bonuses', label: 'Бонусы' },
@@ -147,7 +147,7 @@ export function Announce() {
             rows={6}
             maxLength={MESSAGE_MAX}
             value={text}
-            placeholder="**Новый ивент!** Haunted Fuse уже открыт — заходи и сплавляй брейнротов 👻"
+            placeholder="**Новый ивент!** Winter Fuse уже открыт — заходи и сплавляй брейнротов ❄️"
             onChange={(e) => setText(e.target.value)}
           />
         </Field>

@@ -272,6 +272,7 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/battles', access: 'user', withMe: true, handler: ({ v, body }) => battles.createBattle(v, body) },
   { method: 'GET', path: '/api/battles/:id', access: 'user', handler: ({ v, params }) => battles.getBattle(v, params.id!) },
   { method: 'POST', path: '/api/battles/:id/join', access: 'user', withMe: true, handler: ({ v, params }) => battles.joinBattle(v, params.id!) },
+  { method: 'POST', path: '/api/battles/:id/bot', access: 'user', withMe: true, handler: ({ v, params }) => battles.playBot(v, params.id!) },
   { method: 'POST', path: '/api/battles/:id/cancel', access: 'user', withMe: true, handler: ({ v, params }) => battles.cancelBattle(v, params.id!) },
 
   { method: 'GET', path: '/api/admin/stats', access: 'admin', handler: () => admin.stats() },

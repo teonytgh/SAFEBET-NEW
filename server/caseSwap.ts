@@ -75,7 +75,9 @@ export async function swapGaramaForCash(): Promise<number | null> {
  * тот же — скоро передел мутаций»). In every case each mutated item (`brainrots.base_id` set) becomes the regular
  * brainrot closest in price that the case doesn't hold yet, with the very chance it had: the case's current chances
  * are written down as hand-set ones first (as above), so no case's odds move. A floating-price case is only relabelled.
- * Once, from the tick (setting `case_unmutate`), under an advisory lock.
+ * Every tick while any case holds a mutant (2026-11-17: the test server re-copies production's cases, and the owner
+ * wants none anywhere until the mutation rework), under an advisory lock. The setting `case_unmutate` keeps the last log;
+ * its value "tests" (the API tests) or {"off": true} switches it off.
  */
 const UNMUTATE_KEY = 'case_unmutate';
 
@@ -83,7 +85,11 @@ export async function unmutateCases(): Promise<number | null> {
   const n = await tx(async (c) => {
     const { rows: lock } = await c.query<{ ok: boolean }>('SELECT pg_try_advisory_xact_lock(4207015) AS ok');
     if (!lock[0]?.ok) return null;
-    if ((await c.query(`SELECT 1 FROM settings WHERE key = $1`, [UNMUTATE_KEY])).rows.length) return null;
+    const { rows: st } = await c.query<{ value: unknown }>(`SELECT value FROM settings WHERE key = $1`, [UNMUTATE_KEY]);
+    const v = st[0]?.value as { off?: boolean } | string | undefined;
+    if (v === 'tests' || (typeof v === 'object' && v?.off)) return null;
+    const { rows: any } = await c.query(`SELECT 1 FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id WHERE b.base_id IS NOT NULL LIMIT 1`);
+    if (!any.length) return null;
     const { rows: pool } = await c.query<{ id: string; price: string }>(
       `SELECT id, price FROM brainrots WHERE base_id IS NULL AND kind = 'brainrot' AND status = 'active' ORDER BY price`,
     );
