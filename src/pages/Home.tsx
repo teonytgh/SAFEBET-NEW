@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { CaseArt } from '../components/CaseArt';
 import { useOnscreen } from '../components/CaseWalkers';
 import { Coin } from '../components/Coin';
-import { Icon, type IconName } from '../components/Icon';
+import { Glyph, type GlyphName } from '../components/Glyph';
+import { Icon } from '../components/Icon';
 import { Ticket } from '../components/Ticket';
 import { api } from '../api/client';
 import { useCatalog, useMe } from '../api/queries';
@@ -31,9 +32,9 @@ import { QuickTiles } from '../components/HomeHero';
 
 /** Theme headings as gradient pills (2026-11-08, the owner's reference): a tone per section in turn, an icon by its name. */
 const SECTION_TONES = ['pink', 'fire', 'violet', 'ocean', 'lime', 'gold'] as const;
-function sectionIcon(title: string): IconName {
+function sectionIcon(title: string): GlyphName {
   const t = title.toLowerCase();
-  if (/беспл|подар|бонус|тикет/.test(t)) return 'gift';
+  if (/беспл|подар|бонус|тикет/.test(t)) return 'bonus';
   if (/all|олл|шторм|краш|молни|дорог|элит|топ/.test(t)) return 'bolt';
   if (/новин|нов/.test(t)) return 'star';
   if (/дешев|эконом|деш/.test(t)) return 'tag';
@@ -266,7 +267,7 @@ export function Home() {
         <div className="rhome">
           {catalog.adminMachine?.enabled && catalog.adminMachine.next && (
             <div className="rhome__tile rhome__tile--machine">
-              <Icon name="bolt" size={22} />
+              <Glyph name="bolt" size={34} />
               <span>
                 <b>Админ-машина</b>
                 <small>
@@ -299,7 +300,7 @@ export function Home() {
         {shown.map((g) => (
           <section key={g.key} className="home__cases" aria-labelledby={`cases-${g.key}`}>
           <h2 id={`cases-${g.key}`} className={cx('sec-pill', `sec-pill--${SECTION_TONES[shown.indexOf(g) % SECTION_TONES.length]}`)}>
-            <Icon name={sectionIcon(g.title)} size={20} /> {g.title}
+            <Glyph name={sectionIcon(g.title)} size={30} /> <span>{g.title}</span>
           </h2>
           <div className="cases">
             {g.cases.map((c, i) => (
@@ -345,44 +346,31 @@ export function Home() {
  * flip, transform/opacity only; a fresh top drop lands with one flash. Paused while the app is hidden.
  */
 function TopDrop({ name, image, price, player, nick }: { name: string; image: string; price: number; player: { publicId: string | null; name: string; photo: string | null }; nick: string | null }) {
-  const [face, setFace] = useState(0);
-  useEffect(() => {
-    const t = window.setInterval(() => {
-      if (!document.hidden) setFace((f) => 1 - f);
-    }, 4500);
-    return () => window.clearInterval(t);
-  }, []);
+  // 2026-11-17 (the owner: «топ дроп поменяй, а то копия»): our own card — the brainrot on a lit pedestal on the left,
+  // «Топ дроп дня» with a crown, the name, the price and who got it on the right. Nothing flips or loops.
   return (
     <button
       type="button"
-      className={cx('topdrop', 'topdrop--v3', `tier-${tierOf(price)}`)}
+      className={cx('tdrop', `tier-${tierOf(price)}`)}
       onClick={() => openPlayer(player.publicId)}
       aria-label={`Топ дроп дня: ${name} у ${player.name}. Открыть профиль`}
     >
-      <span className="topdrop__bg" aria-hidden="true">
-        <svg className="topdrop__arrow" viewBox="0 0 120 80" preserveAspectRatio="xMaxYMid slice">
-          <path d="M8 74 44 40l18 14 38-40" />
-          <path d="M82 14h18v18" />
-        </svg>
-      </span>
-      <span className="topdrop__price">
-        <Coin size={15} /> {formatCoins(price)}
-      </span>
-      <span className="topdrop__art">
+      <span className="tdrop__stage" aria-hidden="true">
         <img src={image} alt="" decoding="async" />
       </span>
-      <span className="topdrop__faces">
-        <span className={cx('topdrop__face', face === 0 && 'is-on')}>
-          <PlayerDot player={player} className="topdrop__dot" />
-          <span className="topdrop__text">
-            <b>{player.name}</b>
-            <small>{nick ? `${nick} · ` : ''}Топ дроп дня</small>
-          </span>
+      <span className="tdrop__body">
+        <span className="tdrop__kicker">
+          <Glyph name="crown" size={22} /> Топ дроп дня
         </span>
-        <span className={cx('topdrop__face', face === 1 && 'is-on')}>
-          <span className="topdrop__text">
-            <b>{name}</b>
-            <small>Топ дроп дня</small>
+        <b className="tdrop__name">{name}</b>
+        <span className="tdrop__price">
+          <Coin size={16} /> {formatCoins(price)}
+        </span>
+        <span className="tdrop__who">
+          <PlayerDot player={player} className="tdrop__dot" />
+          <span>
+            {player.name}
+            {nick ? ` · ${nick}` : ''}
           </span>
         </span>
       </span>

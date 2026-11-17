@@ -112,7 +112,7 @@ export function Pass() {
       <section className="pass-hero">
         <div className="pass-hero__top">
           <div>
-            <p className="pass-hero__kicker">Сезон «{s.season.name}» · {daysLeft(s.season.endsAt - now)}</p>
+            <p className="pass-hero__kicker">Сезон {s.season.name} · {daysLeft(s.season.endsAt - now)}</p>
             <h1 className="pass-hero__title">Батл пасс</h1>
           </div>
           <span className="pass-level" aria-label={`Уровень ${s.level}`}>
@@ -145,7 +145,7 @@ export function Pass() {
           <div>
             <p className="pass-plus__name">BPlus</p>
             <p className="pass-plus__text">
-              Монеты, тикеты и бесплатные открытия кейсов на всех 30 уровнях — <b>≈ {formatCoins(s.plusValue)} B</b>, в 1,5 раза больше цены (
+              Крупные монеты и бесплатные открытия кейсов на 30 уровнях, лучший кейс — на 30-м: <b>≈ {formatCoins(s.plusValue)} B</b>, в 2,5 раза больше цены (
               {formatCoins(s.plusPrice)} B по курсу звёзд). Открывается сразу за все пройденные уровни.
             </p>
           </div>

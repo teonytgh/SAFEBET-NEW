@@ -16,7 +16,8 @@
 export const PASS_LEVELS = 30;
 export const PASS_PLUS_STARS = 299;
 /** BPlus gives this many times its price (at the current star rate) over the whole track. */
-export const PASS_PLUS_RETURN = 1.5;
+/** Season 2 (2026-11-17, the owner: «окуп x2.5 за платный»): 2.5× — see the «не в минус» note at the top. */
+export const PASS_PLUS_RETURN = 2.5;
 
 /** XP to go from level `level - 1` to `level` (1…30): 120, 130, … 410 — 7 950 in all. */
 export const passXpFor = (level: number) => 120 + 10 * (level - 1);
@@ -45,34 +46,35 @@ export type PassReward = { kind: 'tickets'; amount: number } | { kind: 'brainrot
 export type PassTrack = 'free' | 'plus';
 
 /**
- * FREE (null = nothing on that level): a cheap brainrot on levels 10 / 20 / 30, 15 tickets on 5 / 15 / 25, 5 tickets on
- * every third level — ≈ 30 B in brainrots + 85 tickets.
+ * FREE, season 2 (2026-11-17, the owner: «в фри — тикеты и копейки»): tickets on every third level, a few coins on every
+ * fifth, a little more on 10 / 20 / 30 — ≈ 20 B in coins + 75 tickets over the season. No brainrots any more.
  */
 export const PASS_FREE: (PassReward | null)[] = Array.from({ length: PASS_LEVELS }, (_, i) => {
   const level = i + 1;
-  if (level % 10 === 0) return { kind: 'brainrot', value: level === PASS_LEVELS ? 15 : level === 20 ? 10 : 6 };
-  if (level % 5 === 0) return { kind: 'tickets', amount: 15 };
+  if (level % 10 === 0) return { kind: 'coins', amount: level === PASS_LEVELS ? 6 : 4 };
+  if (level % 5 === 0) return { kind: 'coins', amount: 2 };
   if (level % 3 === 0) return { kind: 'tickets', amount: 5 };
   return null;
 });
 
-/** BPlus: a case opening every fifth level (bigger on 10, 20 and the top), tickets every third, coins on the rest. */
+/**
+ * BPlus, season 2 (the owner: «за платный — крупные монеты и кейсы, на 30 самый лучший кейс»): coins on every level that
+ * isn't a case, case openings every fifth level (bigger on 10 / 20), the biggest case at 30. No tickets.
+ */
 const PLUS_SLOTS = Array.from({ length: PASS_LEVELS }, (_, i) => {
   const level = i + 1;
-  if (level === PASS_LEVELS) return { kind: 'case' as const, weight: 10 };
-  if (level % 10 === 0) return { kind: 'case' as const, weight: 5 };
-  if (level % 5 === 0) return { kind: 'case' as const, weight: 4 };
-  if (level % 3 === 0) return { kind: 'tickets' as const, weight: 1 };
-  return { kind: 'coins' as const, weight: 1 };
+  if (level === PASS_LEVELS) return { kind: 'case' as const, weight: 24 };
+  if (level % 10 === 0) return { kind: 'case' as const, weight: 8 };
+  if (level % 5 === 0) return { kind: 'case' as const, weight: 5 };
+  return { kind: 'coins' as const, weight: level < 10 ? 1 : level < 20 ? 1.4 : 1.8 };
 });
 const PLUS_WEIGHT_SUM = PLUS_SLOTS.reduce((a, b) => a + b.weight, 0);
 
 /** The BPlus track at a star rate: worth 1.5× the price in coins (tickets at their cost to the house), spread by the weights. */
-export function passPlus(starRate: number, ticketValue: number): PassReward[] {
+export function passPlus(starRate: number, _ticketValue?: number): PassReward[] {
   const total = PASS_PLUS_STARS * starRate * PASS_PLUS_RETURN;
   return PLUS_SLOTS.map(({ kind, weight }) => {
     const value = (total * weight) / PLUS_WEIGHT_SUM;
-    if (kind === 'tickets') return { kind, amount: Math.floor(value / ticketValue) };
     if (kind === 'coins') return { kind, amount: Math.floor(value) };
     return { kind, value: Math.floor(value) };
   });
@@ -109,13 +111,15 @@ export const rewardValue = (r: PassReward | null, ticketValue: number) =>
 const MSK_MS = 3 * 3_600_000;
 
 /** The season of a moment: its id (`2026-10`), start and end (ms), in Moscow time. */
-export function passSeason(now: number): { id: string; start: number; end: number; name: string } {
+export function passSeason(now: number): { id: string; start: number; end: number; name: string; number: number } {
   const d = new Date(now + MSK_MS);
   const y = d.getUTCFullYear();
   const m = d.getUTCMonth();
   const start = Date.UTC(y, m, 1) - MSK_MS;
   const end = Date.UTC(y, m + 1, 1) - MSK_MS;
-  return { id: `${y}-${String(m + 1).padStart(2, '0')}`, start, end, name: SEASON_NAMES[m]! };
+  // Season numbers count from October 2026 = 1, so November 2026 is «Сезон 2».
+  const number = (y - 2026) * 12 + m - 8;
+  return { id: `${y}-${String(m + 1).padStart(2, '0')}`, start, end, name: `${number} · ${SEASON_NAMES[m]!}`, number };
 }
 
 const SEASON_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];

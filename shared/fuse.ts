@@ -2,7 +2,7 @@ import { floor2, round2 } from './money';
 
 /**
  * Haunted Fuse: 3–4 brainrots go into the machine (their total price is the stake) and one random brainrot comes
- * out. 82 % of the time it is cheaper than the stake, 15 % between x1 and x1.5, 3 % between x1.5 and x2, never
+ * out. 77 % of the time it is cheaper than the stake, 20 % between x1 and x1.2, 3 % between x1.2 and x2 (2026-11-17), never
  * dearer than x2; on average it is worth FUSE_RTP of the stake (like a case). Cheaper profitable brainrots are
  * likelier than dear ones; inside the losing range the weights are tuned so the average comes out right.
  *
@@ -13,9 +13,11 @@ export const FUSE_RTP = 0.88;
 export const MIN_FUSE_ITEMS = 3;
 export const MAX_FUSE_ITEMS = 4;
 
+/** 2026-11-17 (the owner: «окупы чаще, до x1.2»): the common win is x1–x1.2 (20 %), x1.2–x2 stays rare (3 %). */
+export const FUSE_OKUP_TOP = 1.2;
 export const FUSE_BANDS = [
-  { id: 'loss', share: 0.82 },
-  { id: 'okup', share: 0.15 },
+  { id: 'loss', share: 0.77 },
+  { id: 'okup', share: 0.2 },
   { id: 'big', share: 0.03 },
 ] as const;
 export type FuseBand = (typeof FUSE_BANDS)[number]['id'];
@@ -64,8 +66,8 @@ const mean = (items: readonly { price: number }[], p: readonly number[]) => item
 export function fuseTable(stake: number, catalog: readonly { id: string; price: number }[]): FuseTable | null {
   if (!(stake > 0)) return null;
   const items = catalog.filter((b) => b.price > 0).sort((a, b) => a.price - b.price || a.id.localeCompare(b.id));
-  const okup = items.filter((b) => b.price >= stake && b.price < stake * 1.5);
-  const big = items.filter((b) => b.price >= stake * 1.5 && b.price <= stake * 2);
+  const okup = items.filter((b) => b.price >= stake && b.price < stake * FUSE_OKUP_TOP);
+  const big = items.filter((b) => b.price >= stake * FUSE_OKUP_TOP && b.price <= stake * 2);
   const below = items.filter((b) => b.price < stake);
   if ((!okup.length && !big.length) || !below.length) return null;
 

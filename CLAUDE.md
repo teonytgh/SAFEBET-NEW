@@ -1262,3 +1262,21 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (dashed empty state), «Мои» / «Недавние» as cards (chips, case art, avatars vs, winner, «Смотреть»). Quests: a pill per
   period («Каждый день» blue / «Каждую неделю» gold), one big gradient card with a 3D icon, «Задания n/m» unfolds the list
   (open by itself when a reward waits).
+- Sky 3 (2026-11-17 night, the owner): Батл пасс season 2 — seasons numbered from Oct 2026 = 1 (`passSeason().number`,
+  name «2 · Ноябрь»); BPlus `PASS_PLUS_RETURN` 2.5 (the owner chose «2.5× цены»): coins on every non-case level (growing
+  1 / 1.4 / 1.8 by tens), case openings on every fifth (weights 5, 8 on 10/20, 24 at 30 = the best case), no tickets;
+  FREE = 5 tickets every third level + 2 B every fifth + 4 B on 10/20, 6 B at 30 (no brainrots). Economics: a full BPlus
+  season now gives ≈ 2.5× its price; the stakes' edge over a full pass (~600 B) no longer covers it for a player who
+  completes BPlus (≈ −100…−170 B per such player, case openings cost the house 88 % of their price) — the owner's call.
+  FUSE: `FUSE_OKUP_TOP` 1.2 — 77 % cheaper, 20 % x1–x1.2, 3 % x1.2–x2 (average still 88 %). The case page spins a single
+  opening INSIDE the prize strip (`CaseOpening inlineHost`, `.case-strip--spin`, v3 only; several cases and «Пропустить»
+  keep the overlay; the result card is the overlay). 3D icons also for tag/star/sparkle/send/crown; theme headings
+  (`.sec-pill`) are centred uppercase on a lit banner with a 3D icon; the admin-machine tile and the channel strip use 3D
+  icons. «Топ дроп дня» is our own card (`.tdrop`: the brainrot on a pedestal, crown kicker, name, price, who — nothing
+  flips). FUSE under v3 = our Christmas voxel machine (`scripts/blender/xmas_fuse.py` → `public/fuse/xmas/machine.webp`,
+  straight front view, still; one small shudder while it works); the old living house stays for older looks. Quest cards
+  use our chests from the same script (`public/quests/chest-blue|gold.webp`). Українська: `src/lib/i18n.ts` + our
+  dictionary `src/lib/i18n-uk.json` (no ready translation exists), a MutationObserver swaps matching text / placeholder /
+  title / aria-label on the rendered page (exact key or a prefix rule); Настройки → «Язык · Мова» (`brainrotcrash:lang`,
+  reloads). Main screens only; server/bot texts stay Russian. New Russian UI text that should translate → add it to the
+  JSON.

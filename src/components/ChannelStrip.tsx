@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Glyph } from './Glyph';
 import { Icon } from './Icon';
 import { NEWS_URL } from '../../shared/links';
 import { openTelegramLink } from '../lib/telegram';
@@ -29,7 +30,7 @@ export function ChannelStrip() {
   return (
     <section className="channel-strip" aria-label="Наш Telegram-канал">
       <span className="channel-strip__icon" aria-hidden="true">
-        <Icon name="send" size={20} />
+        <Glyph name="send" size={34} />
       </span>
       <span className="channel-strip__body">
         <b>Промокоды и раздачи — первыми</b>

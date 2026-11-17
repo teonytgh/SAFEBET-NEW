@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Brainrot } from '../../shared/types';
 import { BrainrotCard } from '../components/BrainrotCard';
 import { CaseArt } from '../components/CaseArt';
@@ -123,6 +123,12 @@ export function CasePage({ id }: { id: string }) {
   const [mode, setMode] = useState<OpenMode>(readMode);
   const [count, setCount] = useState(readCount);
   const [opening, setOpening] = useState<Opening | null>(null);
+  const [stripHost, setStripHost] = useState<HTMLDivElement | null>(null);
+  // The v3 look only (its «витрина» strip); one case at a time; «Пропустить» goes straight to the result anyway.
+  const inlineSpin = !!opening && opening.count === 1 && mode !== 'skip' && typeof document !== 'undefined' && document.documentElement.hasAttribute('data-v3');
+  useEffect(() => {
+    if (inlineSpin && stripHost) stripHost.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [inlineSpin, stripHost]);
   const [busy, setBusy] = useState(false);
   const kase = catalog.caseById.get(id);
   const freeReady = kase?.kind === 'free' && freeCooled;
@@ -297,7 +303,8 @@ export function CasePage({ id }: { id: string }) {
       )}
 
       <div className="case-bay">
-      <PrizeCarousel key={kase.id} prizes={prizes} />
+      {/* A single opening spins right here, in the strip's place, with the same frame (2026-11-17, the owner). */}
+      {inlineSpin ? <div className="case-strip case-strip--spin" ref={setStripHost} /> : <PrizeCarousel key={kase.id} prizes={prizes} />}
 
       {!costless && (
         <div className="segmented segmented--count" role="radiogroup" aria-label="Сколько кейсов открыть за раз">
@@ -434,6 +441,7 @@ export function CasePage({ id }: { id: string }) {
           againShort={againShort}
           againBusy={busy}
           onClose={() => setOpening(null)}
+          inlineHost={inlineSpin ? stripHost : null}
           onAgain={() => void open(againKey, againCount)}
           onDeposit={() => {
             setOpening(null);

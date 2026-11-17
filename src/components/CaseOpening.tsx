@@ -18,6 +18,7 @@ import { useReelSpin } from '../lib/useReelSpin';
 import { toast } from '../store/toast';
 import { ShareWinButton } from './ShareWin';
 import { DemoTag } from './DemoTag';
+import { createPortal } from 'react-dom';
 
 export type OpenMode = 'slow' | 'fast' | 'skip';
 
@@ -59,6 +60,9 @@ interface Props {
   onAgain: () => void;
   onDeposit: () => void;
   onClose: () => void;
+  /** 2026-11-17 (the owner: «крутится там же, где листаются призы»): a single opening spins inside this element on the
+   * case page (the prize strip's place) instead of a full-screen overlay; only the result card is the overlay. */
+  inlineHost?: HTMLElement | null;
 }
 
 type Phase = 'intro' | 'spin' | 'reveal' | 'result';
@@ -74,7 +78,7 @@ const isBig = (b: Brainrot, kase: CaseDef) => {
  * rarity colour (confetti for the big ones) and the win card counts its price up. Several cases at once spin one
  * compact reel each, landing one after another, and end on one card with every drop.
  */
-export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPrice, againCount, againShort, againBusy, onAgain, onDeposit, onClose }: Props) {
+export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPrice, againCount, againShort, againBusy, onAgain, onDeposit, onClose, inlineHost }: Props) {
   // No intro any more (2026-11-08, the owner: «убери анимацию открытия, сразу открывался»): straight to the reel.
   const [phase, setPhase] = useState<Phase>(mode === 'skip' ? 'result' : 'spin');
   const [instant, setInstant] = useState(false);
@@ -164,37 +168,7 @@ export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPric
   const timingVars = { '--intro-ms': `${timing.intro}ms`, '--reveal-ms': `${timing.reveal}ms` } as CSSProperties;
   const single = wins[0]!;
 
-  return (
-    <div
-      className={cx('opening', `opening--${phase}`, `tier-${tier}`, big && 'is-big', multi && 'is-multi')}
-      style={timingVars}
-      role="dialog"
-      aria-modal="true"
-      aria-label={multi ? `Открытие ${wins.length} ${plural(wins.length, 'кейса', 'кейсов', 'кейсов')} ${kase.name}` : `Открытие кейса ${kase.name}`}
-    >
-      {phase === 'intro' && (
-        <div className="opening__intro" onClick={skip}>
-          <span className="oi-rays" aria-hidden="true" />
-          <span className="oi-pedestal" aria-hidden="true" />
-          <span className="oi-glow" aria-hidden="true" />
-          <span className="oi-case">
-            <CaseArt kase={kase} />
-          </span>
-          {multi && (
-            <span className="oi-count" aria-hidden="true">
-              ×{wins.length}
-            </span>
-          )}
-          <span className="oi-ring" aria-hidden="true" />
-          <span className="oi-flash" aria-hidden="true" />
-          <span className="oi-burst">
-            <Burst count={16} spread={1.4} />
-          </span>
-          <p className="oi-name">{kase.name}</p>
-        </div>
-      )}
-
-      {(phase === 'spin' || phase === 'reveal') && (
+  const stageBlock = (phase === 'spin' || phase === 'reveal') && (
         <div className={cx('opening__stage', phase === 'reveal' && 'is-revealed', multi && 'is-multi')} ref={stage}>
           <p className="opening__title">{phase === 'reveal' ? TIER_LABEL[tier] : multi ? `${kase.name} ×${wins.length}` : kase.name}</p>
           {multi ? (
@@ -236,8 +210,41 @@ export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPric
           )}
           {phase === 'reveal' && <span className="opening__flash" aria-hidden="true" />}
         </div>
+      );
+  const inline = !!inlineHost && !multi && (phase === 'spin' || phase === 'reveal');
+  if (inline) return createPortal(<div className={cx('opening opening--inline', `opening--${phase}`, `tier-${tier}`)}>{stageBlock}</div>, inlineHost);
+
+  return (
+    <div
+      className={cx('opening', `opening--${phase}`, `tier-${tier}`, big && 'is-big', multi && 'is-multi')}
+      style={timingVars}
+      role="dialog"
+      aria-modal="true"
+      aria-label={multi ? `Открытие ${wins.length} ${plural(wins.length, 'кейса', 'кейсов', 'кейсов')} ${kase.name}` : `Открытие кейса ${kase.name}`}
+    >
+      {phase === 'intro' && (
+        <div className="opening__intro" onClick={skip}>
+          <span className="oi-rays" aria-hidden="true" />
+          <span className="oi-pedestal" aria-hidden="true" />
+          <span className="oi-glow" aria-hidden="true" />
+          <span className="oi-case">
+            <CaseArt kase={kase} />
+          </span>
+          {multi && (
+            <span className="oi-count" aria-hidden="true">
+              ×{wins.length}
+            </span>
+          )}
+          <span className="oi-ring" aria-hidden="true" />
+          <span className="oi-flash" aria-hidden="true" />
+          <span className="oi-burst">
+            <Burst count={16} spread={1.4} />
+          </span>
+          <p className="oi-name">{kase.name}</p>
+        </div>
       )}
 
+      {!inline && stageBlock}
       {phase === 'result' && (
         <>
           {big && <Confetti />}

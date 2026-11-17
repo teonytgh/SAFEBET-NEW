@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import {
   Envelope, Lightning, Vault, Martini, House, Package, Gauge, RocketLaunch, Bomb, DiceFive, Atom, Sword, Gift,
   ListChecks, Medal, Ticket, Trophy, Question, UsersThree, User, SquaresFour, SlidersHorizontal, ChatCircleDots,
-  Fire, Broadcast, ShieldCheck, VideoCamera, Wallet, CaretRight, HandTap, type IconProps,
+  Fire, Broadcast, ShieldCheck, VideoCamera, Wallet, CaretRight, HandTap, Tag, Star, Sparkle, PaperPlaneTilt, Crown, type IconProps,
 } from '@phosphor-icons/react';
 
 /**
@@ -42,6 +42,11 @@ const ICONS = {
   media: VideoCamera,
   wallet: Wallet,
   chevron: CaretRight,
+  tag: Tag,
+  star: Star,
+  sparkle: Sparkle,
+  send: PaperPlaneTilt,
+  crown: Crown,
 } satisfies Record<string, ComponentType<IconProps>>;
 
 export type GlyphName = keyof typeof ICONS;

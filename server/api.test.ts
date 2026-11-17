@@ -3399,8 +3399,8 @@ describe('iteration 37: «Батл пасс»', () => {
     let s = await ok(P, 'GET', '/api/pass');
     expect(s).toMatchObject({ xp: 0, level: 0, plus: false, plusStars: PASS_PLUS_STARS });
     expect(s.free).toHaveLength(PASS_LEVELS);
-    expect(s.plusValue).toBeGreaterThan(s.plusPrice * 1.4);
-    expect(s.plusValue).toBeLessThanOrEqual(s.plusPrice * 1.5);
+    expect(s.plusValue).toBeGreaterThan(s.plusPrice * 2.4);
+    expect(s.plusValue).toBeLessThanOrEqual(s.plusPrice * 2.5);
     expect((await call(P, 'POST', '/api/pass/claim')).data.error).toBe('nothing');
     // Coins to play with (an owner's gift without wagering) and three paid cases: XP = what was staked.
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(P), type: 'coins', amount: 5000, noWager: true });
@@ -3449,12 +3449,13 @@ describe('iteration 37: «Батл пасс»', () => {
   it('iteration 39: BPlus gives coins, tickets and paid case openings — no brainrots — worth 1.5× its price; FREE is lean', async () => {
     const s0 = await ok(P, 'GET', '/api/pass');
     const kinds = new Set((s0.plusTrack as { kind: string }[]).map((r) => r.kind));
-    expect([...kinds].sort()).toEqual(['case', 'coins', 'tickets']);
-    expect(s0.plusValue).toBeGreaterThan(s0.plusPrice * 1.45);
-    expect(s0.plusValue).toBeLessThanOrEqual(s0.plusPrice * 1.5);
+    // Season 2 (2026-11-17): big coins and case openings only, 2.5× the price.
+    expect([...kinds].sort()).toEqual(['case', 'coins']);
+    expect(s0.plusValue).toBeGreaterThan(s0.plusPrice * 2.4);
+    expect(s0.plusValue).toBeLessThanOrEqual(s0.plusPrice * 2.5);
     // FREE: about half of what it was (≈ 85 B), a reward on fewer than every level.
     const freeValue = (PASS_FREE as ({ kind: string; amount?: number; value?: number } | null)[]).reduce(
-      (sum, r) => sum + (!r ? 0 : r.kind === 'tickets' ? r.amount! * s0.ticketValue : r.value!),
+      (sum, r) => sum + (!r ? 0 : r.kind === 'tickets' ? r.amount! * s0.ticketValue : r.kind === 'coins' ? r.amount! : r.value!),
       0,
     );
     expect(freeValue).toBeLessThan(45);

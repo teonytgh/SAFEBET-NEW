@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { installI18n } from './lib/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
 import '@fontsource-variable/unbounded';
 import '@fontsource-variable/manrope';
@@ -57,6 +58,7 @@ initLayout();
 unlockAudioOnFirstTap();
 installPressFeedback();
 installMotion();
+installI18n();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

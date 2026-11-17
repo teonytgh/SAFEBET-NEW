@@ -1,3 +1,4 @@
+import { getLang, setLang } from '../lib/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Sheet } from './Sheet';
@@ -211,6 +212,9 @@ export function SettingsSheet() {
             <Segmented value={theme} label="Тема оформления" options={THEMES} onChange={(id) => id !== theme && setTheme(id)} />
           </Card>
         )}
+        <Card title="Язык · Мова" text="Українська — головні екрани; решта поки російською" wide>
+          <Segmented value={getLang()} label="Язык" options={[{ id: 'ru' as const, label: 'Русский' }, { id: 'uk' as const, label: 'Українська' }]} onChange={(l) => l !== getLang() && setLang(l)} />
+        </Card>
         <button type="button" className="set-card set-card--link" onClick={() => openSheet('fair')}>
           <span className="set-card__text">
             <span className="set-card__title">Честная игра</span>

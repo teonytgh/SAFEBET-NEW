@@ -196,8 +196,8 @@ export async function buyPlus(v: Viewer) {
   const order = await one<{ id: string }>('INSERT INTO pass_orders (user_id, season, stars) VALUES ($1, $2, $3) RETURNING id', [v.id, season.id, PASS_PLUS_STARS]);
   const orderId = num(order!.id);
   const link = await botApi<string>('createInvoiceLink', {
-    title: `BPlus — батл пасс (${season.name})`.slice(0, 32),
-    description: `BPlus на сезон «${season.name}»: монеты, тикеты и открытия кейсов на всех 30 уровнях батл пасса — в 1,5 раза больше цены, сразу за все пройденные.`,
+    title: `BPlus — сезон ${season.number}`.slice(0, 32),
+    description: `BPlus на сезон ${season.number}: крупные монеты и открытия кейсов на 30 уровнях батл пасса — в 2,5 раза больше цены, сразу за все пройденные.`,
     payload: `pass:${orderId}`,
     provider_token: '',
     currency: 'XTR',

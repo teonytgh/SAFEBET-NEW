@@ -87,8 +87,8 @@ export function Quests() {
 
   const quests = list.data?.quests ?? [];
   const groups = [
-    { kind: 'daily' as const, title: 'Дневные', pill: 'Каждый день', name: 'Дневные задания', icon: 'quests' as const, items: quests.filter((q) => q.kind === 'daily') },
-    { kind: 'weekly' as const, title: 'Недельные', pill: 'Каждую неделю', name: 'Недельные задания', icon: 'trophy' as const, items: quests.filter((q) => q.kind === 'weekly') },
+    { kind: 'daily' as const, title: 'Дневные', pill: 'Каждый день', name: 'Дневные задания', art: '/quests/chest-blue.webp', items: quests.filter((q) => q.kind === 'daily') },
+    { kind: 'weekly' as const, title: 'Недельные', pill: 'Каждую неделю', name: 'Недельные задания', art: '/quests/chest-gold.webp', items: quests.filter((q) => q.kind === 'weekly') },
   ];
   // Which group cards are unfolded (2026-11-17 remake: one big card per period, the list opens under it).
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -169,7 +169,7 @@ export function Quests() {
                         {ready ? 'Забрать награду' : `Задания ${doneN}/${g.items.length}`} <Icon name={isOpen ? 'chevronUp' : 'chevronDown'} size={16} />
                       </button>
                     </div>
-                    <Glyph name={g.icon} size={112} className="qgroup__art" />
+                    <img className="qgroup__art" src={g.art} alt="" aria-hidden="true" />
                   </div>
                 </>
               );

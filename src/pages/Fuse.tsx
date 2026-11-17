@@ -309,7 +309,7 @@ export function Fuse() {
         </div>
         <FastToggle on={fast} onChange={setFast} disabled={busy} />
       </div>
-      <p className="fuse-lead">Положи 3–4 брейнрота — дом проглотит их и выплюнет одного случайного. Чем дороже набор, тем дороже может выпасть.</p>
+      <p className="fuse-lead">Положи 3–4 брейнрота — машина переплавит их в одного случайного. Чем дороже набор, тем дороже может выпасть.</p>
 
       <div
         className={cx(
@@ -345,6 +345,9 @@ export function Fuse() {
             } as CSSProperties
           }
         >
+          {/* 2026-11-17 (the owner: «новогодний FUSE через блендер, смотрит прямо, не живой»): our own Christmas machine
+              (scripts/blender/xmas_fuse.py); the old living house stays for the older looks. */}
+          <img className="fuse-machine" src="/fuse/xmas/machine.webp" alt="Новогодняя машина FUSE" />
           <div className="fuse-sway">
             <div className="fuse-rig">
               <img className="fuse-house__body" src="/fuse/house.webp" alt="Живой дом-фьюз: глаза-окна, пасть-ворота и длинный язык" />

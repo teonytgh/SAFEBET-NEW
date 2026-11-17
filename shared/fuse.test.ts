@@ -20,7 +20,7 @@ describe('Haunted Fuse', () => {
       // The house never gives more than 88 % on average.
       expect(t!.ev / stake, `stake ${stake}`).toBeLessThanOrEqual(FUSE_RTP + 1e-9);
       if (t!.bands.okup > 0 && t!.bands.big > 0 && t!.ev / stake > FUSE_RTP - 0.005) {
-        expect(t!.bands).toEqual({ loss: 0.82, okup: 0.15, big: 0.03 });
+        expect(t!.bands).toEqual({ loss: 0.77, okup: 0.2, big: 0.03 });
       }
     }
   });
