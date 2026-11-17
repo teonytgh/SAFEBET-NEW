@@ -1,269 +1,52 @@
-import type { ReactNode } from 'react';
+import type { ComponentType } from 'react';
+import {
+  Envelope, Lightning, Vault, Martini, House, Package, Gauge, RocketLaunch, Bomb, DiceFive, Atom, Sword, Gift,
+  ListChecks, Medal, Ticket, Trophy, Question, UsersThree, User, SquaresFour, SlidersHorizontal, ChatCircleDots,
+  Fire, Broadcast, ShieldCheck, VideoCamera, Wallet, CaretRight, HandTap, type IconProps,
+} from '@phosphor-icons/react';
 
 /**
- * BrainrotCrash's own icon set (2026-11-10, the «Nova» redesign; the owner: «с кастом иконками»). Duotone: a soft
- * filled shape (`.g-fill`, 18 % of the current colour) under crisp 1.7 px strokes, drawn on a 24 px grid. Used by the
- * bottom bar, the menu, the game tiles and section headers. The older single-stroke `Icon` stays for small controls.
+ * Icons (2026-11-17, the owner: «стандартные иконки поменяй на более норм… в стиле голубого»): Phosphor Duotone
+ * (MIT, phosphoricons.com) — a soft filled layer under crisp strokes, coloured by currentColor. Same names as the old
+ * hand-drawn set, so every caller stays as it was.
  */
-const F = ({ d }: { d: string }) => <path className="g-fill" d={d} />;
+const ICONS = {
+  mail: Envelope,
+  button: HandTap,
+  chest: Vault,
+  bottle: Martini,
+  home: House,
+  cases: Package,
+  upgrade: Gauge,
+  crash: RocketLaunch,
+  mines: Bomb,
+  dice: DiceFive,
+  fuse: Atom,
+  battle: Sword,
+  bonus: Gift,
+  quests: ListChecks,
+  medal: Medal,
+  pass: Ticket,
+  trophy: Trophy,
+  faq: Question,
+  friends: UsersThree,
+  profile: User,
+  more: SquaresFour,
+  sliders: SlidersHorizontal,
+  support: ChatCircleDots,
+  bolt: Lightning,
+  flame: Fire,
+  live: Broadcast,
+  ticket: Ticket,
+  shield: ShieldCheck,
+  media: VideoCamera,
+  wallet: Wallet,
+  chevron: CaretRight,
+} satisfies Record<string, ComponentType<IconProps>>;
 
-const GLYPHS = {
-  mail: (
-    <>
-      <F d="M3.500 6.500h17v11.500h-17z" />
-      <rect x="3.500" y="6" width="17" height="12.500" rx="2.400" />
-      <path d="M4.500 7.500l7.500 6 7.500-6" />
-    </>
-  ),
-  button: (
-    <>
-      <F d="M5 13.5a7 3.2 0 0 1 14 0v1.6a7 3.2 0 0 1-14 0z" />
-      <ellipse cx="12" cy="15.4" rx="8.5" ry="3.6" />
-      <path d="M5 13.5v1.6M19 13.5v1.6" />
-      <ellipse cx="12" cy="11.8" rx="5.6" ry="2.4" />
-      <path d="M6.4 11.8V9.6a5.6 2.4 0 0 1 11.2 0v2.2" />
-    </>
-  ),
-  chest: (
-    <>
-      <F d="M4 11h16v8.5H4z" />
-      <path d="M4 11v-1.5A4.5 4.5 0 0 1 8.5 5h7A4.5 4.5 0 0 1 20 9.5V11" />
-      <rect x="4" y="11" width="16" height="8.5" rx="1.4" />
-      <path d="M4 11h16M10.5 10h3v3.5h-3z" />
-    </>
-  ),
-  bottle: (
-    <>
-      <F d="M9.2 9.5 10.5 7V4h3v3l1.3 2.5c.5 1 .7 1.6.7 2.7v6.3A1.5 1.5 0 0 1 14 20h-4a1.5 1.5 0 0 1-1.5-1.5v-6.3c0-1.1.2-1.7.7-2.7z" />
-      <path d="M10.5 4h3M10.5 4v3L9.2 9.5c-.5 1-.7 1.6-.7 2.7v6.3A1.5 1.5 0 0 0 10 20h4a1.5 1.5 0 0 0 1.5-1.5v-6.3c0-1.1-.2-1.7-.7-2.7L13.5 7V4" />
-      <path d="M8.5 13h7M8.5 16.5h7" />
-    </>
-  ),
-  home: (
-    <>
-      <F d="M5.5 10.2 12 4.6l6.5 5.6V18.5a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5z" />
-      <path d="M3.5 11.4 12 4l8.5 7.4" />
-      <path d="M5.5 9.8v8.7A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5V9.8" />
-      <path d="M10 20v-4.3a2 2 0 0 1 4 0V20" />
-    </>
-  ),
-  cases: (
-    <>
-      <F d="M4 10.5h16v8A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5z" />
-      <path d="M4 10.5V9a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1.5" />
-      <rect x="4" y="10.5" width="16" height="9.5" rx="1.5" />
-      <path d="M10.4 10.5v2.9a1.6 1.6 0 0 0 3.2 0v-2.9" />
-    </>
-  ),
-  upgrade: (
-    <>
-      <F d="M3.5 16.5a8.5 8.5 0 0 1 17 0A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5z" />
-      <path d="M3.5 16.5a8.5 8.5 0 0 1 17 0" />
-      <path d="M12 16.5l4.2-5.6" />
-      <circle cx="12" cy="16.5" r="1.7" fill="currentColor" stroke="none" />
-      <path d="M6.4 12.6l1.2.8M12 8v1.5" />
-    </>
-  ),
-  crash: (
-    <>
-      <F d="M20.5 3.5c-4.7-.4-9 2.3-12.1 9.4l2.7 2.7c7.1-3.1 9.8-7.4 9.4-12.1z" />
-      <path d="M20.5 3.5c-4.7-.4-9 2.3-12.1 9.4l2.7 2.7c7.1-3.1 9.8-7.4 9.4-12.1z" />
-      <circle cx="15.2" cy="8.8" r="1.7" />
-      <path d="M9.4 10.6 6 10.9l-2 3 3.9-.5M13.4 14.6l-.3 3.4-3 2 .5-3.9" />
-      <path d="M6.6 17.4c-1.4.5-2.4 1.8-2.6 3.6 1.8-.2 3.1-1.2 3.6-2.6" />
-    </>
-  ),
-  mines: (
-    <>
-      <F d="M11 7.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z" />
-      <circle cx="11" cy="14" r="6.5" />
-      <path d="M15.4 9.4l1.9-1.9M17.3 7.5c.6-1.5 1.7-2.2 3-2" />
-      <path d="M20.4 2.6v1.1M22.2 5.2h-1.1M21.6 3.4l-.7.7" />
-      <path d="M7.8 13a3.4 3.4 0 0 1 2.3-2.5" />
-    </>
-  ),
-  dice: (
-    <>
-      <F d="M8.5 4h7A4.5 4.5 0 0 1 20 8.5v7a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 15.500v-7A4.500 4.500 0 0 1 8.500 4z" />
-      <rect x="4" y="4" width="16" height="16" rx="4.5" />
-      <circle cx="8.7" cy="8.7" r="1.35" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none" />
-      <circle cx="15.3" cy="15.3" r="1.35" fill="currentColor" stroke="none" />
-      <circle cx="15.3" cy="8.700" r="1.35" fill="currentColor" stroke="none" />
-      <circle cx="8.7" cy="15.3" r="1.35" fill="currentColor" stroke="none" />
-    </>
-  ),
-  fuse: (
-    <>
-      <F d="M6 2.8a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM18 2.8a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM12 16.6a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800z" />
-      <circle cx="6" cy="5.1" r="2.3" />
-      <circle cx="18" cy="5.1" r="2.3" />
-      <path d="M6 7.4v1.2a6 6 0 0 0 6 6M18 7.4v1.2a6 6 0 0 1-6 6v2" />
-      <circle cx="12" cy="19" r="2.4" />
-    </>
-  ),
-  battle: (
-    <>
-      <F d="M4 4l2.4.3 9.7 9.7-2 2-9.8-9.7zM20 4l-2.4.3-9.700 9.700 2 2 9.800-9.700z" />
-      <path d="M4 4l2.4.3 9.7 9.7-2 2-9.8-9.7z" />
-      <path d="M20 4l-2.4.3-9.700 9.700 2 2 9.800-9.700z" />
-      <path d="M12.6 17.5l4.900-4.900M16.200 16.200l3.300 3.300M11.400 17.500l-4.900-4.900M7.800 16.200l-3.300 3.300" />
-    </>
-  ),
-  bonus: (
-    <>
-      <F d="M4.500 11h15v7.500a1.500 1.500 0 0 1-1.500 1.500H6a1.500 1.500 0 0 1-1.500-1.500z" />
-      <rect x="3.500" y="7.500" width="17" height="3.500" rx="1.200" />
-      <path d="M4.500 11v7.500A1.500 1.500 0 0 0 6 20h12a1.500 1.500 0 0 0 1.500-1.500V11M12 7.500V20" />
-      <path d="M12 7.500C10.800 4.600 9 3.600 7.700 4.200c-1.400.700-.900 3.300 4.300 3.300zM12 7.500c1.200-2.900 3-3.900 4.300-3.300 1.400.700.900 3.300-4.300 3.300z" />
-    </>
-  ),
-  quests: (
-    <>
-      <F d="M7.500 4.500h9A2.500 2.500 0 0 1 19 7v11a2.500 2.500 0 0 1-2.500 2.500h-9A2.500 2.500 0 0 1 5 18V7a2.500 2.500 0 0 1 2.500-2.500z" />
-      <rect x="5" y="4.500" width="14" height="16" rx="2.500" />
-      <path d="M9.500 4.500V4A1.500 1.500 0 0 1 11 2.500h2A1.500 1.500 0 0 1 14.500 4v.500" />
-      <path d="M8.500 10.800l1.500 1.500 3-3.100M8.500 16h7M15 11.200h.500" />
-    </>
-  ),
-  medal: (
-    <>
-      <F d="M12 9a5.700 5.700 0 1 0 0 11.400A5.700 5.700 0 0 0 12 9z" />
-      <circle cx="12" cy="14.700" r="5.700" />
-      <path d="M8.600 10.100 6 3.500h4.200l1.800 4M15.400 10.100 18 3.500h-4.200L12 7.500" />
-      <path d="M12 12.200l.800 1.600 1.800.300-1.300 1.200.300 1.800-1.600-.900-1.600.900.300-1.800-1.300-1.200 1.800-.300z" />
-    </>
-  ),
-  pass: (
-    <>
-      <F d="M4.200 17.500 5.300 8l4 3.600L12 6l2.700 5.600 4-3.600 1.100 9.500z" />
-      <path d="M4.200 17.500 5.300 8l4 3.600L12 6l2.700 5.600 4-3.600 1.100 9.500z" />
-      <path d="M5 20.500h14" />
-    </>
-  ),
-  trophy: (
-    <>
-      <F d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0z" />
-      <path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0z" />
-      <path d="M7.500 5.500H5a2.600 2.600 0 0 0 2.700 3.700M16.500 5.500H19a2.600 2.600 0 0 1-2.700 3.700" />
-      <path d="M12 14v3.500M9.500 17.500h5M8.500 20.500h7" />
-    </>
-  ),
-  faq: (
-    <>
-      <F d="M6.500 4h11A2.500 2.500 0 0 1 20 6.500v8a2.500 2.500 0 0 1-2.500 2.500H11l-4.500 3.500V17A2.500 2.500 0 0 1 4 14.500v-8A2.500 2.500 0 0 1 6.500 4z" />
-      <path d="M6.500 4h11A2.500 2.500 0 0 1 20 6.500v8a2.500 2.500 0 0 1-2.500 2.500H11l-4.500 3.500V17A2.500 2.500 0 0 1 4 14.500v-8A2.500 2.500 0 0 1 6.500 4z" />
-      <path d="M10 8.600a2 2 0 1 1 2.900 1.800c-.600.300-.900.700-.900 1.300" />
-      <circle cx="12" cy="13.700" r="0.900" fill="currentColor" stroke="none" />
-    </>
-  ),
-  friends: (
-    <>
-      <F d="M3.500 19.500a5.500 5.500 0 0 1 11 0z" />
-      <circle cx="9" cy="8.500" r="3.200" />
-      <path d="M3.500 19.500a5.500 5.500 0 0 1 11 0" />
-      <path d="M15.500 5.600a3 3 0 0 1 0 5.800M17 14.500a5.200 5.200 0 0 1 3.500 5" />
-    </>
-  ),
-  profile: (
-    <>
-      <F d="M5 20a7 7 0 0 1 14 0z" />
-      <circle cx="12" cy="8.500" r="3.700" />
-      <path d="M5 20a7 7 0 0 1 14 0" />
-    </>
-  ),
-  more: (
-    <>
-      <F d="M6 13.500h3A1.500 1.500 0 0 1 10.500 15v3A1.500 1.500 0 0 1 9 19.500H6A1.500 1.500 0 0 1 4.500 18v-3A1.500 1.500 0 0 1 6 13.500zM15 4.500h3A1.500 1.500 0 0 1 19.500 6v3a1.500 1.500 0 0 1-1.500 1.500h-3A1.500 1.500 0 0 1 13.500 9V6A1.500 1.500 0 0 1 15 4.500z" />
-      <rect x="4.500" y="4.500" width="6" height="6" rx="1.500" />
-      <rect x="13.500" y="4.500" width="6" height="6" rx="1.500" />
-      <rect x="4.500" y="13.500" width="6" height="6" rx="1.500" />
-      <rect x="13.500" y="13.500" width="6" height="6" rx="1.500" />
-    </>
-  ),
-  sliders: (
-    <>
-      <F d="M15 4.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zM9 9.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zM16 14.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z" />
-      <path d="M4.500 7h8.300M17.200 7h2.300M4.500 12h2.300M11.200 12h8.300M4.500 17h9.300M18.200 17h1.300" />
-      <circle cx="15" cy="7" r="2.200" />
-      <circle cx="9" cy="12" r="2.200" />
-      <circle cx="16" cy="17" r="2.200" />
-    </>
-  ),
-  support: (
-    <>
-      <F d="M12 4a8 8 0 0 0-6.900 12L4 20l4.200-1A8 8 0 1 0 12 4z" />
-      <path d="M12 4a8 8 0 0 0-6.900 12L4 20l4.200-1A8 8 0 1 0 12 4z" />
-      <path d="M8.800 12h.010M12 12h.010M15.200 12h.010" strokeWidth="2.400" />
-    </>
-  ),
-  bolt: (
-    <>
-      <F d="M13.500 3 5.500 13.500h5l-1 7.500 8-10.500h-5z" />
-      <path d="M13.500 3 5.500 13.500h5l-1 7.500 8-10.500h-5z" />
-    </>
-  ),
-  flame: (
-    <>
-      <F d="M12 3c.500 3.200 5.500 5.200 5.500 10.500a5.500 5.500 0 0 1-11 0c0-2 .900-3.300 2-4.500.300 1.700 1 2.500 2 3C10 9 10.500 5.500 12 3z" />
-      <path d="M12 3c.500 3.200 5.500 5.200 5.500 10.500a5.500 5.500 0 0 1-11 0c0-2 .900-3.300 2-4.500.300 1.700 1 2.500 2 3C10 9 10.500 5.500 12 3z" />
-    </>
-  ),
-  live: (
-    <>
-      <circle cx="12" cy="12" r="2.600" fill="currentColor" stroke="none" />
-      <path d="M7.800 7.800a6 6 0 0 0 0 8.400M16.200 7.800a6 6 0 0 1 0 8.400M5 5a9.900 9.900 0 0 0 0 14M19 5a9.900 9.900 0 0 1 0 14" />
-    </>
-  ),
-  ticket: (
-    <>
-      <F d="M4 7.500A1.500 1.500 0 0 1 5.500 6h13A1.500 1.500 0 0 1 20 7.500V10a2 2 0 0 0 0 4v2.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 16.500V14a2 2 0 0 0 0-4z" />
-      <path d="M4 7.500A1.500 1.500 0 0 1 5.500 6h13A1.500 1.500 0 0 1 20 7.500V10a2 2 0 0 0 0 4v2.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 16.500V14a2 2 0 0 0 0-4z" />
-      <path d="M14.500 6.500v2M14.500 11v2M14.500 15.500v2" />
-    </>
-  ),
-  shield: (
-    <>
-      <F d="M12 3.500l7 2.800v5.200c0 4.300-2.900 7.700-7 9.300-4.100-1.600-7-5-7-9.300V6.300z" />
-      <path d="M12 3.500l7 2.800v5.200c0 4.300-2.900 7.700-7 9.300-4.100-1.600-7-5-7-9.300V6.300z" />
-      <path d="M9 12l2.200 2.200 3.900-4.200" />
-    </>
-  ),
-  media: (
-    <>
-      <F d="M6.500 5h11A2.500 2.500 0 0 1 20 7.500v9a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 16.500v-9A2.500 2.500 0 0 1 6.500 5z" />
-      <rect x="4" y="5" width="16" height="14" rx="2.500" />
-      <path d="M10.300 9.200v5.600l4.700-2.800z" fill="currentColor" stroke="none" />
-    </>
-  ),
-  wallet: (
-    <>
-      <F d="M5.500 7h13A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500v-9A1.500 1.500 0 0 1 5.500 7z" />
-      <path d="M4 8.500v9A1.500 1.500 0 0 0 5.500 19h13a1.500 1.500 0 0 0 1.500-1.500v-9A1.500 1.500 0 0 0 18.500 7h-13A1.500 1.500 0 0 1 4 5.500 1.500 1.500 0 0 1 5.500 4H17" />
-      <circle cx="16" cy="13" r="1.200" fill="currentColor" stroke="none" />
-    </>
-  ),
-  chevron: <path d="M9 6l6 6-6 6" />,
-} satisfies Record<string, ReactNode>;
-
-export type GlyphName = keyof typeof GLYPHS;
+export type GlyphName = keyof typeof ICONS;
 
 export function Glyph({ name, size = 24, className }: { name: GlyphName; size?: number; className?: string }) {
-  return (
-    <svg
-      className={className ? `glyph ${className}` : 'glyph'}
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {GLYPHS[name]}
-    </svg>
-  );
+  const I = ICONS[name];
+  return <I className={className ? `glyph ${className}` : 'glyph'} size={size} weight={name === 'chevron' ? 'bold' : 'duotone'} aria-hidden="true" focusable="false" />;
 }

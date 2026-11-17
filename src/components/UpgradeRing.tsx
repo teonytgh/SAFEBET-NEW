@@ -40,11 +40,25 @@ interface Props {
 const TICK_DEG = 7.5;
 
 /**
- * The spin's curve (2026-11-06, the owner: «заметно каждой секундой медленно остановился, честно выглядел»): one
- * ease-out cubic over the whole spin — the needle starts at full speed and loses speed steadily, visibly slower every
- * second (speed ∝ (1 − t)²), with a long slow crawl over the last two seconds. No steady phase, no sudden brake.
+ * The spin's curve (2026-11-17, the owner: «чутка стандартно медленно крутился вначале и потом потихоньку
+ * остановился, 5 сек»): a short wind-up from rest, then one long gradual stop — cubic-bezier(0.32, 0, 0.12, 1).
+ * The compositor runs the same bezier (`SPIN_EASE`); `spinAt` solves it here for the ticks.
  */
-const spinAt = (t: number) => 1 - (1 - t) ** 3;
+const SPIN_EASE = 'cubic-bezier(0.32, 0, 0.12, 1)';
+const BZ = [0.32, 0, 0.12, 1] as const;
+const bez = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+const spinAt = (x: number) => {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (bez(BZ[0], BZ[2], mid) < x) lo = mid;
+    else hi = mid;
+  }
+  return bez(BZ[1], BZ[3], (lo + hi) / 2);
+};
 
 /** A number that glides to its new value instead of jumping (the chance in the middle of the ring). */
 function useGlide(value: number | null, ms = 380) {
@@ -110,13 +124,13 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       let lastTick = Math.floor(from / TICK_DEG);
       let lastA = from;
       let lastT = started;
-      const top = (3 * (to - from)) / ms;
+      const top = (2.2 * (to - from)) / ms;
       spinning.current = true;
       root.current?.classList.add('is-spinning');
       // Linear at full speed, then the ease-out cubic (cubic-bezier(0.33, 1, 0.68, 1)) for the last two seconds.
       // The same cubic as cubic-bezier for the compositor; spinAt below follows it for the ticks and the growl.
       const turn: Keyframe[] = [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }];
-      const opts: KeyframeAnimationOptions = { duration: ms, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'forwards' };
+      const opts: KeyframeAnimationOptions = { duration: ms, easing: SPIN_EASE, fill: 'forwards' };
       growlRef.current?.stop();
       // No «гррр» loop any more (2026-11-08, the owner: «звук газонокосилки убери, сделай приятнее»): only soft ticks.
       const growl = { set: (_: number) => {}, stop: () => {} };

@@ -27,8 +27,8 @@ const LEFT: Tab[] = [
 const RIGHT: Tab[] = [{ route: 'profile', label: 'Профиль', icon: 'profile' }];
 
 function feel() {
-  sfx.liquid();
-  haptic('tap');
+  sfx.press('soft');
+  haptic('press');
 }
 
 export function BottomNav() {

@@ -227,10 +227,12 @@ export function getInitData(): string {
   return webApp()?.initData ?? '';
 }
 
-export function haptic(kind: 'success' | 'error' | 'tap' | 'select' | 'tick' | 'land') {
+export function haptic(kind: 'success' | 'error' | 'tap' | 'select' | 'tick' | 'land' | 'press') {
   const tg = supports('6.1');
   if (!tg) return;
-  if (kind === 'tap') tg.HapticFeedback.impactOccurred('light');
+  // Every press (2026-11-17, the owner: «виброотклик лёгкий другой, а не капелька»): one short soft knock.
+  if (kind === 'press') tg.HapticFeedback.impactOccurred('soft');
+  else if (kind === 'tap') tg.HapticFeedback.impactOccurred('light');
   // A reel or the upgrader needle passing a card / a mark: a short hard knock (like the tick sound); the stop: heavy.
   else if (kind === 'tick') tg.HapticFeedback.impactOccurred('medium');
   else if (kind === 'land') tg.HapticFeedback.impactOccurred('heavy');

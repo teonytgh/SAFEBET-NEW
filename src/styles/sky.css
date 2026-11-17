@@ -1,630 +1,429 @@
-/* «Небо Meowl» (iteration 35): the lobby and the full-screen flight HUD. Transform/opacity animations only. */
+/*
+ * «Sky» — 2026-11-17 (the owner: «наш оранжевый стиль поменяй на голубой приятный цвет… шрифты фулл меняй… зелёный
+ * поменяй на жёлтый»). Loaded after v3.css; the same three-id weight, so it re-points v3's and Nova's tokens:
+ * one sky-blue accent (#38BDF8) on a deep navy floor, Onest for text and Unbounded for titles and numbers, gold stays
+ * for coins only, and the upgrader's win (zone, word, glow) is yellow instead of green.
+ */
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) {
+  --font-body: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Unbounded Variable', 'Onest Variable', system-ui, sans-serif;
 
-.sky-page {
-  display: grid;
-  gap: 14px;
-}
+  /* Sky blue, the one accent. */
+  --accent: oklch(0.75 0.15 230);
+  --accent-top: oklch(0.82 0.12 225);
+  --accent-strong: oklch(0.64 0.17 240);
+  --accent-soft: oklch(0.75 0.15 230 / 0.14);
+  --accent-line: oklch(0.78 0.13 228 / 0.5);
+  --accent-glow: oklch(0.7 0.16 232 / 0.5);
+  --accent-ink: oklch(0.2 0.05 245);
+  --on-accent: oklch(0.2 0.05 245);
+  --btn-primary-top: var(--accent-top);
+  --nv-grad: linear-gradient(135deg, oklch(0.86 0.11 215), oklch(0.75 0.15 230) 55%, oklch(0.64 0.17 245));
+  --nv-grad-soft: linear-gradient(135deg, oklch(0.86 0.11 215 / 0.22), oklch(0.64 0.17 245 / 0.1));
+  --promo-time: var(--accent-top);
+  --v3-pool-default: oklch(0.7 0.15 232 / 0.32);
 
-.sky-hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px;
-  align-items: center;
-  min-height: 168px;
-  overflow: hidden;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--blue-line);
-  background: linear-gradient(170deg, var(--sky-top), var(--sky-bottom));
-}
+  /* Win = yellow (the owner), lose stays red. */
+  --win: oklch(0.88 0.17 95);
+  --win-deep: oklch(0.8 0.17 85);
 
-.sky-hero.is-closed {
-  filter: saturate(0.6);
-}
+  & body {
+    font-family: var(--font-body);
+    letter-spacing: -0.005em;
+  }
 
-.sky-hero__sky {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
+  /* Phosphor icons inherit the colour; the duotone layer is drawn at 20 % by the library. */
+  & .glyph {
+    flex: none;
+  }
 
-.sky-hero__cloud {
-  position: absolute;
-  width: 140px;
-  height: 46px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.75);
-  box-shadow:
-    30px -16px 0 6px rgb(255 255 255 / 0.75),
-    70px -6px 0 2px rgb(255 255 255 / 0.7);
-  animation: sky-drift 18s linear infinite;
-}
+  /* ---------- Case cards: the art sits on the card itself, no black box behind it ---------- */
+  & .case-card .case-card__stage,
+  & .case-card .case-card__art,
+  & .case-card__media {
+    background: none !important;
+    box-shadow: none !important;
+  }
 
-.sky-hero__cloud--a {
-  top: 22px;
-  left: -60px;
-}
-
-.sky-hero__cloud--b {
-  bottom: 18px;
-  left: 30%;
-  opacity: 0.6;
-  animation-duration: 26s;
-  animation-delay: -9s;
-}
-
-.sky-hero__meowl {
-  position: absolute;
-  right: 34px;
-  top: 50%;
-  /* The broom Meowl (iteration 37) is tall: flying diagonally across the corner. */
-  height: 92%;
-  width: auto;
-  translate: 0 -50%;
-  rotate: 38deg;
-  filter: drop-shadow(18px 26px 0 rgb(10 40 30 / 0.22));
-  animation: sky-bob 2.4s ease-in-out infinite;
-}
-
-.sky-hero__body {
-  position: relative;
-  padding: 18px;
-}
-
-.sky-hero__kicker {
-  margin: 0 0 6px;
-  font: 800 11px/1 var(--font-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 0.85);
-}
-
-.sky-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: var(--r-pill);
-  background: rgb(8 14 28 / 0.55);
-  color: #fff;
-}
-
-.sky-live::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--red);
-  animation: sky-blink 1.2s ease-in-out infinite;
-}
-
-.sky-hero__title {
-  margin: 0;
-  font: 900 30px/1 var(--font-display);
-  text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 3px 0 rgb(20 50 90 / 0.45);
-}
-
-.sky-hero__time,
-.sky-hero__text {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 0 0;
-  font-weight: 800;
-  color: rgb(255 255 255 / 0.95);
-}
-
-.sky-hero__text {
-  max-width: 34ch;
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.sky-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.sky-fact {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 4px;
-  padding: 12px 6px;
-  border-radius: var(--r-md);
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  text-align: center;
-}
-
-.sky-fact b,
-.sky-fact__cap {
-  font: 800 16px/1 var(--font-display);
-  color: var(--gold);
-}
-
-.sky-fact span:last-child {
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--text-3);
-}
-
-.sky-fact--egg {
-  border-color: color-mix(in oklch, var(--sky-egg) 45%, transparent);
-}
-
-.sky-fact--egg img {
-  width: 40px;
-  height: 30px;
-  object-fit: contain;
-}
-
-.sky-fact--egg b {
-  color: var(--sky-egg);
-}
-
-.sky-rules ul {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding-left: 18px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text-2);
-}
-
-.sky-mine {
-  margin: 0;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-2);
-}
-
-.sky-block {
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--r-md);
-  background: var(--surface-1);
-  border: 1px dashed var(--accent-line);
-  text-align: center;
-  font-weight: 700;
-}
-
-.sky-block p {
-  margin: 0;
-}
-
-.sky-takeoff {
-  font-size: 17px;
-}
-
-/* ---------- The flight ---------- */
-
-:root.sky-flying body {
-  overflow: hidden;
-}
-
-.sky-game {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  overflow: hidden;
-  background: #3f86bd;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.sky-game__canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.sky-hud {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 10px);
-  left: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sky-hud__close {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid rgb(255 255 255 / 0.25);
-  background: rgb(8 14 28 / 0.6);
-  color: #fff;
-}
-
-.sky-hud__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  background: rgb(8 14 28 / 0.6);
-  color: #fff;
-  font: 800 13px/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.sky-hud__chip:nth-child(2) {
-  margin-left: auto;
-}
-
-.sky-hud__chip.is-hot {
-  color: var(--red);
-  animation: sky-blink 1s ease-in-out infinite;
-}
-
-.sky-loot {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 58px);
-  left: 12px;
-  display: grid;
-  gap: 6px;
-  min-width: 190px;
-  padding: 9px 12px;
-  border-radius: var(--r-md);
-  background: rgb(8 14 28 / 0.62);
-  color: #fff;
-}
-
-.sky-loot__row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font: 800 14px/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.sky-loot__eggs {
-  font-size: 12px;
-  color: var(--sky-egg);
-}
-
-.sky-loot__bar {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 0.16);
-}
-
-.sky-loot__bar span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--gold-deep), var(--gold));
-  transform-origin: left;
-  transition: transform 0.35s var(--ease-out);
-}
-
-.sky-loot__note {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--sky-egg);
-}
-
-.sky-loot.is-capped .sky-loot__bar span {
-  background: linear-gradient(90deg, var(--green), var(--gold));
-}
-
-.sky-banner {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 126px);
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: min(420px, calc(100vw - 24px));
-  padding: 10px 14px 10px 10px;
-  border-radius: var(--r-md);
-  border: 1px solid color-mix(in oklch, var(--sky-egg) 60%, transparent);
-  background: rgb(30 10 34 / 0.85);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.35;
-  translate: -50% 0;
-  animation: sky-drop 6s var(--ease-out) both;
-  box-shadow: 0 10px 30px -10px color-mix(in oklch, var(--sky-egg) 70%, transparent);
-}
-
-.sky-banner img {
-  width: 56px;
-  height: 42px;
-  object-fit: contain;
-  animation: sky-bob 1.2s ease-in-out infinite;
-}
-
-.sky-banner b {
-  color: var(--sky-egg);
-}
-
-.sky-banner small {
-  display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 600;
-  color: rgb(255 255 255 / 0.7);
-}
-
-.sky-stick {
-  position: absolute;
-  width: 116px;
-  height: 116px;
-  margin: -58px 0 0 -58px;
-  border-radius: 50%;
-  border: 2px solid rgb(255 255 255 / 0.45);
-  background: rgb(8 14 28 / 0.25);
-  pointer-events: none;
-}
-
-.sky-stick__knob {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 52px;
-  height: 52px;
-  margin: -26px 0 0 -26px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff6d6, var(--gold) 60%, var(--gold-deep));
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
-}
-
-.sky-hint {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 14px);
-  left: 50%;
-  margin: 0;
-  padding: 6px 12px;
-  border-radius: var(--r-pill);
-  background: rgb(8 14 28 / 0.5);
-  color: rgb(255 255 255 / 0.85);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  translate: -50% 0;
-  animation: sky-fade 7s ease-in 2s forwards;
-  pointer-events: none;
-}
-
-.sky-over {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgb(6 10 22 / 0.6);
-  animation: sky-in 0.35s var(--ease-out) both;
-}
-
-.sky-over__card {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  width: min(360px, 100%);
-  padding: 20px;
-  border-radius: var(--r-lg);
-  background: var(--surface-1);
-  border: 1px solid var(--accent-line);
-  text-align: center;
-}
-
-.sky-over__card img {
-  width: 140px;
-  animation: sky-bob 2.4s ease-in-out infinite;
-}
-
-.sky-over__card h2 {
-  margin: 0;
-  font: 900 22px/1 var(--font-display);
-  text-transform: uppercase;
-}
-
-.sky-over__card p {
-  margin: 0;
-  color: var(--text-2);
-}
-
-.sky-over__total {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 800 18px/1 var(--font-display);
-  color: var(--gold) !important;
-}
-
-@keyframes sky-drift {
-  to {
-    transform: translateX(520px);
+  /* ---------- Upgrader: the win zone and the win itself in yellow ---------- */
+  & .uring.is-win .uring__chance,
+  & .uring.is-win .uring__word {
+    color: var(--win);
   }
 }
 
-@keyframes sky-bob {
-  50% {
-    transform: translateY(-6px);
-  }
+@keyframes sky-ring-win {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.045); }
+  100% { transform: scale(1); }
 }
 
-@keyframes sky-blink {
-  50% {
-    opacity: 0.35;
-  }
+@keyframes sky-ring-lose {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  45% { transform: translateX(4px); }
+  70% { transform: translateX(-2px); }
 }
 
-@keyframes sky-drop {
-  0% {
-    opacity: 0;
-    transform: translateY(-24px) scale(0.96);
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) {
+  /* ---------- Profile (2026-11-17 redesign) ---------- */
+  & .prof {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 22px;
+    background:
+      radial-gradient(120% 70% at 0% 0%, oklch(0.75 0.15 230 / 0.16), transparent 60%),
+      var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
-  8%,
-  88% {
-    opacity: 1;
+
+  & .prof__hero {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  & .prof__hero .avatar {
+    border-radius: 20px;
+    box-shadow: 0 0 0 2px var(--accent-line);
+  }
+
+  & .prof__who {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 5px;
+  }
+
+  & .prof__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font: 800 19px/1.15 var(--font-display);
+    letter-spacing: -0.02em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & .prof__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  & .prof__id {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font: 600 11.5px/1 var(--font-body);
+    letter-spacing: 0.04em;
+    color: var(--text-2);
+    background: oklch(1 0 0 / 0.06);
+  }
+
+  & .prof__gear {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    color: var(--text-2);
+    background: oklch(1 0 0 / 0.06);
+  }
+
+  & .prof__wallet {
+    display: grid;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 18px;
+    background: linear-gradient(160deg, oklch(0.3 0.08 240), oklch(0.2 0.05 250));
+    box-shadow: inset 0 0 0 1px oklch(0.8 0.12 225 / 0.22);
+  }
+
+  & .prof__label {
+    font: 700 11px/1 var(--font-body);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+
+  & .prof__coins {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 800 30px/1.05 var(--font-display);
+    letter-spacing: -0.03em;
+  }
+
+  & .prof__demo {
+    font: 500 12px/1.35 var(--font-body);
+    color: var(--text-3);
+  }
+
+  & .prof__wallet-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  & .prof__wallet-actions .btn {
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+
+  & .prof__tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  & .prof__tile {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    min-height: 78px;
+    padding: 10px 4px;
+    border-radius: 16px;
+    text-align: center;
+    color: var(--accent-top);
+    background: oklch(1 0 0 / 0.04);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: transform 0.15s var(--v3-ease);
+
+    &:active {
+      transform: scale(0.96);
+    }
+
+    & span {
+      display: grid;
+      gap: 2px;
+      font: 700 11.5px/1.15 var(--font-body);
+      color: var(--text);
+    }
+
+    & b {
+      font: 800 12px/1 var(--font-display);
+      color: var(--accent-top);
+    }
+  }
+
+  & .prof__tile--staff {
+    color: oklch(0.8 0.14 25);
+  }
+
+  & .prof .prank {
+    margin: 0;
+    border-radius: 16px;
+  }
+
+  & .prof-stats {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  & .prof-stats__grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  & .prof-stats__cell {
+    display: grid;
+    gap: 4px;
+    padding: 12px 8px;
+    border-radius: 14px;
+    text-align: center;
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+
+    & b {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font: 800 18px/1 var(--font-display);
+    }
+
+    & span {
+      font: 600 11px/1.1 var(--font-body);
+      color: var(--text-3);
+    }
+  }
+
+  & .prof-stats__cell--wide {
+    grid-column: 1 / -1;
+  }
+
+  & .prof-best {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px 10px 10px;
+    border-radius: 16px;
+    background:
+      radial-gradient(70% 120% at 0% 50%, color-mix(in oklch, var(--tier, var(--accent)) 30%, transparent), transparent 70%),
+      var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+
+    & img {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+    }
+  }
+
+  & .prof-best__body {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  & .prof-best__label {
+    font: 700 10.5px/1 var(--font-body);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+
+  & .prof-best__name {
+    font: 800 15px/1.15 var(--font-display);
+  }
+
+  & .prof-best__price {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: 800 15px/1 var(--font-display);
+    color: var(--accent-top);
+  }
+
+  /* Inventory: one row of actions — «Продать» and a small withdraw button. */
+  & .inv-card__acts {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    margin-top: 6px;
+
+    & .btn--primary {
+      flex: 1;
+    }
+  }
+
+  & .inv-card__wd {
+    flex: none;
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* ---------- Bonuses: one calm card per bonus case — art left, words right, one CTA ---------- */
+  & .bcases {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  & .bcase,
+  & .bcase--purple,
+  & .bcase--orange,
+  & .bcase--wide,
+  & .bcase:nth-child(n) {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 20px;
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
     transform: none;
   }
-  100% {
-    opacity: 0;
-    transform: translateY(-10px);
+
+  & .bcase.is-ready {
+    background:
+      radial-gradient(90% 120% at 0% 50%, oklch(0.75 0.15 230 / 0.18), transparent 70%),
+      var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--accent-line);
+  }
+
+  & .bcase__art {
+    position: static;
+    width: 96px;
+    height: 96px;
+    margin: 0;
+    background: none;
+
+    & .case-art,
+    & img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: none;
+    }
+  }
+
+  & .bcase__body {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    padding: 0;
+  }
+
+  & .bcase__title {
+    font: 800 17px/1.15 var(--font-display);
+  }
+
+  & .bcase__status {
+    font: 700 12px/1.2 var(--font-body);
+    color: var(--text-3);
+
+    &.is-ready {
+      color: var(--accent-top);
+    }
+  }
+
+  & .bcase__rule {
+    font: 500 12.5px/1.35 var(--font-body);
+    color: var(--text-2);
+  }
+
+  & .bcase__cta {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 38px;
+    margin-top: 4px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font: 800 13.5px/1 var(--font-body);
+    color: var(--text);
+    background: oklch(1 0 0 / 0.07);
+  }
+
+  & .bcase.is-ready .bcase__cta {
+    color: var(--accent-ink);
+    background: var(--nv-grad);
+    box-shadow: 0 8px 18px -10px var(--accent-glow);
   }
 }
 
-@keyframes sky-fade {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes sky-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sky-hero__cloud,
-  .sky-hero__meowl,
-  .sky-banner img,
-  .sky-over__card img,
-  .sky-live::before,
-  .sky-hud__chip.is-hot {
-    animation: none;
-  }
-}
-
-/* ---------- Iteration 37: the coin pool, fights ---------- */
-
-.sky-loot__pool {
-  font-size: 11px;
-  font-weight: 700;
-  color: rgb(255 255 255 / 0.75);
-  font-variant-numeric: tabular-nums;
-}
-
-.sky-hud__fight.is-on {
-  background: rgb(150 20 30 / 0.85);
-  animation: sky-blink 1s ease-in-out infinite;
-}
-
-.sky-hp {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 58px);
-  right: 12px;
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-  padding: 8px 10px;
-  border-radius: var(--r-md);
-  background: rgb(8 14 28 / 0.66);
-  color: #fff;
-  font: 800 12px/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.sky-hp__bar {
-  width: 110px;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: rgb(255 255 255 / 0.14);
-}
-
-.sky-hp__bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #ff5e57, #ffc04d 45%, #5fe08a);
-  transform-origin: left center;
-  transition: transform 0.25s var(--ease-out);
-}
-
-.sky-hp.is-ko b {
-  color: #ff8a80;
-}
-
-/* The sword button: bottom right, above the radar. */
-.sky-attack {
-  position: absolute;
-  right: 14px;
-  bottom: calc(env(safe-area-inset-bottom) + 170px);
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 2px;
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  border: 2px solid rgb(255 200 120 / 0.85);
-  background: radial-gradient(circle at 35% 30%, rgb(190 40 50 / 0.95), rgb(90 10 20 / 0.95));
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 5px rgb(255 120 80 / 0.18);
-  color: #fff;
-  font: 800 11px/1 var(--font-display);
-  text-transform: uppercase;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.sky-attack img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-  rotate: -35deg;
-}
-
-.sky-attack:active:not(:disabled) {
-  transform: scale(0.92);
-}
-
-.sky-attack:disabled {
-  opacity: 0.45;
-}
-
-.sky-fightbanner {
-  position: absolute;
-  top: 34%;
-  left: 50%;
-  padding: 12px 18px;
-  border-radius: var(--r-md);
-  background: rgb(60 8 16 / 0.86);
-  border: 1px solid rgb(255 140 110 / 0.6);
-  color: #fff;
-  font: 900 18px/1.2 var(--font-display);
-  text-align: center;
-  text-transform: uppercase;
-  white-space: nowrap;
-  translate: -50% 0;
-  pointer-events: none;
-  animation: sky-fight-in 0.35s var(--ease-out) both;
-}
-
-@keyframes sky-fight-in {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sky-hud__fight.is-on,
-  .sky-fightbanner {
-    animation: none;
-  }
-}
-
-/* Four facts (with the pool) sit two by two. */
-.sky-facts:has(> :nth-child(4)) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+:root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .tabbar__item--main[aria-current='page'] .tabbar__disc {
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.35),
+    0 0 0 5px var(--bg),
+    0 0 0 6.5px var(--accent-line),
+    0 12px 30px -6px var(--accent-glow);
 }

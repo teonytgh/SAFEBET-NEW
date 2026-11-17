@@ -1238,3 +1238,15 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   the case's current base chances are written down as `fixed_chance` first, so the odds don't move (luck events no longer
   scale those cases, as with any hand-set case). A floating-price case is only relabelled (chances move ≤ 0.0001 %).
   Checked on a copy of the production catalog: 90 mutant items in 45 cases → 0, every chance equal. Tests pre-set it.
+- «Sky» (2026-11-17, the owner: «оранжевый поменяй на голубой… шрифты имбовые… иконки норм… зелёный в апгрейде на жёлтый…
+  профиль и бонусы редизайн»): `src/styles/sky.css` (after v3.css, same three-id weight) — accent #38BDF8 (`--accent*`,
+  `--nv-grad`), v3's warm neutrals moved to navy (hue 255) and its ember to blue (232) in v3.css itself; fonts Onest
+  (`@fontsource-variable/onest`, body) + Unbounded (titles/numbers). Icons: Phosphor (`@phosphor-icons/react`, MIT) —
+  `Glyph` = duotone, `Icon` = bold (hand paths kept only for pumpkin/road). Presses: `haptic('press')` = a soft impact on
+  every button and the bottom bar (no more liquid drop). Upgrader: 5 s / 7 turns, `cubic-bezier(0.32, 0, 0.12, 1)` (short
+  wind-up, long gradual stop; `spinAt` solves the same bezier for the ticks), the win zone / word / glow YELLOW (hue 92),
+  light one-shot result motion (`sky-ring-win` breath, `sky-ring-lose` small shake). Case cards: no dark stage box behind
+  the art. «Достижения» left the menu → a tile in the profile. Profile: hero (avatar, name, ID chip, gear), wallet with
+  «Пополнить» / «Вывод», shortcut tiles (Достижения, Тикеты, Рефералы, Бонусы, Медиа/Админ), rank, a 4-cell stats grid +
+  best drop; inventory cards: «Продать» + a small withdraw icon. Bonuses: every bonus case is one card (art left, words
+  right, one CTA — blue when ready). The red mascot backdrop (bg/v3-*) stays.

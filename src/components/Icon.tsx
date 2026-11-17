@@ -1,3 +1,6 @@
+import type { ComponentType } from 'react';
+import * as Ph from '@phosphor-icons/react';
+import type { IconProps } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 
 const PATHS = {
@@ -190,7 +193,25 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+/**
+ * 2026-11-17: the small controls use Phosphor too (regular weight — crisp at 16–22 px), one family with `Glyph`.
+ * The hand-drawn PATHS above stay only for the few names Phosphor has no good match for (pumpkin, road).
+ */
+const PH: Partial<Record<IconName, ComponentType<IconProps>>> = {
+  menu: Ph.List, expand: Ph.ArrowsOut, shrink: Ph.ArrowsIn, close: Ph.X, play: Ph.Play, volume: Ph.SpeakerHigh,
+  volumeOff: Ph.SpeakerSlash, settings: Ph.GearSix, home: Ph.House, gauge: Ph.Gauge, shield: Ph.ShieldCheck,
+  dice: Ph.DiceFive, rocket: Ph.RocketLaunch, quests: Ph.ListChecks, trophy: Ph.Trophy, crypto: Ph.CurrencyBtc,
+  chat: Ph.ChatCircleDots, help: Ph.Question, gift: Ph.Gift, bolt: Ph.Lightning, plus: Ph.Plus,
+  arrowRight: Ph.ArrowRight, arrowDown: Ph.ArrowDown, arrowUp: Ph.ArrowUp, info: Ph.Info, bot: Ph.Robot,
+  chevronRight: Ph.CaretRight, chevronLeft: Ph.CaretLeft, chevronDown: Ph.CaretDown, chevronUp: Ph.CaretUp,
+  trash: Ph.Trash, copy: Ph.Copy, check: Ph.Check, fuse: Ph.Atom, star: Ph.Star, tag: Ph.Tag, bag: Ph.ShoppingBag,
+  box: Ph.Package, sparkle: Ph.Sparkle, reset: Ph.ArrowCounterClockwise, users: Ph.UsersThree, user: Ph.User,
+  bomb: Ph.Bomb, clock: Ph.Clock, mail: Ph.Envelope, send: Ph.PaperPlaneTilt, lock: Ph.LockSimple,
+};
+
 export function Icon({ name, size = 22, className }: { name: IconName; size?: number; className?: string }) {
+  const P = PH[name];
+  if (P) return <P className={className} size={size} weight="bold" aria-hidden="true" focusable="false" />;
   return (
     <svg
       className={className}

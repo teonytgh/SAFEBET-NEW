@@ -9,6 +9,7 @@ import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
+import { Glyph } from '../components/Glyph';
 import { WagerChip } from '../components/Wager';
 import { MediaBadge } from '../components/MediaBadge';
 import { PromoForm } from '../components/PromoForm';
@@ -169,15 +170,9 @@ export function Profile() {
 
   return (
     <section className="profile-page" aria-labelledby="profile-title">
-      <div className="road-head">
-        <h1 id="profile-title" className="page-title">
-          Профиль
-        </h1>
-        {/* Settings live here now (the owner took them out of the menu). */}
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => openSheet('settings')}>
-          <Icon name="settings" size={16} /> Настройки
-        </button>
-      </div>
+      <h1 id="profile-title" className="visually-hidden">
+        Профиль
+      </h1>
 
       {user.frozen && (
         <div className="notice notice--frozen" role="status">
@@ -189,121 +184,125 @@ export function Profile() {
         </div>
       )}
 
-      <div className="pcard">
-        <div className="pcard__head">
-          <Avatar user={user} size={72} />
-          <div className="pcard__who">
-            <span className="pcard__source">Telegram</span>
-            <span className="pcard__name">
+      {/* 2026-11-17 redesign (the owner: «профиль редизайн, функции те же»): a hero with the name and ID, the balance
+          with its two actions, a row of shortcuts (achievements moved here from the menu), then the rank. */}
+      <div className="prof">
+        <div className="prof__hero">
+          <Avatar user={user} size={64} />
+          <div className="prof__who">
+            <span className="prof__name">
               <span data-private="account">{display}</span>
               <TitleBadges titles={user.titles} owner={display} />
             </span>
-            {user.media && <MediaBadge platform={user.media} />}
-            <AchPill t={user.achTitle} />
-            <a className="pcard__ach" href={routeHref('achievements')}>
-              🏆 Достижения
-            </a>
-            <button
-              type="button"
-              className="pcard__id"
-              onClick={() => {
-                copyText(user.publicId, 'ID скопирован');
-              }}
-            >
-              ID: {user.publicId}
+            <span className="prof__meta">
+              {user.media && <MediaBadge platform={user.media} />}
+              <AchPill t={user.achTitle} />
+              <button type="button" className="prof__id" onClick={() => copyText(user.publicId, 'ID скопирован')} aria-label="Скопировать ID">
+                ID {user.publicId} <Icon name="copy" size={13} />
+              </button>
+            </span>
+          </div>
+          <button type="button" className="prof__gear" aria-label="Настройки" onClick={() => openSheet('settings')}>
+            <Icon name="settings" size={20} />
+          </button>
+        </div>
+
+        <div className="prof__wallet">
+          <span className="prof__label">Баланс</span>
+          <span className="prof__coins" data-private="balance">
+            {formatCoins(user.balance)} <Coin size={22} />
+          </span>
+          {user.demoBalance > 0 && (
+            <span className="prof__demo" data-private="balance">
+              <DemoTag /> из них {formatCoins(user.demoBalance)} B демо — платят, когда их хватает на всю цену, выигрыш с них тоже демо
+            </span>
+          )}
+          <div className="prof__wallet-actions">
+            <button type="button" className="btn btn--primary" onClick={() => openSheet('deposit')} data-private="money">
+              <Icon name="plus" size={18} /> Пополнить
+            </button>
+            <button type="button" className="btn btn--ghost" disabled={(!items.length && !openWd) || frozen} onClick={() => openWithdraw()} data-private="money">
+              <Icon name="arrowUp" size={18} /> {openWd ? WITHDRAW_STATUS_LABEL[openWd.status] : 'Вывод'}
             </button>
           </div>
         </div>
-        <div className="pcard__balance">
-          <div>
-            <span className="pcard__label">Текущий баланс</span>
-            <span className="pcard__coins">
-              {formatCoins(user.balance)} <Coin size={20} />
+
+        <nav className="prof__tiles" aria-label="Разделы профиля">
+          <a className="prof__tile" href={routeHref('achievements')}>
+            <Glyph name="trophy" size={26} />
+            <span>Достижения</span>
+          </a>
+          <a className="prof__tile" href={routeHref('quests')}>
+            <Ticket size={26} />
+            <span>
+              Тикеты <b>{formatCoins(user.tickets)}</b>
             </span>
-            {user.demoBalance > 0 && (
-              <span className="pcard__demo" data-private="balance">
-                <DemoTag /> из них {formatCoins(user.demoBalance)} B — платят, когда их хватает на всю цену (со своими не складываются), выигрыш с них тоже демо
-              </span>
-            )}
-          </div>
-          <button type="button" className="wallet-btn" aria-label="Пополнить баланс" onClick={() => openSheet('deposit')}>
-            <Icon name="plus" size={26} />
-          </button>
-        </div>
+          </a>
+          <a className="prof__tile" href={routeHref('referrals')}>
+            <Glyph name="friends" size={26} />
+            <span>
+              Рефералы{user.refBalance > 0 && <b data-private="balance">{formatCoins(user.refBalance)} B</b>}
+            </span>
+          </a>
+          <a className="prof__tile" href={routeHref('bonuses')}>
+            <Glyph name="bonus" size={26} />
+            <span>Бонусы</span>
+          </a>
+          {(user.media || user.isAdmin) && (
+            <a className="prof__tile prof__tile--staff" href={routeHref('media')}>
+              <Glyph name="media" size={26} />
+              <span>Медиа</span>
+            </a>
+          )}
+          {user.isAdmin && (
+            <a className="prof__tile prof__tile--staff" href={routeHref('admin')}>
+              <Glyph name="shield" size={26} />
+              <span>Админ</span>
+            </a>
+          )}
+        </nav>
+
         <ProfileRank rank={user.rank} deposited={user.deposited} />
-        <a className="pcard__refs pcard__tickets" href={routeHref('quests')}>
-          <Ticket size={26} />
-          <span>
-            Тикеты: {formatCoins(user.tickets)}
-            <small>новые задания каждый день · кейсы «Затмение» и «Кенди»</small>
-          </span>
-          <Icon name="chevronRight" size={18} />
-        </a>
-        <a className="pcard__refs" href={routeHref('referrals')}>
-          <Icon name="users" size={20} />
-          <span>
-            Рефералы
-            {user.refBalance > 0 && <small data-private="balance">на реф. балансе {formatCoins(user.refBalance)} B</small>}
-          </span>
-          <Icon name="chevronRight" size={18} />
-        </a>
-        {(user.media || user.isAdmin) && (
-          <a className="btn btn--ghost btn--block pcard__admin pcard__media" href={routeHref('media')}>
-            <Icon name="gauge" size={18} /> Медиа-панель
-          </a>
-        )}
-        {user.isAdmin && (
-          <a className="btn btn--ghost btn--block pcard__admin" href={routeHref('admin')}>
-            <Icon name="shield" size={18} /> Админ-панель
-          </a>
-        )}
       </div>
 
       <PlayerSearch />
 
-      <div className="panel panel--half">
-        <h2 className="panel__title">Лучший дроп</h2>
-        {best ? (
-          <div className={cx('best-drop', `tier-${tierOf(best.price)}`)}>
-            <img src={best.image} alt="" />
-            <div>
-              <p className="best-drop__name">{best.name}</p>
-              <p className="best-drop__price">
-                {formatCoins(best.price)} <Coin size={18} />
-              </p>
+      <div className="prof-stats">
+        <div className="prof-stats__grid">
+          {(
+            [
+              ['Кейсов', user.stats.casesOpened],
+              ['Апгрейдов', user.stats.upgrades],
+              ['Дайсов', user.stats.diceRolls],
+              ['Крашей', user.stats.crashRounds],
+            ] as const
+          ).map(([label, n]) => (
+            <div key={label} className="prof-stats__cell">
+              <b>{formatCoins(n)}</b>
+              <span>{label}</span>
             </div>
+          ))}
+          <div className="prof-stats__cell prof-stats__cell--wide">
+            <b>
+              {formatCoins(user.stats.withdrawn)} <Coin size={16} />
+            </b>
+            <span>Выведено</span>
+          </div>
+        </div>
+        {best ? (
+          <div className={cx('prof-best', `tier-${tierOf(best.price)}`)}>
+            <img src={best.image} alt="" />
+            <span className="prof-best__body">
+              <span className="prof-best__label">Лучший дроп</span>
+              <span className="prof-best__name">{best.name}</span>
+              <span className="prof-best__price">
+                {formatCoins(best.price)} <Coin size={15} />
+              </span>
+            </span>
           </div>
         ) : (
-          <p className="hint hint--left">Пока нет — открой кейс или сыграй в апгрейдер.</p>
+          <p className="hint hint--left">Лучшего дропа пока нет — открой кейс или сыграй в апгрейдер.</p>
         )}
-      </div>
-
-      <div className="panel panel--half">
-        <h2 className="panel__title">Статистика аккаунта</h2>
-        <dl className="stats">
-          <div>
-            <dt>Кейсов открыто</dt>
-            <dd>{formatCoins(user.stats.casesOpened)}</dd>
-          </div>
-          <div>
-            <dt>Апгрейдов</dt>
-            <dd>{formatCoins(user.stats.upgrades)}</dd>
-          </div>
-          <div>
-            <dt>Бросков дайса</dt>
-            <dd>{formatCoins(user.stats.diceRolls)}</dd>
-          </div>
-          <div>
-            <dt>Раундов краша</dt>
-            <dd>{formatCoins(user.stats.crashRounds)}</dd>
-          </div>
-          <div className="stats__wide">
-            <dt>Выведено</dt>
-            <dd>
-              {formatCoins(user.stats.withdrawn)} <Coin size={18} />
-            </dd>
-          </div>
-        </dl>
       </div>
 
       <div className="panel">
@@ -430,17 +429,19 @@ export function Profile() {
                   <span className="inv-card__price">
                     {formatCoins(b.price)} <Coin size={13} />
                   </span>
-                  <button type="button" className="btn btn--primary btn--sm btn--block" disabled={frozen || busy} onClick={() => sell({ itemIds: [item.id] })}>
-                    Продать
-                  </button>
-                  {item.demo ? (
-                    // A demo gift never leaves the game: no «Вывод» button to tap in vain.
-                    <span className="inv-card__demo-note">Не выводится</span>
-                  ) : (
-                    <button type="button" className="btn btn--ghost btn--sm btn--block" disabled={frozen || !!openWd} onClick={() => openWithdraw(item.id)} data-private="money">
-                      Вывод
+                  <span className="inv-card__acts">
+                    <button type="button" className="btn btn--primary btn--sm" disabled={frozen || busy} onClick={() => sell({ itemIds: [item.id] })}>
+                      Продать
                     </button>
-                  )}
+                    {item.demo ? (
+                      // A demo gift never leaves the game: no «Вывод» button to tap in vain.
+                      <span className="inv-card__demo-note">Не выводится</span>
+                    ) : (
+                      <button type="button" className="btn btn--ghost btn--sm inv-card__wd" aria-label="Вывести" title="Вывести" disabled={frozen || !!openWd} onClick={() => openWithdraw(item.id)} data-private="money">
+                        <Icon name="arrowUp" size={16} />
+                      </button>
+                    )}
+                  </span>
                 </div>
               );
             })}

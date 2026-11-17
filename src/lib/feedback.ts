@@ -27,7 +27,7 @@ export function installPressFeedback() {
       if (now - last < 70) return;
       last = now;
       sfx.press(el.matches(CTA) ? 'cta' : el.matches(SOFT) ? 'soft' : 'click');
-      haptic(el.matches(CTA) ? 'tap' : 'select');
+      haptic('press');
     },
     { capture: true, passive: true },
   );
