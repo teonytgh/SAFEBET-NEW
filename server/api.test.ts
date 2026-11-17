@@ -987,6 +987,8 @@ describe('brainrot deposits', () => {
     expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl', count: 6 }], robloxNick: 'Frank_1' })).status).toBe(400);
     expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl', count: 3 }, { brainrotId: 'garama-and-madundung', count: 3 }], robloxNick: 'Frank_1' })).data.error).toBe('too_many');
     expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl' }], robloxNick: 'bad nick!' })).status).toBe(400);
+    // A mutation (2026-11-17): the deposit price × its multiplier; an unknown one is refused.
+    expect((await call(FRANK, 'POST', '/api/item-deposits', { items: [{ brainrotId: 'meowl', mutation: 'nope' }], robloxNick: 'Frank_1' })).status).toBe(400);
     botCalls.length = 0;
     const d = await ok(FRANK, 'POST', '/api/item-deposits', {
       items: [{ brainrotId: 'garama-and-madundung', count: 2 }, { brainrotId: 'guest-666' }],

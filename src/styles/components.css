@@ -2760,3 +2760,14 @@ i.mod-chip { min-height: 22px; padding: 0 7px; font-size: 11px; }
 .fair__check input { width: 72px; padding: 8px 10px; }
 .fair__roll { font: 600 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); }
 .fair__roll small { font-family: inherit; color: var(--text-3); font-weight: 400; }
+
+/* Deposit: the brainrot's mutation (2026-11-17) */
+.bdep__mut-toggle { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; border: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); background: color-mix(in oklab, var(--accent) 10%, transparent); color: var(--accent); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.bdep__mut-toggle.is-set { border-color: var(--gold, #f5c542); color: var(--text); background: color-mix(in oklab, var(--gold, #f5c542) 14%, transparent); }
+.mut-grid { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 12px; background: var(--surface-2, rgba(255,255,255,.04)); }
+.mut-tile { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line, rgba(255,255,255,.1)); background: var(--surface, rgba(0,0,0,.2)); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.mut-tile span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mut-tile b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.mut-tile.is-on { border-color: var(--gold, #f5c542); box-shadow: inset 0 0 0 1px var(--gold, #f5c542); }
+.mut-tile--none { justify-content: center; color: var(--text-dim, #8aa); }
+.mut-grid .mod-picker__note { grid-column: 1 / -1; margin: 4px 2px 0; }

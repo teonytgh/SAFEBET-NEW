@@ -9,7 +9,8 @@ import { queryClient, useCatalog, useMe } from '../api/queries';
 import type { ItemDepositView } from '../../server/itemDeposits';
 import type { Brainrot } from '../../shared/types';
 import { round2 } from '../../shared/money';
-import { DEPOSIT_MOD_GROUPS, DEPOSIT_SECTION_LABEL, DEPOSIT_SECTION_OF, MAX_DEPOSIT_ITEMS, MAX_DEPOSIT_MODS, depositModGroup, moddedPrice, type DepositMod, type DepositSection } from '../../shared/deposit';
+import { MUTATIONS } from '../../shared/mutations';
+import { DEPOSIT_MOD_GROUPS, DEPOSIT_SECTION_LABEL, DEPOSIT_SECTION_OF, MAX_DEPOSIT_ITEMS, MAX_DEPOSIT_MODS, depositModGroup, moddedPrice, depositMutationMult, DEPOSIT_MUTATION_MULT, type DepositMod, type DepositSection } from '../../shared/deposit';
 import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
@@ -127,6 +128,9 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
   const modById = useMemo(() => new Map((modsQ.data ?? []).map((m) => [m.id, m])), [modsQ.data]);
   const [mods, setMods] = useState<Record<string, string[]>>(() => Object.fromEntries((initial ?? []).map((i) => [i.brainrotId, (i.mods ?? []).map((m) => m.id)])));
   const [modsOpen, setModsOpen] = useState<string | null>(null);
+  // The one mutation the player's brainrot has (2026-11-17): its deposit price × the mutation's multiplier.
+  const [muts, setMuts] = useState<Record<string, string>>(() => Object.fromEntries((initial ?? []).filter((i) => (i as { mutation?: { id: string } }).mutation).map((i) => [i.brainrotId, (i as unknown as { mutation: { id: string } }).mutation.id])));
+  const [mutOpen, setMutOpen] = useState<string | null>(null);
   const [step, setStep] = useState<'pick' | 'details'>('pick');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('desc');
@@ -144,7 +148,8 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
     .map(([id, count]) => {
       const b = byId.get(id)!;
       const chosen = (mods[id] ?? []).map((m) => modById.get(m)).filter((m): m is DepositMod => !!m);
-      return { b, count, chosen, price: b ? moddedPrice(b.price, chosen.map((m) => m.percent)) : 0 };
+      const mut = muts[id] ?? null;
+      return { b, count, chosen, mut, price: b ? moddedPrice(round2(b.price * depositMutationMult(mut)), chosen.map((m) => m.percent)) : 0 };
     })
     .filter((l) => l.b)
     .sort((a, b) => b.price - a.price);
@@ -206,7 +211,7 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
     setError(null);
     try {
       await api('/api/item-deposits', {
-        body: { items: lines.map((l) => ({ brainrotId: l.b.id, count: l.count, mods: l.chosen.map((m) => m.id) })), robloxNick: nick, promo: typed ? promo : undefined },
+        body: { items: lines.map((l) => ({ brainrotId: l.b.id, count: l.count, mods: l.chosen.map((m) => m.id), mutation: l.mut ?? undefined })), robloxNick: nick, promo: typed ? promo : undefined },
       });
       sfx.coin();
       await queryClient.invalidateQueries({ queryKey: ['itemDeposit'] });
@@ -225,7 +230,7 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
           <Icon name="chevronRight" size={16} className="back-link__icon" /> Изменить выбор
         </button>
         <ul className="bdep__lines">
-          {lines.map(({ b, count, chosen, price }) => (
+          {lines.map(({ b, count, chosen, mut, price }) => (
             <li key={b.id} className="bdep__line">
               <BrainrotThumb brainrot={b} size={46} />
               <span className="bdep__line-name">
@@ -247,9 +252,35 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
               <button type="button" className="bdep__remove" aria-label={`Убрать ${b.name}`} onClick={() => setCounts((c) => ({ ...c, [b.id]: 0 }))}>
                 <Icon name="close" size={14} />
               </button>
+              <button type="button" className={cx('bdep__mut-toggle', mut && 'is-set')} aria-expanded={mutOpen === b.id} onClick={() => setMutOpen((o) => (o === b.id ? null : b.id))}>
+                {mut ? (
+                  <>
+                    <img src={`/mutations/${mut}.webp`} alt="" width={18} height={18} /> {MUTATIONS.find((m) => m.id === mut)?.label} ×{DEPOSIT_MUTATION_MULT[mut]}
+                  </>
+                ) : (
+                  <>
+                    <Icon name="sparkle" size={14} /> Указать мутацию
+                  </>
+                )}
+              </button>
+              {mutOpen === b.id && (
+                <div className="mut-grid" role="radiogroup" aria-label="Мутация">
+                  <button type="button" role="radio" aria-checked={!mut} className={cx('mut-tile mut-tile--none', !mut && 'is-on')} onClick={() => { setMuts((a) => { const n = { ...a }; delete n[b.id]; return n; }); setMutOpen(null); }}>
+                    без мутации
+                  </button>
+                  {MUTATIONS.map((m) => (
+                    <button key={m.id} type="button" role="radio" aria-checked={mut === m.id} className={cx('mut-tile', mut === m.id && 'is-on')} onClick={() => { sfx.tap(); setMuts((a) => ({ ...a, [b.id]: m.id })); setMutOpen(null); }}>
+                      <img src={`/mutations/${m.id}.webp`} alt="" width={28} height={28} />
+                      <span>{m.label}</span>
+                      <b>×{DEPOSIT_MUTATION_MULT[m.id]}</b>
+                    </button>
+                  ))}
+                  <p className="mod-picker__note">Цена брейнрота × множитель мутации. Админ проверит мутацию на трейде — если её нет, заявку отклонят.</p>
+                </div>
+              )}
               {(modsQ.data?.length ?? 0) > 0 && (
                 <button type="button" className={cx('bdep__mods-toggle', modsOpen === b.id && 'is-open')} aria-expanded={modsOpen === b.id} onClick={() => setModsOpen((o) => (o === b.id ? null : b.id))}>
-                  {chosen.length ? `Бафы: ${chosen.length}` : 'Есть мутации или бафы?'}
+                  {chosen.length ? `Бафы: ${chosen.length}` : 'Есть бафы?'}
                   <Icon name="chevronRight" size={14} />
                 </button>
               )}

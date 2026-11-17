@@ -62,3 +62,15 @@ export function moddedPrice(price: number, percents: readonly number[]): number 
   const sum = percents.reduce((s, p) => s + p, 0);
   return Math.max(0, Math.round(price * (1 + sum / 100) * 100) / 100);
 }
+
+// ---------- Mutation of a deposited brainrot ----------
+/*
+ * 2026-11-17, the owner (a competitor's deposit sheet: «Указать мутацию», a grid of mutations with multipliers — «под
+ * наши цены»): the player picks the ONE mutation their brainrot has; its deposit price × the multiplier (then бафы on
+ * top). The admin checks it on the trade like a баф. No «+10 %» of the reference — our prices are our own.
+ */
+export const DEPOSIT_MUTATION_MULT: Record<string, number> = {
+  gold: 0.84, diamond: 0.9, candy: 2.22, lava: 2.24, rainbow: 2.59, galaxy: 2.61, bloodrot: 2.61, yinyang: 2.39,
+  radioactive: 2.08, cursed: 2.43, divine: 2.35, cyber: 2.37, phantom: 2.65, crystal: 3.2, eclipse: 4.1,
+};
+export const depositMutationMult = (mutation: string | null | undefined): number => (mutation ? (DEPOSIT_MUTATION_MULT[mutation] ?? 1) : 1);
