@@ -131,6 +131,8 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
   // The one mutation the player's brainrot has (2026-11-17): its deposit price × the mutation's multiplier.
   const [muts, setMuts] = useState<Record<string, string>>(() => Object.fromEntries((initial ?? []).filter((i) => (i as { mutation?: { id: string } }).mutation).map((i) => [i.brainrotId, (i as unknown as { mutation: { id: string } }).mutation.id])));
   const [mutOpen, setMutOpen] = useState<string | null>(null);
+  // «Разделить»: every piece of a brainrot gets its own line and its own mutation (key `<id>#<i>`).
+  const [split, setSplit] = useState<Record<string, boolean>>({});
   const [step, setStep] = useState<'pick' | 'details'>('pick');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('desc');
@@ -145,11 +147,14 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
   const picked = Object.entries(counts).filter(([, n]) => n > 0);
   const pieces = picked.reduce((s, [, n]) => s + n, 0);
   const lines = picked
-    .map(([id, count]) => {
+    .flatMap(([id, count]) => {
       const b = byId.get(id)!;
       const chosen = (mods[id] ?? []).map((m) => modById.get(m)).filter((m): m is DepositMod => !!m);
-      const mut = muts[id] ?? null;
-      return { b, count, chosen, mut, price: b ? moddedPrice(round2(b.price * depositMutationMult(mut)), chosen.map((m) => m.percent)) : 0 };
+      const parts = split[id] && count > 1 ? Array.from({ length: count }, (_, i) => ({ k: `${id}#${i}`, n: 1 })) : [{ k: id, n: count }];
+      return parts.map(({ k, n }) => {
+        const mut = muts[k] ?? null;
+        return { k, b, count: n, total: count, chosen, mut, price: b ? moddedPrice(round2(b.price * depositMutationMult(mut)), chosen.map((m) => m.percent)) : 0 };
+      });
     })
     .filter((l) => l.b)
     .sort((a, b) => b.price - a.price);
@@ -230,8 +235,8 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
           <Icon name="chevronRight" size={16} className="back-link__icon" /> Изменить выбор
         </button>
         <ul className="bdep__lines">
-          {lines.map(({ b, count, chosen, mut, price }) => (
-            <li key={b.id} className="bdep__line">
+          {lines.map(({ k, b, count, total, chosen, mut, price }) => (
+            <li key={k} className="bdep__line">
               <BrainrotThumb brainrot={b} size={46} />
               <span className="bdep__line-name">
                 {b.name}
@@ -252,7 +257,7 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
               <button type="button" className="bdep__remove" aria-label={`Убрать ${b.name}`} onClick={() => setCounts((c) => ({ ...c, [b.id]: 0 }))}>
                 <Icon name="close" size={14} />
               </button>
-              <button type="button" className={cx('bdep__mut-toggle', mut && 'is-set')} aria-expanded={mutOpen === b.id} onClick={() => setMutOpen((o) => (o === b.id ? null : b.id))}>
+              <button type="button" className={cx('bdep__mut-toggle', mut && 'is-set')} aria-expanded={mutOpen === k} onClick={() => setMutOpen((o) => (o === k ? null : k))}>
                 {mut ? (
                   <>
                     <img src={`/mutations/${mut}.webp`} alt="" width={18} height={18} /> {MUTATIONS.find((m) => m.id === mut)?.label} ×{DEPOSIT_MUTATION_MULT[mut]}
@@ -263,13 +268,18 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
                   </>
                 )}
               </button>
-              {mutOpen === b.id && (
+              {total > 1 && (
+                <button type="button" className="bdep__split" onClick={() => { sfx.tap(); setSplit((a) => ({ ...a, [b.id]: !a[b.id] })); setMutOpen(null); }}>
+                  {split[b.id] ? 'объединить' : 'разделить'}
+                </button>
+              )}
+              {mutOpen === k && (
                 <div className="mut-grid" role="radiogroup" aria-label="Мутация">
-                  <button type="button" role="radio" aria-checked={!mut} className={cx('mut-tile mut-tile--none', !mut && 'is-on')} onClick={() => { setMuts((a) => { const n = { ...a }; delete n[b.id]; return n; }); setMutOpen(null); }}>
+                  <button type="button" role="radio" aria-checked={!mut} className={cx('mut-tile mut-tile--none', !mut && 'is-on')} onClick={() => { setMuts((a) => { const n = { ...a }; delete n[k]; return n; }); setMutOpen(null); }}>
                     без мутации
                   </button>
                   {MUTATIONS.map((m) => (
-                    <button key={m.id} type="button" role="radio" aria-checked={mut === m.id} className={cx('mut-tile', mut === m.id && 'is-on')} onClick={() => { sfx.tap(); setMuts((a) => ({ ...a, [b.id]: m.id })); setMutOpen(null); }}>
+                    <button key={m.id} type="button" role="radio" aria-checked={mut === m.id} className={cx('mut-tile', mut === m.id && 'is-on')} onClick={() => { sfx.tap(); setMuts((a) => ({ ...a, [k]: m.id })); setMutOpen(null); }}>
                       <img src={`/mutations/${m.id}.webp`} alt="" width={28} height={28} />
                       <span>{m.label}</span>
                       <b>×{DEPOSIT_MUTATION_MULT[m.id]}</b>

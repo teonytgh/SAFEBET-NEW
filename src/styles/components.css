@@ -2771,3 +2771,4 @@ i.mod-chip { min-height: 22px; padding: 0 7px; font-size: 11px; }
 .mut-tile.is-on { border-color: var(--gold, #f5c542); box-shadow: inset 0 0 0 1px var(--gold, #f5c542); }
 .mut-tile--none { justify-content: center; color: var(--text-dim, #8aa); }
 .mut-grid .mod-picker__note { grid-column: 1 / -1; margin: 4px 2px 0; }
+.bdep__split { grid-column: 1 / -1; justify-self: start; margin-top: -2px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim, #8aa); font: inherit; font-size: 13px; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }

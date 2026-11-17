@@ -1300,8 +1300,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   the test server calls it after each catalog mirror (production's prices come along). × the admin's «Поправка» as before.
 - Deposit mutation (2026-11-17, the owner's competitor deposit screenshots: «при пополнении указать мутацию… иксы как у них,
   без +10 %, под наши цены»): each line of a brainrot deposit has «Указать мутацию» → a 2-column grid (без мутации + 15
-  mutations with icon and ×mult). Price = the deposit list price × `DEPOSIT_MUTATION_MULT` (shared/deposit.ts: Gold 0.84,
-  Diamond 0.9, Candy 2.22, Lava 2.24, Rainbow 2.59, Galaxy 2.61, Bloodrot 2.61, Yin Yang 2.39, Radioactive 2.08, Cursed
+  mutations with icon and ×mult). Price = the deposit list price × `DEPOSIT_MUTATION_MULT` (shared/deposit.ts: Gold 1.12,
+  Diamond 1.09 (the owner's later word), Candy 2.22, Lava 2.24, Rainbow 2.59, Galaxy 2.61, Bloodrot 2.61, Yin Yang 2.39, Radioactive 2.08, Cursed
   2.43, Divine 2.35, Cyber 2.37, Phantom 2.65, Crystal 3.2, Eclipse 4.1 — the reference's Garama set), then бафы on top.
   The request item carries `mutation` {id, name, mult}, its name «X [Mutation]»; the bot shows «⚠️ мутация (проверь!)»
-  with the price without it. Coins are credited as before. One mutation per line (no «разделить»).
+  with the price without it. Coins are credited as before. «разделить» (count > 1) gives every piece its own line and mutation (`split`, keys `<id>#<i>`); бафы stay per brainrot.
