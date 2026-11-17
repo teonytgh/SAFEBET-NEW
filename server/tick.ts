@@ -97,14 +97,6 @@ export async function runTick() {
     if (n) await bumpCatalogVersion();
     return n;
   });
-  // One-off: every mutated case item → the closest-priced regular brainrot, chances kept (server/caseSwap.ts).
-  await job('case_unmutate', async () => {
-    const n = await unmutateCases();
-    if (n) await bumpCatalogVersion();
-    return n;
-  });
-  // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
-  await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
   // Тест-сервер: production's catalog at every tick — every 5 minutes there (only when its version moved).
   const mirror = isTestStage()
     ? await job('mirror', async () => {
@@ -113,8 +105,16 @@ export async function runTick() {
         return v;
       })
     : null;
+  // After the test mirror (it re-copies production's mutants): every mutated case item → the closest-priced regular brainrot, chances kept (server/caseSwap.ts).
+  const unmutated = await job('case_unmutate', async () => {
+    const n = await unmutateCases();
+    if (n) await bumpCatalogVersion();
+    return n;
+  });
+  // Kept for the app to look up an opening it didn't hear back about: a day is plenty.
+  await job('open_results', () => q(`DELETE FROM case_open_results WHERE created_at < now() - interval '1 day'`));
   // «Почта»: gift notices of list letters the request itself didn't get to (sent in quiet hours too: the admin sent them).
   const mail = await job('mail', () => sendMailNotices(25, started + NOTIFY_UNTIL_MS));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { chests, mirror, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
+  return { chests, mirror, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
 }
