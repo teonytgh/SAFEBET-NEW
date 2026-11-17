@@ -1252,7 +1252,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   right, one CTA — blue when ready). The red mascot backdrop (bg/v3-*) stays.
 - Sky 2 (2026-11-17 evening, the owner's Brainrot Battle / BrainrotFarm screenshots — our own versions): spin curves from a
   SPEED profile (`src/lib/spinCurve.ts`: integrated, ~90 linear keyframes for WAAPI + `at(t)` for the loop) —
-  `UPGRADE_CURVE` 2 s slow / 2 s winding up / 2 s gradual stop (`SPIN.normal` 6 s, 8 turns), `CASE_CURVE` quick wind-up,
+  `UPGRADE_CURVE` 1.5 s wind-up from half speed / 1.5 s full speed / 3 s gradual stop (`SPIN.normal` 6 s, 10 turns), `CASE_CURVE` quick wind-up,
   a slight ease in the middle, a slow stop (useReelSpin; still ONE flight to the exact drop, no overshoot). 3D icons:
   Microsoft Fluent Emoji 3D (MIT) recoloured to a navy→sky→white ramp, 128 px WebP in `public/icons3d/<glyph>.webp`;
   `Glyph` renders them (prop `flat` keeps the Phosphor line icon — the upgrader disc). Menu game tiles: dark plates, the

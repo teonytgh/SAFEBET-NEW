@@ -40,12 +40,15 @@ function build(speed: (t: number) => number, n = 600): SpinCurve {
   };
 }
 
-/** Upgrader (the owner: «2 секунды медленно, 2 сек разогнался, последние 2 сек медленно остановился»): thirds. */
+/**
+ * Upgrader (2026-11-17, the owner: «вначале чуть побыстрее, дальше быстро, последние 3 секунды медленно останавливался»),
+ * 6 s: 0–1.5 s winds up from half speed, 1.5–3 s full speed, 3–6 s a long gradual stop.
+ */
 export const UPGRADE_CURVE = build((t) => {
-  if (t < 1 / 3) return 0.06 + 0.24 * smooth(t * 3); // slow start
-  if (t < 2 / 3) return 0.3 + 0.7 * smooth((t - 1 / 3) * 3); // winds up to full speed
-  const u = (t - 2 / 3) * 3;
-  return (1 - u) * (1 - u); // a long gradual stop
+  if (t < 0.25) return 0.5 + 0.5 * smooth(t / 0.25);
+  if (t < 0.5) return 1;
+  const u = (t - 0.5) / 0.5;
+  return (1 - u) ** 2;
 });
 
 /** Case reel (the owner: «сначала разгон, в середине скорость чуть падает, в конце медленно останавливается»). */
