@@ -4058,15 +4058,12 @@ describe('mutated brainrots (shared/mutations.ts)', () => {
     expect(section.find((m: { id: string }) => m.id === candy)).toMatchObject({ base: id, baseName: 'Mutant Test', basePrice: 200, priceManual: false });
     const tiles = await ok(OWNER, 'GET', '/api/admin/mutations');
     expect(tiles).toHaveLength(15);
-    expect(tiles.find((t: { id: string }) => t.id === 'lava')).toMatchObject({ power: 1, curve: [1.45, 2.85, 5.25] });
-    // The market curve (the owner's screenshots): the dearer the brainrot, the more a mutation adds.
-    expect(mutationMult('lava', 973)).toBeCloseTo(1.45, 5);
-    expect(mutationMult('lava', 42509)).toBeCloseTo(2.85, 5);
-    expect(mutationMult('lava', 232000)).toBeCloseTo(5.25, 5);
-    expect(mutationMult('lava', 5)).toBe(1.45);
-    expect(mutationMult('lava', 5_000_000)).toBe(5.25);
-    expect(mutationMult('lava', 10000)).toBeGreaterThan(1.45);
-    expect(mutationMult('lava', 10000)).toBeLessThan(2.85);
+    expect(tiles.find((t: { id: string }) => t.id === 'lava')).toMatchObject({ power: 1, curve: [2.19, 2.19, 2.19] });
+    // One flat multiplier per mutation (the owner's list, 2026-11-17), whatever the price.
+    expect(mutationMult('lava', 5)).toBe(2.19);
+    expect(mutationMult('lava', 232000)).toBe(2.19);
+    expect(mutationMult('gold', 60)).toBe(1.11);
+    expect(mutationMult('eclipse', 1000)).toBe(3.9);
     // The SQL curve is the same.
     for (const [m, price] of [['lava', 973], ['candy', 10000], ['eclipse', 100000], ['gold', 1]] as const) {
       const sqlMult = Number((await pool.query('SELECT mutation_mult($1, $2) AS v', [m, price])).rows[0].v);

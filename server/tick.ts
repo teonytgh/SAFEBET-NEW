@@ -101,7 +101,11 @@ export async function runTick() {
   const mirror = isTestStage()
     ? await job('mirror', async () => {
         const v = await mirrorCatalog();
-        if (v && v !== 'same') await bumpCatalogVersion();
+        // Production's copies still carry production's prices: re-price them by this build's multipliers.
+        if (v && v !== 'same') {
+          await q(`SELECT reprice_mutants()`).catch(() => null);
+          await bumpCatalogVersion();
+        }
         return v;
       })
     : null;

@@ -13,24 +13,25 @@ import type { Brainrot } from './types';
  * order of the game's income multipliers. The same curve lives in SQL (`mutation_mult`, migration `mutation_prices`).
  */
 
+// 2026-11-17 (the owner's list): one flat multiplier per mutation for every brainrot — the curve's three points are equal.
 export const CURVE_PRICES = [973, 42509, 232000] as const;
 
 export const MUTATIONS = [
-  { id: 'candy', label: 'Candy', curve: [1.28, 2.11, 3.65] },
-  { id: 'gold', label: 'Gold', curve: [1.02, 1.01, 1.01] },
-  { id: 'diamond', label: 'Diamond', curve: [1.03, 1.02, 1.02] },
-  { id: 'rainbow', label: 'Rainbow', curve: [1.62, 3.0, 5.8] },
-  { id: 'bloodrot', label: 'Bloodrot', curve: [2.17, 3.12, 6.08] },
-  { id: 'lava', label: 'Lava', curve: [1.45, 2.85, 5.25] },
-  { id: 'galaxy', label: 'Galaxy', curve: [1.61, 3.02, 5.86] },
-  { id: 'yinyang', label: 'Yin Yang', curve: [1.62, 2.86, 5.81] },
-  { id: 'radioactive', label: 'Radioactive', curve: [1.57, 2.98, 5.76] },
-  { id: 'cursed', label: 'Cursed', curve: [1.59, 2.74, 5.17] },
-  { id: 'divine', label: 'Divine', curve: [1.59, 2.95, 5.69] },
-  { id: 'cyber', label: 'Cyber', curve: [1.66, 3.15, 6.16] },
-  { id: 'phantom', label: 'Phantom', curve: [1.73, 3.4, 6.76] },
-  { id: 'crystal', label: 'Crystal', curve: [2.08, 3.6, 7.24] },
-  { id: 'eclipse', label: 'Eclipse', curve: [2.15, 3.9, 7.96] },
+  { id: 'candy', label: 'Candy', curve: [2.33, 2.33, 2.33] },
+  { id: 'gold', label: 'Gold', curve: [1.11, 1.11, 1.11] },
+  { id: 'diamond', label: 'Diamond', curve: [1.3, 1.3, 1.3] },
+  { id: 'rainbow', label: 'Rainbow', curve: [2.44, 2.44, 2.44] },
+  { id: 'bloodrot', label: 'Bloodrot', curve: [2.63, 2.63, 2.63] },
+  { id: 'lava', label: 'Lava', curve: [2.19, 2.19, 2.19] },
+  { id: 'galaxy', label: 'Galaxy', curve: [2.78, 2.78, 2.78] },
+  { id: 'yinyang', label: 'Yin Yang', curve: [2.88, 2.88, 2.88] },
+  { id: 'radioactive', label: 'Radioactive', curve: [2.88, 2.88, 2.88] },
+  { id: 'cursed', label: 'Cursed', curve: [2.79, 2.79, 2.79] },
+  { id: 'divine', label: 'Divine', curve: [3, 3, 3] },
+  { id: 'cyber', label: 'Cyber', curve: [3.11, 3.11, 3.11] },
+  { id: 'phantom', label: 'Phantom', curve: [3.24, 3.24, 3.24] },
+  { id: 'crystal', label: 'Crystal', curve: [3.49, 3.49, 3.49] },
+  { id: 'eclipse', label: 'Eclipse', curve: [3.9, 3.9, 3.9] },
 ] as const;
 
 export type MutationId = (typeof MUTATIONS)[number]['id'];

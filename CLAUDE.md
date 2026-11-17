@@ -1292,3 +1292,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   rolls the same case once by the same rules — dearer takes both, equal = draw — so it pays exactly like opening the case.
   Price buttons (case cards, battle picker) are frosted ice with a one-shot shine; own one-shot animations (frost ring on
   the win card, press scale on case cards, top drop drop-in), reduced-motion guarded.
+- Flat mutation multipliers (2026-11-17, the owner's list: Gold 1.11, Diamond 1.3, Rainbow 2.44, Bloodrot 2.63, Candy 2.33,
+  Lava 2.19, Galaxy 2.78, Yin Yang 2.88, Radioactive 2.88, Cursed 2.79, Divine 3, Cyber 3.11, Phantom 3.24, Crystal 3.49,
+  Eclipse 3.9 — «каждые брейны»): the market curve is gone; `curve` in shared/mutations.ts holds the same number three
+  times and SQL `mutation_mult` is flat (Worker migration `mutation_flat`). It re-priced EVERY copy once, own prices too
+  (price_manual cleared; setting `mutation_flat` marks it done, later admin prices stay), via SQL `reprice_mutants()`;
+  the test server calls it after each catalog mirror (production's prices come along). × the admin's «Поправка» as before.
