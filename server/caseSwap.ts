@@ -69,3 +69,63 @@ export async function swapGaramaForCash(): Promise<number | null> {
   if (n) broadcast('catalog');
   return n;
 }
+
+/**
+ * One-off (2026-11-17, the owner: «во всех кейсах мутационные брейнроты замени на обычные той же цены или ближе, шанс
+ * тот же — скоро передел мутаций»). In every case each mutated item (`brainrots.base_id` set) becomes the regular
+ * brainrot closest in price that the case doesn't hold yet, with the very chance it had: the case's current chances
+ * are written down as hand-set ones first (as above), so no case's odds move. A floating-price case is only relabelled.
+ * Once, from the tick (setting `case_unmutate`), under an advisory lock.
+ */
+const UNMUTATE_KEY = 'case_unmutate';
+
+export async function unmutateCases(): Promise<number | null> {
+  const n = await tx(async (c) => {
+    const { rows: lock } = await c.query<{ ok: boolean }>('SELECT pg_try_advisory_xact_lock(4207015) AS ok');
+    if (!lock[0]?.ok) return null;
+    if ((await c.query(`SELECT 1 FROM settings WHERE key = $1`, [UNMUTATE_KEY])).rows.length) return null;
+    const { rows: pool } = await c.query<{ id: string; price: string }>(
+      `SELECT id, price FROM brainrots WHERE base_id IS NULL AND kind = 'brainrot' AND status = 'active' ORDER BY price`,
+    );
+    const { rows: cases } = await c.query<{ id: string; price: string; price_cycle: string[] | null }>(
+      `SELECT k.id, k.price, k.price_cycle FROM cases k WHERE EXISTS (
+         SELECT 1 FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id WHERE ci.case_id = k.id AND b.base_id IS NOT NULL)`,
+    );
+    const log: { case: string; from: string; to: string }[] = [];
+    for (const k of cases) {
+      const { rows: items } = await c.query<{ brainrot_id: string; price: string; fixed_chance: string | null; mutant: boolean; live: boolean }>(
+        `SELECT ci.brainrot_id, b.price, ci.fixed_chance, b.base_id IS NOT NULL AS mutant, b.status IN ('active', 'hidden') AS live
+         FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id WHERE ci.case_id = $1 ORDER BY b.price`,
+        [k.id],
+      );
+      const taken = new Set(items.map((i) => i.brainrot_id));
+      const swap = new Map<string, string>();
+      for (const m of items.filter((i) => i.mutant)) {
+        const p = num(m.price);
+        let best: { id: string; d: number } | null = null;
+        for (const b of pool) {
+          if (taken.has(b.id)) continue;
+          const d = Math.abs(num(b.price) - p);
+          if (!best || d < best.d) best = { id: b.id, d };
+        }
+        if (!best) continue;
+        taken.add(best.id);
+        swap.set(m.brainrot_id, best.id);
+        log.push({ case: k.id, from: m.brainrot_id, to: best.id });
+      }
+      if (!swap.size) continue;
+      if (!k.price_cycle?.length) {
+        // Write down today's chances (the base model, as for every hand-set chance) before any id moves.
+        const live = items.filter((i) => i.live);
+        const s = solveCaseChances(live.map((i) => num(i.price)), live.map((i) => (i.fixed_chance === null ? null : Number(i.fixed_chance))), num(k.price));
+        for (const [n2, i] of live.entries())
+          await c.query(`UPDATE case_items SET fixed_chance = $3 WHERE case_id = $1 AND brainrot_id = $2`, [k.id, i.brainrot_id, Math.round((s.probs[n2] ?? 0) * 1e10) / 1e10]);
+      }
+      for (const [from, to] of swap) await c.query(`UPDATE case_items SET brainrot_id = $3 WHERE case_id = $1 AND brainrot_id = $2`, [k.id, from, to]);
+    }
+    await setSetting(c, UNMUTATE_KEY as never, { at: Date.now(), cases: cases.length, swaps: log });
+    return cases.length;
+  });
+  if (n) broadcast('catalog');
+  return n;
+}

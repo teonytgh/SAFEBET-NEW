@@ -1,3 +1,4 @@
+import { solveCaseChances } from '../shared/cases';
 import { useFairOverride } from './fair';
 import { secureRandom } from '../shared/random';
 import { createHash as sha } from 'node:crypto';
@@ -15,7 +16,7 @@ import { BotRefusal, useBotApi, useNotifier } from './telegram';
 import { runNotifications } from './notifications';
 import { runTick } from './tick';
 import { settleRevShare } from './referrals';
-import { swapGaramaForCash } from './caseSwap';
+import { swapGaramaForCash, unmutateCases } from './caseSwap';
 import { healCases } from './caseHealth';
 import { payMediaLossShare } from './mediaCoins';
 import { MC_LOSS_SHARE } from '../shared/mediaCoins';
@@ -149,6 +150,7 @@ beforeAll(async () => {
   // for production; the tests check the usual model unless they turn it on.
   await pool.query(`INSERT INTO settings (key, value) VALUES ('case_mutants_swap', '"tests"')`).catch(() => null);
   await pool.query(`INSERT INTO settings (key, value) VALUES ('case_swap_garama', '"tests"')`).catch(() => null);
+  await pool.query(`INSERT INTO settings (key, value) VALUES ('case_unmutate', '"tests"')`).catch(() => null);
   // Production catalog data (meme cases) and the switch that opens «Сундуки» — the tests keep the seed lineup.
   await pool.query('CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT now())');
   await pool.query(`INSERT INTO _migrations (name) VALUES ('20261214100000_meme_cases_admin_snapshot.sql'), ('20261216100000_games_live.sql') ON CONFLICT DO NOTHING`);
@@ -4257,6 +4259,36 @@ describe('2026-11-06: Garama and Madundung → Cash or Card in every case', () =
       expect(a.has('garama-and-madundung')).toBe(false);
       for (const [bid, w] of b) expect(a.get(bid)).toBeCloseTo(w, 6);
     }
+  });
+});
+
+
+describe('2026-11-17: mutated brainrots out of every case', () => {
+  it('replaces each mutant with the closest-priced regular one and keeps every chance', { timeout: 60_000 }, async () => {
+    // The base model (no luck event, no okup cut): what the case rolls is written down from it.
+    const chances = async (id: string) => {
+      const { rows } = await pool.query(
+        `SELECT b.price, ci.fixed_chance, k.price AS case_price FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id
+         JOIN cases k ON k.id = ci.case_id WHERE ci.case_id = $1 AND b.status IN ('active', 'hidden') ORDER BY b.price`,
+        [id],
+      );
+      const s = solveCaseChances(rows.map((r) => Number(r.price)), rows.map((r) => (r.fixed_chance === null ? null : Number(r.fixed_chance))), Number(rows[0].case_price));
+      return [...s.probs].sort((x, y) => x - y);
+    };
+    const { rows: ks } = await pool.query(`SELECT ci.case_id FROM case_items ci JOIN cases k ON k.id = ci.case_id WHERE k.price_cycle IS NULL AND k.price > 0 GROUP BY ci.case_id HAVING count(*) >= 3 LIMIT 1`);
+    const caseId = ks[0].case_id;
+    const { rows: m } = await pool.query(`SELECT id FROM brainrots WHERE base_id IS NOT NULL AND status = 'active' ORDER BY price LIMIT 1`);
+    if (!m[0]) return; // no mutants in the seed lineup
+    await pool.query(`INSERT INTO case_items (case_id, brainrot_id, weight) VALUES ($1, $2, 1) ON CONFLICT DO NOTHING`, [caseId, m[0].id]);
+    const before = await chances(caseId);
+    await pool.query(`DELETE FROM settings WHERE key = 'case_unmutate'`);
+    expect(await unmutateCases()).toBeGreaterThan(0);
+    expect(await unmutateCases()).toBeNull();
+    const { rows: left } = await pool.query(`SELECT 1 FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id WHERE b.base_id IS NOT NULL`);
+    expect(left.length).toBe(0);
+    const after = await chances(caseId);
+    expect(after.length).toBe(before.length);
+    after.forEach((w, n) => expect(w).toBeCloseTo(before[n]!, 8));
   });
 });
 

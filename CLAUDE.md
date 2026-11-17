@@ -1232,3 +1232,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   public/brainrots folder — exec it with `main()` stripped.
 - v3 backdrop (2026-11-16, the owner's art: «замени фон… везде»): `body::before` in v3.css = `public/bg/v3-phone.webp`
   (portrait) / `public/bg/v3-pc.webp` (from aspect 4:5 up, the mascot on the right) under a light veil, on every page.
+- No mutants in cases (2026-11-17, the owner: «во всех кейсах мутационные замени на обычные той же цены или ближе, шанс
+  тот же — скоро передел мутаций»): `unmutateCases` in `server/caseSwap.ts`, once from the tick (setting `case_unmutate`,
+  its value logs every swap). Each mutated case item → the closest-priced active regular brainrot the case doesn't hold;
+  the case's current base chances are written down as `fixed_chance` first, so the odds don't move (luck events no longer
+  scale those cases, as with any hand-set case). A floating-price case is only relabelled (chances move ≤ 0.0001 %).
+  Checked on a copy of the production catalog: 90 mutant items in 45 cases → 0, every chance equal. Tests pre-set it.
