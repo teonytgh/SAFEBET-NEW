@@ -1320,3 +1320,6 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   floating ones and Пасхальный (no drop under its price): drops > 10× the price = 0.00001, drops above the price share
   12 % (10 % in Императорский / Старт Колор / Королевский) by 1/price, cheaper ones the rest tilted to RTP ≈ 85 %; a few
   cases with one cheap drop land lower (Скибиди/Порк/Меовл/Слон ≈ 35–43 %). Old chances: table case_items_backup_20261118.
+  Second pass the same day (`case_rebalance2`, «ещё х1.5 реже, инбаланс исправь»): окуп 8 % (6.7 % in those three), freed
+  share to the cheap drops; cases with < 3 drops under the price got catalog brainrots near 0.3/0.55/0.8 of it
+  (Пасхальный, Скибиди, Порк, Меовл, Слон, Мутантный, Старт Колор, Призрачный, …). RTP now ≈ 57–89 %.
