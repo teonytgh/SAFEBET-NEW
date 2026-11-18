@@ -1315,3 +1315,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - «Сундуки Сэмми» closed on production again (2026-11-18, the owner: «убери на проде сэмми сундуки»): Worker migration
   `chests_off` takes "chests" out of `games_live` — hidden from the menu, new rounds `game_closed`, running ones finish;
   admins and the test server still see it.
+- Case rebalance (2026-11-18, the owner: «окуп 10–15 %, остальные не окуп, брейны те же, дороже — почти ноль»): Worker
+  migration `case_rebalance` (generated from production's data) sets fixed chances in every active paid case except
+  floating ones and Пасхальный (no drop under its price): drops > 10× the price = 0.00001, drops above the price share
+  12 % (10 % in Императорский / Старт Колор / Королевский) by 1/price, cheaper ones the rest tilted to RTP ≈ 85 %; a few
+  cases with one cheap drop land lower (Скибиди/Порк/Меовл/Слон ≈ 35–43 %). Old chances: table case_items_backup_20261118.

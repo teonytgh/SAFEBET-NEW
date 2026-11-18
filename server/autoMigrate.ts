@@ -41,6 +41,7 @@ import depositPromoCodes from '../netlify/database/migrations/20261212400000_dep
 import mail from '../netlify/database/migrations/20261212500000_mail.sql';
 import liftChests from '../netlify/database/migrations/20261215100000_lift_chests.sql';
 import memeCases from '../netlify/database/migrations/20261214100000_meme_cases_admin_snapshot.sql';
+import caseRebalance from '../netlify/database/migrations/20261222100000_case_rebalance.sql';
 import chestsOff from '../netlify/database/migrations/20261221100000_chests_off.sql';
 import gamesLive from '../netlify/database/migrations/20261216100000_games_live.sql';
 import upgradeFair from '../netlify/database/migrations/20261217100000_upgrade_fair.sql';
@@ -103,6 +104,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261214100000_meme_cases_admin_snapshot.sql', sql: memeCases },
   { name: '20261216100000_games_live.sql', sql: gamesLive },
   { name: '20261221100000_chests_off.sql', sql: chestsOff },
+  { name: '20261222100000_case_rebalance.sql', sql: caseRebalance },
   { name: '20261217100000_upgrade_fair.sql', sql: upgradeFair },
   { name: '20261218100000_go_brainrots.sql', sql: goBrainrots },
   { name: '20261220100000_mutation_flat.sql', sql: mutationFlat },

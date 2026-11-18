@@ -100,6 +100,7 @@ import m96 from '../netlify/database/migrations/20261218100000_go_brainrots.sql'
 import m97 from '../netlify/database/migrations/20261219100000_battle_bot.sql';
 import m98 from '../netlify/database/migrations/20261220100000_mutation_flat.sql';
 import m99 from '../netlify/database/migrations/20261221100000_chests_off.sql';
+import m100 from '../netlify/database/migrations/20261222100000_case_rebalance.sql';
 
 export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261017150000_schema.sql', sql: m0 },
@@ -202,4 +203,5 @@ export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261219100000_battle_bot.sql', sql: m97 },
   { name: '20261220100000_mutation_flat.sql', sql: m98 },
   { name: '20261221100000_chests_off.sql', sql: m99 },
+  { name: '20261222100000_case_rebalance.sql', sql: m100 },
 ];
