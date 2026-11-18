@@ -155,6 +155,13 @@ const routes: Route[] = [
     if (!stage.isTestStage()) throw new HttpError(404, 'not_found', 'Нет такого адреса');
     return { version: await stage.mirrorCatalog(true) };
   } },
+  { method: 'POST', path: '/api/admin/push-cases', access: 'admin', handler: async ({ v }) => {
+    if (!stage.isTestStage()) throw new HttpError(404, 'not_found', 'Нет такого адреса');
+    if (!v.isOwner) throw forbidden('Переносят на прод только владельцы');
+    const r = await stage.pushCasesToProd();
+    if (!r) throw new HttpError(502, 'prod_unreachable', 'Прод не ответил — попробуй ещё раз');
+    return r;
+  } },
   { method: 'POST', path: '/api/admin/testers', access: 'admin', handler: async ({ v, body }) => {
     if (!stage.isTestStage()) throw new HttpError(404, 'not_found', 'Нет такого адреса');
     if (!v.isOwner) throw forbidden('Тестеров добавляют только владельцы');
@@ -423,6 +430,16 @@ export async function handle(req: Request): Promise<Response> {
     } catch (e) {
       console.error('crypto webhook error', e);
       return json({ error: 'server_error' }, 500);
+    }
+  }
+  // Тест-сервер → прод: the owner's «Перенести кейсы на прод» (test server's themes, cases, compositions with chances).
+  if (url.pathname === '/api/mirror/import' && req.method === 'POST') {
+    if (!stage.mirrorAllowed(req)) return json({ error: 'not_found', message: 'Нет такого адреса' }, 404);
+    try {
+      return json(await stage.importCasesFromTest(await req.text()));
+    } catch (e) {
+      console.error('import cases', e);
+      return json({ error: 'server_error', message: String(e) }, 500);
     }
   }
   // Тест-сервер: production hands its catalog and LIVE drops to the test Worker (shared secret, server/stage.ts).

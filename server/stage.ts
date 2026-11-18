@@ -238,3 +238,59 @@ export async function assertGameOpen(id: (typeof EARLY_GAMES)[number], v: { isAd
   if ((await liveGames()).includes(id)) return;
   throw new HttpError(403, 'game_closed', 'Эта игра скоро откроется');
 }
+
+// ---------- Cases: test → production (2026-11-18, the owner: «перенеси» — cases set up on the test server go live) ----------
+
+const PUSH_TABLES = ['case_sections', 'cases', 'case_items'] as const;
+
+/** Test side: send this server's themes, cases and compositions (with chances) to production. */
+export async function pushCasesToProd(): Promise<{ cases: number; items: number; skipped: number; backup: number } | null> {
+  const key = env('MIRROR_KEY');
+  if (!key || !isTestStage()) return null;
+  const parts = PUSH_TABLES.map((t) => `'${t}', coalesce((SELECT jsonb_agg(x) FROM ${t} x), '[]'::jsonb)`).join(', ');
+  const row = await one<{ j: string }>(`SELECT jsonb_build_object(${parts})::text AS j`);
+  const req = new Request(`${prodUrl()}/api/mirror/import`, { method: 'POST', headers: { 'x-mirror-key': key, 'content-type': 'application/json' }, body: row?.j ?? '{}' });
+  const r = prodService ? await prodService.fetch(req) : await fetch(req);
+  if (!r.ok) {
+    console.error('push: production answered', r.status, await r.text().catch(() => ''));
+    return null;
+  }
+  return (await r.json()) as { cases: number; items: number; skipped: number; backup: number };
+}
+
+/** Production side: save an automatic case config, then take the test server's themes, cases and compositions. */
+export async function importCasesFromTest(text: string): Promise<{ cases: number; items: number; skipped: number; backup: number }> {
+  const { snapshotCases } = await import('./caseConfigs');
+  const res = await tx(async (c) => {
+    await c.query('SELECT pg_advisory_xact_lock(4207011)');
+    const backup = await snapshotCases(c, 'Автокопия перед переносом с теста');
+    const src = (t: string) => `jsonb_populate_recordset(NULL::${t}, $1::jsonb -> '${t}')`;
+    let cases = 0, items = 0, skipped = 0;
+    for (const table of PUSH_TABLES) {
+      const cols = (await c.query<{ column_name: string }>(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position`, [table])).rows.map((r) => r.column_name);
+      const list = cols.map((x) => `"${x}"`).join(', ');
+      if (table === 'case_items') {
+        const { rows: cnt } = await c.query<{ all: string; ok: string }>(
+          `SELECT count(*) AS all, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM brainrots b WHERE b.id = s.brainrot_id) AND EXISTS (SELECT 1 FROM cases k WHERE k.id = s.case_id)) AS ok FROM ${src(table)} s`, [text]);
+        await c.query(`DELETE FROM case_items WHERE case_id IN (SELECT DISTINCT case_id FROM ${src(table)})`, [text]);
+        const ins = await c.query(
+          `INSERT INTO case_items (${list}) SELECT ${list} FROM ${src(table)} s
+           WHERE EXISTS (SELECT 1 FROM brainrots b WHERE b.id = s.brainrot_id) AND EXISTS (SELECT 1 FROM cases k WHERE k.id = s.case_id)
+           ON CONFLICT DO NOTHING`, [text]);
+        items = ins.rowCount ?? 0;
+        skipped = num(cnt[0]?.all) - num(cnt[0]?.ok);
+        continue;
+      }
+      const keys = (await c.query<{ attname: string }>(`SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey) WHERE i.indrelid = $1::regclass AND i.indisprimary`, [table])).rows.map((r) => r.attname);
+      const set = cols.filter((x) => !keys.includes(x)).map((x) => `"${x}" = EXCLUDED."${x}"`).join(', ');
+      const r = await c.query(`INSERT INTO ${table} (${list}) SELECT ${list} FROM ${src(table)} ON CONFLICT (${keys.map((k) => `"${k}"`).join(', ')}) DO ${set ? `UPDATE SET ${set}` : 'NOTHING'}`, [text]);
+      if (table === 'cases') cases = r.rowCount ?? 0;
+    }
+    const { bumpCatalogVersion } = await import('./catalog');
+    await bumpCatalogVersion(c);
+    return { cases, items, skipped, backup };
+  });
+  const { broadcast } = await import('./live');
+  broadcast('catalog');
+  return res;
+}

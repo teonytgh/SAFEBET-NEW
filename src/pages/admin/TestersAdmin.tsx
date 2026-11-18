@@ -15,6 +15,9 @@ export function TestersAdmin() {
     success: (r) => (r.version ? 'Каталог скопирован с прода' : 'Прод не ответил — проверь MIRROR_KEY'),
     catalog: true,
   });
+  const push = useAdminAction(() => adminApi<{ cases: number; items: number; skipped: number; backup: number }>('/push-cases', 'POST', {}), {
+    success: (r) => `На проде: ${r.cases} кейсов, ${r.items} предметов${r.skipped ? ` (пропущено ${r.skipped}: брейнрота нет на проде)` : ''}. Копия до переноса — конфиг #${r.backup}`,
+  });
   if (catalog.stage !== 'test') return null;
   return (
     <Card title="Тест-сервер: тестеры">
@@ -57,6 +60,11 @@ export function TestersAdmin() {
       <button type="button" className="btn btn--ghost btn--block" onClick={() => mirror.mutate()} disabled={mirror.isPending}>
         Скопировать каталог с прода сейчас
       </button>
+      {me.user.isOwner && (
+        <ConfirmButton className="btn btn--primary btn--block" confirmText="Перенести все кейсы и шансы на прод?" onConfirm={() => push.mutate()} disabled={push.isPending}>
+          Перенести кейсы и шансы на прод
+        </ConfirmButton>
+      )}
     </Card>
   );
 }

@@ -182,3 +182,8 @@ export async function loadCaseConfig(admin: Viewer, idParam: string, body: Body)
 async function log(c: Queryable, admin: Viewer, action: string, details: Record<string, unknown>) {
   await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, NULL, $3::jsonb)', [admin.id, action, JSON.stringify(details)]);
 }
+
+/** An automatic copy of every case (the case-config format), e.g. before the test server's cases come over. */
+export function snapshotCases(c: Queryable, name: string): Promise<number> {
+  return snapshot(c, name, true, 0);
+}

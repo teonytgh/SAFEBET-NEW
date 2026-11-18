@@ -1305,3 +1305,10 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   2.43, Divine 2.35, Cyber 2.37, Phantom 2.65, Crystal 3.2, Eclipse 4.1 — the reference's Garama set), then бафы on top.
   The request item carries `mutation` {id, name, mult}, its name «X [Mutation]»; the bot shows «⚠️ мутация (проверь!)»
   with the price without it. Coins are credited as before. «разделить» (count > 1) gives every piece its own line and mutation (`split`, keys `<id>#<i>`); бафы stay per brainrot.
+- Test → prod case transfer (2026-11-18, the owner: «перенеси»): the test server's admin «Тест-сервер: тестеры» card has
+  «Перенести кейсы и шансы на прод» (owners only, `POST /api/admin/push-cases` → `pushCasesToProd` in server/stage.ts →
+  production's `POST /api/mirror/import`, MIRROR_KEY): production first saves «Автокопия перед переносом с теста» in
+  «Конфиги кейсов» (`snapshotCases`), then upserts case_sections + cases and replaces each sent case's case_items
+  (with fixed_chance); items whose brainrot isn't on production are skipped and counted. The automatic prod → test
+  mirror is OFF since the same day (it wiped the owner's hours of test case setup); «Скопировать каталог с прода
+  сейчас» still copies on purpose. `unmutateCases` is once-only again.
