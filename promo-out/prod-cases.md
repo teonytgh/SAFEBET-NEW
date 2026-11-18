@@ -1,6 +1,6 @@
 # Кейсы на проде — шансы дропов
 
-Сейчас на сайте (до пересчёта). RTP = сколько в среднем возвращается от цены, окуп = шанс выпадения дороже кейса.
+Сейчас на проде (после пересчёта 18.11). RTP = сколько в среднем возвращается от цены, окуп = шанс выпадения дороже кейса.
 
 ## Бонусные
 
@@ -71,496 +71,509 @@
 ## Платные
 
 ### Колоред — 1239 B
-RTP **48.1%** · окуп **5.8%** · в среднем 595.4 B
+RTP **82.3%** · окуп **8.0%** · в среднем 1019.3 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Meowl ✅ | 18999 | 0.0012% |
-| Plant Bros ✅ | 12907 | 0.0012% |
-| Love Love Bear ✅ | 6999 | 0.0012% |
-| Kalika Bros ✅ | 2899 | 0.0012% |
-| Cola Cat ✅ | 2443 | 0.0012% |
-| Kraken ✅ | 2000 | 0.0012% |
-| Ginger Gerat ✅ | 1799 | 1.16% |
-| Tirilikalika Tirilikalako ✅ | 1349 | 1.16% |
-| Hydra Dragon Cannelloni ✅ | 1344 | 1.16% |
-| Jelly Moby ✅ | 1299 | 1.16% |
-| Puppetmaster ✅ | 1250 | 1.16% |
-| Dragon Cannelloni | 1000 | 1.16% |
-| Ketupat Bros | 539 | 93.02% |
+| Meowl ✅ | 18999 | 0.0010% |
+| Plant Bros ✅ | 12907 | 0.0010% |
+| Love Love Bear ✅ | 6999 | 0.2282% |
+| Kalika Bros ✅ | 2899 | 0.5510% |
+| Cola Cat ✅ | 2443 | 0.6539% |
+| Kraken ✅ | 2000 | 0.7987% |
+| Ginger Gerat ✅ | 1799 | 0.8879% |
+| Tirilikalika Tirilikalako ✅ | 1349 | 1.18% |
+| Hydra Dragon Cannelloni ✅ | 1344 | 1.19% |
+| Jelly Moby ✅ | 1299 | 1.23% |
+| Puppetmaster ✅ | 1250 | 1.28% |
+| Dragon Cannelloni | 1000 | 83.21% |
+| Ketupat Bros | 539 | 6.38% |
+| Los Hackers | 363.85 | 2.41% |
 
 ### Барон — 4999 B
-RTP **79.2%** · окуп **27.0%** · в среднем 3959.3 B
+RTP **79.9%** · окуп **8.0%** · в среднем 3994.2 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Signore Carapace ✅ | 33333 | 0.0010% |
-| Meowl ✅ | 18999 | 0.0010% |
-| Plant Bros ✅ | 12907 | 1.00% |
-| Elefanto Frigo ✅ | 11111 | 0.0010% |
-| Dragon Skeletonini ✅ | 8011 | 8.00% |
-| Love Love Bear ✅ | 6999 | 3.00% |
-| Dragon Gingerini ✅ | 5200 | 15.00% |
-| Griffin | 4499 | 12.00% |
-| Phoenix | 3400 | 36.60% |
-| Moby Bros | 1699 | 24.40% |
+| Signore Carapace ✅ | 33333 | 0.3380% |
+| Meowl ✅ | 18999 | 0.5930% |
+| Plant Bros ✅ | 12907 | 0.8728% |
+| Elefanto Frigo ✅ | 11111 | 1.01% |
+| Dragon Skeletonini ✅ | 8011 | 1.41% |
+| Love Love Bear ✅ | 6999 | 1.61% |
+| Dragon Gingerini ✅ | 5200 | 2.17% |
+| Griffin | 4499 | 39.80% |
+| Phoenix | 3400 | 31.05% |
+| Moby Bros | 1699 | 21.15% |
 
 ### Шейх — 2999 B
-RTP **81.7%** · окуп **27.0%** · в среднем 2449.0 B
+RTP **79.0%** · окуп **8.0%** · в среднем 2370.7 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Meowl ✅ | 18999 | 0.0010% |
-| John Pork ✅ | 16100 | 0.0010% |
-| Dragon Skeletonini ✅ | 8011 | 1.00% |
-| Los Dragons ✅ | 7999 | 0.0010% |
-| Dragon Aquanini ✅ | 4999 | 8.00% |
-| Griffin ✅ | 4499 | 3.00% |
-| Phoenix ✅ | 3400 | 15.00% |
-| Kalika Bros | 2899 | 12.00% |
-| La Supreme Combinasion | 2000 | 36.60% |
-| Bunny and Eggy | 999 | 24.40% |
+| Meowl ✅ | 18999 | 0.3895% |
+| John Pork ✅ | 16100 | 0.4597% |
+| Dragon Skeletonini ✅ | 8011 | 0.9238% |
+| Los Dragons ✅ | 7999 | 0.9252% |
+| Dragon Aquanini ✅ | 4999 | 1.48% |
+| Griffin ✅ | 4499 | 1.64% |
+| Phoenix ✅ | 3400 | 2.18% |
+| Kalika Bros | 2899 | 32.97% |
+| La Supreme Combinasion | 2000 | 30.69% |
+| Bunny and Eggy | 999 | 28.34% |
 
 ### Олигарх — 1499 B
-RTP **85.6%** · окуп **27.0%** · в среднем 1282.7 B
+RTP **78.6%** · окуп **8.0%** · в среднем 1178.7 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Arco Dragon ✅ | 9999 | 0.0010% |
-| Dragon Skeletonini ✅ | 8011 | 0.0010% |
-| Griffin ✅ | 4499 | 1.00% |
-| Phoenix ✅ | 3400 | 0.0010% |
-| Kalika Bros ✅ | 2899 | 8.00% |
-| Fishino Clownino ✅ | 2163.15 | 3.00% |
-| Digi Narwhal ✅ | 1899 | 15.00% |
-| Puppetmaster | 1250 | 12.00% |
-| Spooketti Tualetti | 1000 | 36.60% |
-| Bumbatron | 573 | 24.40% |
+| Arco Dragon ✅ | 9999 | 0.3856% |
+| Dragon Skeletonini ✅ | 8011 | 0.4813% |
+| Griffin ✅ | 4499 | 0.8569% |
+| Phoenix ✅ | 3400 | 1.13% |
+| Kalika Bros ✅ | 2899 | 1.33% |
+| Fishino Clownino ✅ | 2163.15 | 1.78% |
+| Digi Narwhal ✅ | 1899 | 2.03% |
+| Puppetmaster | 1250 | 36.61% |
+| Spooketti Tualetti | 1000 | 31.35% |
+| Bumbatron | 573 | 24.04% |
 
 ### Изи — 89 B
-RTP **88.7%** · окуп **27.0%** · в среднем 79.0 B
+RTP **78.1%** · окуп **8.0%** · в среднем 69.5 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Bumbatron ✅ | 573 | 0.0010% |
-| Ketupat Bros ✅ | 539 | 0.0010% |
-| Dug Dug Dug ✅ | 315 | 1.00% |
-| Sammyni Spookyni ✅ | 230 | 0.0010% |
-| Quackini Snackini ✅ | 178 | 8.00% |
-| Cooki and Milki ✅ | 125 | 3.00% |
-| Fragrama and Chocrama ✅ | 118 | 15.00% |
-| Bupin Bani | 75 | 12.00% |
-| Santa's Sleigh | 65 | 36.60% |
-| Orcaledon | 30 | 24.40% |
+| Bumbatron ✅ | 573 | 0.4203% |
+| Ketupat Bros ✅ | 539 | 0.4468% |
+| Dug Dug Dug ✅ | 315 | 0.7646% |
+| Sammyni Spookyni ✅ | 230 | 1.05% |
+| Quackini Snackini ✅ | 178 | 1.35% |
+| Cooki and Milki ✅ | 125 | 1.93% |
+| Fragrama and Chocrama ✅ | 118 | 2.04% |
+| Bupin Bani | 75 | 31.52% |
+| Santa's Sleigh | 65 | 31.04% |
+| Orcaledon | 30 | 29.44% |
 
 ### Чилл — 45 B
-RTP **82.2%** · окуп **27.0%** · в среднем 37.0 B
+RTP **78.7%** · окуп **8.0%** · в среднем 35.4 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Foxini Lanternini ✅ | 330 | 0.0010% |
-| Dug Dug Dug ✅ | 315 | 0.0010% |
-| Festive 67 ✅ | 129 | 1.00% |
-| Fragrama and Chocrama ✅ | 118 | 0.0010% |
-| Fragola La La La ✅ | 85 | 8.00% |
-| Santa's Sleigh ✅ | 65 | 3.00% |
-| Los Primos ✅ | 50 | 15.00% |
-| La Jolly Grande | 38 | 12.00% |
-| Orcaledon | 30 | 36.60% |
-| Candy Slap | 16 | 24.40% |
+| Foxini Lanternini ✅ | 330 | 0.3484% |
+| Dug Dug Dug ✅ | 315 | 0.3650% |
+| Festive 67 ✅ | 129 | 0.8913% |
+| Fragrama and Chocrama ✅ | 118 | 0.9744% |
+| Fragola La La La ✅ | 85 | 1.35% |
+| Santa's Sleigh ✅ | 65 | 1.77% |
+| Los Primos ✅ | 50 | 2.30% |
+| La Jolly Grande | 38 | 37.49% |
+| Orcaledon | 30 | 31.43% |
+| Candy Slap | 16 | 23.08% |
 
 ### Кристальный — 599 B
-RTP **80.1%** · окуп **19.0%** · в среднем 479.9 B
+RTP **77.8%** · окуп **8.0%** · в среднем 465.9 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Griffin ✅ | 4499 | 0.0010% |
-| Phoenix ✅ | 3400 | 0.0010% |
-| Kraken ✅ | 2000 | 0.0010% |
-| La Supreme Combinasion ✅ | 2000 | 1.00% |
-| Dragon Cannelloni ✅ | 1000 | 1.00% |
-| Spooketti Tualetti ✅ | 1000 | 5.00% |
-| Grabatron ✅ | 784 | 12.00% |
-| Bumbatron | 573 | 8.00% |
-| Rosey and Teddy | 380 | 43.80% |
-| Examen Bros | 320.15 | 29.20% |
+| Griffin ✅ | 4499 | 0.3711% |
+| Phoenix ✅ | 3400 | 0.4910% |
+| Kraken ✅ | 2000 | 0.8347% |
+| La Supreme Combinasion ✅ | 2000 | 0.8347% |
+| Dragon Cannelloni ✅ | 1000 | 1.67% |
+| Spooketti Tualetti ✅ | 1000 | 1.67% |
+| Grabatron ✅ | 784 | 2.13% |
+| Bumbatron | 573 | 13.57% |
+| Rosey and Teddy | 380 | 33.72% |
+| Examen Bros | 320.15 | 44.71% |
 
 ### Лунный — 369 B
-RTP **102.0%** · окуп **51.7%** · в среднем 376.5 B
+RTP **78.9%** · окуп **8.0%** · в среднем 291.0 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Los Dragons ✅ | 7999 | 0.00011% |
-| Phoenix ✅ | 3400 | 0.00011% |
-| Hydra Dragon Cannelloni ✅ | 1344 | 0.00011% |
-| Dragon Cannelloni ✅ | 1000 | 0.00011% |
-| Sammyni Cakini ✅ | 799 | 0.00011% |
-| Grabatron ✅ | 784 | 5.75% |
-| Bumbatron ✅ | 573 | 5.75% |
-| Rainbow Hammer ✅ | 433 | 40.23% |
-| Los Hackers | 363.85 | 17.24% |
-| Sammyni Spookyni | 230 | 19.54% |
-| Reinito Sleighito | 145 | 11.49% |
+| Los Dragons ✅ | 7999 | 0.0010% |
+| Phoenix ✅ | 3400 | 0.2730% |
+| Hydra Dragon Cannelloni ✅ | 1344 | 0.6905% |
+| Dragon Cannelloni ✅ | 1000 | 0.9281% |
+| Sammyni Cakini ✅ | 799 | 1.16% |
+| Grabatron ✅ | 784 | 1.18% |
+| Bumbatron ✅ | 573 | 1.62% |
+| Rainbow Hammer ✅ | 433 | 2.14% |
+| Los Hackers | 363.85 | 30.36% |
+| Sammyni Spookyni | 230 | 30.71% |
+| Reinito Sleighito | 145 | 30.93% |
 
 ### Листопад — 195 B
-RTP **97.3%** · окуп **46.8%** · в среднем 189.7 B
+RTP **80.7%** · окуп **8.0%** · в среднем 157.4 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Headless Horseman ✅ | 208000 | 0.00011% |
-| Hydra Dragon Cannelloni ✅ | 1344 | 0.00011% |
-| La Casa Boo ✅ | 500 | 1.06% |
-| Rainbow Hammer ✅ | 433 | 3.19% |
-| Foxini Lanternini ✅ | 330 | 15.96% |
-| Los Sekolahs ✅ | 233.7 | 10.64% |
-| Rubrikiko ✅ | 204.25 | 15.96% |
-| Sammyni Fatini | 141.55 | 26.60% |
-| Popuru and Fizzuru | 85 | 26.60% |
+| Headless Horseman ✅ | 208000 | 0.0010% |
+| Hydra Dragon Cannelloni ✅ | 1344 | 0.3449% |
+| La Casa Boo ✅ | 500 | 0.9271% |
+| Rainbow Hammer ✅ | 433 | 1.07% |
+| Foxini Lanternini ✅ | 330 | 1.40% |
+| Los Sekolahs ✅ | 233.7 | 1.98% |
+| Rubrikiko ✅ | 204.25 | 2.27% |
+| Sammyni Fatini | 141.55 | 87.56% |
+| Popuru and Fizzuru | 85 | 3.61% |
+| Tralaledon | 59 | 0.8333% |
 
 ### Слон — 39 B
-RTP **21.2%** · окуп **5.0%** · в среднем 8.3 B
+RTP **74.2%** · окуп **8.0%** · в среднем 28.9 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Strawberry Elephant ✅ | 41600 | 0.0010% |
 | Signore Carapace ✅ | 33333 | 0.0010% |
 | Polaroidini ✅ | 30881 | 0.0010% |
-| Cooki and Milki ✅ | 125 | 5.00% |
-| 1 монета | 1 | 95.00% |
+| Cooki and Milki ✅ | 125 | 8.00% |
+| Money Money Puggy | 22 | 71.97% |
+| Esok Sekolah | 12 | 16.69% |
+| 1 монета | 1 | 3.34% |
 
 ### Меовл — 29 B
-RTP **29.9%** · окуп **10.0%** · в среднем 8.7 B
+RTP **72.6%** · окуп **8.0%** · в среднем 21.1 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Polaroidini ✅ | 30881 | 0.0010% |
 | Meowl ✅ | 18999 | 0.0010% |
 | John Pork ✅ | 16100 | 0.0010% |
-| Pizza and Ranch ✅ | 71 | 10.00% |
-| 1 монета | 1 | 90.00% |
+| Pizza and Ranch ✅ | 71 | 8.00% |
+| Candy Slap | 16 | 91.98% |
+| Tang Tang Keletang | 9 | 0.0105% |
+| 1 монета | 1 | 0.0105% |
 
 ### Призрачный — 888 B
-RTP **111.3%** · окуп **66.7%** · в среднем 988.1 B
-
-| Брейнрот | Цена | Шанс |
-|---|---:|---:|
-| Skibidi Toilet ✅ | 15300 | 0.0022% |
-| Arco Dragon ✅ | 9999 | 0.0022% |
-| Griffin ✅ | 4499 | 0.0022% |
-| Fishino Clownino ✅ | 2163.15 | 0.0022% |
-| Digi Narwhal ✅ | 1899 | 0.0022% |
-| Tirilikalika Tirilikalako ✅ | 1349 | 33.33% |
-| Hydra Dragon Cannelloni ✅ | 1344 | 6.67% |
-| Dragon Cannelloni ✅ | 1000 | 11.11% |
-| Pancake and Syrup ✅ | 939 | 15.55% |
-| Bumbatron | 573 | 33.33% |
-
-### Бомж — 19 B
-RTP **97.7%** · окуп **27.0%** · в среднем 18.6 B
-
-| Брейнрот | Цена | Шанс |
-|---|---:|---:|
-| Dragon Gingerini ✅ | 5200 | 0.0010% |
-| Burguro and Fryuro ✅ | 103.5 | 3.00% |
-| La Food Combinasion ✅ | 69 | 4.00% |
-| Cash or Card ✅ | 45 | 5.00% |
-| Ventoliero Pavlino ✅ | 29 | 5.00% |
-| Money Money Puggy ✅ | 22 | 10.00% |
-| Candy Slap | 16 | 15.00% |
-| Alien Slap | 9 | 39.04% |
-| La Grande Combinasion | 6 | 8.96% |
-| Los Trios | 3 | 10.00% |
-
-### Королевский — 1799 B
-RTP **98.7%** · окуп **33.6%** · в среднем 1775.5 B
-
-| Брейнрот | Цена | Шанс |
-|---|---:|---:|
-| Strawberry Elephant ✅ | 41600 | 0.00013% |
-| Love Love Bear ✅ | 6999 | 0.6645% |
-| Kraken ✅ | 2000 | 12.59% |
-| La Supreme Combinasion ✅ | 2000 | 7.23% |
-| Digi Narwhal ✅ | 1899 | 13.14% |
-| Ginger Gerat | 1799 | 6.30% |
-| Moby Bros | 1699 | 26.07% |
-| Hydra Bunny | 1549 | 34.00% |
-
-### Летний — 119 B
-RTP **57.1%** · окуп **9.5%** · в среднем 68.0 B
-
-| Брейнрот | Цена | Шанс |
-|---|---:|---:|
-| Kraken ✅ | 2000 | 0.00012% |
-| Dragon Cannelloni ✅ | 1000 | 0.00012% |
-| La Casa Boo ✅ | 500 | 0.0012% |
-| Rubrikiko ✅ | 204.25 | 9.51% |
-| Fragola La La La | 85 | 17.84% |
-| Cupid Wings | 49 | 16.51% |
-| Cash or Card | 45 | 33.52% |
-| La Summer Grande | 45 | 22.63% |
-
-### Пасхальный — 449 B
-RTP **123.2%** · окуп **100.0%** · в среднем 553.0 B
+RTP **72.6%** · окуп **8.0%** · в среднем 645.0 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Skibidi Toilet ✅ | 15300 | 0.0010% |
-| Digi Narwhal ✅ | 1899 | 0.0010% |
-| Ginger Gerat ✅ | 1799 | 0.0010% |
-| Moby Bros ✅ | 1699 | 0.0010% |
-| Hydra Bunny ✅ | 1549 | 0.0010% |
-| Tirilikalika Tirilikalako ✅ | 1349 | 0.0010% |
-| Hydra Dragon Cannelloni ✅ | 1344 | 1.00% |
-| Jelly Moby ✅ | 1299 | 1.00% |
-| Dragon Cannelloni ✅ | 1000 | 2.00% |
-| Bumbatron ✅ | 573 | 3.00% |
-| Ketupat Bros ✅ | 539 | 45.40% |
-| Los Secret Combinasionas ✅ | 525 | 12.00% |
-| Capitano Americano ✅ | 512 | 28.60% |
-| La Casa Boo ✅ | 500 | 7.00% |
+| Arco Dragon ✅ | 9999 | 0.0010% |
+| Griffin ✅ | 4499 | 0.3734% |
+| Fishino Clownino ✅ | 2163.15 | 0.7766% |
+| Digi Narwhal ✅ | 1899 | 0.8846% |
+| Tirilikalika Tirilikalako ✅ | 1349 | 1.25% |
+| Hydra Dragon Cannelloni ✅ | 1344 | 1.25% |
+| Dragon Cannelloni ✅ | 1000 | 1.68% |
+| Pancake and Syrup ✅ | 939 | 1.79% |
+| Bumbatron | 573 | 91.98% |
+| La Casa Boo | 500 | 0.0105% |
+| La Breakfast Combinasion | 249 | 0.0105% |
+
+### Бомж — 19 B
+RTP **79.4%** · окуп **8.0%** · в среднем 15.1 B
+
+| Брейнрот | Цена | Шанс |
+|---|---:|---:|
+| Dragon Gingerini ✅ | 5200 | 0.0010% |
+| Burguro and Fryuro ✅ | 103.5 | 0.6119% |
+| La Food Combinasion ✅ | 69 | 0.9179% |
+| Cash or Card ✅ | 45 | 1.41% |
+| Ventoliero Pavlino ✅ | 29 | 2.18% |
+| Money Money Puggy ✅ | 22 | 2.88% |
+| Candy Slap | 16 | 60.10% |
+| Alien Slap | 9 | 16.69% |
+| La Grande Combinasion | 6 | 9.64% |
+| Los Trios | 3 | 5.57% |
+
+### Королевский — 1799 B
+RTP **89.3%** · окуп **6.7%** · в среднем 1605.9 B
+
+| Брейнрот | Цена | Шанс |
+|---|---:|---:|
+| Strawberry Elephant ✅ | 41600 | 0.0010% |
+| Love Love Bear ✅ | 6999 | 0.5704% |
+| Kraken ✅ | 2000 | 2.00% |
+| La Supreme Combinasion ✅ | 2000 | 2.00% |
+| Digi Narwhal ✅ | 1899 | 2.10% |
+| Ginger Gerat | 1799 | 0.0104% |
+| Moby Bros | 1699 | 0.0104% |
+| Hydra Bunny | 1549 | 93.31% |
+
+### Летний — 119 B
+RTP **74.4%** · окуп **8.0%** · в среднем 88.5 B
+
+| Брейнрот | Цена | Шанс |
+|---|---:|---:|
+| Kraken ✅ | 2000 | 0.0010% |
+| Dragon Cannelloni ✅ | 1000 | 1.01% |
+| La Casa Boo ✅ | 500 | 2.03% |
+| Rubrikiko ✅ | 204.25 | 4.96% |
+| Fragola La La La | 85 | 39.81% |
+| Cupid Wings | 49 | 18.40% |
+| Cash or Card | 45 | 16.89% |
+| La Summer Grande | 45 | 16.89% |
+
+### Пасхальный — 449 B
+RTP **80.1%** · окуп **8.0%** · в среднем 359.7 B
+
+| Брейнрот | Цена | Шанс |
+|---|---:|---:|
+| Skibidi Toilet ✅ | 15300 | 0.0010% |
+| Digi Narwhal ✅ | 1899 | 0.2803% |
+| Ginger Gerat ✅ | 1799 | 0.2959% |
+| Moby Bros ✅ | 1699 | 0.3133% |
+| Hydra Bunny ✅ | 1549 | 0.3436% |
+| Tirilikalika Tirilikalako ✅ | 1349 | 0.3946% |
+| Hydra Dragon Cannelloni ✅ | 1344 | 0.3960% |
+| Jelly Moby ✅ | 1299 | 0.4097% |
+| Dragon Cannelloni ✅ | 1000 | 0.5323% |
+| Bumbatron ✅ | 573 | 0.9289% |
+| Ketupat Bros ✅ | 539 | 0.9875% |
+| Los Secret Combinasionas ✅ | 525 | 1.01% |
+| Capitano Americano ✅ | 512 | 1.04% |
+| La Casa Boo ✅ | 500 | 1.06% |
+| Los Hackers | 363.85 | 61.38% |
+| La Breakfast Combinasion | 249 | 22.22% |
+| La Craft Machine | 139 | 8.40% |
 
 ### Хеллоуинский — 88 B
-RTP **96.6%** · окуп **32.3%** · в среднем 85.0 B
+RTP **80.0%** · окуп **8.0%** · в среднем 70.4 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| La Breakfast Combinasion ✅ | 249 | 2.08% |
-| Los Sekolahs ✅ | 233.7 | 1.04% |
-| Quackini Snackini ✅ | 178 | 3.12% |
-| La Craft Machine ✅ | 139 | 15.62% |
-| Cooki and Milki ✅ | 125 | 10.42% |
-| Stekini Fatini | 69 | 15.62% |
-| Eviledon | 56 | 26.04% |
-| Witch Broom | 45 | 26.04% |
+| La Breakfast Combinasion ✅ | 249 | 1.10% |
+| Los Sekolahs ✅ | 233.7 | 1.18% |
+| Quackini Snackini ✅ | 178 | 1.54% |
+| La Craft Machine ✅ | 139 | 1.98% |
+| Cooki and Milki ✅ | 125 | 2.20% |
+| Stekini Fatini | 69 | 51.67% |
+| Eviledon | 56 | 25.90% |
+| Witch Broom | 45 | 14.43% |
 
 ### Весенний — 149 B
-RTP **98.3%** · окуп **19.4%** · в среднем 146.5 B
+RTP **73.8%** · окуп **8.0%** · в среднем 109.9 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| La Supreme Combinasion ✅ | 2000 | 0.0016% |
-| Dragon Cannelloni ✅ | 1000 | 0.0016% |
-| Rainbow Hammer ✅ | 433 | 6.45% |
-| Los Hackers ✅ | 363.85 | 12.90% |
-| Globa Stepa | 143.45 | 16.13% |
-| Capitano Moby | 95 | 16.13% |
-| La Secret Combinasion | 70 | 24.19% |
-| W or L | 67 | 24.19% |
+| La Supreme Combinasion ✅ | 2000 | 0.0010% |
+| Dragon Cannelloni ✅ | 1000 | 1.32% |
+| Rainbow Hammer ✅ | 433 | 3.05% |
+| Los Hackers ✅ | 363.85 | 3.63% |
+| Globa Stepa | 143.45 | 3.93% |
+| Capitano Moby | 95 | 16.39% |
+| La Secret Combinasion | 70 | 34.26% |
+| W or L | 67 | 37.43% |
 
 ### Гирсы — 17 B
-RTP **80.5%** · окуп **13.2%** · в среднем 13.7 B
+RTP **78.2%** · окуп **8.0%** · в среднем 13.3 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Bloodmoon Hammer ✅ | 999 | 0.00015% |
-| Bupin Bani ✅ | 75 | 1.47% |
-| Cupid Wings ✅ | 49 | 1.47% |
-| Witch Broom ✅ | 45 | 2.94% |
-| Bloodmoon Slap ✅ | 42 | 2.94% |
-| Lava slap ✅ | 22 | 4.41% |
-| Candy Slap | 16 | 7.35% |
-| Alien Slap | 9 | 25.00% |
-| Radioactive Slap | 9 | 29.41% |
-| Yin Yang Slap | 9 | 25.00% |
+| Bloodmoon Hammer ✅ | 999 | 0.0010% |
+| Bupin Bani ✅ | 75 | 0.8518% |
+| Cupid Wings ✅ | 49 | 1.30% |
+| Witch Broom ✅ | 45 | 1.42% |
+| Bloodmoon Slap ✅ | 42 | 1.52% |
+| Lava slap ✅ | 22 | 2.90% |
+| Candy Slap | 16 | 25.82% |
+| Alien Slap | 9 | 22.06% |
+| Radioactive Slap | 9 | 22.06% |
+| Yin Yang Slap | 9 | 22.06% |
 
 ### Котость — 449 B
-RTP **91.9%** · окуп **24.9%** · в среднем 412.5 B
+RTP **79.6%** · окуп **8.0%** · в среднем 357.3 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Skibidi Toilet ✅ | 15300 | 0.0010% |
 | Love Love Bear ✅ | 6999 | 0.0010% |
-| Fishino Clownino ✅ | 2163.15 | 4.20% |
-| Pancake and Syrup ✅ | 939 | 9.80% |
-| Bumbatron ✅ | 573 | 10.89% |
-| Los Hackers | 363.85 | 10.41% |
-| Rico Dinero | 316.35 | 10.92% |
-| Los Sekolahs | 233.7 | 12.12% |
-| Rubrikiko | 204.25 | 12.69% |
-| Jacko Jackat | 155 | 13.95% |
-| Cooki and Milki | 125 | 15.02% |
+| Fishino Clownino ✅ | 2163.15 | 1.13% |
+| Pancake and Syrup ✅ | 939 | 2.60% |
+| Bumbatron ✅ | 573 | 4.27% |
+| Los Hackers | 363.85 | 43.23% |
+| Rico Dinero | 316.35 | 25.15% |
+| Los Sekolahs | 233.7 | 9.80% |
+| Rubrikiko | 204.25 | 7.00% |
+| Jacko Jackat | 155 | 3.99% |
+| Cooki and Milki | 125 | 2.84% |
 
 ### Медведь — 239 B
-RTP **95.3%** · окуп **31.7%** · в среднем 227.8 B
+RTP **80.9%** · окуп **8.0%** · в среднем 193.4 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Los Dragons ✅ | 7999 | 0.0010% |
 | Kalika Bros ✅ | 2899 | 0.0010% |
-| Grabatron ✅ | 784 | 4.20% |
-| Los Hackers ✅ | 363.85 | 17.75% |
-| Dug Dug Dug ✅ | 315 | 9.80% |
-| Los Chillis | 199 | 17.25% |
-| Los Admins | 173.85 | 15.17% |
-| Globa Stepa | 143.45 | 12.64% |
-| La Fuse Machine | 105 | 9.39% |
-| Money Money Bros | 85 | 7.68% |
-| W or L | 67 | 6.12% |
+| Grabatron ✅ | 784 | 1.42% |
+| Los Hackers ✅ | 363.85 | 3.05% |
+| Dug Dug Dug ✅ | 315 | 3.53% |
+| Los Chillis | 199 | 45.71% |
+| Los Admins | 173.85 | 24.88% |
+| Globa Stepa | 143.45 | 11.93% |
+| La Fuse Machine | 105 | 4.71% |
+| Money Money Bros | 85 | 2.90% |
+| W or L | 67 | 1.88% |
 
 ### Верити — 129 B
-RTP **90.1%** · окуп **31.8%** · в среднем 116.2 B
+RTP **82.0%** · окуп **8.0%** · в среднем 105.8 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Dragon Aquanini ✅ | 4999 | 0.0010% |
 | Ginger Gerat ✅ | 1799 | 0.0010% |
-| La Casa Boo ✅ | 500 | 4.23% |
-| Gym Bros ✅ | 160 | 9.07% |
-| La Craft Machine ✅ | 139 | 18.54% |
-| Celestial Pegasus | 101 | 22.86% |
-| Popuru and Fizzuru | 85 | 16.33% |
-| Pizza and Ranch | 71 | 11.50% |
-| Santa's Sleigh | 65 | 9.68% |
-| Witch Broom | 45 | 4.73% |
-| Gold Gold Gold | 36 | 3.06% |
+| La Casa Boo ✅ | 500 | 1.04% |
+| Gym Bros ✅ | 160 | 3.24% |
+| La Craft Machine ✅ | 139 | 3.73% |
+| Celestial Pegasus | 101 | 78.12% |
+| Popuru and Fizzuru | 85 | 10.90% |
+| Pizza and Ranch | 71 | 1.95% |
+| Santa's Sleigh | 65 | 0.9298% |
+| Witch Broom | 45 | 0.0793% |
+| Gold Gold Gold | 36 | 0.0262% |
 
 ### Гехор — 89 B
-RTP **88.3%** · окуп **14.0%** · в среднем 78.6 B
+RTP **77.8%** · окуп **8.0%** · в среднем 69.2 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Jelly Moby ✅ | 1299 | 0.0010% |
-| Rainbow Hammer ✅ | 433 | 4.20% |
-| Reinito Sleighito ✅ | 145 | 9.80% |
-| Pizza and Ranch | 71 | 12.03% |
-| La Food Combinasion | 69 | 11.77% |
-| Stekini Fatini | 69 | 11.77% |
-| Money Money Reindeer | 55 | 12.14% |
-| Los Tacoritas | 45 | 12.47% |
-| Bloodmoon Slap | 42 | 12.59% |
-| Ventoliero Pavlino | 29 | 13.23% |
+| Rainbow Hammer ✅ | 433 | 2.01% |
+| Reinito Sleighito ✅ | 145 | 5.99% |
+| Pizza and Ranch | 71 | 15.19% |
+| La Food Combinasion | 69 | 14.91% |
+| Stekini Fatini | 69 | 14.91% |
+| Money Money Reindeer | 55 | 13.10% |
+| Los Tacoritas | 45 | 11.95% |
+| Bloodmoon Slap | 42 | 11.62% |
+| Ventoliero Pavlino | 29 | 10.31% |
 
 ### Птичка — 55 B
-RTP **93.9%** · окуп **21.9%** · в среднем 51.7 B
+RTP **79.3%** · окуп **8.0%** · в среднем 43.6 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Puppetmaster ✅ | 1250 | 0.0010% |
-| Los Secret Combinasionas ✅ | 525 | 0.0010% |
-| Los Hackers ✅ | 363.85 | 4.20% |
-| Fragrama and Chocrama ✅ | 118 | 9.80% |
-| Bupin Bani ✅ | 75 | 4.77% |
-| Garama and Madundung ✅ | 60 | 3.12% |
-| Cupid Wings | 49 | 2.32% |
-| Swaggy Bros | 45 | 3.12% |
-| La Jolly Grande | 38 | 5.59% |
-| Lavadorito Spinito | 28 | 16.01% |
-| Nuclearo Dinossauro | 20 | 51.08% |
+| Los Secret Combinasionas ✅ | 525 | 0.3533% |
+| Los Hackers ✅ | 363.85 | 0.5098% |
+| Fragrama and Chocrama ✅ | 118 | 1.57% |
+| Bupin Bani ✅ | 75 | 2.47% |
+| Garama and Madundung ✅ | 60 | 3.09% |
+| Cupid Wings | 49 | 21.23% |
+| Swaggy Bros | 45 | 20.27% |
+| La Jolly Grande | 38 | 18.69% |
+| Lavadorito Spinito | 28 | 16.65% |
+| Nuclearo Dinossauro | 20 | 15.17% |
 
 ### Драгон — 499 B
-RTP **90.3%** · окуп **17.5%** · в среднем 450.8 B
+RTP **79.8%** · окуп **8.0%** · в среднем 398.0 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Signore Carapace ✅ | 33333 | 0.0035% |
-| Love Love Bear ✅ | 6999 | 0.0367% |
-| Kalika Bros ✅ | 2899 | 0.1377% |
-| Tirilikalika Tirilikalako ✅ | 1349 | 0.4339% |
-| Dragon Cannelloni ✅ | 1000 | 1.21% |
-| Scarino Clownino ✅ | 850 | 12.06% |
-| Bumbatron ✅ | 573 | 3.62% |
-| Venuspino | 445 | 37.87% |
-| Rainbow Hammer | 433 | 12.06% |
-| La Breakfast Combinasion | 249 | 32.57% |
+| Signore Carapace ✅ | 33333 | 0.0010% |
+| Love Love Bear ✅ | 6999 | 0.0010% |
+| Kalika Bros ✅ | 2899 | 0.5510% |
+| Tirilikalika Tirilikalako ✅ | 1349 | 1.18% |
+| Dragon Cannelloni ✅ | 1000 | 1.60% |
+| Scarino Clownino ✅ | 850 | 1.88% |
+| Bumbatron ✅ | 573 | 2.79% |
+| Venuspino | 445 | 22.86% |
+| Rainbow Hammer | 433 | 23.84% |
+| La Breakfast Combinasion | 249 | 45.30% |
 
 ### Вась — 25 B
-RTP **81.9%** · окуп **20.8%** · в среднем 20.5 B
+RTP **79.9%** · окуп **8.0%** · в среднем 20.0 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Spooketti Tualetti ✅ | 1000 | 0.0010% |
-| Bupin Bani ✅ | 75 | 4.20% |
-| Chillin Chili ✅ | 52 | 9.80% |
-| La Romantic Grande ✅ | 35 | 6.80% |
-| Money Money Puggy | 22 | 5.37% |
-| Lava slap | 22 | 5.37% |
-| Ketchuru and Musturu | 18 | 7.60% |
-| Ketupat Kepat | 15 | 10.42% |
-| Yin Yang Slap | 9 | 25.21% |
-| Tang Tang Keletang | 9 | 25.21% |
+| Bupin Bani ✅ | 75 | 1.74% |
+| Chillin Chili ✅ | 52 | 2.52% |
+| La Romantic Grande ✅ | 35 | 3.74% |
+| Money Money Puggy | 22 | 20.93% |
+| Lava slap | 22 | 20.93% |
+| Ketchuru and Musturu | 18 | 16.58% |
+| Ketupat Kepat | 15 | 13.92% |
+| Yin Yang Slap | 9 | 9.82% |
+| Tang Tang Keletang | 9 | 9.82% |
 
 ### Мажор — 649 B
-RTP **80.3%** · окуп **27.0%** · в среднем 521.4 B
+RTP **79.2%** · окуп **8.0%** · в среднем 513.8 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Griffin ✅ | 4499 | 0.0010% |
-| Phoenix ✅ | 3400 | 0.0010% |
-| Fishino Clownino ✅ | 2163.15 | 1.00% |
-| Moby Bros ✅ | 1699 | 0.0010% |
-| Pancake and Syrup ✅ | 939 | 3.00% |
-| Scarino Clownino ✅ | 850 | 8.00% |
-| Sammyni Cakini ✅ | 799 | 15.00% |
-| Ketupat Bros | 539 | 12.00% |
-| Venuspino | 445 | 36.60% |
-| Sammyni Spookyni | 230 | 24.40% |
+| Griffin ✅ | 4499 | 0.3514% |
+| Phoenix ✅ | 3400 | 0.4650% |
+| Fishino Clownino ✅ | 2163.15 | 0.7309% |
+| Moby Bros ✅ | 1699 | 0.9305% |
+| Pancake and Syrup ✅ | 939 | 1.68% |
+| Scarino Clownino ✅ | 850 | 1.86% |
+| Sammyni Cakini ✅ | 799 | 1.98% |
+| Ketupat Bros | 539 | 39.57% |
+| Venuspino | 445 | 32.24% |
+| Sammyni Spookyni | 230 | 20.19% |
 
 ### Крах — 249 B
-RTP **84.4%** · окуп **27.0%** · в среднем 210.2 B
+RTP **78.4%** · окуп **8.0%** · в среднем 195.3 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Digi Narwhal ✅ | 1899 | 0.0010% |
-| Moby Bros ✅ | 1699 | 0.0010% |
-| Scarino Clownino ✅ | 850 | 1.00% |
-| Bumbatron ✅ | 573 | 0.0010% |
-| Rainbow Hammer ✅ | 433 | 8.00% |
-| Los Hackers ✅ | 363.85 | 3.00% |
-| Dug Dug Dug ✅ | 315 | 15.00% |
-| Rubrikiko | 204.25 | 12.00% |
-| Los Admins | 173.85 | 36.60% |
-| Fragola La La La | 85 | 24.40% |
+| Digi Narwhal ✅ | 1899 | 0.3434% |
+| Moby Bros ✅ | 1699 | 0.3838% |
+| Scarino Clownino ✅ | 850 | 0.7671% |
+| Bumbatron ✅ | 573 | 1.14% |
+| Rainbow Hammer ✅ | 433 | 1.51% |
+| Los Hackers ✅ | 363.85 | 1.79% |
+| Dug Dug Dug ✅ | 315 | 2.07% |
+| Rubrikiko | 204.25 | 35.88% |
+| Los Admins | 173.85 | 32.32% |
+| Fragola La La La | 85 | 23.81% |
 
 ### Пацанский — 179 B
-RTP **86.2%** · окуп **27.0%** · в среднем 154.3 B
+RTP **78.8%** · окуп **8.0%** · в среднем 141.0 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Puppetmaster ✅ | 1250 | 0.0010% |
-| Scarino Clownino ✅ | 850 | 0.0010% |
-| Venuspino ✅ | 445 | 0.0010% |
-| Rainbow Hammer ✅ | 433 | 1.00% |
-| Los Hackers ✅ | 363.85 | 8.00% |
-| La Breakfast Combinasion ✅ | 249 | 3.00% |
-| Los Sekolahs ✅ | 233.7 | 15.00% |
-| Spooky and Pumpky | 151 | 12.00% |
-| Cooki and Milki | 125 | 36.60% |
-| Tralaledon | 59 | 24.40% |
+| Puppetmaster ✅ | 1250 | 0.3641% |
+| Scarino Clownino ✅ | 850 | 0.5355% |
+| Venuspino ✅ | 445 | 1.02% |
+| Rainbow Hammer ✅ | 433 | 1.05% |
+| Los Hackers ✅ | 363.85 | 1.25% |
+| La Breakfast Combinasion ✅ | 249 | 1.83% |
+| Los Sekolahs ✅ | 233.7 | 1.95% |
+| Spooky and Pumpky | 151 | 36.51% |
+| Cooki and Milki | 125 | 32.17% |
+| Tralaledon | 59 | 23.32% |
 
 ### Рандом — 135 B
-RTP **79.1%** · окуп **12.0%** · в среднем 106.8 B
+RTP **76.9%** · окуп **8.0%** · в среднем 103.8 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Pancake and Syrup ✅ | 939 | 0.0010% |
-| Bumbatron ✅ | 573 | 0.0010% |
-| La Casa Boo ✅ | 500 | 1.00% |
-| Los Hackers ✅ | 363.85 | 0.0010% |
-| La Breakfast Combinasion ✅ | 249 | 8.00% |
-| Guest 666 ✅ | 188.1 | 3.00% |
-| Fragrama and Chocrama | 118 | 12.00% |
-| Lazy Ducky | 109 | 15.00% |
-| Capitano Moby | 95 | 36.60% |
-| Cash or Card | 45 | 24.40% |
+| Pancake and Syrup ✅ | 939 | 0.5044% |
+| Bumbatron ✅ | 573 | 0.8266% |
+| La Casa Boo ✅ | 500 | 0.9473% |
+| Los Hackers ✅ | 363.85 | 1.30% |
+| La Breakfast Combinasion ✅ | 249 | 1.90% |
+| Guest 666 ✅ | 188.1 | 2.52% |
+| Fragrama and Chocrama | 118 | 16.34% |
+| Lazy Ducky | 109 | 18.04% |
+| Capitano Moby | 95 | 21.06% |
+| Cash or Card | 45 | 36.56% |
 
 ### Мутантный — 59 B
-RTP **101.5%** · окуп **40.2%** · в среднем 59.9 B
+RTP **68.1%** · окуп **8.0%** · в среднем 40.2 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Griffin ✅ | 4499 | 0.0010% |
 | Cola Cat ✅ | 2443 | 0.0010% |
 | Puppetmaster ✅ | 1250 | 0.0010% |
-| La Casa Boo ✅ | 500 | 1.00% |
-| Globa Stepa ✅ | 143.45 | 3.00% |
-| Crystal Hammer ✅ | 114 | 8.00% |
-| Bupin Bani ✅ | 75 | 12.00% |
-| Pizza and Ranch ✅ | 71 | 15.00% |
-| Santa's Sleigh ✅ | 65 | 1.22% |
-| La Romantic Grande | 35 | 59.78% |
+| La Casa Boo ✅ | 500 | 0.2642% |
+| Globa Stepa ✅ | 143.45 | 0.9209% |
+| Crystal Hammer ✅ | 114 | 1.16% |
+| Bupin Bani ✅ | 75 | 1.76% |
+| Pizza and Ranch ✅ | 71 | 1.86% |
+| Santa's Sleigh ✅ | 65 | 2.03% |
+| La Romantic Grande | 35 | 91.98% |
+| Orcaledon | 30 | 0.0105% |
+| Ketchuru and Musturu | 18 | 0.0105% |
 
 ### Старт Колор — 72 B
-RTP **102.5%** · окуп **11.8%** · в среднем 73.8 B
+RTP **81.0%** · окуп **6.7%** · в среднем 58.3 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
@@ -568,170 +581,179 @@ RTP **102.5%** · окуп **11.8%** · в среднем 73.8 B
 | Kalika Bros ✅ | 2899 | 0.0010% |
 | Hydra Dragon Cannelloni ✅ | 1344 | 0.0010% |
 | Bunny and Eggy ✅ | 999 | 0.0010% |
-| La Casa Boo ✅ | 500 | 0.00010% |
-| Rubrikiko ✅ | 204.25 | 4.00% |
-| Los Chillis ✅ | 199 | 6.00% |
-| Capitano Moby ✅ | 95 | 0.7758% |
-| Bupin Bani ✅ | 75 | 1.02% |
-| Tralaledon | 59 | 88.20% |
+| La Casa Boo ✅ | 500 | 0.3726% |
+| Rubrikiko ✅ | 204.25 | 0.9122% |
+| Los Chillis ✅ | 199 | 0.9363% |
+| Capitano Moby ✅ | 95 | 1.96% |
+| Bupin Bani ✅ | 75 | 2.48% |
+| Tralaledon | 59 | 66.74% |
+| La Ginger Sekolah | 40 | 20.13% |
+| Money Money Puggy | 22 | 6.46% |
 
 ### Осенний — 79 B
-RTP **96.7%** · окуп **26.3%** · в среднем 76.4 B
+RTP **79.5%** · окуп **8.0%** · в среднем 62.8 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| John Pork ✅ | 16100 | 0.00011% |
-| Bunny and Eggy ✅ | 999 | 0.00011% |
-| Rainbow Hammer ✅ | 433 | 1.05% |
-| Rubiko and Kubiko ✅ | 220 | 1.05% |
-| Sammyni Trackini ✅ | 193 | 10.53% |
-| Globa Stepa ✅ | 143.45 | 3.16% |
-| Los Spaghettis ✅ | 85 | 10.53% |
-| La Secret Combinasion | 70 | 21.05% |
-| Santa's Sleigh | 65 | 10.53% |
-| Witch Broom | 45 | 21.05% |
-| Lava slap | 22 | 21.05% |
+| John Pork ✅ | 16100 | 0.0010% |
+| Bunny and Eggy ✅ | 999 | 0.0010% |
+| Rainbow Hammer ✅ | 433 | 0.6004% |
+| Rubiko and Kubiko ✅ | 220 | 1.18% |
+| Sammyni Trackini ✅ | 193 | 1.35% |
+| Globa Stepa ✅ | 143.45 | 1.81% |
+| Los Spaghettis ✅ | 85 | 3.06% |
+| La Secret Combinasion | 70 | 27.56% |
+| Santa's Sleigh | 65 | 26.19% |
+| Witch Broom | 45 | 21.36% |
+| Lava slap | 22 | 16.90% |
 
 ### Порк — 29 B
-RTP **17.3%** · окуп **5.0%** · в среднем 5.0 B
+RTP **72.1%** · окуп **8.0%** · в среднем 20.9 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Meowl ✅ | 18999 | 0.0010% |
 | John Pork ✅ | 16100 | 0.0010% |
 | Skibidi Toilet ✅ | 15300 | 0.0010% |
-| Pizza and Ranch ✅ | 71 | 5.00% |
-| 1 монета | 1 | 95.00% |
+| Pizza and Ranch ✅ | 71 | 8.00% |
+| Candy Slap | 16 | 91.98% |
+| Tang Tang Keletang | 9 | 0.0105% |
+| 1 монета | 1 | 0.0105% |
 
 ### Скибиди — 19 B
-RTP **20.5%** · окуп **5.0%** · в среднем 3.9 B
+RTP **71.7%** · окуп **8.0%** · в среднем 13.6 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
 | Meowl ✅ | 18999 | 0.0010% |
 | John Pork ✅ | 16100 | 0.0010% |
 | Skibidi Toilet ✅ | 15300 | 0.0010% |
-| Cupid Wings ✅ | 49 | 5.00% |
-| 1 монета | 1 | 95.00% |
+| Cupid Wings ✅ | 49 | 8.00% |
+| Bacuru and Egguru | 10 | 91.98% |
+| La Grande Combinasion | 6 | 0.0105% |
+| 1 монета | 1 | 0.0105% |
 
 ### Школьный — 49 B
-RTP **78.0%** · окуп **11.3%** · в среднем 38.2 B
+RTP **79.8%** · окуп **8.0%** · в среднем 39.1 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Elefanto Frigo ✅ | 11111 | 0.00016% |
-| Hydra Dragon Cannelloni ✅ | 1344 | 0.0016% |
-| Pancake and Syrup ✅ | 939 | 0.0016% |
-| Scarino Clownino ✅ | 850 | 0.0016% |
-| Sammyni Trackini ✅ | 193 | 0.0016% |
-| Globa Stepa ✅ | 143.45 | 0.00016% |
-| Fragola La La La ✅ | 85 | 3.23% |
-| Tralaledon ✅ | 59 | 8.06% |
-| Cash or Card | 45 | 32.26% |
-| Gold Gold Gold | 36 | 24.19% |
-| Tictac Sahur | 23 | 32.26% |
+| Elefanto Frigo ✅ | 11111 | 0.0010% |
+| Hydra Dragon Cannelloni ✅ | 1344 | 0.0010% |
+| Pancake and Syrup ✅ | 939 | 0.0010% |
+| Scarino Clownino ✅ | 850 | 0.0010% |
+| Sammyni Trackini ✅ | 193 | 1.01% |
+| Globa Stepa ✅ | 143.45 | 1.36% |
+| Fragola La La La ✅ | 85 | 2.30% |
+| Tralaledon ✅ | 59 | 3.32% |
+| Cash or Card | 45 | 27.46% |
+| Gold Gold Gold | 36 | 30.12% |
+| Tictac Sahur | 23 | 34.42% |
 
 ### Базы — 9 B
-RTP **103.2%** · окуп **10.0%** · в среднем 9.3 B
+RTP **68.7%** · окуп **8.0%** · в среднем 6.2 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Popuru and Fizzuru ✅ | 85 | 0.00010% |
-| Eviledon ✅ | 56 | 1.00% |
-| Money Money Reindeer ✅ | 55 | 0.00010% |
-| Miteteira Bicicleteria ✅ | 19 | 9.00% |
-| Alien Slap | 9 | 24.00% |
-| Yin Yang Slap | 9 | 20.00% |
-| Tang Tang Keletang | 9 | 20.00% |
-| La Grande Combinasion | 6 | 16.00% |
-| Los Trios | 3 | 10.00% |
+| Popuru and Fizzuru ✅ | 85 | 0.9371% |
+| Eviledon ✅ | 56 | 1.42% |
+| Money Money Reindeer ✅ | 55 | 1.45% |
+| Miteteira Bicicleteria ✅ | 19 | 4.19% |
+| Alien Slap | 9 | 0.3856% |
+| Yin Yang Slap | 9 | 0.3856% |
+| Tang Tang Keletang | 9 | 0.3856% |
+| La Grande Combinasion | 6 | 5.73% |
+| Los Trios | 3 | 85.11% |
 
 ### Императорский — 9999 B
-RTP **125.3%** · окуп **21.6%** · в среднем 12527.4 B
+RTP **79.6%** · окуп **6.7%** · в среднем 7958.7 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Strawberry Elephant ✅ | 41600 | 3.92% |
-| Signore Carapace ✅ | 33333 | 5.88% |
-| Polaroidini ✅ | 30881 | 0.0020% |
-| Meowl ✅ | 18999 | 5.88% |
-| Plant Bros ✅ | 12907 | 5.88% |
-| Arco Dragon | 9999 | 39.21% |
-| Los Dragons | 7999 | 39.21% |
+| Strawberry Elephant ✅ | 41600 | 0.7401% |
+| Signore Carapace ✅ | 33333 | 0.9237% |
+| Polaroidini ✅ | 30881 | 0.9970% |
+| Meowl ✅ | 18999 | 1.62% |
+| Plant Bros ✅ | 12907 | 2.39% |
+| Arco Dragon | 9999 | 30.19% |
+| Los Dragons | 7999 | 30.79% |
+| Kalika Bros | 2899 | 32.36% |
 
 ### Кровавый — 209 B
-RTP **78.8%** · окуп **11.1%** · в среднем 164.7 B
+RTP **73.5%** · окуп **8.0%** · в среднем 153.6 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Strawberry Elephant ✅ | 41600 | 0.00011% |
-| Meowl ✅ | 18999 | 0.00011% |
-| Arco Dragon ✅ | 9999 | 0.00011% |
-| Kraken ✅ | 2000 | 0.00011% |
-| Bloodmoon Hammer ✅ | 999 | 0.00011% |
-| Los Hackers ✅ | 363.85 | 11.11% |
-| Guest 666 | 188.1 | 22.22% |
-| Quackini Snackini | 178 | 27.78% |
-| Sammyni Fatini | 141.55 | 16.67% |
-| Bloodmoon Slap | 42 | 22.22% |
+| Strawberry Elephant ✅ | 41600 | 0.0010% |
+| Meowl ✅ | 18999 | 0.0010% |
+| Arco Dragon ✅ | 9999 | 0.0010% |
+| Kraken ✅ | 2000 | 0.9413% |
+| Bloodmoon Hammer ✅ | 999 | 1.88% |
+| Los Hackers ✅ | 363.85 | 5.17% |
+| Guest 666 | 188.1 | 13.07% |
+| Quackini Snackini | 178 | 14.24% |
+| Sammyni Fatini | 141.55 | 19.41% |
+| Bloodmoon Slap | 42 | 45.28% |
 
 ### Новогодний — 159 B
-RTP **86.6%** · окуп **40.3%** · в среднем 137.7 B
+RTP **56.8%** · окуп **8.0%** · в среднем 90.3 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Dragon Gingerini ✅ | 5200 | 0.00015% |
-| Ginger Gerat ✅ | 1799 | 0.00015% |
-| Jelly Moby ✅ | 1299 | 0.00015% |
-| Sammyni Cakini ✅ | 799 | 2.99% |
-| Venuspino ✅ | 445 | 2.99% |
-| Rosey and Teddy ✅ | 380 | 4.48% |
-| Gym Bros ✅ | 160 | 29.85% |
-| Santa's Sleigh | 65 | 29.85% |
-| Money Money Reindeer | 55 | 29.85% |
+| Dragon Gingerini ✅ | 5200 | 0.0010% |
+| Ginger Gerat ✅ | 1799 | 0.0010% |
+| Jelly Moby ✅ | 1299 | 0.4682% |
+| Sammyni Cakini ✅ | 799 | 0.7612% |
+| Venuspino ✅ | 445 | 1.37% |
+| Rosey and Teddy ✅ | 380 | 1.60% |
+| Gym Bros ✅ | 160 | 3.80% |
+| Santa's Sleigh | 65 | 91.98% |
+| Money Money Reindeer | 55 | 0.0105% |
+| Cupid Wings | 49 | 0.0105% |
 
 ### Тропический — 799 B
-RTP **102.4%** · окуп **59.8%** · в среднем 818.5 B
+RTP **66.0%** · окуп **8.0%** · в среднем 527.3 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Signore Carapace ✅ | 33333 | 0.0011% |
-| Antonio ✅ | 5040 | 0.00011% |
-| Griffin ✅ | 4499 | 0.00011% |
-| Tirilikalika Tirilikalako ✅ | 1349 | 2.30% |
-| Hydra Dragon Cannelloni ✅ | 1344 | 22.99% |
-| Dragon Cannelloni ✅ | 1000 | 11.49% |
-| Scarino Clownino ✅ | 850 | 22.99% |
-| Venuspino | 445 | 22.99% |
-| Rosey and Teddy | 380 | 17.24% |
+| Signore Carapace ✅ | 33333 | 0.0010% |
+| Antonio ✅ | 5040 | 0.3887% |
+| Griffin ✅ | 4499 | 0.4355% |
+| Tirilikalika Tirilikalako ✅ | 1349 | 1.45% |
+| Hydra Dragon Cannelloni ✅ | 1344 | 1.46% |
+| Dragon Cannelloni ✅ | 1000 | 1.96% |
+| Scarino Clownino ✅ | 850 | 2.30% |
+| Venuspino | 445 | 91.98% |
+| Rosey and Teddy | 380 | 0.0105% |
+| Los Sekolahs | 233.7 | 0.0105% |
 
 ### Пиратский — 69 B
-RTP **96.6%** · окуп **19.8%** · в среднем 66.7 B
+RTP **76.7%** · окуп **8.0%** · в среднем 52.9 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Tirilikalika Tirilikalako ✅ | 1349 | 0.00012% |
-| Rainbow Hammer ✅ | 433 | 1.23% |
-| Rico Dinero ✅ | 316.35 | 1.23% |
-| Quackini Snackini ✅ | 178 | 8.64% |
-| Capitano Moby ✅ | 95 | 8.64% |
-| Eviledon | 56 | 18.52% |
-| Los Primos | 50 | 24.69% |
-| Orcaledon | 30 | 37.04% |
+| Tirilikalika Tirilikalako ✅ | 1349 | 0.0010% |
+| Rainbow Hammer ✅ | 433 | 0.8548% |
+| Rico Dinero ✅ | 316.35 | 1.17% |
+| Quackini Snackini ✅ | 178 | 2.08% |
+| Capitano Moby ✅ | 95 | 3.90% |
+| Eviledon | 56 | 20.99% |
+| Los Primos | 50 | 25.14% |
+| Orcaledon | 30 | 45.87% |
 
 ### Мёдовый — 169 B
-RTP **72.6%** · окуп **13.0%** · в среднем 122.7 B
+RTP **77.0%** · окуп **8.0%** · в среднем 130.2 B
 
 | Брейнрот | Цена | Шанс |
 |---|---:|---:|
-| Pancake and Syrup ✅ | 939 | 0.0011% |
-| Bumbatron ✅ | 573 | 2.17% |
-| La Breakfast Combinasion ✅ | 249 | 10.87% |
-| Cooki and Milki | 125 | 13.04% |
-| Burguro and Fryuro | 103.5 | 21.74% |
-| Popuru and Fizzuru | 85 | 21.74% |
-| Fragola La La La | 85 | 10.87% |
-| Los Spaghettis | 85 | 19.57% |
+| Pancake and Syrup ✅ | 939 | 1.25% |
+| Bumbatron ✅ | 573 | 2.05% |
+| La Breakfast Combinasion ✅ | 249 | 4.71% |
+| Cooki and Milki | 125 | 32.86% |
+| Burguro and Fryuro | 103.5 | 20.00% |
+| Popuru and Fizzuru | 85 | 13.05% |
+| Fragola La La La | 85 | 13.05% |
+| Los Spaghettis | 85 | 13.05% |
 
 ## За тикеты
 
