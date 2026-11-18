@@ -1312,3 +1312,6 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (with fixed_chance); items whose brainrot isn't on production are skipped and counted. The automatic prod → test
   mirror is OFF since the same day (it wiped the owner's hours of test case setup); «Скопировать каталог с прода
   сейчас» still copies on purpose. `unmutateCases` is once-only again.
+- «Сундуки Сэмми» closed on production again (2026-11-18, the owner: «убери на проде сэмми сундуки»): Worker migration
+  `chests_off` takes "chests" out of `games_live` — hidden from the menu, new rounds `game_closed`, running ones finish;
+  admins and the test server still see it.
