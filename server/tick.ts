@@ -98,7 +98,9 @@ export async function runTick() {
     return n;
   });
   // Тест-сервер: production's catalog at every tick — every 5 minutes there (only when its version moved).
-  const mirror = isTestStage()
+  // 2026-11-18: the automatic mirror wiped the owner's hours of case setup on the test server — off; the admin's
+  // «Скопировать каталог с прода сейчас» button still copies on purpose.
+  const mirror = false && isTestStage()
     ? await job('mirror', async () => {
         const v = await mirrorCatalog();
         // Production's copies still carry production's prices: re-price them by this build's multipliers.
