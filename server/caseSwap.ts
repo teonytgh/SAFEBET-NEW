@@ -87,7 +87,8 @@ export async function unmutateCases(): Promise<number | null> {
     if (!lock[0]?.ok) return null;
     const { rows: st } = await c.query<{ value: unknown }>(`SELECT value FROM settings WHERE key = $1`, [UNMUTATE_KEY]);
     const v = st[0]?.value as { off?: boolean } | string | undefined;
-    if (v === 'tests' || (typeof v === 'object' && v?.off)) return null;
+    // 2026-11-18, the owner: it re-ran every minute and rewrote cases he was setting up by hand — once only again.
+    if (st.length && v !== null && v !== undefined) return null;
     const { rows: any } = await c.query(`SELECT 1 FROM case_items ci JOIN brainrots b ON b.id = ci.brainrot_id WHERE b.base_id IS NOT NULL LIMIT 1`);
     if (!any.length) return null;
     const { rows: pool } = await c.query<{ id: string; price: string }>(
