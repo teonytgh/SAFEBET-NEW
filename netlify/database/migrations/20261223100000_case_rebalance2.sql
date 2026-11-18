@@ -19,7 +19,7 @@ UPDATE case_items SET fixed_chance = 0.0116995879 WHERE case_id = 'case-mvl5jpvq
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvl5jpvq' AND brainrot_id = 'tirilikalika-tirilikalako';
 UPDATE case_items SET fixed_chance = 0.0207930598 WHERE case_id = 'case-mvl5jpvq' AND brainrot_id = 'quackini-snackini';
 UPDATE case_items SET fixed_chance = 0.0085477244 WHERE case_id = 'case-mvl5jpvq' AND brainrot_id = 'rainbow-hammer';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvl5l2cn', 'los-sekolahs') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvl5l2cn', 'los-sekolahs', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvl5l2cn') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'los-sekolahs') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0195919556 WHERE case_id = 'case-mvl5l2cn' AND brainrot_id = 'dragon-cannelloni';
 UPDATE case_items SET fixed_chance = 0.0043547356 WHERE case_id = 'case-mvl5l2cn' AND brainrot_id = 'griffin';
 UPDATE case_items SET fixed_chance = 0.0038872928 WHERE case_id = 'case-mvl5l2cn' AND brainrot_id = 'antonio';
@@ -30,7 +30,7 @@ UPDATE case_items SET fixed_chance = 0.0145233177 WHERE case_id = 'case-mvl5l2cn
 UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mvl5l2cn' AND brainrot_id = 'signore-carapace';
 UPDATE case_items SET fixed_chance = 0.0145773479 WHERE case_id = 'case-mvl5l2cn' AND brainrot_id = 'hydra-dragon-cannelloni';
 UPDATE case_items SET fixed_chance = 0.0001045236 WHERE case_id = 'case-mvl5l2cn' AND brainrot_id = 'los-sekolahs';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvl5lnnp', 'cupid-wings') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvl5lnnp', 'cupid-wings', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvl5lnnp') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'cupid-wings') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0001045240 WHERE case_id = 'case-mvl5lnnp' AND brainrot_id = 'money-money-reindeer';
 UPDATE case_items SET fixed_chance = 0.9197867103 WHERE case_id = 'case-mvl5lnnp' AND brainrot_id = 'santas-sleigh';
 UPDATE case_items SET fixed_chance = 0.0136682682 WHERE case_id = 'case-mvl5lnnp' AND brainrot_id = 'venuspino';
@@ -51,7 +51,7 @@ UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvl5mpf2
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvl5mpf2' AND brainrot_id = 'strawberry-elephant';
 UPDATE case_items SET fixed_chance = 0.1423802372 WHERE case_id = 'case-mvl5mpf2' AND brainrot_id = 'quackini-snackini';
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvl5mpf2' AND brainrot_id = 'meowl';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvl5qyni', 'kalika-bros') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvl5qyni', 'kalika-bros', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvl5qyni') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'kalika-bros') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.3078554834 WHERE case_id = 'case-mvl5qyni' AND brainrot_id = 'los-dragons';
 UPDATE case_items SET fixed_chance = 0.3019007519 WHERE case_id = 'case-mvl5qyni' AND brainrot_id = 'arco-dragon';
 UPDATE case_items SET fixed_chance = 0.0092365675 WHERE case_id = 'case-mvl5qyni' AND brainrot_id = 'signore-carapace';
@@ -80,8 +80,8 @@ UPDATE case_items SET fixed_chance = 0.0101430279 WHERE case_id = 'case-mvr3bk2f
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvr3bk2f' AND brainrot_id = 'scarino-clownino';
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvr3bk2f' AND brainrot_id = 'pancake-and-syrup';
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvr3bk2f' AND brainrot_id = 'hydra-dragon-cannelloni';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr3x50j', 'la-grande-combinasion') ON CONFLICT DO NOTHING;
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr3x50j', 'bacuru-and-egguru') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr3x50j', 'la-grande-combinasion', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr3x50j') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'la-grande-combinasion') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr3x50j', 'bacuru-and-egguru', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr3x50j') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'bacuru-and-egguru') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0001045237 WHERE case_id = 'case-mvr3x50j' AND brainrot_id = 'coins-1';
 UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mvr3x50j' AND brainrot_id = 'skibidi-toilet';
 UPDATE case_items SET fixed_chance = 0.0799840032 WHERE case_id = 'case-mvr3x50j' AND brainrot_id = 'cupid-wings';
@@ -89,8 +89,8 @@ UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mvr3x50j
 UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mvr3x50j' AND brainrot_id = 'meowl';
 UPDATE case_items SET fixed_chance = 0.0001045237 WHERE case_id = 'case-mvr3x50j' AND brainrot_id = 'la-grande-combinasion';
 UPDATE case_items SET fixed_chance = 0.9197769555 WHERE case_id = 'case-mvr3x50j' AND brainrot_id = 'bacuru-and-egguru';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr41577', 'tang-tang-keletang') ON CONFLICT DO NOTHING;
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr41577', 'candy-slap') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr41577', 'tang-tang-keletang', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr41577') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'tang-tang-keletang') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr41577', 'candy-slap', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr41577') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'candy-slap') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0001045237 WHERE case_id = 'case-mvr41577' AND brainrot_id = 'coins-1';
 UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mvr41577' AND brainrot_id = 'john-pork';
 UPDATE case_items SET fixed_chance = 0.0799840032 WHERE case_id = 'case-mvr41577' AND brainrot_id = 'pizza-and-ranch';
@@ -109,8 +109,8 @@ UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvtrq87p
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvtrq87p' AND brainrot_id = 'john-pork';
 UPDATE case_items SET fixed_chance = 0.0134702699 WHERE case_id = 'case-mvtrq87p' AND brainrot_id = 'sammyni-trackini';
 UPDATE case_items SET fixed_chance = 0.0060040695 WHERE case_id = 'case-mvtrq87p' AND brainrot_id = 'rainbow-hammer';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mw3tozdm', 'money-money-puggy') ON CONFLICT DO NOTHING;
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mw3tozdm', 'la-ginger-sekolah') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mw3tozdm', 'money-money-puggy', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mw3tozdm') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'money-money-puggy') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mw3tozdm', 'la-ginger-sekolah', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mw3tozdm') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'la-ginger-sekolah') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.6673789569 WHERE case_id = 'case-mw3tozdm' AND brainrot_id = 'tralaledon';
 UPDATE case_items SET fixed_chance = 0.0248426667 WHERE case_id = 'case-mw3tozdm' AND brainrot_id = 'bupin-bani';
 UPDATE case_items SET fixed_chance = 0.0196126316 WHERE case_id = 'case-mw3tozdm' AND brainrot_id = 'capitano-moby';
@@ -123,8 +123,8 @@ UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mw3tozdm
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mw3tozdm' AND brainrot_id = 'love-love-bear';
 UPDATE case_items SET fixed_chance = 0.0646493664 WHERE case_id = 'case-mw3tozdm' AND brainrot_id = 'money-money-puggy';
 UPDATE case_items SET fixed_chance = 0.2012650101 WHERE case_id = 'case-mw3tozdm' AND brainrot_id = 'la-ginger-sekolah';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mutant', 'ketchuru-and-musturu') ON CONFLICT DO NOTHING;
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mutant', 'orcaledon') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mutant', 'ketchuru-and-musturu', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mutant') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'ketchuru-and-musturu') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mutant', 'orcaledon', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mutant') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'orcaledon') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0115882205 WHERE case_id = 'case-mutant' AND brainrot_id = 'crystal-hammer';
 UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mutant' AND brainrot_id = 'puppetmaster';
 UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mutant' AND brainrot_id = 'cola-cat';
@@ -277,9 +277,9 @@ UPDATE case_items SET fixed_chance = 0.0219876291 WHERE case_id = 'case-mvl5i8ox
 UPDATE case_items SET fixed_chance = 0.0197730477 WHERE case_id = 'case-mvl5i8ox' AND brainrot_id = 'la-craft-machine';
 UPDATE case_items SET fixed_chance = 0.0154407508 WHERE case_id = 'case-mvl5i8ox' AND brainrot_id = 'quackini-snackini';
 UPDATE case_items SET fixed_chance = 0.0110379664 WHERE case_id = 'case-mvl5i8ox' AND brainrot_id = 'la-breakfast-combinasion';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvl5ivoq', 'la-craft-machine') ON CONFLICT DO NOTHING;
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvl5ivoq', 'la-breakfast-combinasion') ON CONFLICT DO NOTHING;
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvl5ivoq', 'los-hackers') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvl5ivoq', 'la-craft-machine', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvl5ivoq') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'la-craft-machine') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvl5ivoq', 'la-breakfast-combinasion', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvl5ivoq') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'la-breakfast-combinasion') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvl5ivoq', 'los-hackers', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvl5ivoq') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'los-hackers') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0106452681 WHERE case_id = 'case-mvl5ivoq' AND brainrot_id = 'la-casa-boo';
 UPDATE case_items SET fixed_chance = 0.0092890647 WHERE case_id = 'case-mvl5ivoq' AND brainrot_id = 'bumbatron';
 UPDATE case_items SET fixed_chance = 0.0053226341 WHERE case_id = 'case-mvl5ivoq' AND brainrot_id = 'dragon-cannelloni';
@@ -323,8 +323,8 @@ UPDATE case_items SET fixed_chance = 0.0140742606 WHERE case_id = 'case-mvr2ybf9
 UPDATE case_items SET fixed_chance = 0.0091788656 WHERE case_id = 'case-mvr2ybf9' AND brainrot_id = 'la-food-combinasion';
 UPDATE case_items SET fixed_chance = 0.0061192437 WHERE case_id = 'case-mvr2ybf9' AND brainrot_id = 'burguro-and-fryuro';
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvr2ybf9' AND brainrot_id = 'dragon-gingerini';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr3md82', 'la-breakfast-combinasion') ON CONFLICT DO NOTHING;
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr3md82', 'la-casa-boo') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr3md82', 'la-breakfast-combinasion', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr3md82') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'la-breakfast-combinasion') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr3md82', 'la-casa-boo', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr3md82') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'la-casa-boo') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0178894925 WHERE case_id = 'case-mvr3md82' AND brainrot_id = 'pancake-and-syrup';
 UPDATE case_items SET fixed_chance = 0.0167982335 WHERE case_id = 'case-mvr3md82' AND brainrot_id = 'dragon-cannelloni';
 UPDATE case_items SET fixed_chance = 0.0124986856 WHERE case_id = 'case-mvr3md82' AND brainrot_id = 'hydra-dragon-cannelloni';
@@ -337,8 +337,8 @@ UPDATE case_items SET fixed_chance = 0.0124523599 WHERE case_id = 'case-mvr3md82
 UPDATE case_items SET fixed_chance = 0.0077656351 WHERE case_id = 'case-mvr3md82' AND brainrot_id = 'fishino-clownino';
 UPDATE case_items SET fixed_chance = 0.0001045236 WHERE case_id = 'case-mvr3md82' AND brainrot_id = 'la-breakfast-combinasion';
 UPDATE case_items SET fixed_chance = 0.0001045236 WHERE case_id = 'case-mvr3md82' AND brainrot_id = 'la-casa-boo';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr3z2xk', 'tang-tang-keletang') ON CONFLICT DO NOTHING;
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr3z2xk', 'candy-slap') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr3z2xk', 'tang-tang-keletang', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr3z2xk') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'tang-tang-keletang') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr3z2xk', 'candy-slap', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr3z2xk') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'candy-slap') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0001045237 WHERE case_id = 'case-mvr3z2xk' AND brainrot_id = 'coins-1';
 UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mvr3z2xk' AND brainrot_id = 'meowl';
 UPDATE case_items SET fixed_chance = 0.0799840032 WHERE case_id = 'case-mvr3z2xk' AND brainrot_id = 'pizza-and-ranch';
@@ -346,8 +346,8 @@ UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mvr3z2xk
 UPDATE case_items SET fixed_chance = 0.0000099980 WHERE case_id = 'case-mvr3z2xk' AND brainrot_id = 'polaroidini';
 UPDATE case_items SET fixed_chance = 0.0001045237 WHERE case_id = 'case-mvr3z2xk' AND brainrot_id = 'tang-tang-keletang';
 UPDATE case_items SET fixed_chance = 0.9197769555 WHERE case_id = 'case-mvr3z2xk' AND brainrot_id = 'candy-slap';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr434v2', 'esok-sekolah') ON CONFLICT DO NOTHING;
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvr434v2', 'money-money-puggy') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr434v2', 'esok-sekolah', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr434v2') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'esok-sekolah') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvr434v2', 'money-money-puggy', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvr434v2') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'money-money-puggy') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0334260871 WHERE case_id = 'case-mvr434v2' AND brainrot_id = 'coins-1';
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvr434v2' AND brainrot_id = 'strawberry-elephant';
 UPDATE case_items SET fixed_chance = 0.0800000000 WHERE case_id = 'case-mvr434v2' AND brainrot_id = 'cooki-and-milki';
@@ -355,7 +355,7 @@ UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvr434v2
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mvr434v2' AND brainrot_id = 'polaroidini';
 UPDATE case_items SET fixed_chance = 0.1668602957 WHERE case_id = 'case-mvr434v2' AND brainrot_id = 'esok-sekolah';
 UPDATE case_items SET fixed_chance = 0.7196836172 WHERE case_id = 'case-mvr434v2' AND brainrot_id = 'money-money-puggy';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mvtrzzye', 'tralaledon') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mvtrzzye', 'tralaledon', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mvtrzzye') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'tralaledon') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0360973871 WHERE case_id = 'case-mvtrzzye' AND brainrot_id = 'popuru-and-fizzuru';
 UPDATE case_items SET fixed_chance = 0.8755599954 WHERE case_id = 'case-mvtrzzye' AND brainrot_id = 'sammyni-fatini';
 UPDATE case_items SET fixed_chance = 0.0226943668 WHERE case_id = 'case-mvtrzzye' AND brainrot_id = 'rubrikiko';
@@ -437,7 +437,7 @@ UPDATE case_items SET fixed_chance = 0.0216646126 WHERE case_id = 'case-baron' A
 UPDATE case_items SET fixed_chance = 0.0140626620 WHERE case_id = 'case-baron' AND brainrot_id = 'dragon-skeletonini';
 UPDATE case_items SET fixed_chance = 0.0087282858 WHERE case_id = 'case-baron' AND brainrot_id = 'plant-bros';
 UPDATE case_items SET fixed_chance = 0.0059295745 WHERE case_id = 'case-baron' AND brainrot_id = 'meowl';
-INSERT INTO case_items (case_id, brainrot_id) VALUES ('case-mw3tb3wr', 'los-hackers') ON CONFLICT DO NOTHING;
+INSERT INTO case_items (case_id, brainrot_id, weight) SELECT 'case-mw3tb3wr', 'los-hackers', 1 WHERE EXISTS (SELECT 1 FROM cases WHERE id = 'case-mw3tb3wr') AND EXISTS (SELECT 1 FROM brainrots WHERE id = 'los-hackers') ON CONFLICT DO NOTHING;
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mw3tb3wr' AND brainrot_id = 'meowl';
 UPDATE case_items SET fixed_chance = 0.0000100000 WHERE case_id = 'case-mw3tb3wr' AND brainrot_id = 'plant-bros';
 UPDATE case_items SET fixed_chance = 0.0022823063 WHERE case_id = 'case-mw3tb3wr' AND brainrot_id = 'love-love-bear';
