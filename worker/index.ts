@@ -123,6 +123,24 @@ async function runOnce<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>,
     connected = true;
   });
   pool.on('error', () => {}); // an idle client's late socket error must not crash the isolate
+  // pg's own connectionTimeoutMillis doesn't fire on Workers sockets: every new connection races our own timer
+  // (lazily — requests that never touch the database, like pictures, open none).
+  const connect = pool.connect.bind(pool) as () => Promise<pg.PoolClient>;
+  type Done = (err?: Error) => void;
+  type Cb = (err: Error | undefined, client?: pg.PoolClient, done?: Done) => void;
+  (pool as unknown as { connect: (cb?: Cb) => Promise<pg.PoolClient> | undefined }).connect = (cb?: Cb) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const p = Promise.race([
+      connect(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout exceeded when trying to connect')), CONNECT_TIMEOUT_MS);
+      }),
+    ]).finally(() => clearTimeout(timer));
+    if (!cb) return p;
+    // pool.query() uses the callback form
+    p.then((c) => cb(undefined, c, (err?: Error) => c.release(err)), (e) => cb(e as Error));
+    return undefined;
+  };
   const db = <R>(f: () => Promise<R>) => runWithPool((timing ? timed(pool, timing) : pool) as unknown as PoolLike, f);
   const scoped = await withLiveScope(() => db(fn)).catch(async (e) => {
     await pool.end().catch(() => {});
