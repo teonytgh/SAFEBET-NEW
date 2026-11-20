@@ -1331,3 +1331,12 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (`pin_setup` / `pin_required`). 3 wrong tries in a row: an admin loses the `admins` row, a media partner `media_platform`
   (PIN cleared, `admin_log` 'pin_strip', owners told in the bot); owners are never stripped — paused 15 min (`pin_locked`).
   Owners «Сбросить PIN» on the admin player card (`POST /api/admin/users/:id/pin/reset`). Tests: `PIN_CHECK=off`, own test.
+  PIN extras (same day, the owner; Worker migration `pin_extra`: users.pin_ips|pin_word_hash|pin_hint): «Не спрашивать на
+  этом устройстве 30 дней» (checkbox on the keypad, remembered per device; or the panel's «Настройки PIN-кода» card) = a
+  device unlock `d.…` (HMAC, 30 days, dies with a new PIN) kept in localStorage `brainrotcrash:pin-device`, sent as
+  `x-pin`; session unlocks are `s.…`. «Разрешённые IP» (≤ 10, `cf-connecting-ip`, «Добавить мой IP») skip the PIN.
+  «Ключевое слово» + hint (optional, asked after the PIN is set, changeable in the card; stored hashed, compared without
+  case/extra spaces, the hint may not contain the word): «Забыл PIN» shows the hint, the right word clears the PIN and the
+  keypad asks for a new one; a wrong word counts as a wrong PIN (same 3 tries). The card sits under the unlocked panel
+  (`PinSettingsCard`); `/api/pin/settings|ips|word|device` need the panel unlocked.
+

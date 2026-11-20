@@ -46,7 +46,7 @@ function spamGuard() {
 }
 
 /** Every call is signed with Telegram's initData; ban/maintenance answers switch the whole app to a gate screen. */
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; pin?: string } = {}): Promise<T> {
   const initData = getInitData();
   if (!initData) throw new ApiError(401, 'no_telegram', 'Открой приложение через Telegram', {});
   const method = init.method ?? (init.body === undefined ? 'GET' : 'POST');
@@ -60,7 +60,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
         headers: {
           authorization: `tma ${initData}`,
           'content-type': 'application/json',
-          ...(pinStore.get().token ? { 'x-pin': pinStore.get().token! } : {}),
+          ...((init.pin ?? pinStore.get().token) ? { 'x-pin': (init.pin ?? pinStore.get().token)! } : {}),
         },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
       }));

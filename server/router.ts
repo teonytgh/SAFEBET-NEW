@@ -1,4 +1,4 @@
-import { assertPin, pinStatus, resetPin, setPin, verifyPin } from './pin';
+import { assertPin, clientIp, deviceToken, pinSettings, pinStatus, recoverPin, resetPin, setPin, setPinIps, setPinWord, verifyPin } from './pin';
 import * as fair from './fair';
 import { setPrivacy } from './players';
 import * as league from './mediaLeague';
@@ -68,12 +68,17 @@ interface Route {
   access: Access;
   /** Return the fresh player state alongside the result so the client can update in one round trip. */
   withMe?: boolean;
-  handler: (ctx: { v: Viewer; body: Body; params: Record<string, string>; url: URL }) => Promise<unknown>;
+  handler: (ctx: { v: Viewer; body: Body; params: Record<string, string>; url: URL; req: Request }) => Promise<unknown>;
 }
 
 const routes: Route[] = [
   { method: 'GET', path: '/api/me', access: 'user', handler: ({ v }) => buildMe(v) },
-  { method: 'GET', path: '/api/pin', access: 'user', handler: ({ v }) => pinStatus(v) },
+  { method: 'GET', path: '/api/pin', access: 'user', handler: ({ v, req }) => pinStatus(v, req.headers.get('x-pin'), clientIp(req)) },
+  { method: 'POST', path: '/api/pin/device', access: 'user', handler: ({ v, req }) => deviceToken(v, req.headers.get('x-pin'), clientIp(req)) },
+  { method: 'POST', path: '/api/pin/recover', access: 'user', handler: ({ v, body }) => recoverPin(v, body) },
+  { method: 'GET', path: '/api/pin/settings', access: 'user', handler: ({ v, req }) => pinSettings(v, req.headers.get('x-pin'), clientIp(req)) },
+  { method: 'POST', path: '/api/pin/ips', access: 'user', handler: ({ v, body, req }) => setPinIps(v, body, req.headers.get('x-pin'), clientIp(req)) },
+  { method: 'POST', path: '/api/pin/word', access: 'user', handler: ({ v, body, req }) => setPinWord(v, body, req.headers.get('x-pin'), clientIp(req)) },
   { method: 'POST', path: '/api/pin/set', access: 'user', handler: ({ v, body }) => setPin(v, body) },
   { method: 'POST', path: '/api/pin/verify', access: 'user', handler: ({ v, body }) => verifyPin(v, body) },
   { method: 'POST', path: '/api/admin/users/:id/pin/reset', access: 'admin', handler: ({ v, params }) => resetPin(v, Number(params.id)) },
@@ -498,8 +503,8 @@ export async function handle(req: Request): Promise<Response> {
     if (route.access === 'admin' && !v.isAdmin) throw forbidden();
     // A frozen admin keeps the account but not the panel (owners can't be punished).
     if (route.access === 'admin' && v.frozen && !v.isOwner) throw forbidden('Аккаунт заморожен — админка недоступна');
-    if (route.access === 'admin' || url.pathname.startsWith('/api/media')) await assertPin(v, req.headers.get('x-pin'));
-    const result = await route.handler({ v, body, params, url });
+    if (route.access === 'admin' || url.pathname.startsWith('/api/media')) await assertPin(v, req.headers.get('x-pin'), clientIp(req));
+    const result = await route.handler({ v, body, params, url, req });
     // Any admin edit can change what players see (names, prices, chances, cases, themes): refresh every open app.
     if (route.access === 'admin' && req.method !== 'GET') {
       await bumpCatalogVersion();

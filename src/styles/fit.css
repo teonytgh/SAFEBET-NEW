@@ -64,3 +64,13 @@ body {
 .pin-gate__pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; }
 .pin-gate__key { height: 64px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 24px; font-weight: 700; touch-action: manipulation; }
 .pin-gate__key:active { transform: scale(0.94); }
+.pin-gate { overflow-y: auto; }
+.pin-gate__remember { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+.pin-gate__row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.pin-form { display: flex; flex-direction: column; gap: 10px; width: min(340px, 100%); align-items: stretch; }
+.pin-card { margin: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.pin-card__head { width: 100%; display: flex; justify-content: space-between; padding: 12px 14px; background: none; border: 0; color: var(--text); font-weight: 700; }
+.pin-card__body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
+.pin-card__body h3 { margin: 6px 0 0; font-size: 14px; }
+.pin-card__ip { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.pin-card__ip .input { flex: 1; min-width: 0; }

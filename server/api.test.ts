@@ -4882,6 +4882,28 @@ describe('PIN for staff and media', () => {
       expect((await call(OWNER, 'POST', '/api/pin/verify', { pin: '0000' })).data.error).toBe('pin_locked');
       expect((await call(OWNER, 'POST', '/api/pin/verify', { pin: '4321' })).data.error).toBe('pin_locked');
       expect((await call(OWNER, 'GET', '/api/me')).data.user.isOwner).toBe(true);
+
+      // Remember this device, trusted IPs, the recovery keyword.
+      const M = 900_000_102;
+      await ok(M, 'GET', '/api/me');
+      await pool.query(`UPDATE users SET media_platform = 'youtube', terms_version = 99 WHERE id = $1`, [M]);
+      const asM = (path: string, h: Record<string, string> = {}, body?: unknown) =>
+        handle(new Request(`http://local${path}`, {
+          method: body === undefined ? 'GET' : 'POST',
+          headers: { authorization: `tma ${initData(M, 'u')}`, 'content-type': 'application/json', ...h },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        })).then(async (r) => ({ status: r.status, data: await r.json() }));
+      expect((await call(M, 'POST', '/api/pin/set', { pin: '1111', confirm: '1111', word: 'птичка', hint: 'мама птичка' })).data.error).toBe('hint_has_word');
+      const set = await ok(M, 'POST', '/api/pin/set', { pin: '1111', confirm: '1111', word: 'Мама Птичка', hint: 'летает', remember: true });
+      expect(set.device).toMatch(/^d\./);
+      expect((await asM('/api/pin', { 'x-pin': set.device })).data.unlocked).toBe(true);
+      expect((await asM('/api/media', { 'x-pin': 'garbage' })).data.error).toBe('pin_required');
+      expect((await asM('/api/pin/ips', { 'x-pin': set.token }, { ips: ['10.1.2.3'] })).status).toBe(200);
+      expect((await asM('/api/pin', { 'cf-connecting-ip': '10.1.2.3' })).data.unlocked).toBe(true);
+      expect((await asM('/api/pin', { 'cf-connecting-ip': '10.1.2.4' })).data).toMatchObject({ unlocked: false, hint: 'летает', hasWord: true });
+      expect((await call(M, 'POST', '/api/pin/recover', { word: 'кошка' })).data.left).toBe(2);
+      expect((await call(M, 'POST', '/api/pin/recover', { word: '  мама   птичка ' })).status).toBe(200);
+      expect((await asM('/api/pin', { 'x-pin': set.device })).data).toMatchObject({ set: false, unlocked: false });
     } finally {
       process.env.PIN_CHECK = 'off';
       await pool.query(`UPDATE users SET pin_hash = NULL, pin_set_at = NULL, pin_fails = 0, pin_locked_until = NULL`);

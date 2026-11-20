@@ -103,6 +103,7 @@ import m99 from '../netlify/database/migrations/20261221100000_chests_off.sql';
 import m100 from '../netlify/database/migrations/20261222100000_case_rebalance.sql';
 import m101 from '../netlify/database/migrations/20261223100000_case_rebalance2.sql';
 import m102 from '../netlify/database/migrations/20261224100000_pin.sql';
+import m103 from '../netlify/database/migrations/20261225100000_pin_extra.sql';
 
 export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261017150000_schema.sql', sql: m0 },
@@ -208,4 +209,5 @@ export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261222100000_case_rebalance.sql', sql: m100 },
   { name: '20261223100000_case_rebalance2.sql', sql: m101 },
   { name: '20261224100000_pin.sql', sql: m102 },
+  { name: '20261225100000_pin_extra.sql', sql: m103 },
 ];
