@@ -154,7 +154,13 @@ function Page({ route }: { route: RouteState }) {
     case 'case':
       return route.param ? <CasePage id={route.param} /> : <Home />;
     case 'admin':
-      return me.user.isAdmin ? <Admin section={route.param} /> : <Home />;
+      return me.user.isAdmin ? (
+        <PinGate needed>
+          <Admin section={route.param} />
+        </PinGate>
+      ) : (
+        <Home />
+      );
     case 'battle':
       return <Battles key={route.param ?? 'lobby'} id={route.param} />;
     case 'quests':
@@ -177,7 +183,11 @@ function Page({ route }: { route: RouteState }) {
     case 'referrals':
       return <Referrals />;
     case 'media':
-      return <Media />;
+      return (
+        <PinGate needed>
+          <Media />
+        </PinGate>
+      );
     case 'faq':
       return <Faq />;
   }
@@ -318,10 +328,5 @@ export function App() {
   if (!me.data || !catalog.data) return <SplashScreen />;
   // 18+: confirm the age and accept the documents first (the server refuses to play without it too).
   if (!me.data.user.termsOk) return <ConsentScreen />;
-  const u = me.data.user as { isAdmin?: boolean; isOwner?: boolean; media?: string | null };
-  return (
-    <PinGate needed={!!(u.isAdmin || u.isOwner || u.media)} onStripped={() => void me.refetch()}>
-      <Shell />
-    </PinGate>
-  );
+  return <Shell />;
 }

@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, errorMessage, pinStore, usePin } from '../api/client';
 import { BrandMark } from './Logo';
 import { haptic } from '../lib/telegram';
+import { navigate } from '../lib/router';
+import { meQuery, queryClient } from '../api/queries';
 
 interface PinStatus { required: boolean; set: boolean; lockedUntil: number | null }
 
 /**
- * Admins, owners and media partners enter a 4-digit PIN before the app opens (set once, typed twice).
+ * Admins, owners and media partners enter a 4-digit PIN when they open the admin or media panel (set once, typed twice).
  * The unlock lives in memory only: minimising the mini app asks for it again. 3 wrong tries strip the
  * admin / media role (owners are only paused for 15 minutes) — the server decides, this is the keypad.
  */
-export function PinGate({ needed, onStripped, children }: { needed: boolean; onStripped: () => void; children: React.ReactNode }) {
+export function PinGate({ needed, children }: { needed: boolean; children: React.ReactNode }) {
   const { token } = usePin();
   const [status, setStatus] = useState<PinStatus | null>(null);
   const [first, setFirst] = useState<string | null>(null);
@@ -59,7 +61,10 @@ export function PinGate({ needed, onStripped, children }: { needed: boolean; onS
       setDigits('');
       if (setting) setFirst(null);
       setMsg(errorMessage(e));
-      if (e instanceof ApiError && e.code === 'pin_stripped') onStripped();
+      if (e instanceof ApiError && e.code === 'pin_stripped') {
+        void queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
+        navigate('home');
+      }
     } finally {
       setBusy(false);
     }
@@ -97,6 +102,9 @@ export function PinGate({ needed, onStripped, children }: { needed: boolean; onS
           ),
         )}
       </div>
+      <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigate('home')}>
+        Назад
+      </button>
     </div>
   );
 }

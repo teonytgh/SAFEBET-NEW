@@ -1325,8 +1325,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   (Пасхальный, Скибиди, Порк, Меовл, Слон, Мутантный, Старт Колор, Призрачный, …). RTP now ≈ 57–89 %.
 - PIN for staff and media (2026-11-20, the owner: «пин-код для медиек и админов… свернул — заново… 3 неверных — снять, кроме
   владельцев»; Worker migration `pin`: users.pin_hash|pin_set_at|pin_fails|pin_locked_until; `server/pin.ts`, `shared/pin.ts`,
-  `PinGate.tsx` around the whole app). Owners, admins and media partners set a 4-digit PIN once (typed twice), then type it
-  at every app start; the unlock token (`x-pin`, HMAC, 12 h, dies with a new PIN) lives in memory only and is dropped on
+  `PinGate.tsx` around the admin and media pages only — the owner: «когда заходил внутрь панели»). Owners, admins and media
+  partners set a 4-digit PIN once (typed twice), then type it on entering the panel («Назад» leads home); the unlock token (`x-pin`, HMAC, 12 h, dies with a new PIN) lives in memory only and is dropped on
   `visibilitychange` → hidden, so a minimised mini app asks again. Admin routes and `/api/media*` refuse without it
   (`pin_setup` / `pin_required`). 3 wrong tries in a row: an admin loses the `admins` row, a media partner `media_platform`
   (PIN cleared, `admin_log` 'pin_strip', owners told in the bot); owners are never stripped — paused 15 min (`pin_locked`).
