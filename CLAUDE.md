@@ -1346,3 +1346,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   slowest query ~0.5 s). `run` in worker/index.ts now gives a connection 3 s (`connectionTimeoutMillis`) and starts the
   request over with a fresh pool up to 3 times — only when the pool never connected (`NotConnected`), so nothing ran in
   the database. Diagnose next time with `npx wrangler tail safebet --format json` + the GraphQL hourly wall-time quantiles.
+  The retry alone didn't help: when a connect failed, all 3 tries failed. What fixed it: `placement` in wrangler.jsonc
+  switched from `{ "region": "aws:eu-west-1" }` to `{ "mode": "off" }` — the Worker now connects from the colo near the
+  player instead of the placement host in Ireland (whose route to the pooler was broken). Right after: 103 requests,
+  0 errors, p50 0.58 s / p90 1.8 s (was 20 s hangs, ~20 % 500s). Normal requests are a bit slower (farther from the DB);
+  try putting the region back once the route recovers.
+
