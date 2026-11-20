@@ -94,7 +94,11 @@ async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>, tim
     try {
       return await runOnce(env, ctx, fn, timing);
     } catch (e) {
-      if (!(e instanceof NotConnected) || attempt >= CONNECT_ATTEMPTS) throw e instanceof NotConnected ? e.cause : e;
+      if (!(e instanceof NotConnected)) throw e;
+      if (attempt >= CONNECT_ATTEMPTS) {
+        if (e.hasResult) return e.result as T; // the request's own answer (a 500 from handle)
+        throw e.cause;
+      }
       console.warn('db connect retry', attempt, String(e.cause));
     }
   }
@@ -105,7 +109,11 @@ const CONNECT_TIMEOUT_MS = 3_000;
 
 /** The pool never got a connection: the request did nothing in the database and can be run again. */
 class NotConnected extends Error {
-  constructor(public override cause: unknown) {
+  constructor(
+    public override cause: unknown,
+    public hasResult = false,
+    public result?: unknown,
+  ) {
     super('not connected');
   }
 }
@@ -119,6 +127,7 @@ async function runOnce<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>,
       : { connectionString: env.HYPERDRIVE?.connectionString, max: 4, connectionTimeoutMillis: CONNECT_TIMEOUT_MS },
   );
   let connected = false;
+  let connectFailed = false;
   pool.on('connect', () => {
     connected = true;
   });
@@ -136,16 +145,26 @@ async function runOnce<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>,
         timer = setTimeout(() => reject(new Error('timeout exceeded when trying to connect')), CONNECT_TIMEOUT_MS);
       }),
     ]).finally(() => clearTimeout(timer));
+    p.catch(() => {
+      connectFailed = true;
+    });
     if (!cb) return p;
     // pool.query() uses the callback form
     p.then((c) => cb(undefined, c, (err?: Error) => c.release(err)), (e) => cb(e as Error));
     return undefined;
   };
   const db = <R>(f: () => Promise<R>) => runWithPool((timing ? timed(pool, timing) : pool) as unknown as PoolLike, f);
-  const scoped = await withLiveScope(() => db(fn)).catch(async (e) => {
-    await pool.end().catch(() => {});
+  const scoped = await withLiveScope(() => db(fn)).catch((e) => {
+    // Never wait for a hung connect to close: end the pool in the background.
+    pool.end().catch(() => {});
     throw !connected && connectFailure(e) ? new NotConnected(e) : e;
   });
+  // handle() turns errors into a 500 answer, so look at the pool itself: it never reached the database and a connect
+  // failed → nothing happened there, run the request again.
+  if (!connected && connectFailed) {
+    pool.end().catch(() => {});
+    throw new NotConnected(new Error('db connect failed'), true, scoped.result);
+  }
   ctx.waitUntil(
     (async () => {
       const publish = (pushes: LivePush[]) => (pushes.length ? hub(env).publish(pushes) : Promise.resolve());
