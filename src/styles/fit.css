@@ -51,3 +51,16 @@ body {
     display: none;
   }
 }
+
+/* PIN gate (admins, owners, media) */
+.pin-gate { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px 16px; background: var(--bg); color: var(--text); text-align: center; }
+.pin-gate .brand-mark, .pin-gate img { width: 56px; height: auto; }
+.pin-gate__title { font-size: 22px; margin: 4px 0 0; }
+.pin-gate__hint { max-width: 300px; color: var(--muted); font-size: 13px; margin: 0; }
+.pin-gate__dots { display: flex; gap: 14px; margin: 10px 0 2px; }
+.pin-gate__dots span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); }
+.pin-gate__dots span.on { background: var(--accent); }
+.pin-gate__msg { min-height: 18px; color: var(--red, #ef4444); font-size: 13px; margin: 0; }
+.pin-gate__pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; }
+.pin-gate__key { height: 64px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 24px; font-weight: 700; touch-action: manipulation; }
+.pin-gate__key:active { transform: scale(0.94); }

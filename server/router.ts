@@ -1,3 +1,4 @@
+import { assertPin, pinStatus, resetPin, setPin, verifyPin } from './pin';
 import * as fair from './fair';
 import { setPrivacy } from './players';
 import * as league from './mediaLeague';
@@ -72,6 +73,10 @@ interface Route {
 
 const routes: Route[] = [
   { method: 'GET', path: '/api/me', access: 'user', handler: ({ v }) => buildMe(v) },
+  { method: 'GET', path: '/api/pin', access: 'user', handler: ({ v }) => pinStatus(v) },
+  { method: 'POST', path: '/api/pin/set', access: 'user', handler: ({ v, body }) => setPin(v, body) },
+  { method: 'POST', path: '/api/pin/verify', access: 'user', handler: ({ v, body }) => verifyPin(v, body) },
+  { method: 'POST', path: '/api/admin/users/:id/pin/reset', access: 'admin', handler: ({ v, params }) => resetPin(v, Number(params.id)) },
   // A pass for the live-updates WebSocket (/api/live, served by the Worker).
   { method: 'GET', path: '/api/live/ticket', access: 'user', handler: async ({ v }) => {
     // Only the Cloudflare Worker serves the socket; elsewhere (local dev) the app keeps polling.
@@ -493,6 +498,7 @@ export async function handle(req: Request): Promise<Response> {
     if (route.access === 'admin' && !v.isAdmin) throw forbidden();
     // A frozen admin keeps the account but not the panel (owners can't be punished).
     if (route.access === 'admin' && v.frozen && !v.isOwner) throw forbidden('Аккаунт заморожен — админка недоступна');
+    if (route.access === 'admin' || url.pathname.startsWith('/api/media')) await assertPin(v, req.headers.get('x-pin'));
     const result = await route.handler({ v, body, params, url });
     // Any admin edit can change what players see (names, prices, chances, cases, themes): refresh every open app.
     if (route.access === 'admin' && req.method !== 'GET') {

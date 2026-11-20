@@ -18,6 +18,11 @@ export type Gate =
   | { kind: 'maintenance'; message: string };
 
 const gate = createStore<Gate>({ kind: 'ok' });
+
+/** PIN unlock token (admins, owners, media): memory only, dropped when the app is minimised. */
+export const pinStore = createStore<{ token: string | null }>({ token: null });
+export const usePin = () => useStore(pinStore);
+
 export const useGate = () => useStore(gate);
 
 /** Answers index.html started before the JS arrived (the profile and the catalog), each used once. */
@@ -52,7 +57,11 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       (method === 'GET' ? await bootResponse(path)?.catch(() => null) : null) ??
       (await fetch(path, {
         method,
-        headers: { authorization: `tma ${initData}`, 'content-type': 'application/json' },
+        headers: {
+          authorization: `tma ${initData}`,
+          'content-type': 'application/json',
+          ...(pinStore.get().token ? { 'x-pin': pinStore.get().token! } : {}),
+        },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
       }));
   } catch {
@@ -68,6 +77,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     const code = String(data.error ?? 'error');
     if (code === 'banned') gate.set(() => ({ kind: 'banned', until: (data.until as number) ?? null, reason: (data.reason as string) ?? null }));
     if (code === 'maintenance') gate.set(() => ({ kind: 'maintenance', message: String(data.message ?? '') }));
+    if (code === 'pin_required' || code === 'pin_setup' || code === 'pin_stripped') pinStore.set(() => ({ token: null }));
     throw new ApiError(res.status, code, String(data.message ?? 'Что-то пошло не так'), data);
   }
   gate.set((g) => (g.kind === 'ok' ? g : { kind: 'ok' }));

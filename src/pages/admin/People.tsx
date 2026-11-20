@@ -362,6 +362,18 @@ function ClearDemo({ userId, demo }: { userId: number; demo: number }) {
   );
 }
 
+/** «Сбросить PIN» (owners only): a forgotten PIN — the admin / media sets a new one on the next start. */
+function ResetPin({ userId }: { userId: number }) {
+  const reset = useAdminAction(() => adminApi(`/users/${userId}/pin/reset`, 'POST'), { success: () => 'PIN сброшен — задаст новый при входе' });
+  return (
+    <Field label="PIN-код" hint="Для админов и медиа. Сбрось, если человек забыл PIN.">
+      <ConfirmButton className="btn btn--ghost btn--sm" disabled={reset.isPending} onConfirm={() => reset.mutate(undefined)}>
+        Сбросить PIN
+      </ConfirmButton>
+    </Field>
+  );
+}
+
 /** «Снять отыгрыш» (owners only): the player may withdraw at once; the server logs what was left. */
 function ClearWager({ userId, left }: { userId: number; left: number }) {
   const clear = useAdminAction(() => adminApi<{ cleared: number }>(`/users/${userId}/wager/clear`, 'POST'), {
@@ -460,6 +472,7 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
           <RefCodeField userId={d.user.id} />
           <ClearDemo userId={d.user.id} demo={d.user.demoBalance ?? 0} />
           {me.user.isOwner && d.user.wager.left > 0 && <ClearWager userId={d.user.id} left={d.user.wager.left} />}
+          {me.user.isOwner && <ResetPin userId={d.user.id} />}
           {me.user.isOwner && <AuditBlock key={d.user.id} userId={d.user.id} />}
           <div className="abuttons">
             <button

@@ -18,6 +18,7 @@ import { steelSkin } from './lib/season';
 import { Toaster } from './components/Toaster';
 import { EventsHud, SnapOverlay } from './components/Events';
 import { ConsentScreen } from './components/Consent';
+import { PinGate } from './components/PinGate';
 import { TacosRain } from './components/TacosRain';
 import { AutumnLeaves } from './components/AutumnLeaves';
 import { WinterSnow } from './components/WinterSnow';
@@ -317,5 +318,10 @@ export function App() {
   if (!me.data || !catalog.data) return <SplashScreen />;
   // 18+: confirm the age and accept the documents first (the server refuses to play without it too).
   if (!me.data.user.termsOk) return <ConsentScreen />;
-  return <Shell />;
+  const u = me.data.user as { isAdmin?: boolean; isOwner?: boolean; media?: string | null };
+  return (
+    <PinGate needed={!!(u.isAdmin || u.isOwner || u.media)} onStripped={() => void me.refetch()}>
+      <Shell />
+    </PinGate>
+  );
 }

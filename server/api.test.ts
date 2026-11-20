@@ -48,6 +48,7 @@ import { MINES_RTP, MINES_TILES, clearChance, minesFromDigests, minesMessage, mi
 
 // Anti-spam is off for the suite (it fires requests back to back on purpose); its own test switches it on.
 process.env.RATE_LIMIT = 'off';
+process.env.PIN_CHECK = 'off';
 
 // The tests bring their own two owners, whoever owns the real site (OWNER_IDS in env.ts).
 vi.mock('./env', async (importOriginal) => {
@@ -4851,4 +4852,39 @@ describe('2026-11-14: «Сундуки Сэмми»', () => {
     expect(boom.result).toMatchObject({ trapped: true, run: { status: 'busted' } });
   }, 30_000);
 
+});
+
+describe('PIN for staff and media', () => {
+  it('sets, asks, strips an admin after 3 wrong tries, only pauses an owner', async () => {
+    process.env.PIN_CHECK = 'on';
+    try {
+      const AD = 900_000_101;
+      await ok(AD, 'GET', '/api/me');
+      await pool.query('INSERT INTO admins (user_id, added_by) VALUES ($1, $2) ON CONFLICT DO NOTHING', [AD, OWNER]);
+      await pool.query(`UPDATE users SET media_platform = 'youtube', terms_version = 99 WHERE id = $1`, [AD]);
+      expect((await call(AD, 'GET', '/api/admin/stats')).data.error).toBe('pin_setup');
+      expect((await call(AD, 'POST', '/api/pin/set', { pin: '1234', confirm: '1235' })).data.error).toBe('pin_mismatch');
+      const { token } = await ok(AD, 'POST', '/api/pin/set', { pin: '1234', confirm: '1234' });
+      const withPin = await handle(new Request('http://local/api/admin/stats', { headers: { authorization: `tma ${initData(AD, 'u')}`, 'x-pin': token } }));
+      expect(withPin.status).toBe(200);
+      expect((await call(AD, 'GET', '/api/admin/stats')).data.error).toBe('pin_required');
+      expect((await call(AD, 'POST', '/api/pin/verify', { pin: '0000' })).data.left).toBe(2);
+      expect((await call(AD, 'POST', '/api/pin/verify', { pin: '1234' })).status).toBe(200);
+      for (const left of [2, 1]) expect((await call(AD, 'POST', '/api/pin/verify', { pin: '0000' })).data.left).toBe(left);
+      expect((await call(AD, 'POST', '/api/pin/verify', { pin: '0000' })).data.error).toBe('pin_stripped');
+      const { rows } = await pool.query(`SELECT media_platform, pin_hash, EXISTS (SELECT 1 FROM admins WHERE user_id = $1) AS adm FROM users WHERE id = $1`, [AD]);
+      expect(rows[0]).toMatchObject({ media_platform: null, pin_hash: null, adm: false });
+
+      await pool.query(`UPDATE users SET pin_hash = NULL, pin_set_at = NULL, pin_fails = 0, pin_locked_until = NULL WHERE id = $1`, [OWNER]);
+      await ok(OWNER, 'POST', '/api/pin/set', { pin: '4321', confirm: '4321' });
+      await call(OWNER, 'POST', '/api/pin/verify', { pin: '0000' });
+      await call(OWNER, 'POST', '/api/pin/verify', { pin: '0000' });
+      expect((await call(OWNER, 'POST', '/api/pin/verify', { pin: '0000' })).data.error).toBe('pin_locked');
+      expect((await call(OWNER, 'POST', '/api/pin/verify', { pin: '4321' })).data.error).toBe('pin_locked');
+      expect((await call(OWNER, 'GET', '/api/me')).data.user.isOwner).toBe(true);
+    } finally {
+      process.env.PIN_CHECK = 'off';
+      await pool.query(`UPDATE users SET pin_hash = NULL, pin_set_at = NULL, pin_fails = 0, pin_locked_until = NULL`);
+    }
+  });
 });
