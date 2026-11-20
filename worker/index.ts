@@ -87,15 +87,46 @@ const hub = (env: Env) => env.LIVE.get(env.LIVE.idFromName('all'));
  * keeps the real ones). Bot messages queued with afterResponse and the live pushes run after the answer.
  */
 async function run<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>, timing?: Timing): Promise<T> {
+  // 2026-11-20 outage: Cloudflare's connect() to the Supabase pooler sometimes hung ~20 s and failed («proxy request
+  // failed, cannot connect»), a quarter to two thirds of requests for hours. A connection that isn't up in 3 s is
+  // abandoned and the request starts over with a fresh pool — safe because nothing reached the database yet.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await runOnce(env, ctx, fn, timing);
+    } catch (e) {
+      if (!(e instanceof NotConnected) || attempt >= CONNECT_ATTEMPTS) throw e instanceof NotConnected ? e.cause : e;
+      console.warn('db connect retry', attempt, String(e.cause));
+    }
+  }
+}
+
+const CONNECT_ATTEMPTS = 3;
+const CONNECT_TIMEOUT_MS = 3_000;
+
+/** The pool never got a connection: the request did nothing in the database and can be run again. */
+class NotConnected extends Error {
+  constructor(public override cause: unknown) {
+    super('not connected');
+  }
+}
+const connectFailure = (e: unknown) =>
+  /cannot connect|timeout exceeded when trying to connect|Connection terminated due to connection timeout|ECONNREFUSED|ETIMEDOUT/i.test(String((e as Error)?.message ?? e));
+
+async function runOnce<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>, timing?: Timing): Promise<T> {
   const pool = new pg.Pool(
     env.DATABASE_URL
-      ? { connectionString: env.DATABASE_URL, ssl: false, max: 3 }
-      : { connectionString: env.HYPERDRIVE?.connectionString, max: 4 },
+      ? { connectionString: env.DATABASE_URL, ssl: false, max: 3, connectionTimeoutMillis: CONNECT_TIMEOUT_MS }
+      : { connectionString: env.HYPERDRIVE?.connectionString, max: 4, connectionTimeoutMillis: CONNECT_TIMEOUT_MS },
   );
+  let connected = false;
+  pool.on('connect', () => {
+    connected = true;
+  });
+  pool.on('error', () => {}); // an idle client's late socket error must not crash the isolate
   const db = <R>(f: () => Promise<R>) => runWithPool((timing ? timed(pool, timing) : pool) as unknown as PoolLike, f);
   const scoped = await withLiveScope(() => db(fn)).catch(async (e) => {
     await pool.end().catch(() => {});
-    throw e;
+    throw !connected && connectFailure(e) ? new NotConnected(e) : e;
   });
   ctx.waitUntil(
     (async () => {

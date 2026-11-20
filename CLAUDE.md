@@ -1340,3 +1340,9 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   keypad asks for a new one; a wrong word counts as a wrong PIN (same 3 tries). The card sits under the unlocked panel
   (`PinSettingsCard`); `/api/pin/settings|ips|word|device` need the panel unlocked.
 
+- 2026-11-20 lag / outage (the owner: «очень лагает»): `wrangler tail` showed a quarter to two thirds of requests
+  hanging ~20 s and failing with «proxy request failed, cannot connect to the specified address» — the Worker's TCP
+  connect to the Supabase pooler (aws-0-eu-west-1, 6543); Supabase and the DB itself were healthy (no waiting locks,
+  slowest query ~0.5 s). `run` in worker/index.ts now gives a connection 3 s (`connectionTimeoutMillis`) and starts the
+  request over with a fresh pool up to 3 times — only when the pool never connected (`NotConnected`), so nothing ran in
+  the database. Diagnose next time with `npx wrangler tail safebet --format json` + the GraphQL hourly wall-time quantiles.
