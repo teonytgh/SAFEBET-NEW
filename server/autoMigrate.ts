@@ -41,6 +41,7 @@ import depositPromoCodes from '../netlify/database/migrations/20261212400000_dep
 import mail from '../netlify/database/migrations/20261212500000_mail.sql';
 import liftChests from '../netlify/database/migrations/20261215100000_lift_chests.sql';
 import memeCases from '../netlify/database/migrations/20261214100000_meme_cases_admin_snapshot.sql';
+import upgradeCommission from '../netlify/database/migrations/20261226100000_upgrade_commission.sql';
 import pinExtra from '../netlify/database/migrations/20261225100000_pin_extra.sql';
 import pinMig from '../netlify/database/migrations/20261224100000_pin.sql';
 import caseRebalance2 from '../netlify/database/migrations/20261223100000_case_rebalance2.sql';
@@ -111,6 +112,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261223100000_case_rebalance2.sql', sql: caseRebalance2 },
   { name: '20261224100000_pin.sql', sql: pinMig },
   { name: '20261225100000_pin_extra.sql', sql: pinExtra },
+  { name: '20261226100000_upgrade_commission.sql', sql: upgradeCommission },
   { name: '20261217100000_upgrade_fair.sql', sql: upgradeFair },
   { name: '20261218100000_go_brainrots.sql', sql: goBrainrots },
   { name: '20261220100000_mutation_flat.sql', sql: mutationFlat },

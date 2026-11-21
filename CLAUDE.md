@@ -1352,3 +1352,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   0 errors, p50 0.58 s / p90 1.8 s (was 20 s hangs, ~20 % 500s). Normal requests are a bit slower (farther from the DB);
   try putting the region back once the route recovers.
 
+- Upgrader commission back (2026-11-21, the owner after «почему выбивают драконов»: «верни апгрейдер и так далее»): the
+  no-commission week (v3.3) let zero-deposit twinks fire hundreds of 80–130 B shots at Dragon Cannelloni at 8–13 %.
+  `UPGRADE_RTP` 0.8 again; the upgrader is back in `REVSHARE_GAMES`, pass XP 1 per B, quest tickets 0.15 per B and its four
+  quest templates; Worker migration `upgrade_commission` puts its stakes back into `drops_wager`. The v3 ring look stays.
+  Checked before: 5 days of upgrades won 3 714 vs 3 641 expected by the shown chances — luck, no bug.

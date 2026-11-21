@@ -433,7 +433,7 @@ describe('economy and games', () => {
     const easy = (await pool.query(`SELECT id FROM brainrots WHERE status = 'active' AND kind = 'brainrot' AND price > 90 AND price < $1 ORDER BY price LIMIT 1`, [(90 * UPGRADE_RTP) / MAX_UPGRADE_CHANCE])).rows[0];
     if (easy) expect((await call(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: easy.id })).data.error).toBe('too_easy');
     expect((await ok(ALICE, 'GET', '/api/me')).inventory.filter((i: { id: number }) => i.id === a || i.id === b)).toHaveLength(2);
-    // 45 + 45 = 90 against 120.75: 74.5 % (no commission since 2026-11-16).
+    // 45 + 45 = 90 against 120.75: 74.5 % × 0.8 = 59.6 %.
     fixRandom(0.1);
     const r = await ok(ALICE, 'POST', '/api/upgrade', { itemIds: [a, b], targetId: 'capitano-moby' });
     expect(r.result).toMatchObject({ win: true, stakeValue: 90 });
@@ -1602,7 +1602,7 @@ describe('referrals and bonuses', () => {
     expect((await call(FRANK, 'POST', '/api/referrals/transfer')).data.error).toBe('empty');
   });
 
-  it('RevShare: 15 % of each friend\'s net loss of the week in cases and battles, capped by that week\'s deposits, credited once; a winning week carries a minus', { timeout: 30_000 }, async () => {
+  it('RevShare: 15 % of each friend\'s net loss of the week in cases, battles and upgrades, capped by that week\'s deposits, credited once; a winning week carries a minus', { timeout: 30_000 }, async () => {
     const R = 2101;
     const [A, B, C, D, E, S] = [2102, 2103, 2104, 2105, 2106, 2107];
     for (const u of [R, A, B, C, D, E, S]) await ok(u, 'GET', '/api/me');
@@ -1619,9 +1619,9 @@ describe('referrals and bonuses', () => {
     // A: deposited 100, lost 250 in a case → counts 100 → +15.
     await deposit(A, 100);
     await drop(A, 'case', 300, 50);
-    // B: deposited 200, won 400 in a battle → counts −200 → −30.
+    // B: deposited 200, won 400 in an upgrade → counts −200 → −30.
     await deposit(B, 200);
-    await drop(B, 'battle', 100, 500);
+    await drop(B, 'upgrade', 100, 500);
     // C: lost 1 000 but deposited nothing this week → nothing.
     await drop(C, 'case', 1000, 0);
     // D: deposited 50, lost only in demo and in mines → nothing.
@@ -3296,9 +3296,6 @@ describe('iteration 36: wagering («отыгрыш») before a withdrawal', () =
     const price = Number((await pool.query(`SELECT price FROM cases WHERE id = 'noobini'`)).rows[0].price);
     await ok(W, 'POST', '/api/case/open', { caseId: 'noobini' });
     expect(await wager()).toEqual({ left: 800 - price, total: 800 });
-    // The upgrader keeps nothing (UPGRADE_RTP = 1), so its stakes don't play the requirement down.
-    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value) VALUES ($1, 'upgrade', 'lose', 300, 0)`, [W]);
-    expect((await wager()).left).toBe(800 - price);
     for (let i = 0; i < 20 && (await wager()).left > 0; i++) await ok(W, 'POST', '/api/case/open', { caseId: 'noobini', count: 5 });
     expect((await wager()).left).toBe(0);
     const w = await ok(W, 'POST', '/api/withdrawals', { itemIds: [a, b], ...nick });
