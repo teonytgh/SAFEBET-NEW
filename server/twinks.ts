@@ -57,7 +57,9 @@ pairs AS (
     JOIN promo_codes p ON p.id = a.promo_id WHERE p.owner_id IS NOT NULL AND p.owner_id <> a.user_id
 ),
 linked AS (
-  SELECT a, b, array_agg(DISTINCT s ORDER BY s) reasons FROM pairs GROUP BY a, b HAVING count(DISTINCT s) >= 2
+  SELECT a, b, array_agg(DISTINCT s ORDER BY s) reasons FROM pairs GROUP BY a, b
+    -- an own code's activation binds the referral by itself, so ref + promo is one «social» signal, not two
+    HAVING count(DISTINCT CASE WHEN s IN ('ref', 'promo') THEN 'social' ELSE s END) >= 2
 ),
 dep AS (
   SELECT u.id, u.created_at,

@@ -1364,7 +1364,8 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   12 bytes, written after GET /api/me — never the address) + users.twink_of|twink_reasons|twink_at|twink_cleared.
   `detectTwinks` (server/twinks.ts, tick every 10 min at minute %10 = 3, one set-based UPDATE): pairs linked by ≥ 2 of
   ref (one invited the other) / ip (a hash shared by 2–4 accounts in 30 days) / name (same Telegram name, ≥ 4 chars, ≤ 5
-  accounts wear it) / promo (one activated the other's own code); the one with fewer deposits (then the newer) gets
+  accounts wear it) / promo (one activated the other's own code) — ref and promo together count as ONE signal (activating
+  an own code binds the referral by itself; 29 of the first 32 prod pairs were plain friends); the one with fewer deposits (then the newer) gets
   `twink_of` = the other. Never staff or media; sticky until an owner clears it. A twink: `createUserPromo` → 403 `twink`
   (the card in Рефералы, `GET /api/twink`); any account activating a linked account's own code → `linked_promo`. Admin
   player card «Твинки» (reasons; owners «Не твинк» / «Снова следить», `POST /api/admin/users/:id/twink`, logged).
