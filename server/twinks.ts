@@ -1,8 +1,8 @@
 // Twinks (2026-11-22, the owner): accounts of one person that pump coins to each other through own promo codes. The tick
-// links pairs of accounts by independent signals — a referral between them, a shared network address (hashed, rare to
-// the pair), the same uncommon Telegram name, a player promo code of one activated by the other — and two signals make a
-// link. In a linked pair the account with fewer deposits (then the newer one) is the twink: it can't create promo codes
-// and nobody in the pair can activate the other's codes. The main account keeps everything. Owners can say «не твинк».
+// links pairs of accounts ONLY by a shared network (the owner: «по имени не определяй, только по айпи»): a hashed address
+// used by 2–4 accounts in 30 days. A referral or promo codes between them are kept as context. In a linked pair the
+// account with fewer deposits (then the newer one) is the twink: it can't create promo codes and nobody in the pair can
+// activate the other's codes. The main account keeps everything. Owners can say «не твинк».
 import type { Viewer } from './auth';
 import { env } from './env';
 import { one, q, type Queryable } from './db';
@@ -32,17 +32,9 @@ export function rememberIp(userId: number, ip: string) {
 
 /** A network shared by more accounts than this is a carrier / Wi-Fi of many people, not a signal. */
 const IP_GROUP_MAX = 4;
-/** A Telegram name worn by more accounts than this is common («Саша»), not a signal. */
-const NAME_GROUP_MAX = 5;
 
 const DETECT_SQL = `
-WITH nm AS (
-  SELECT id, lower(regexp_replace(trim(first_name || ' ' || coalesce(last_name, '')), '\\s+', ' ', 'g')) AS n FROM users
-),
-names AS (
-  SELECT n FROM nm WHERE length(n) >= 4 GROUP BY n HAVING count(*) BETWEEN 2 AND ${NAME_GROUP_MAX}
-),
-ips AS (
+WITH ips AS (
   SELECT ip_hash FROM user_ips WHERE last_seen > now() - interval '30 days' GROUP BY ip_hash HAVING count(*) BETWEEN 2 AND ${IP_GROUP_MAX}
 ),
 pairs AS (
@@ -51,15 +43,13 @@ pairs AS (
   SELECT least(x.user_id, y.user_id), greatest(x.user_id, y.user_id), 'ip' FROM user_ips x
     JOIN user_ips y ON y.ip_hash = x.ip_hash AND y.user_id > x.user_id JOIN ips ON ips.ip_hash = x.ip_hash
   UNION
-  SELECT least(x.id, y.id), greatest(x.id, y.id), 'name' FROM nm x JOIN nm y ON y.n = x.n AND y.id > x.id JOIN names ON names.n = x.n
-  UNION
   SELECT least(a.user_id, p.owner_id), greatest(a.user_id, p.owner_id), 'promo' FROM promo_activations a
     JOIN promo_codes p ON p.id = a.promo_id WHERE p.owner_id IS NOT NULL AND p.owner_id <> a.user_id
 ),
 linked AS (
   SELECT a, b, array_agg(DISTINCT s ORDER BY s) reasons FROM pairs GROUP BY a, b
-    -- an own code's activation binds the referral by itself, so ref + promo is one «social» signal, not two
-    HAVING count(DISTINCT CASE WHEN s IN ('ref', 'promo') THEN 'social' ELSE s END) >= 2
+    -- only a shared network links accounts (the owner: «по имени не определяй, только по айпи»); ref / promo are shown as context
+    HAVING bool_or(s = 'ip')
 ),
 dep AS (
   SELECT u.id, u.created_at,

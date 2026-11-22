@@ -4920,14 +4920,15 @@ describe('twinks (2026-11-22)', () => {
     await pool.query(`UPDATE users SET referred_by = $1 WHERE id = $2`, [MAIN, TW]);
     await pool.query(`INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited) VALUES ('tw-main', NULL, $1, 0, 500), ('tw-tw', NULL, $2, 0, 50)`, [MAIN, TW]);
     await pool.query(`UPDATE users SET balance = balance + 200 WHERE id = ANY($1)`, [[MAIN, TW]]);
-    // One signal (only the referral for OTHER) is not enough.
-    await pool.query(`UPDATE users SET referred_by = $1 WHERE id = $2`, [MAIN, OTHER]);
+    // Only a shared network links (the same name and a referral alone don't).
+    await pool.query(`UPDATE users SET referred_by = $1, first_name = 'Brainsbetbot' WHERE id = $2`, [MAIN, OTHER]);
+    await pool.query(`INSERT INTO user_ips (user_id, ip_hash) VALUES ($1, 'h1'), ($2, 'h1'), ($3, 'h2')`, [MAIN, TW, OTHER]);
     const r = await detectTwinks();
     expect(r.marked).toBeGreaterThanOrEqual(1);
     const { rows } = await pool.query(`SELECT id, twink_of, twink_reasons FROM users WHERE id = ANY($1) ORDER BY id`, [[MAIN, TW, OTHER]]);
     expect(rows[0].twink_of).toBeNull();
     expect(Number(rows[1].twink_of)).toBe(MAIN);
-    expect(rows[1].twink_reasons).toEqual(['name', 'ref']);
+    expect(rows[1].twink_reasons).toEqual(['ip', 'ref']);
     expect(rows[2].twink_of).toBeNull();
 
     expect((await call(TW, 'POST', '/api/referrals/promos', { type: 'coins', amount: 5, uses: 1 })).data.error).toBe('twink');

@@ -380,7 +380,7 @@ function TwinkCard({ userId, owner }: { userId: number; owner: boolean }) {
   const twinks = Number(d.twinks) || 0;
   if (!d.twink_of && !twinks && !d.twink_cleared) return null;
   return (
-    <Field label="Твинки" hint="Связь находит система: нужно 2 признака из 4. У твинка закрыто создание промокодов и активация кодов связанных аккаунтов.">
+    <Field label="Твинки" hint="Связь находит система по общему IP. У твинка закрыто создание промокодов и активация кодов связанных аккаунтов.">
       <span className="ainput">
         <span className="ainput__text">
           {d.twink_of
