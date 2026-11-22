@@ -4907,3 +4907,38 @@ describe('PIN for staff and media', () => {
     }
   });
 });
+
+describe('twinks (2026-11-22)', () => {
+  it('links accounts by two signals, the poorer one loses own promo codes and linked codes refuse', { timeout: 30_000 }, async () => {
+    const { detectTwinks } = await import('./twinks');
+    const MAIN = 900_000_201;
+    const TW = 900_000_202;
+    const OTHER = 900_000_203;
+    for (const id of [MAIN, TW, OTHER]) await ok(id, 'GET', '/api/me');
+    await pool.query(`UPDATE users SET terms_version = 99, first_name = 'Brainsbetbot', last_name = NULL WHERE id = ANY($1)`, [[MAIN, TW]]);
+    await pool.query(`UPDATE users SET terms_version = 99 WHERE id = $1`, [OTHER]);
+    await pool.query(`UPDATE users SET referred_by = $1 WHERE id = $2`, [MAIN, TW]);
+    await pool.query(`INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited) VALUES ('tw-main', NULL, $1, 0, 500), ('tw-tw', NULL, $2, 0, 50)`, [MAIN, TW]);
+    await pool.query(`UPDATE users SET balance = balance + 200 WHERE id = ANY($1)`, [[MAIN, TW]]);
+    // One signal (only the referral for OTHER) is not enough.
+    await pool.query(`UPDATE users SET referred_by = $1 WHERE id = $2`, [MAIN, OTHER]);
+    const r = await detectTwinks();
+    expect(r.marked).toBeGreaterThanOrEqual(1);
+    const { rows } = await pool.query(`SELECT id, twink_of, twink_reasons FROM users WHERE id = ANY($1) ORDER BY id`, [[MAIN, TW, OTHER]]);
+    expect(rows[0].twink_of).toBeNull();
+    expect(Number(rows[1].twink_of)).toBe(MAIN);
+    expect(rows[1].twink_reasons).toEqual(['name', 'ref']);
+    expect(rows[2].twink_of).toBeNull();
+
+    expect((await call(TW, 'POST', '/api/referrals/promos', { type: 'coins', amount: 5, uses: 1 })).data.error).toBe('twink');
+    expect((await ok(TW, 'GET', '/api/twink')).twink).toBe(true);
+    const made = await ok(MAIN, 'POST', '/api/referrals/promos', { type: 'coins', amount: 5, uses: 2 });
+    expect((await call(TW, 'POST', '/api/promo', { code: made.result.code })).data.error).toBe('linked_promo');
+    expect((await call(OTHER, 'POST', '/api/promo', { code: made.result.code })).status).toBe(200);
+
+    // An owner says «не твинк»: the restriction goes and the detector leaves the account alone.
+    expect((await call(OWNER, 'POST', `/api/admin/users/${TW}/twink`, { cleared: true })).status).toBe(200);
+    await detectTwinks();
+    expect((await ok(TW, 'GET', '/api/twink')).twink).toBe(false);
+  });
+});

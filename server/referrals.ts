@@ -1,4 +1,5 @@
 import { isOwnerId, promo, siteUrl } from './env';
+import { assertNotTwink } from './twinks';
 import { randomInt } from 'node:crypto';
 import { piggyFriend } from './mediaCoins';
 import {
@@ -584,6 +585,7 @@ export async function createUserPromo(v: Viewer, body: Body) {
   const custom = v.isAdmin && typeof body.code === 'string' && body.code.trim() ? body.code.trim() : null;
   if (custom && !/^[A-Za-z0-9_]{4,24}$/.test(custom)) throw bad('invalid', 'Код: 4–24 символа, латиница, цифры и _');
   return tx(async (c) => {
+    await assertNotTwink(v, c);
     if (!(await hasDeposited(c, v.id))) throw bad('need_deposit', 'Свои промокоды открываются после первого пополнения');
     let unit: number;
     let caseId: string | null = null;

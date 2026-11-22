@@ -226,6 +226,9 @@ export function SettingsSheet() {
           <a href={routeHref('terms')} onClick={closeSheet}>
             Пользовательское соглашение
           </a>
+          <a href={routeHref('rules')} onClick={closeSheet}>
+            Правила
+          </a>
           <a href={routeHref('privacy')} onClick={closeSheet}>
             Политика конфиденциальности
           </a>

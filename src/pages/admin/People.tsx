@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import type * as MediaPromoApi from '../../../server/mediaPromo';
 import type * as MediaChannelsApi from '../../../server/mediaChannels';
 import type * as MediaCoinsApi from '../../../server/mediaCoins';
@@ -362,6 +363,47 @@ function ClearDemo({ userId, demo }: { userId: number; demo: number }) {
   );
 }
 
+const TWINK_REASON: Record<string, string> = { ref: 'приглашение', ip: 'общая сеть', name: 'одинаковое имя', promo: 'промокоды друг другу' };
+
+/** Twinks (2026-11-22): what the detector found; owners can lift the mark («Не твинк»). */
+function TwinkCard({ userId, owner }: { userId: number; owner: boolean }) {
+  const info = useQuery({
+    queryKey: ['admin', 'twink', userId],
+    queryFn: () =>
+      adminApi<{ twink_of: string | null; twink_reasons: string[] | null; twink_cleared: boolean; twinks: string } | null>(`/users/${userId}/twink`),
+  });
+  const clear = useAdminAction((cleared: boolean) => adminApi(`/users/${userId}/twink`, 'POST', { cleared }), {
+    success: () => 'Готово',
+  });
+  const d = info.data;
+  if (!d) return null;
+  const twinks = Number(d.twinks) || 0;
+  if (!d.twink_of && !twinks && !d.twink_cleared) return null;
+  return (
+    <Field label="Твинки" hint="Связь находит система: нужно 2 признака из 4. У твинка закрыто создание промокодов и активация кодов связанных аккаунтов.">
+      <span className="ainput">
+        <span className="ainput__text">
+          {d.twink_of
+            ? `Твинк аккаунта ${d.twink_of} · ${(d.twink_reasons ?? []).map((r: string) => TWINK_REASON[r] ?? r).join(', ')}`
+            : d.twink_cleared
+              ? 'Владелец снял метку — система больше не трогает'
+              : `Основной: связанных твинков ${twinks}`}
+        </span>
+        {owner && d.twink_of && (
+          <ConfirmButton className="btn btn--ghost btn--sm" disabled={clear.isPending} onConfirm={() => clear.mutate(true)}>
+            Не твинк
+          </ConfirmButton>
+        )}
+        {owner && d.twink_cleared && (
+          <button type="button" className="btn btn--ghost btn--sm" disabled={clear.isPending} onClick={() => clear.mutate(false)}>
+            Снова следить
+          </button>
+        )}
+      </span>
+    </Field>
+  );
+}
+
 /** «Сбросить PIN» (owners only): a forgotten PIN — the admin / media sets a new one on the next start. */
 function ResetPin({ userId }: { userId: number }) {
   const reset = useAdminAction(() => adminApi(`/users/${userId}/pin/reset`, 'POST'), { success: () => 'PIN сброшен — задаст новый при входе' });
@@ -473,6 +515,7 @@ function UserSheet({ id, onClose }: { id: number | null; onClose: () => void }) 
           <ClearDemo userId={d.user.id} demo={d.user.demoBalance ?? 0} />
           {me.user.isOwner && d.user.wager.left > 0 && <ClearWager userId={d.user.id} left={d.user.wager.left} />}
           {me.user.isOwner && <ResetPin userId={d.user.id} />}
+          <TwinkCard userId={d.user.id} owner={me.user.isOwner} />
           {me.user.isOwner && <AuditBlock key={d.user.id} userId={d.user.id} />}
           <div className="abuttons">
             <button

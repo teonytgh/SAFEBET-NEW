@@ -1,3 +1,4 @@
+import { navigate } from '../lib/router';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Avatar } from '../components/Avatar';
@@ -357,6 +358,7 @@ function Promos() {
   const me = useMe();
   const catalog = useCatalog();
   const list = useQuery({ queryKey: ['referrals', 'promos'], queryFn: () => api<MyPromo[]>('/api/referrals/promos'), staleTime: 15_000 });
+  const twink = useQuery({ queryKey: ['twink'], queryFn: () => api<{ twink: boolean; message: string }>('/api/twink'), staleTime: 60_000 });
   const [type, setType] = useState<'coins' | 'case'>('coins');
   const [amount, setAmount] = useState('10');
   const [uses, setUses] = useState('10');
@@ -406,6 +408,17 @@ function Promos() {
 
   return (
     <>
+      {twink.data?.twink ? (
+        <div className="twink-block" role="alert">
+          <span className="twink-block__icon" aria-hidden>⊘</span>
+          <p className="twink-block__title">Создание промокодов заблокировано</p>
+          <p className="twink-block__text">{twink.data.message}</p>
+          <button type="button" className="btn btn--ghost" onClick={() => navigate('rules')}>
+            Открыть Правила
+          </button>
+          <p className="twink-block__hint">Считаешь, что это ошибка, — напиши в поддержку</p>
+        </div>
+      ) : (
       <form className="refs-promo" onSubmit={create}>
         <p className="refs-promo__title">Свой промокод для друзей</p>
         <p className="refs-promo__text">Оплачиваешь из своего баланса сразу, доступно после первого пополнения. Кто активирует и ещё ни к кому не привязан — станет твоим рефералом.</p>
@@ -454,6 +467,7 @@ function Promos() {
           {cost > own ? 'Не хватает монет' : 'Создать промокод'}
         </button>
       </form>
+      )}
       {made && <PromoAnnounce text={made} onClose={() => setMade(null)} />}
       {!!list.data?.length && (
         <ul className="refs-mypromos">

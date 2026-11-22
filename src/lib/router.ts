@@ -22,6 +22,7 @@ export const ROUTES = [
   'pass',
   'ranks',
   'terms',
+  'rules',
   'privacy',
   'giveaways',
   'faq',

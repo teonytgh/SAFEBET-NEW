@@ -1,3 +1,4 @@
+import { detectTwinks } from './twinks';
 import { leagueCoolTick } from './mediaLeague';
 import { achievementsTick } from './achievements';
 import { resolveStaleBattles } from './battles';
@@ -81,6 +82,7 @@ export async function runTick() {
   const achievements = await job('achievements', () => achievementsTick());
   // Media league: cooling warnings (3 / 7 / 14 days without content), twice an hour.
   if (new Date().getUTCMinutes() % 30 === 7) await job('media_league', () => leagueCoolTick());
+  if (new Date().getUTCMinutes() % 10 === 3) await job('twinks', () => detectTwinks());
   // «Небо Meowl» with auto-repeat: the next flight once its interval since the last start has passed.
   const sky = await job('sky', () => skyTick());
   // «Админ-машина»: a random event at the top of every hour (server/adminMachine.ts).

@@ -6,6 +6,7 @@ import { currentPromo } from '../shared/promo';
 import { MAX_UPGRADE_CHANCE, MIN_UPGRADE_STAKE, maxUpgradeMultiplier, rollUpgrade, tooFar, upgradeChance } from '../shared/upgrader';
 import { FREE_CASE_COOLDOWN_MS } from '../shared/types';
 import { assertActive, type Viewer } from './auth';
+import { linkedTo } from './twinks';
 import { caseDropTable, rebalancing, toBrainrot } from './catalog';
 import { ms, num, one, q, tx } from './db';
 import { addCoins, addItemWager, addWager, deliverDrop, giveItems, recordDrop, spendCoins, stakeDemo, takeItem } from './economy';
@@ -357,6 +358,9 @@ export async function activatePromo(v: Viewer, body: Body) {
     if ((promo.reward_type as string) === 'deposit') throw bad('promo_deposit', `Это промокод +${num(promo.reward_amount)}% к пополнению — введи его в окне пополнения`);
     const owner = promo.owner_id ? num(promo.owner_id) : null;
     if (owner === v.id) throw bad('own_promo', 'Свой промокод активировать нельзя — он для друзей');
+    // Twinks (2026-11-22): linked accounts can't pump coins to each other through own codes.
+    if (owner !== null && (await linkedTo(owner, v.id, c)))
+      throw bad('linked_promo', 'Этот промокод создан связанным с тобой аккаунтом — активировать его нельзя (п. 2.1 Правил)');
     if (promo.uses >= promo.max_uses) throw bad('promo_exhausted', 'Активации этого промокода закончились');
     const inserted = await c.query('INSERT INTO promo_activations (promo_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING 1', [promo.id, v.id]);
     if (!inserted.rows.length) throw bad('promo_used', 'Ты уже активировал этот промокод');

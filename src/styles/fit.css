@@ -74,3 +74,11 @@ body {
 .pin-card__body h3 { margin: 6px 0 0; font-size: 14px; }
 .pin-card__ip { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .pin-card__ip .input { flex: 1; min-width: 0; }
+
+/* Twink: own promo codes locked (2026-11-22) */
+.twink-block { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 16px; border-radius: 18px; text-align: center;
+  background: color-mix(in oklab, var(--red, #ef4444) 10%, var(--surface)); border: 1px solid color-mix(in oklab, var(--red, #ef4444) 35%, transparent); }
+.twink-block__icon { font-size: 44px; line-height: 1; color: var(--red, #ef4444); }
+.twink-block__title { margin: 0; font-size: 20px; font-weight: 800; }
+.twink-block__text { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.twink-block__hint { margin: 0; color: var(--muted); font-size: 13px; }

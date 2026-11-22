@@ -1,3 +1,4 @@
+import { TWINK_MESSAGE, clearTwink, isTwink, rememberIp, twinkInfo } from './twinks';
 import { assertPin, clientIp, deviceToken, pinSettings, pinStatus, recoverPin, resetPin, setPin, setPinIps, setPinWord, verifyPin } from './pin';
 import * as fair from './fair';
 import { setPrivacy } from './players';
@@ -278,6 +279,9 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/referrals', access: 'user', handler: ({ v }) => referrals.referralSummary(v) },
   { method: 'GET', path: '/api/referrals/friends', access: 'user', handler: ({ v }) => referrals.referralFriends(v) },
   { method: 'POST', path: '/api/referrals/transfer', access: 'user', withMe: true, handler: ({ v }) => referrals.transferRefBalance(v) },
+  { method: 'GET', path: '/api/twink', access: 'user', handler: async ({ v }) => ({ twink: await isTwink(v.id), message: TWINK_MESSAGE }) },
+  { method: 'GET', path: '/api/admin/users/:id/twink', access: 'admin', handler: ({ params }) => twinkInfo(Number(params.id)) },
+  { method: 'POST', path: '/api/admin/users/:id/twink', access: 'admin', handler: ({ v, params, body }) => clearTwink(v, Number(params.id), body.cleared !== false) },
   { method: 'GET', path: '/api/referrals/promos', access: 'user', handler: ({ v }) => referrals.userPromos(v) },
   { method: 'POST', path: '/api/referrals/promos', access: 'user', withMe: true, handler: ({ v, body }) => referrals.createUserPromo(v, body) },
   { method: 'DELETE', path: '/api/referrals/promos/:id', access: 'user', withMe: true, handler: ({ v, params }) => referrals.deleteUserPromo(v, params.id!) },
@@ -493,6 +497,7 @@ export async function handle(req: Request): Promise<Response> {
     }
     const v = await authenticate(req, { refreshProfile: url.pathname === '/api/me' });
     markViewer(v.id);
+    if (url.pathname === '/api/me') rememberIp(v.id, clientIp(req));
     // Тест-сервер: testers only, and no real money in or out.
     if (stage.isTestStage()) {
       await stage.assertTester(v);

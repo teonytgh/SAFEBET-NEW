@@ -174,6 +174,7 @@ function Page({ route }: { route: RouteState }) {
     case 'ranks':
       return <Ranks />;
     case 'terms':
+    case 'rules':
     case 'privacy':
       return <Legal which={route.name} />;
     case 'giveaways':

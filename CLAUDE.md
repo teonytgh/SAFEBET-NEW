@@ -1357,3 +1357,14 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `UPGRADE_RTP` 0.8 again; the upgrader is back in `REVSHARE_GAMES`, pass XP 1 per B, quest tickets 0.15 per B and its four
   quest templates; Worker migration `upgrade_commission` puts its stakes back into `drops_wager`. The v3 ring look stays.
   Checked before: 5 days of upgrades won 3 714 vs 3 641 expected by the shown chances — luck, no bug.
+- Twinks + «Правила» (2026-11-22, the owner's competitor screenshot «Создание промокодов заблокировано»: «правила… выследи
+  твинков… ограничения только твинкам… автоматически»). `#/rules` (`RULES` in src/lib/legalDocs.ts, linked from Настройки
+  and the block card): numbered points 1–6 (account, multi-accounts 2.1–2.4, promo codes 3.1–3.4, games, deposits,
+  restrictions 6.1–6.5); not a new TERMS_VERSION. Worker migration `twinks`: `user_ips` (keyed HMAC of cf-connecting-ip,
+  12 bytes, written after GET /api/me — never the address) + users.twink_of|twink_reasons|twink_at|twink_cleared.
+  `detectTwinks` (server/twinks.ts, tick every 10 min at minute %10 = 3, one set-based UPDATE): pairs linked by ≥ 2 of
+  ref (one invited the other) / ip (a hash shared by 2–4 accounts in 30 days) / name (same Telegram name, ≥ 4 chars, ≤ 5
+  accounts wear it) / promo (one activated the other's own code); the one with fewer deposits (then the newer) gets
+  `twink_of` = the other. Never staff or media; sticky until an owner clears it. A twink: `createUserPromo` → 403 `twink`
+  (the card in Рефералы, `GET /api/twink`); any account activating a linked account's own code → `linked_promo`. Admin
+  player card «Твинки» (reasons; owners «Не твинк» / «Снова следить», `POST /api/admin/users/:id/twink`, logged).
