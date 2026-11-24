@@ -19,7 +19,7 @@ import { afterResponse } from './live';
 import { HttpError, bad, notFound } from './errors';
 import { partnerStillBound, resolveDepositPromo, spendDepositCode, spendDepositPromo } from './depositPromo';
 import { PANEL_BUTTON, QUEUE_BUTTON, adminReplyKeyboard, handleDepositCallback, handleDepositReply, isAdmin, sendQueue } from './itemDeposits';
-import { WITHDRAW_QUEUE_BUTTON, handleWithdrawCallback, handleWithdrawReply, sendWithdrawQueue } from './withdrawals';
+import { WITHDRAW_QUEUE_BUTTON, handleOnlineAnswer, handleWithdrawCallback, handleWithdrawReply, sendWithdrawQueue } from './withdrawals';
 import { CODE_BUTTON, CODE_PROMPT, codePrompt, redeemFromBot, welcome } from './botWelcome';
 import { getSettings } from './settings';
 import { botApi, escapeHtml, notify, safeEqual, webhookSecret } from './telegram';
@@ -152,6 +152,7 @@ export async function handleWebhook(req: Request): Promise<Response> {
       return reply(codePrompt(cq.from.id));
     }
     if (cq.data?.startsWith('mp:')) return reply(await handleMediaPromoCallback(cq));
+    if (cq.data?.startsWith('wo:')) return reply(await handleOnlineAnswer(cq));
     return reply(await (cq.data?.startsWith('w:') ? handleWithdrawCallback(cq) : handleDepositCallback(cq)));
   }
   const member = update.my_chat_member;

@@ -523,6 +523,9 @@ async function adminKeyboard(w: WithdrawalRow, user: UserRow | undefined) {
   } else if (w.status === 'pending') {
     rows.push([{ text: '❌ Отклонить', callback_data: `w:${w.id}:r` }]);
   }
+  if (w.status === 'pending' || w.status === 'scheduled' || w.status === 'trading' || w.status === 'expired') {
+    rows.push([{ text: '📶 Ты в сети?', callback_data: `w:${w.id}:o` }]);
+  }
   rows.push([user?.username ? { text: '💬 Связаться с игроком', url: `https://t.me/${user.username}` } : { text: '💬 Связаться с игроком', callback_data: `w:${w.id}:u` }]);
   return { inline_keyboard: rows };
 }
@@ -601,7 +604,7 @@ type BotReply = Record<string, unknown> | null;
 /** Buttons under a withdrawal in the admins' chats (`w:<id>:<action>[:<arg>]`). */
 export async function handleWithdrawCallback(cq: CallbackQuery): Promise<BotReply> {
   const answer = (text: string, alert = false) => ({ method: 'answerCallbackQuery', callback_query_id: cq.id, text, show_alert: alert });
-  const m = /^w:(\d{1,18}):([tmcpbndru])(?::([A-Za-z0-9_]{1,20}))?$/.exec(cq.data ?? '');
+  const m = /^w:(\d{1,18}):([tmcpbndruo])(?::([A-Za-z0-9_]{1,20}))?$/.exec(cq.data ?? '');
   if (!m) return answer('Кнопка устарела');
   if (!(await isAdmin(cq.from.id))) return answer('Только для админов', true);
   const id = Number(m[1]);
@@ -612,6 +615,16 @@ export async function handleWithdrawCallback(cq: CallbackQuery): Promise<BotRepl
   const reschedulable = w.status === 'pending' || w.status === 'scheduled' || w.status === 'expired';
   const here = cq.message ? { chat_id: cq.message.chat.id, message_id: cq.message.message_id } : null;
 
+  if (action === 'o') {
+    if (!['pending', 'scheduled', 'trading', 'expired'].includes(w.status)) return answer('Заявка уже закрыта', true);
+    const sent = await botApi<{ message_id: number }>('sendMessage', {
+      chat_id: num(w.user_id),
+      text: `📶 <b>Ты в сети?</b>\nАдмин готов провести твой вывод #${id}. Ответь, можешь ли сейчас зайти в Roblox на трейд.`,
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[{ text: '✅ Да', callback_data: `wo:${id}:y` }, { text: '❌ Нет', callback_data: `wo:${id}:n` }]] },
+    });
+    return answer(sent ? 'Игроку отправлено «Ты в сети?» — ответ придёт сюда' : 'Не доставлено: игрок заблокировал бота', !sent);
+  }
   if (action === 'u') return answer(`У игрока нет username. Telegram ID: ${w.user_id}`, true);
   if (action === 't') {
     if (!reschedulable) return answer('Сейчас дату не поменять', true);
@@ -777,4 +790,35 @@ export async function adminWithdrawal(idParam: string) {
   const w = await one<WithdrawalRow>('SELECT * FROM withdrawals WHERE id = $1', [int(idParam, 'заявка')]);
   if (!w) throw notFound('Заявка не найдена');
   return view(w);
+}
+
+/** The player's answer to «Ты в сети?» (`wo:<id>:y|n`): edits their message and tells every admin chat of the request. */
+export async function handleOnlineAnswer(cq: CallbackQuery): Promise<BotReply> {
+  const answer = (text: string, alert = false) => ({ method: 'answerCallbackQuery', callback_query_id: cq.id, text, show_alert: alert });
+  const m = /^wo:(\d{1,18}):([yn])$/.exec(cq.data ?? '');
+  if (!m) return answer('Кнопка устарела');
+  const id = Number(m[1]);
+  const yes = m[2] === 'y';
+  const w = await one<WithdrawalRow>('SELECT * FROM withdrawals WHERE id = $1', [id]);
+  if (!w || num(w.user_id) !== cq.from.id) return answer('Кнопка устарела', true);
+  const open = ['pending', 'scheduled', 'trading', 'expired'].includes(w.status);
+  await afterResponse(async () => {
+    if (cq.message) {
+      await botApi('editMessageText', {
+        chat_id: cq.message.chat.id,
+        message_id: cq.message.message_id,
+        text: yes ? `✅ Ты ответил: в сети. Вывод #${id} — админ скоро напишет.` : `❌ Ты ответил: не в сети. Вывод #${id} проведём позже.`,
+      });
+    }
+    if (!open) return;
+    const user = await getUser(num(w.user_id));
+    const who = escapeHtml(user ? displayName(user) : String(w.user_id));
+    const text = yes ? `📶 Вывод #${id}: ${who} — <b>✅ В сети</b>` : `📶 Вывод #${id}: ${who} — <b>❌ Не в сети</b>`;
+    await Promise.all(
+      w.admin_messages.map((a) =>
+        botApi('sendMessage', { chat_id: a.chatId, text, parse_mode: 'HTML', reply_parameters: { message_id: a.messageId, allow_sending_without_reply: true } }),
+      ),
+    );
+  });
+  return answer(yes ? 'Отлично, админ получил ответ' : 'Ок, передали админу');
 }

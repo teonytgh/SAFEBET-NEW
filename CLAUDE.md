@@ -1368,3 +1368,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   `twink_of` = the other. Never staff or media; sticky until an owner clears it. A twink: `createUserPromo` → 403 `twink`
   (the card in Рефералы, `GET /api/twink`); any account activating a linked account's own code → `linked_promo`. Admin
   player card «Твинки» (reasons; owners «Не твинк» / «Снова следить», `POST /api/admin/users/:id/twink`, logged).
+- «Ты в сети?» (2026-11-24, the owner, straight to prod): under every open withdrawal in the admins' bot chats a button
+  «📶 Ты в сети?» (`w:<id>:o`) sends the player a bot message «Ты в сети?» with «✅ Да» / «❌ Нет» (`wo:<id>:y|n`,
+  `handleOnlineAnswer` in server/withdrawals.ts, only the request's owner can answer); the answer edits the player's message
+  and is posted as a reply under the request in every admin chat. Nothing stored.
