@@ -33,6 +33,7 @@ const WISH_KEY = 'brainrotcrash:up-wish';
  */
 const QUICK_X = [2, 4, 5, 10];
 const QUICK = [0.75, 0.5, 0.3, 0.1];
+const SUGGEST_X = [1.2, 1.5, 2, 2.5, 3, 4, 5, 8, 10, 15];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
 
@@ -303,6 +304,20 @@ export function Upgrader() {
   }
 
   const won = result?.win ? result : null;
+  // Ready targets: the closest brainrot to stake × m for each m, deduped, only those the rules allow.
+  const suggestions = (() => {
+    if (!stake || stakeValue <= 0) return [] as { b: Brainrot; x: string }[];
+    const seen = new Set<string>();
+    const out: { b: Brainrot; x: string }[] = [];
+    for (const m of SUGGEST_X) {
+      const b = targetForMultiplier(stakeValue, m, catalog.targets);
+      if (!b || seen.has(b.id) || blockReason(b)) continue;
+      seen.add(b.id);
+      const x = b.price / stakeValue;
+      out.push({ b, x: x < 10 ? x.toFixed(1).replace(/\.0$/, '') : String(Math.round(x)) });
+    }
+    return out;
+  })();
   const hint = frozen
     ? 'Аккаунт заморожен — играть нельзя'
     : !stake
@@ -328,13 +343,17 @@ export function Upgrader() {
       </h1>
 
       <div className={cx('up-stage', result && (result.win ? 'is-win' : 'is-lose'), spinning && 'is-spinning')} ref={stage}>
-        <span className="up-stage__light" aria-hidden="true" />
+        {/* 2026-11-27, the owner's RubUP videos — our own version in our colours: the target sits INSIDE the ring, the
+            chance zone hugs the pointer at the bottom, the chance is said under the ring, the stake → target pair and
+            the picks below it. Shown chance = rolled chance, as always. */}
         <UpgradeRing
           ref={ring}
           chance={ringChance}
           multiplier={multiplier}
           result={result ? (result.win ? 'win' : 'lose') : null}
           idle={!stake ? 'выбери брейнрота' : 'выбери цель'}
+          art={(result?.win && !stake ? result.target : result && !stake ? result.target : target)?.image ?? null}
+          onCore={busy ? undefined : () => setTab(stake ? 'targets' : 'mine')}
         />
         {fly && (
           <span
@@ -348,6 +367,23 @@ export function Upgrader() {
             ))}
           </span>
         )}
+        <p className={cx('up-chance', result && (result.win ? 'is-win' : 'is-lose'))} role="status">
+          {result && !spinning ? (
+            result.win ? (
+              <b>Апгрейд удался!</b>
+            ) : (
+              <b>Не повезло</b>
+            )
+          ) : (
+            <>
+              <span>Шанс улучшения</span>
+              <b>
+                <Rolling value={liveChance ?? spinChance ?? 0} format={formatChance} />
+              </b>
+            </>
+          )}
+        </p>
+
         <div className="up-pair">
           <StakeSlot
             stake={stake ?? (result && !result.win ? result.stake : null)}
@@ -358,64 +394,24 @@ export function Upgrader() {
             onClear={!busy && stake ? clearStake : undefined}
           />
           <span className="up-pair__arrow" aria-hidden="true">
-            <i />
-            <i />
-            <i />
+            <Icon name="arrowRight" size={16} />
           </span>
           <Slot
             brainrot={result?.win && !stake ? result.target : target}
             won={!!won && !stake}
-            emptyText={stake ? 'Выбрать цель' : 'Сначала выбери вклад'}
+            emptyText={stake ? 'Выбрать' : 'После ставки'}
             active={tab !== 'mine'}
             onClick={() => setTab('targets')}
             onClear={!busy && target ? () => setTargetId(null) : undefined}
           />
         </div>
 
-        <button type="button" className="btn btn--primary btn--lg btn--block up-go" disabled={!!hint || busy} onClick={start}>
-          {spinning ? 'Крутим…' : pending ? 'Секунду…' : (
-            <>
-              <Icon name="gauge" size={20} /> Апгрейд {liveChance !== null && <span className="up-go__chance">{formatChance(liveChance)}</span>}
-            </>
-          )}
-        </button>
-        <p className={cx('result-line', result && (result.win ? 'is-win' : 'is-lose'))} role="status">
-          {result
-            ? result.win
-              ? `Выигрыш! ${result.target.name} в инвентаре`
-              : 'Проигрыш — ставка сгорела'
-            : spinning
-              ? `Крутим… шанс ${formatChance(spinChance ?? 0)}`
-              : hint ?? `Шанс ${formatChance(liveChance ?? 0)} · ${fast ? 'быстро' : 'обычно'}, ${((fast ? SPIN.fast : SPIN.normal).ms / 1000).toLocaleString('ru-RU')} с`}
-        </p>
-        {result?.win && <ShareWinButton className="up-share" />}
-        {stake && target && multiplier !== null && !result && (
-          <dl className="up-summary">
-            <div>
-              <dt>Шанс</dt>
-              <dd className="is-green">
-                <Rolling value={liveChance ?? spinChance ?? 0} format={formatChance} />
-              </dd>
-            </div>
-            <div>
-              <dt>Множитель</dt>
-              <dd className="is-gold">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</dd>
-            </div>
-            <div>
-              <dt>Профит</dt>
-              <dd>
-                +{formatCoins(cents(target.price - stakeValue))} <Coin size={12} />
-              </dd>
-            </div>
-          </dl>
-        )}
-
         <div className="up-quick" role="group" aria-label="Быстрый выбор цели">
           {QUICK_X.map((x) => {
             const on = multiplier !== null && Math.abs(Math.log(multiplier / x)) < 0.08;
             return (
               <button key={`x${x}`} type="button" className={cx('chip', 'chip--x', on && 'is-active')} onClick={() => quickPick(0, x)} disabled={busy}>
-                x{x}
+                ×{x}
               </button>
             );
           })}
@@ -428,6 +424,41 @@ export function Upgrader() {
             );
           })}
         </div>
+
+        {/* Ready targets for this stake: the closest brainrot at ×1.5…×10 (the reference's strip, our catalog). */}
+        {stake && suggestions.length > 0 && (
+          <div className="up-suggest" role="group" aria-label="Готовые цели">
+            {suggestions.map((s) => (
+              <button
+                key={s.b.id}
+                type="button"
+                className={cx('up-sug', targetId === s.b.id && 'is-on', `tier-${tierOf(s.b.price)}`)}
+                onClick={() => pickTarget(s.b)}
+                disabled={busy}
+                aria-label={`${s.b.name}, ×${s.x}`}
+              >
+                <img src={s.b.image} alt="" loading="lazy" decoding="async" />
+                <small>×{s.x}</small>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <button type="button" className={cx('btn btn--primary btn--lg btn--block up-go', busy && 'is-busy')} disabled={!!hint || busy} onClick={start}>
+          {spinning ? (
+            <>
+              <span className="up-go__spin" aria-hidden="true" /> Улучшаем…
+            </>
+          ) : pending ? (
+            'Секунду…'
+          ) : (
+            <>
+              <Icon name="chevronUp" size={20} /> Улучшить {liveChance !== null && <span className="up-go__chance">{formatChance(liveChance)}</span>}
+            </>
+          )}
+        </button>
+        {hint && !spinning && <p className="up-hint">{hint}</p>}
+        {result?.win && <ShareWinButton className="up-share" />}
 
         <div className="up-tools">
           <button
@@ -471,6 +502,20 @@ export function Upgrader() {
           </button>
         </div>
 
+        {won && !stake && (
+          <div className="up-win" key={won.key} role="dialog" aria-label="Вы выиграли">
+            <small>×{(won.target.price / won.stake.value).toFixed(won.target.price / won.stake.value < 10 ? 2 : 1)}</small>
+            <b>Вы выиграли</b>
+            <img src={won.target.image} alt="" />
+            <span className="up-win__name">{won.target.name}</span>
+            <span className="up-win__price">
+              <Coin size={16} /> {formatCoins(won.target.price)}
+            </span>
+            <button type="button" className="btn btn--primary btn--block" onClick={() => setResult(null)}>
+              Забрать
+            </button>
+          </div>
+        )}
       </div>
 
       <Tabs
@@ -594,6 +639,7 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
         aria-label={stake ? `Ставка: ${formatCoins(stake.value)} B` : 'Твоя ставка: выбери до 5 своих брейнротов'}
       >
         <Ship kind="pad" image={top?.image ?? null} icon="plus" count={many ? stake!.items.length : 0} />
+        <small className="slot__kicker">Ваша ставка</small>
         {stake && top ? (
           <>
             <span className="slot__tier">{burnt ? 'Сгорело' : many ? `${stake.items.length} шт.` : TIER_LABEL[tierOf(top.price)]}</span>
@@ -605,7 +651,7 @@ function StakeSlot({ stake, burnt, hidden, active, onClick, onClear }: StakeSlot
         ) : (
           <>
             <b className="slot__title">Твой вклад</b>
-            <small className="slot__sub">Выбрать из инвентаря</small>
+            <small className="slot__sub">Выбрать</small>
           </>
         )}
       </button>
@@ -664,6 +710,7 @@ function Slot({ brainrot, won, emptyText, active, onClick, onClear }: SlotProps)
         aria-label={brainrot ? `Цель: ${brainrot.name}` : `Цель: ${emptyText}`}
       >
         <Ship kind="fly" image={brainrot?.image ?? null} icon="gauge" count={0} />
+        <small className="slot__kicker">Хочу получить</small>
         {brainrot ? (
           <>
             <span className="slot__tier">{won ? 'Твоё!' : TIER_LABEL[tierOf(brainrot.price)]}</span>

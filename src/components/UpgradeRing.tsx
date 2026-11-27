@@ -23,6 +23,10 @@ interface Props {
   result: 'win' | 'lose' | null;
   /** Under «0%» while nothing is set: what to do next («выбери брейнрота», «выбери цель»). */
   idle?: string;
+  /** The target's picture, shown inside the ring (2026-11-27); none → «+» and the idle line. */
+  art?: string | null;
+  /** A tap on the middle opens the picker. */
+  onCore?: () => void;
 }
 
 const TICK_DEG = 7.5;
@@ -60,7 +64,7 @@ function useGlide(value: number | null, ms = 380) {
  * Plain HTML ring: a conic-gradient arc for the win chance and a needle turned frame by frame.
  * (The previous SVG version animated a CSS transform on an SVG group, which stutters in Android WebView.)
  */
-export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function UpgradeRing({ chance, multiplier, result, idle }, ref) {
+export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function UpgradeRing({ chance, multiplier, result, idle, art, onCore }, ref) {
   const needle = useRef<HTMLDivElement>(null);
   const trail = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -181,23 +185,22 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       </div>
       {/* No bursts, flashes or floating «+N» on the result (2026-11-03, the owner: «просто вин»): the ring turns green
           or red and says so. */}
-      <div className="uring__core">
-        {/* Crash: our BC mark in the middle (the owner's reference gauge), the chance under it. */}
-        {/* v3 (2026-11-15): the result as one big word over the chance — «СУПЕР!» / «МИМО» — then the line under it. */}
-        <span className={cx('uring__chance', result && 'uring__word')} aria-live="polite">
-          {result === 'win' ? 'Победа' : result === 'lose' ? 'Мимо' : shownChance === null ? '—' : formatChance(shownChance)}
+      {/* The middle shows what you aim at (the target's picture) or a «+» that opens the picker; the chance itself is
+          said under the ring by the page. No bursts on the result: a loss greys the ring, a win keeps it lit. */}
+      <button type="button" className={cx('uring__core', art && 'has-art')} onClick={onCore} disabled={!onCore} aria-label={art ? 'Сменить цель' : idle ?? 'Выбрать цель'}>
+        {art ? (
+          <img key={art} className="uring__art" src={art} alt="" decoding="async" draggable={false} />
+        ) : (
+          <>
+            <span className="uring__plus" aria-hidden="true">+</span>
+            <span className="uring__label">{idle ?? 'выбери цель'}</span>
+          </>
+        )}
+        <span className="visually-hidden" aria-live="polite">
+          {result === 'win' ? 'Победа' : result === 'lose' ? 'Мимо' : shownChance === null ? '' : `Шанс ${formatChance(shownChance)}`}
+          {multiplier !== null ? `, x${multiplier.toFixed(2)}` : ''}
         </span>
-        <span className="uring__label">
-          {result === 'win'
-            ? 'брейнрот твой'
-            : result === 'lose'
-              ? 'ставка сгорела'
-              : shownChance === null
-                ? idle ?? 'выбери ставку'
-                : 'шанс'}
-        </span>
-        {multiplier !== null && <span className="uring__mult">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</span>}
-      </div>
+      </button>
     </div>
   );
 });

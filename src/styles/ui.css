@@ -1983,182 +1983,9 @@ textarea:focus-visible {
   }
 }
 
-/* ============================== Upgrader v2 (the owner's sketch, 2026-11-27) ==============================
-   A big ring; the chance on top of its middle and the stake and the target INSIDE it, under the chance. No black
-   stages, no shadows under the brainrots, no shake or burnt glass on a loss — a loss is as plain as a win. */
-:root:not(#ui) {
-  .up-title {
-    margin: 0 0 10px;
-    text-align: center;
-  }
-
-  .up-stage {
-    --ring: min(88vw, 340px);
-    position: relative;
-    padding: 14px 12px 14px;
-    animation: none;
-    transform: none;
-  }
-
-  .up-stage.is-lose,
-  .up-stage.is-win {
-    animation: none;
-    box-shadow: none;
-    border-color: var(--line);
-  }
-
-  .up-stage.is-win::after {
-    content: none;
-  }
-
-  .uring {
-    --size: var(--ring);
-    margin: 0 auto;
-  }
-
-  .uring__core {
-    width: 70%;
-    height: 70%;
-    align-content: start;
-    padding-top: 13%;
-    gap: 4px;
-  }
-
-  .uring__mult {
-    display: none;
-  }
-
-  .uring__chance {
-    font-size: 40px;
-  }
-
-  /* The pair sits in the lower half of the ring's middle. */
-  .up-pair {
-    position: absolute;
-    top: calc(14px + var(--ring) * 0.47);
-    left: 50%;
-    z-index: 2;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    width: calc(var(--ring) * 0.56);
-    transform: translateX(-50%);
-  }
-
-  .up-pair__arrow {
-    display: none;
-  }
-
-  .up-pair .slot.slot--stage,
-  .up-pair .slot.slot--rocket.slot--stage {
-    gap: 2px;
-    padding: 4px 4px 6px;
-    border-radius: 14px;
-    background: var(--surface-2);
-    border: 1px dashed var(--line-strong);
-    box-shadow: none;
-  }
-
-  .up-pair .slot.slot--stage.slot--filled {
-    border-style: solid;
-    background: radial-gradient(80% 70% at 50% 40%, var(--tier-soft, var(--surface-3)), var(--surface-2));
-  }
-
-  .up-pair .slot.slot--stage.is-won {
-    border-color: var(--green-line);
-    background: radial-gradient(80% 70% at 50% 40%, var(--green-soft), var(--surface-2));
-  }
-
-  .up-pair .slot.slot--stage.is-burnt {
-    opacity: 1;
-    filter: none;
-  }
-
-  .up-pair .slot .slot__tier,
-  .up-pair .slot .slot__name,
-  .up-pair .slot .slot__sub {
-    display: none;
-  }
-
-  .up-pair .slot .slot__title,
-  .up-pair .slot--stage:not(.slot--filled) .slot__title {
-    order: 0;
-    font: 650 12px/1.1 var(--font-body);
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--text-2);
-  }
-
-  .up-pair .slot .slot__price {
-    font: 800 12px/1 var(--font-display);
-    gap: 3px;
-  }
-
-  .ustage,
-  [data-layout='pc'] & .ustage {
-    height: calc(var(--ring) * 0.2);
-    background: none;
-    border-radius: 0;
-  }
-
-  .ustage__floor,
-  .ustage__light,
-  .ustage__sil,
-  .ustage::before,
-  .slot.is-won .ustage::before {
-    display: none;
-    content: none;
-  }
-
-  .up-pair .slot.slot--stage img.ustage__art {
-    max-width: 90%;
-    max-height: calc(var(--ring) * 0.19);
-    filter: none;
-    animation: none;
-  }
-
-  .slot.is-burnt .ustage__art {
-    filter: grayscale(0.6);
-    opacity: 0.6;
-  }
-
-  .ustage__chev {
-    width: 34px;
-    height: 34px;
-    filter: none;
-  }
-
-  .ustage__count {
-    background: var(--surface-3);
-    box-shadow: none;
-  }
-
-  .slot__crack,
-  .fx-crack,
-  .uring__crack {
-    display: none;
-  }
-
-  .up-pair .slot__clear {
-    top: -6px;
-    right: -6px;
-    width: 24px;
-    height: 24px;
-  }
-
-  .up-go {
-    margin-top: 12px;
-  }
-
-  .result-line {
-    margin: 8px 0 4px;
-    text-align: center;
-    font-weight: 600;
-  }
-}
-
 /* ============================== Home v2 (the owner's sketch, 2026-11-27) ==============================
-   Phones: the day's top drop first, then the free case / quests / bonuses row, then the cases three in a row. */
+   Phones: the day's top drop first, then the free case / quests / bonuses row, then the cases (two in a row, as before —
+   the owner: «кейсы как в прошлом нормально»). */
 :root:not(#ui)[data-layout='phone'] {
   .home__top {
     display: contents;
@@ -2173,46 +2000,6 @@ textarea:focus-visible {
     order: -2;
   }
 
-  .home__cases .cases,
-  .home__cases .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .home__cases .case-card {
-    gap: 6px;
-    padding: 6px 6px 8px;
-    border-radius: 16px;
-  }
-
-  .home__cases .case-card__stage {
-    border-radius: 12px;
-  }
-
-  .home__cases .case-card__name {
-    padding: 0 2px;
-    font-size: 12.5px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .home__cases .case-card__price {
-    height: 32px;
-    border-radius: 10px;
-    font-size: 13px;
-  }
-
-  .home__cases .case-card__count {
-    display: none;
-  }
-
-  .home__cases .case-card__badge {
-    top: 8px;
-    left: 8px;
-    font-size: 10px;
-    padding: 3px 6px;
-  }
 }
 
 :root:not(#ui) {
@@ -2533,4 +2320,614 @@ textarea:focus-visible {
   0%, 100% { transform: none; }
   25% { transform: translateX(-3px) rotate(-0.6deg); }
   75% { transform: translateX(3px) rotate(0.6deg); }
+}
+
+/* ============================== Upgrader v3 (2026-11-27 night, the owner's RubUP videos — our own version) ==============================
+   A compact ring with the target inside, a thick chance band hugging the pointer at the BOTTOM (arc, trail and pointer turn
+   together by --dial-turn, so the server's roll frame is unchanged), «Шанс улучшения N %» under it, then the stake → target
+   pair, quick picks, ready targets, one big button. A loss greys the ring; a win shows a small card. Motion is the
+   pointer's spin (WAAPI, compositor) and one-shot entrances — nothing loops on its own. */
+:root:not(#ui) {
+  .up-title {
+    margin: 0 0 8px;
+    text-align: left;
+  }
+
+  .up-stage {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    padding: 16px 12px 12px;
+    border-radius: 24px;
+    animation: none;
+    transform: none;
+  }
+
+  .up-stage.is-win,
+  .up-stage.is-lose {
+    animation: none;
+    box-shadow: none;
+    border-color: var(--line);
+  }
+
+  .up-stage.is-win::after {
+    content: none;
+  }
+
+  .uring {
+    --size: min(62vw, 252px);
+    --zone-a: var(--accent-top);
+    --zone-b: var(--accent);
+    --rest: var(--surface-2);
+    --dial-turn: calc(180deg - var(--chance) / 2);
+    margin: 0 auto;
+  }
+
+  .uring.is-win {
+    --zone-a: oklch(0.86 0.13 155);
+    --zone-b: var(--green);
+  }
+
+  .uring.is-lose {
+    --zone-a: var(--surface-3);
+    --zone-b: var(--surface-3);
+    --rest: var(--surface-2);
+  }
+
+  .uring__arc,
+  .uring__trail,
+  .uring__needle {
+    rotate: var(--dial-turn);
+  }
+
+  .uring__bezel {
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(closest-side, transparent 96%, oklch(1 0 0 / 0.06) 97%, transparent 99%), var(--bg-deep);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .uring__arc {
+    width: 92%;
+    height: 92%;
+    background: conic-gradient(from 0deg, var(--zone-a) 0, var(--zone-b) var(--chance), var(--rest) var(--chance) 360deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 81%, #000 99%, transparent 100%);
+    mask: radial-gradient(closest-side, transparent 80%, #000 81%, #000 99%, transparent 100%);
+    transition: opacity 0.3s;
+  }
+
+  .uring.is-empty .uring__arc {
+    background: var(--rest);
+  }
+
+  .uring__trail {
+    width: 92%;
+    height: 92%;
+    -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 81%, #000 99%, transparent 100%);
+    mask: radial-gradient(closest-side, transparent 80%, #000 81%, #000 99%, transparent 100%);
+  }
+
+  .uring__ticks {
+    background: repeating-conic-gradient(from -0.5deg, oklch(1 0 0 / 0.12) 0 1deg, transparent 1deg 10deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 95%, #000 96%, #000 99%, transparent 100%);
+    mask: radial-gradient(closest-side, transparent 95%, #000 96%, #000 99%, transparent 100%);
+  }
+
+  /* The pointer: a bright arrowhead on the band pointing to the middle. */
+  .uring__needle span {
+    top: 3.4%;
+    width: 22px;
+    height: 13%;
+    border-radius: 0;
+    background: linear-gradient(180deg, oklch(0.99 0.01 230), var(--accent-top));
+    clip-path: polygon(50% 100%, 100% 8%, 50% 26%, 0 8%);
+    filter: none;
+    box-shadow: none;
+  }
+
+  .uring.is-lose .uring__needle span {
+    background: var(--text-3);
+  }
+
+  .uring__core {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 4px;
+    width: 72%;
+    height: 72%;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, var(--surface-2), var(--bg-deep) 80%);
+    color: var(--text-2);
+    box-shadow: none;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  .uring__core:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+
+  .uring__core:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .uring__art {
+    width: 72%;
+    height: 72%;
+    object-fit: contain;
+    animation: up-art-in 0.26s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .uring.is-lose .uring__art {
+    filter: grayscale(1);
+    opacity: 0.45;
+    transition: opacity 0.4s;
+  }
+
+  .uring__plus {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font: 600 28px/1 var(--font-body);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .uring__label {
+    max-width: 75%;
+    font: 650 13px/1.2 var(--font-body);
+    color: var(--text-2);
+    text-align: center;
+  }
+
+  /* The chance, said under the ring. */
+  .up-chance {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    font: 650 14px/1 var(--font-body);
+    color: var(--text-2);
+  }
+
+  .up-chance b {
+    font: 800 24px/1 var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--accent-top);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .up-chance.is-win b {
+    color: var(--green);
+  }
+
+  .up-chance.is-lose b {
+    color: var(--text-2);
+  }
+
+  /* Stake → target, one row. */
+  .up-pair {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
+    width: auto;
+    transform: none;
+  }
+
+  .up-pair__arrow {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: var(--text-2);
+    background: var(--surface-2);
+  }
+
+  .up-pair .slot.slot--stage,
+  .up-pair .slot.slot--rocket.slot--stage {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-areas: 'art kick' 'art name' 'art price';
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 1px;
+    width: 100%;
+    min-height: 66px;
+    padding: 8px 10px 8px 8px;
+    border-radius: 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    text-align: left;
+    box-shadow: none;
+  }
+
+  .up-pair .slot-wrap:last-child .slot.slot--stage.slot--filled {
+    border-color: var(--accent-line);
+    background: linear-gradient(135deg, var(--accent-soft), var(--surface-2) 70%);
+  }
+
+  .up-pair .slot.slot--stage.is-won {
+    border-color: var(--green-line);
+    background: linear-gradient(135deg, var(--green-soft), var(--surface-2) 70%);
+  }
+
+  .up-pair .slot.slot--stage.is-active {
+    box-shadow: inset 0 0 0 1px var(--accent-line);
+  }
+
+  .up-pair .ustage {
+    grid-area: art;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--bg-deep);
+  }
+
+  .up-pair .slot.slot--stage img.ustage__art {
+    max-width: 40px;
+    max-height: 40px;
+  }
+
+  .up-pair .ustage__chev {
+    width: 22px;
+    height: 22px;
+  }
+
+  .up-pair .slot__kicker {
+    grid-area: kick;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 11px/1.1 var(--font-body);
+    color: var(--text-3);
+  }
+
+  .up-pair .slot .slot__name,
+  .up-pair .slot .slot__sub {
+    display: block;
+    grid-area: name;
+    overflow: hidden;
+    font: 700 13px/1.2 var(--font-body);
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .up-pair .slot .slot__sub {
+    color: var(--accent);
+  }
+
+  .up-pair .slot .slot__price {
+    grid-area: price;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: 800 13px/1 var(--font-display);
+    color: var(--gold);
+  }
+
+  .up-pair .slot .slot__tier,
+  .up-pair .slot .slot__title {
+    display: none;
+  }
+
+  .up-pair .slot__clear {
+    top: -6px;
+    right: -6px;
+    width: 24px;
+    height: 24px;
+  }
+
+  /* Quick picks in one scrollable row. */
+  .up-quick {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .up-quick::-webkit-scrollbar {
+    display: none;
+  }
+
+  .up-quick .chip {
+    flex: none;
+    min-width: 46px;
+    min-height: 34px;
+    padding: 0 10px;
+  }
+
+  /* Ready targets for this stake. */
+  .up-suggest {
+    display: flex;
+    gap: 6px;
+    margin: 0 -12px;
+    padding: 2px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .up-suggest::-webkit-scrollbar {
+    display: none;
+  }
+
+  .up-sug {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    flex: none;
+    width: 58px;
+    padding: 6px 4px 5px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: radial-gradient(70% 60% at 50% 35%, var(--tier-soft, var(--surface-3)), var(--surface-2));
+    color: var(--text-2);
+    cursor: pointer;
+  }
+
+  .up-sug img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+  }
+
+  .up-sug small {
+    font: 800 11px/1 var(--font-display);
+  }
+
+  .up-sug.is-on {
+    border-color: var(--accent);
+    color: var(--accent-top);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .up-sug:active {
+    transform: scale(0.95);
+  }
+
+  .up-go {
+    min-height: 54px;
+    margin-top: 2px;
+    border-radius: 16px;
+    font-size: 17px;
+  }
+
+  .up-go.is-busy:disabled {
+    color: var(--accent-ink);
+    background: var(--accent);
+    opacity: 0.85;
+  }
+
+  .up-go__spin {
+    width: 16px;
+    height: 16px;
+    border: 2.5px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: up-spin 0.7s linear infinite;
+  }
+
+  .up-hint {
+    margin: -2px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-3);
+  }
+
+  .up-tools {
+    gap: 6px;
+  }
+
+  /* The win card: drops in once over the stage, the brainrot on a lit plate, one button. */
+  .up-win {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 5;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: min(86%, 300px);
+    padding: 16px 16px 14px;
+    border-radius: 22px;
+    background: var(--surface-1);
+    border: 1px solid var(--green-line);
+    box-shadow: 0 18px 40px -16px oklch(0.08 0.03 255 / 0.9);
+    transform: translateX(-50%);
+    animation: up-win-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .up-win small {
+    padding: 4px 10px;
+    border-radius: 9px;
+    font: 800 13px/1 var(--font-display);
+    color: oklch(0.22 0.05 155);
+    background: var(--green);
+  }
+
+  .up-win > b {
+    font: 800 22px/1.1 var(--font-display);
+  }
+
+  .up-win img {
+    width: 120px;
+    height: 120px;
+    object-fit: contain;
+    border-radius: 18px;
+    background: radial-gradient(60% 55% at 50% 45%, var(--green-soft), transparent 75%), var(--surface-2);
+    animation: up-art-in 0.4s 0.08s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .up-win__name {
+    font: 700 15px/1.2 var(--font-body);
+    text-align: center;
+  }
+
+  .up-win__price {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: 800 18px/1 var(--font-display);
+    color: var(--gold);
+  }
+
+  .up-win .btn {
+    margin-top: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .uring__art,
+    .up-win,
+    .up-win img {
+      animation-name: up-fade;
+    }
+  }
+}
+
+@keyframes up-art-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes up-win-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(14px) scale(0.96);
+  }
+}
+
+@keyframes up-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes up-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================== Live motion (2026-11-27, the owner: «живые анимации… фпс максимально») ==============================
+   Feedback and spatial-consistency motion only, every one ONE-SHOT, transform/opacity, 140–260 ms on the strong
+   ease-out; nothing loops on its own (the Max FPS rule). Reduced motion / «Облегчённые эффекты» → fades only or none. */
+:root {
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root:not(#ui) {
+  /* A page arrives: its first blocks rise 6 px and fade in, 30 ms apart. */
+  .page > :is(section, div) > :nth-child(-n + 6) {
+    animation: ui-rise 0.22s var(--ease-out-strong) both;
+  }
+
+  .page > :is(section, div) > :nth-child(2) { animation-delay: 30ms; }
+  .page > :is(section, div) > :nth-child(3) { animation-delay: 60ms; }
+  .page > :is(section, div) > :nth-child(4) { animation-delay: 90ms; }
+  .page > :is(section, div) > :nth-child(5) { animation-delay: 120ms; }
+  .page > :is(section, div) > :nth-child(6) { animation-delay: 150ms; }
+
+  /* The menu's tiles and rows cascade in when the drawer opens. */
+  .sheet[open] :is(.gmode, .mtile, .menu__bonus, .menu__chip) {
+    animation: ui-rise 0.2s var(--ease-out-strong) both;
+  }
+
+  .sheet[open] .gmode:nth-child(n + 4) { animation-delay: 30ms; }
+  .sheet[open] .gmode:nth-child(n + 7) { animation-delay: 60ms; }
+  .sheet[open] .gmode:nth-child(n + 10) { animation-delay: 90ms; }
+  .sheet[open] :is(.menu__bonus, .mtile, .menu__chip) { animation-delay: 110ms; }
+
+  /* Sheets' content follows the panel up a beat later. */
+  .sheet[open] .sheet__body {
+    animation: ui-fade 0.2s 0.05s ease-out both;
+  }
+
+  /* The tab you land on: its icon pops once. */
+  .tabbar__item[aria-current='page'] .tabbar__ico {
+    animation: ui-pop 0.26s var(--ease-out-strong);
+  }
+
+  /* Presses answer at once and spring back. */
+  :is(.gmode, .mtile, .gtile, .menu__chip, .up-sug, .chip, .case-card, .bcard, .quick__tile, .mrow) {
+    transition: transform 0.16s var(--ease-out-strong), background-color 0.15s, border-color 0.15s;
+  }
+
+  :is(.gmode, .mtile, .gtile, .menu__chip, .quick__tile, .mrow, .bcard):active {
+    transform: scale(0.97);
+    transition-duration: 0s;
+  }
+
+  .chip.is-active,
+  .up-sug.is-on {
+    animation: ui-pop 0.22s var(--ease-out-strong);
+  }
+
+  /* A chosen stake / target lands in its card. */
+  .up-pair .slot--filled img.ustage__art {
+    animation: up-art-in 0.24s var(--ease-out-strong) both;
+  }
+
+  /* The chance line updates with a small lift. */
+  .up-chance b {
+    display: inline-block;
+  }
+
+  /* PC: cards lift a little under the cursor. */
+  @media (hover: hover) and (pointer: fine) {
+    :is(.case-card, .gmode, .gtile, .up-sug):hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page > :is(section, div) > *,
+    .sheet[open] :is(.gmode, .mtile, .menu__bonus, .menu__chip),
+    .tabbar__item[aria-current='page'] .tabbar__ico,
+    .chip.is-active,
+    .up-sug.is-on,
+    .up-pair .slot--filled img.ustage__art {
+      animation-name: ui-fade;
+    }
+  }
+
+  &[data-lite] :is(.page > :is(section, div) > *, .sheet[open] :is(.gmode, .mtile, .menu__bonus, .menu__chip)) {
+    animation: none;
+  }
+}
+
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes ui-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-pop {
+  0% {
+    transform: scale(0.88);
+  }
+  60% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
 }

@@ -4,6 +4,20 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **Upgrader v3 (2026-11-27 night, the owner's RubUP screen recordings: «цель и брейн снизу — мешает… такой апгрейдер, только в
+  нашем цвете… не копируй фулл»):** `Upgrader.tsx` + the «Upgrader v3» block of ui.css. A compact ring (`--size`
+  min(62vw, 252px)) with the TARGET's picture inside (`art` / `onCore` props of `UpgradeRing`: a tap opens the picker; «+
+  выбери …» while empty); a thick band whose chance zone is CENTRED AT THE BOTTOM around the pointer — arc, trail and
+  needle turn together by `rotate: var(--dial-turn)` = 180° − chance/2, so the server's roll frame (zone 0…chance from
+  12 o'clock) is untouched; the pointer is an arrowhead on the band; «Шанс улучшения N %» under the ring (`.up-chance`,
+  `Rolling` count-up); one row «Ваша ставка → Хочу получить» (`.up-pair`, compact cards with `.slot__kicker`); quick picks
+  ×2/×4/×5/×10 + 75/50/30/10 % in one scrolling row; «готовые цели» — the closest catalog brainrot at ×1.2…×15 of the stake
+  (`SUGGEST_X`, `.up-suggest`, only targets the rules allow); the big «Улучшить» («Улучшаем…» with a small spinner); a loss
+  greys the ring and says «Не повезло»; a win shows the `.up-win` card (×N, «Вы выиграли», the brainrot, price, «Забрать»).
+  Measured: 60 fps during a spin at 4× CPU throttle. Home cases are two in a row again (the owner: «как в прошлом»).
+  Live motion (end of ui.css): one-shot only — page blocks rise 6 px with a 30 ms stagger, the menu's tiles cascade in,
+  the landed tab's icon pops, presses scale 0.97, a picked chip pops, the target lands in its card; PC hover lift gated
+  by `(hover: hover)`; reduced motion → fades, `data-lite` → none. `getAnimations()` with infinite iterations stays 0.
 - **Same evening (2026-11-27, the owner after testing on his phone: «3d иконки были лучше… стиль фулл в голубом… апгрейдер
   фон чёрный убери… проигрыш — экран трескает… x2 был 50% честно», plus his notebook sketches of home, menu, upgrader,
   dice, crash, bonuses):** palette is sky-blue now (`--accent` oklch(0.77 0.14 230), dark navy ink on it, navy floor
