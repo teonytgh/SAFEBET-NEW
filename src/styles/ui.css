@@ -2492,3 +2492,45 @@ textarea:focus-visible {
     color: var(--text);
   }
 }
+
+/* ---------- Winter Fuse: the Christmas machine, straight on, still (was the v3-only rule; the old house stays hidden) ---------- */
+:root:not(#ui) {
+  .fuse-scene {
+    background:
+      radial-gradient(70% 50% at 50% 30%, oklch(0.75 0.12 230 / 0.28), transparent 70%),
+      linear-gradient(180deg, oklch(0.3 0.06 245), oklch(0.2 0.04 250) 70%, oklch(0.9 0.02 240 / 0.18));
+  }
+
+  .fuse-scene .pk-sky,
+  .fuse-scene .pk-stars,
+  .fuse-scene .pk-moon,
+  .fuse-scene .pk-bats,
+  .fuse-scene .pk-fog,
+  .fuse-sway,
+  .fuse-tongue {
+    display: none;
+  }
+
+  .fuse-house {
+    display: grid;
+    place-items: center;
+  }
+
+  .fuse-machine {
+    display: block;
+    width: min(78%, 360px);
+    height: auto;
+    margin: 0 auto;
+  }
+
+  .fuse-scene.is-feed .fuse-machine,
+  .fuse-scene.is-chew .fuse-machine {
+    animation: ui-machine-work 0.5s ease-in-out 2;
+  }
+}
+
+@keyframes ui-machine-work {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-3px) rotate(-0.6deg); }
+  75% { transform: translateX(3px) rotate(0.6deg); }
+}
