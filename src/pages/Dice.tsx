@@ -3,6 +3,7 @@ import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
 import { InventoryPicker } from '../components/InventoryPicker';
+import { InventoryGrid } from '../components/InventoryGrid';
 import { FastToggle } from '../components/Toggle';
 import { errorMessage } from '../api/client';
 import { act, holdMe, setMe, useCatalog, useMe, type Me } from '../api/queries';
@@ -214,6 +215,20 @@ export function Dice() {
         <p className={cx('result-line', outcome && (outcome.multiplier ? 'is-win' : 'is-lose'))} role="status">
           {outcome ? describe(outcome) : ' '}
         </p>
+      </div>
+
+      {/* The owner's sketch (2026-11-27): the inventory right under the dice — tap a brainrot to stake it. */}
+      <div className="dice__inv">
+        <h2 className="section-title">Твои брейнроты</h2>
+        <InventoryGrid
+          items={me.inventory}
+          selectedUid={stakeUid}
+          onPick={(i) => {
+            if (busy) return;
+            setStakeUid(i.id);
+            clearResult();
+          }}
+        />
       </div>
 
       <div className="dice__rules">

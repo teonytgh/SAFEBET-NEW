@@ -4,6 +4,21 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **Same evening (2026-11-27, the owner after testing on his phone: «3d иконки были лучше… стиль фулл в голубом… апгрейдер
+  фон чёрный убери… проигрыш — экран трескает… x2 был 50% честно», plus his notebook sketches of home, menu, upgrader,
+  dice, crash, bonuses):** palette is sky-blue now (`--accent` oklch(0.77 0.14 230), dark navy ink on it, navy floor
+  hue 250–255, `theme-color` #0f1a2b); the Fluent 3D icons are back (`public/icons3d`, `Glyph`; `flat` = Phosphor);
+  menu per the sketch: profile card → «Игровые режимы» 3-column grid of every game with a 3D icon and one line
+  (`.gmodes`/`.gmode`) → a big «Бонусы!» row → tiles Задания/Конкурсы/Батл пасс/Рефералы/Почта/Достижения → chips
+  Инвентарь/Честная игра/FAQ/Настройки/Поддержка → staff panels. Phones' header shows only the BC mark (wordmark from
+  420 px). Home on phones: the day's top drop first, then free case/quests/bonuses, cases 3 in a row. Upgrader: title
+  «Апгрейдер», a bigger ring with the stake and the target INSIDE it under the chance (`.up-pair` absolute over the
+  ring, `--ring`), quick picks x2/x4/x5/x10 + 75/50/30/10 %, no shake / burnt glass / burst on a result, no black stages;
+  «История действий» under it and «История игр» + «Честная игра» under crash (`GameHistory.tsx`, from /api/history).
+  Dice: the inventory grid right under the board (tap = stake). Bonuses: the code card first, bonus cases as rows with
+  the button left and the picture right. The events row on phones is a slim strip above the bottom bar (`--hud-h` 46px).
+  Upgrader is FAIR again (the owner chose it): `UPGRADE_RTP` = 1 (x2 = 50 %), out of REVSHARE_GAMES, pass XP 0, quest
+  tickets 0 and its quests gone, stakes don't play wagering down (Worker migration `upgrade_fair2`).
 - **CURRENT LOOK «Crash Soft» (2026-11-27 full rework, the owner: «фулл реворк… контраст мягкий, удобный… звуки обычные,
   приятные, не тяжёлые… понятная навигация… макс фпс… старые стили полностью удаляешь»; his reference was a competitor's
   bot — the language taken, not its brand/art/colours).** Every older look is DELETED: the skins/seasons/palettes files

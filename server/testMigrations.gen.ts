@@ -106,6 +106,7 @@ import m102 from '../netlify/database/migrations/20261224100000_pin.sql';
 import m103 from '../netlify/database/migrations/20261225100000_pin_extra.sql';
 import m104 from '../netlify/database/migrations/20261226100000_upgrade_commission.sql';
 import m105 from '../netlify/database/migrations/20261227100000_twinks.sql';
+import m106 from '../netlify/database/migrations/20261228100000_upgrade_fair2.sql';
 
 export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261017150000_schema.sql', sql: m0 },
@@ -214,4 +215,5 @@ export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261225100000_pin_extra.sql', sql: m103 },
   { name: '20261226100000_upgrade_commission.sql', sql: m104 },
   { name: '20261227100000_twinks.sql', sql: m105 },
+  { name: '20261228100000_upgrade_fair2.sql', sql: m106 },
 ];

@@ -45,7 +45,7 @@ export function BottomNav() {
             onPointerDown={on ? undefined : feel}
           >
             <span className="tabbar__ico">
-              <Glyph name={t.icon} size={t.route === 'upgrader' ? 24 : 22} />
+              <Glyph name={t.icon} size={t.route === 'upgrader' ? 24 : 26} flat={t.route === 'upgrader'} />
             </span>
             <span className="tabbar__label">{t.label}</span>
           </a>

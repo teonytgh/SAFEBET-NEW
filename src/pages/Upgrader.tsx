@@ -1,3 +1,4 @@
+import { GameHistory } from '../components/GameHistory';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { MutIcon } from '../components/MutMark';
 import { MutationPicker } from '../components/MutationPicker';
@@ -30,7 +31,7 @@ const WISH_KEY = 'brainrotcrash:up-wish';
  * Quick picks (back at the owner's word, 2026-11-06): x2 / x5 / x10 take the target closest to that multiplier, 75 / 50 /
  * 30 / 10 % the target whose REAL chance is closest — the ring then shows that target's own chance, the one rolled.
  */
-const QUICK_X = [1.5, 2, 5, 10];
+const QUICK_X = [2, 4, 5, 10];
 const QUICK = [0.75, 0.5, 0.3, 0.1];
 /** Same limit as the server. */
 const MAX_ITEMS = 5;
@@ -321,8 +322,8 @@ export function Upgrader() {
   return (
     <section className={cx('game upgrader', upgradeEvent && 'is-event')} aria-labelledby="upgrader-title">
       <EventBanner id="upgrade" />
-      {/* The page fits one phone screen without its title (2026-11-06, the owner's reference); screen readers keep it. */}
-      <h1 id="upgrader-title" className="visually-hidden">
+      {/* The title is back (2026-11-27, the owner's sketch: «Апгрейдер» on top, stake and target inside the ring). */}
+      <h1 id="upgrader-title" className="page-title up-title">
         Апгрейдер
       </h1>
 
@@ -564,6 +565,7 @@ export function Upgrader() {
         }}
         onClose={() => setMutBase(null)}
       />
+      <GameHistory game="upgrade" />
     </section>
   );
 }

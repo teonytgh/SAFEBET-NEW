@@ -87,7 +87,7 @@
     transform: scale(0.8);
   }
 /* v3 */ .ustage--stake.is-empty .ustage__light {
-    background: radial-gradient(closest-side, oklch(0.74 0.14 32), transparent);
+    background: radial-gradient(closest-side, oklch(0.77 0.14 230), transparent);
     opacity: 0.2;
   }
 /* v3 */ .ustage__floor {
@@ -131,7 +131,7 @@
   }
 /* v3 */ .ustage__chev {
     position: relative;
-    filter: drop-shadow(0 4px 10px oklch(0.74 0.14 32 / 0.5));
+    filter: drop-shadow(0 4px 10px oklch(0.77 0.14 230 / 0.5));
   }
 /* v3 */ .ustage--target .ustage__ghost {
     color: var(--gold);
@@ -240,7 +240,7 @@
     padding: 14px;
     border-radius: 22px;
     background:
-      radial-gradient(120% 70% at 0% 0%, oklch(0.74 0.14 32 / 0.16), transparent 60%),
+      radial-gradient(120% 70% at 0% 0%, oklch(0.77 0.14 230 / 0.16), transparent 60%),
       var(--surface-1);
     box-shadow: inset 0 0 0 1px var(--line);
   }
@@ -303,8 +303,8 @@
     gap: 6px;
     padding: 14px;
     border-radius: 18px;
-    background: linear-gradient(160deg, oklch(0.30 0.014 265), oklch(0.20 0.014 265));
-    box-shadow: inset 0 0 0 1px oklch(0.74 0.14 32 / 0.22);
+    background: linear-gradient(160deg, oklch(0.30 0.04 250), oklch(0.20 0.04 250));
+    box-shadow: inset 0 0 0 1px oklch(0.77 0.14 230 / 0.22);
   }
 /* sky */ .prof__label {
     font: 700 11px/1 var(--font-body);
@@ -519,7 +519,7 @@
   box-shadow: 0 0 0 2px oklch(1 0 0 / 0.25);
 }
 /* sky */ .cdie.is-idle .cdie__side {
-  --cc: oklch(0.74 0.14 32);
+  --cc: oklch(0.77 0.14 230);
 }
 /* sky */ .cdie.is-match {
   box-shadow: inset 0 0 0 2px oklch(0.78 0.14 155), 0 0 24px -6px oklch(0.78 0.14 155 / 0.7);
@@ -667,7 +667,7 @@
     font: 800 13px/1 var(--font-display);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: oklch(0.16 0.014 265);
+    color: oklch(0.16 0.04 250);
     background: linear-gradient(180deg, var(--q1), color-mix(in oklch, var(--q1) 70%, var(--q2)));
     box-shadow: 0 10px 26px -12px var(--q1);
   }
@@ -716,7 +716,7 @@
     background: oklch(0 0 0 / 0.26);
 
     &.is-ready {
-      color: oklch(0.18 0.014 265);
+      color: oklch(0.18 0.04 250);
       background: white;
     }
   }
@@ -785,7 +785,7 @@
   color: var(--text);
   background:
     radial-gradient(60% 120% at 0% 50%, color-mix(in oklch, var(--tier) 34%, transparent), transparent 70%),
-    linear-gradient(135deg, oklch(0.26 0.014 265), oklch(0.18 0.014 265));
+    linear-gradient(135deg, oklch(0.26 0.04 250), oklch(0.18 0.04 250));
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tier) 40%, transparent);
 
   & .tdrop__stage {
@@ -868,21 +868,21 @@
   border-radius: 20px;
   text-align: center;
   background:
-    radial-gradient(80% 120% at 50% 0%, oklch(0.74 0.14 32 / 0.3), transparent 70%),
-    linear-gradient(180deg, oklch(0.30 0.014 265), oklch(0.20 0.014 265));
-  box-shadow: inset 0 0 0 1px oklch(0.74 0.14 32 / 0.35);
+    radial-gradient(80% 120% at 50% 0%, oklch(0.77 0.14 230 / 0.3), transparent 70%),
+    linear-gradient(180deg, oklch(0.30 0.04 250), oklch(0.20 0.04 250));
+  box-shadow: inset 0 0 0 1px oklch(0.77 0.14 230 / 0.35);
 }
 /* sky */ .fuse-soon__kicker {
   font: 800 12px/1 var(--font-display);
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: oklch(0.74 0.14 32);
+  color: oklch(0.77 0.14 230);
 }
 /* sky */ .fuse-soon__timer {
   font: 900 32px/1.1 var(--font-display);
   letter-spacing: -0.02em;
   color: white;
-  text-shadow: 0 0 22px oklch(0.74 0.14 32 / 0.6);
+  text-shadow: 0 0 22px oklch(0.77 0.14 230 / 0.6);
 }
 /* sky */ .fuse-soon__note {
   font: 600 13px/1.2 var(--font-body);
@@ -1363,7 +1363,7 @@
   font: 800 11px/1 var(--font-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: oklch(0.74 0.14 32);
+  color: oklch(0.77 0.14 230);
 }
 /* rocket */ .bnc--code2 .bnc__title {
   margin: 0;
@@ -1415,11 +1415,7 @@
 .bnc--code2 > .promo-form {
   grid-column: 1 / -1;
 }
-/* rocket */ .bnc--code2 input {
-  border-radius: 999px !important;
-  border: 1.5px solid var(--rocket-gold) !important;
-  background: oklch(0.12 0.02 270) !important;
-}
+
 /* crash-theme */ :root[data-palette='crash'] .uring__logo {
   display: block;
   width: 46%;

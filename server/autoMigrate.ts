@@ -43,6 +43,7 @@ import liftChests from '../netlify/database/migrations/20261215100000_lift_chest
 import memeCases from '../netlify/database/migrations/20261214100000_meme_cases_admin_snapshot.sql';
 import twinksMig from '../netlify/database/migrations/20261227100000_twinks.sql';
 import upgradeCommission from '../netlify/database/migrations/20261226100000_upgrade_commission.sql';
+import upgradeFair2 from '../netlify/database/migrations/20261228100000_upgrade_fair2.sql';
 import pinExtra from '../netlify/database/migrations/20261225100000_pin_extra.sql';
 import pinMig from '../netlify/database/migrations/20261224100000_pin.sql';
 import caseRebalance2 from '../netlify/database/migrations/20261223100000_case_rebalance2.sql';
@@ -115,6 +116,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261225100000_pin_extra.sql', sql: pinExtra },
   { name: '20261226100000_upgrade_commission.sql', sql: upgradeCommission },
   { name: '20261227100000_twinks.sql', sql: twinksMig },
+  { name: '20261228100000_upgrade_fair2.sql', sql: upgradeFair2 },
   { name: '20261217100000_upgrade_fair.sql', sql: upgradeFair },
   { name: '20261218100000_go_brainrots.sql', sql: goBrainrots },
   { name: '20261220100000_mutation_flat.sql', sql: mutationFlat },

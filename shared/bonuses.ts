@@ -13,7 +13,8 @@
  * referral income is wagered ×bonus before it can leave. Never raise it above 15 % with the upgrader in the list.
  */
 export const REF_REVSHARE_PERCENT = 15;
-export const REVSHARE_GAMES = ['case', 'battle', 'upgrade'] as const;
+/** The upgrader left on 2026-11-16: it keeps nothing since UPGRADE_RTP = 1, so a share of its «loss» would be a pure gift. */
+export const REVSHARE_GAMES = ['case', 'battle'] as const;
 
 /** A friend becomes active (counts towards the level) with a first real deposit of at least this many coins. */
 export const REF_DEPOSIT_MIN = 10;

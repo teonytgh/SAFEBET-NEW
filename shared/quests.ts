@@ -56,7 +56,7 @@ export interface QuestCase {
 export const TICKET_VALUE = 0.12;
 /** Tickets per 1 B of turnover: 30 % of the house's 12 % (or 6 %) edge, in tickets. */
 /** Halved on 2026-11-03 (the owner: «за задания — мало тикетов»): 15 % of the house edge on the turnover asked for. */
-export const TICKETS_PER_B: Record<QuestGame, number> = { case: 0.15, battle: 0.15, upgrade: 0.15, fuse: 0.15, dice: 0.15, mines: 0.075, road: 0.075 };
+export const TICKETS_PER_B: Record<QuestGame, number> = { case: 0.15, battle: 0.15, upgrade: 0, fuse: 0.15, dice: 0.15, mines: 0.075, road: 0.075 };
 export const FRIEND_QUEST_TURNOVER = 300;
 export const DEPOSIT_QUEST = { target: 1_000, reward: 35 };
 export const FRIEND_QUEST_REWARD = 30;
@@ -154,9 +154,6 @@ const B = (n: number) => n.toLocaleString('ru-RU');
 
 /** The daily non-case quests: two of them a day. */
 const DAILY: readonly Template[] = [
-  plays('upgrade', 1, 20, 'Сыграй в апгрейдер', 'Сделай один апгрейд со ставкой от 20 B.', '/brainrots/tralaledon.webp'),
-  plays('upgrade', 3, 20, 'Тройной апгрейд', 'Сделай 3 апгрейда со ставкой от 20 B каждый.', '/brainrots/nuclearo-dinossauro.webp'),
-  turnover('upgrade', 100, 'Апгрейд Тралаледона', `Сыграй в апгрейдере на ${B(100)} B.`, '/brainrots/tralaledon.webp'),
   turnover('battle', 100, 'Батл Лос Хакерс', `Сыграй в батлах на ${B(100)} B.`, '/brainrots/los-hackers.webp'),
   turnover('case', 150, 'Разминка Гарамы', `Открой любые платные кейсы на ${B(150)} B.`, '/brainrots/garama-and-madundung.webp'),
   turnover('mines', 100, 'Сапёр', `Сыграй в «Мины» на ${B(100)} B.`, '/brainrots/los-tictacs.webp'),
@@ -186,7 +183,6 @@ const WEEKLY_EXTRA: readonly Template[] = [
     text: `Выполняй хотя бы одно дневное задание ${DAYS_QUEST.target} дней за неделю.`,
     image: '/brainrots/money-money-bros.webp',
   }),
-  turnover('upgrade', 500, 'Ядерный апгрейд', `Сыграй в апгрейдере на ${B(500)} B за неделю.`, '/brainrots/nuclearo-dinossauro.webp'),
   turnover('battle', 500, 'Король батлов', `Сыграй в батлах на ${B(500)} B за неделю.`, '/brainrots/los-hackers.webp'),
 ];
 

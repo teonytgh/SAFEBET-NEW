@@ -116,7 +116,7 @@ function MenuContent() {
 
   const tile = (r: RouteName, label: string, count?: number | string) => (
     <a key={r} href={routeHref(r)} className="mtile" aria-current={here(r)} onClick={closeMenu}>
-      <Glyph name={ITEM_GLYPH[r] ?? 'bonus'} size={24} />
+      <Glyph name={ITEM_GLYPH[r] ?? 'bonus'} size={30} />
       <span>{label}</span>
       {count ? <i className="mtile__count">{count}</i> : null}
     </a>
@@ -149,57 +149,74 @@ function MenuContent() {
         </div>
       ) : null}
 
-      <p className="menu__label">Игры</p>
-      <nav className="menu__list" aria-label="Игры">
-        {row('home', 'Кейсы', 'Главная — все кейсы')}
-        {games.map((g) => row(g.route, g.label, g.hint))}
+      <p className="menu__label">Игровые режимы</p>
+      <nav className="gmodes" aria-label="Игровые режимы">
+        <a href={routeHref('home')} className="gmode" data-g="home" aria-current={here('home')} onClick={closeMenu}>
+          <Glyph name="cases" size={40} />
+          <b>Кейсы</b>
+          <small>Открывай и выбивай</small>
+        </a>
+        {games.map((g) => (
+          <a key={g.route} href={routeHref(g.route)} className="gmode" data-g={g.route} aria-current={here(g.route)} onClick={closeMenu}>
+            <Glyph name={ITEM_GLYPH[g.route] ?? 'dice'} size={40} />
+            <b>{g.label}</b>
+            <small>{g.hint}</small>
+          </a>
+        ))}
       </nav>
 
-      <p className="menu__label">Награды</p>
+      <a href={routeHref('bonuses')} className="menu__bonus" aria-current={here('bonuses')} onClick={closeMenu}>
+        <Glyph name="bonus" size={36} />
+        <span>
+          <b>Бонусы!</b>
+          <small>Бесплатный кейс, кэшбэк, кейсы за ник и друзей</small>
+        </span>
+        <Glyph name="chevron" size={18} flat />
+      </a>
+
       <nav className="menu__tiles" aria-label="Награды">
-        {tile('bonuses', 'Бонусы')}
         {tile('quests', 'Задания')}
+        {tile('giveaways', 'Конкурсы')}
         {tile('pass', 'Батл пасс')}
-        {tile('giveaways', 'Розыгрыши')}
         {tile('referrals', 'Рефералы')}
         {tile('mail', 'Почта', mailCount || undefined)}
+        {tile('achievements', 'Достижения')}
       </nav>
 
-      <p className="menu__label">Аккаунт</p>
-      <nav className="menu__list menu__list--flat" aria-label="Аккаунт">
-        <a href={routeHref('profile')} className="mrow mrow--flat" aria-current={here('profile')} onClick={closeMenu}>
-          <span className="mrow__ico"><Glyph name="profile" size={20} /></span>
-          <span className="mrow__text"><b>Профиль и инвентарь</b></span>
+      <div className="menu__chips">
+        <a href={routeHref('profile')} className="menu__chip" onClick={closeMenu}>
+          <Glyph name="wallet" size={18} flat /> Инвентарь
         </a>
-        <a href={routeHref('achievements')} className="mrow mrow--flat" aria-current={here('achievements')} onClick={closeMenu}>
-          <span className="mrow__ico"><Glyph name="medal" size={20} /></span>
-          <span className="mrow__text"><b>Достижения</b></span>
-        </a>
-        <button type="button" className="mrow mrow--flat" onClick={() => { closeMenu(); openSheet('settings'); }}>
-          <span className="mrow__ico"><Glyph name="sliders" size={20} /></span>
-          <span className="mrow__text"><b>Настройки</b></span>
+        <button type="button" className="menu__chip" onClick={() => { closeMenu(); openSheet('fair'); }}>
+          <Glyph name="shield" size={18} flat /> Честная игра
         </button>
-        <button type="button" className="mrow mrow--flat" onClick={() => openTelegramLink(SUPPORT_URL)}>
-          <span className="mrow__ico"><Glyph name="support" size={20} /></span>
-          <span className="mrow__text"><b>Поддержка</b></span>
-        </button>
-        <a href={routeHref('faq')} className="mrow mrow--flat" aria-current={here('faq')} onClick={closeMenu}>
-          <span className="mrow__ico"><Glyph name="faq" size={20} /></span>
-          <span className="mrow__text"><b>Вопросы и правила</b></span>
+        <a href={routeHref('faq')} className="menu__chip" onClick={closeMenu}>
+          <Glyph name="faq" size={18} flat /> FAQ
         </a>
-        {user.media && (
-          <a href={routeHref('media')} className="mrow mrow--flat mrow--staff" aria-current={here('media')} onClick={closeMenu}>
-            <span className="mrow__ico"><Glyph name="media" size={20} /></span>
-            <span className="mrow__text"><b>Медиа-панель</b></span>
-          </a>
-        )}
-        {user.isAdmin && (
-          <a href={routeHref('admin')} className="mrow mrow--flat mrow--staff" aria-current={here('admin')} onClick={closeMenu}>
-            <span className="mrow__ico"><Glyph name="shield" size={20} /></span>
-            <span className="mrow__text"><b>Админ-панель</b></span>
-          </a>
-        )}
-      </nav>
+        <button type="button" className="menu__chip" onClick={() => { closeMenu(); openSheet('settings'); }}>
+          <Glyph name="sliders" size={18} flat /> Настройки
+        </button>
+        <button type="button" className="menu__chip" onClick={() => openTelegramLink(SUPPORT_URL)}>
+          <Glyph name="support" size={18} flat /> Поддержка
+        </button>
+      </div>
+
+      {(user.media || user.isAdmin) && (
+        <nav className="menu__list menu__list--flat" aria-label="Панели">
+          {user.media && (
+            <a href={routeHref('media')} className="mrow mrow--flat mrow--staff" aria-current={here('media')} onClick={closeMenu}>
+              <span className="mrow__ico"><Glyph name="media" size={22} /></span>
+              <span className="mrow__text"><b>Медиа-панель</b></span>
+            </a>
+          )}
+          {user.isAdmin && (
+            <a href={routeHref('admin')} className="mrow mrow--flat mrow--staff" aria-current={here('admin')} onClick={closeMenu}>
+              <span className="mrow__ico"><Glyph name="shield" size={22} /></span>
+              <span className="mrow__text"><b>Админ-панель</b></span>
+            </a>
+          )}
+        </nav>
+      )}
       <p className="menu__foot">BrainrotCrash · 18+</p>
     </div>
   );

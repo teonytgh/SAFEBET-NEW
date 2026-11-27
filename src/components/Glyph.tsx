@@ -52,8 +52,15 @@ const ICONS = {
 
 export type GlyphName = keyof typeof ICONS;
 
-/** One icon language everywhere (2026-11-27 rework): Phosphor duotone, coloured by currentColor. `flat` = bold line. */
+/**
+ * 3D icons (2026-11-17; back on 2026-11-27, the owner: «прошлые иконки 3d были лучше»): Microsoft Fluent Emoji 3D (MIT),
+ * recoloured to our sky-blue ramp, 128 px WebP in public/icons3d. `flat` keeps the Phosphor line icon (small controls).
+ */
+const HAS_3D = new Set<GlyphName>(Object.keys(ICONS).filter((k) => k !== 'chevron') as GlyphName[]);
+
 export function Glyph({ name, size = 24, className, flat }: { name: GlyphName; size?: number; className?: string; flat?: boolean }) {
+  if (!flat && HAS_3D.has(name))
+    return <img className={className ? `glyph glyph--3d ${className}` : 'glyph glyph--3d'} src={`/icons3d/${name}.webp`} width={size} height={size} alt="" aria-hidden="true" decoding="async" draggable={false} />;
   const I = ICONS[name];
   return <I className={className ? `glyph ${className}` : 'glyph'} size={size} weight={flat || name === 'chevron' ? 'bold' : 'duotone'} aria-hidden="true" focusable="false" />;
 }

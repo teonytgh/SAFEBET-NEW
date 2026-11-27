@@ -25,6 +25,7 @@
   --card-r: 20px;
   --ctl-r: 14px;
   --lip: inset 0 -3px 0 oklch(0 0 0 / 0.18);
+  --accent-lip: oklch(0.52 0.14 245 / 0.75);
 }
 
 html {
@@ -42,7 +43,7 @@ html {
   font: 500 15px/1.45 var(--font-body);
   letter-spacing: -0.005em;
   color: var(--text);
-  background: radial-gradient(120% 360px at 50% -120px, oklch(0.26 0.02 265), transparent 70%), var(--bg);
+  background: radial-gradient(120% 360px at 50% -120px, oklch(0.3 0.07 245), transparent 70%), var(--bg);
   background-attachment: scroll;
   font-feature-settings: 'tnum' 0;
 }
@@ -123,12 +124,12 @@ h1.page-title {
   color: var(--accent-ink);
   background: var(--accent);
   border-color: transparent;
-  box-shadow: inset 0 -4px 0 oklch(0.55 0.15 30 / 0.55);
+  box-shadow: inset 0 -4px 0 var(--accent-lip);
 }
 
 .btn--primary:active:not(:disabled) {
   background: var(--accent-strong);
-  box-shadow: inset 0 -1px 0 oklch(0.55 0.15 30 / 0.55);
+  box-shadow: inset 0 -1px 0 var(--accent-lip);
 }
 
 .btn--green {
@@ -175,7 +176,7 @@ h1.page-title {
 }
 
 .btn--sm.btn--primary {
-  box-shadow: inset 0 -3px 0 oklch(0.55 0.15 30 / 0.55);
+  box-shadow: inset 0 -3px 0 var(--accent-lip);
 }
 
 .btn--lg {
@@ -357,7 +358,7 @@ textarea:focus-visible {
   border-radius: 11px;
   color: var(--accent-ink);
   background: var(--accent);
-  box-shadow: inset 0 -3px 0 oklch(0.55 0.15 30 / 0.55);
+  box-shadow: inset 0 -3px 0 var(--accent-lip);
   font: 700 13px/1 var(--font-body);
   animation: none;
 }
@@ -369,7 +370,7 @@ textarea:focus-visible {
 
 .balance-chip:active .balance-chip__plus {
   transform: translateY(1px);
-  box-shadow: inset 0 -1px 0 oklch(0.55 0.15 30 / 0.55);
+  box-shadow: inset 0 -1px 0 var(--accent-lip);
 }
 
 .balance-chip--demo .balance-chip__plus {
@@ -451,7 +452,7 @@ textarea:focus-visible {
   border-radius: 12px;
   color: var(--accent-ink);
   background: var(--accent);
-  box-shadow: inset 0 -3px 0 oklch(0.55 0.15 30 / 0.55);
+  box-shadow: inset 0 -3px 0 var(--accent-lip);
 }
 
 .tabbar__item--main[aria-current='page'] .tabbar__ico {
@@ -569,12 +570,12 @@ textarea:focus-visible {
   border-radius: var(--ctl-r);
   color: var(--accent-ink);
   background: var(--accent);
-  box-shadow: inset 0 -4px 0 oklch(0.55 0.15 30 / 0.55);
+  box-shadow: inset 0 -4px 0 var(--accent-lip);
 }
 
 .menu__add:active {
   transform: translateY(1px);
-  box-shadow: inset 0 -1px 0 oklch(0.55 0.15 30 / 0.55);
+  box-shadow: inset 0 -1px 0 var(--accent-lip);
 }
 
 .menu__label {
@@ -1011,7 +1012,7 @@ textarea:focus-visible {
 
   .apromo2__stub {
     border-radius: 16px;
-    background: radial-gradient(120% 90% at 30% 20%, oklch(0.42 0.12 30), oklch(0.27 0.06 28));
+    background: radial-gradient(120% 90% at 30% 20%, oklch(0.45 0.12 240), oklch(0.28 0.06 250));
     box-shadow: none;
   }
 
@@ -1170,7 +1171,7 @@ textarea:focus-visible {
     border-radius: 8px;
     font: 650 11px/1 var(--font-body);
     color: var(--text-2);
-    background: oklch(0.16 0.011 265 / 0.85);
+    background: oklch(0.17 0.03 255 / 0.85);
     border: 0;
     box-shadow: none;
   }
@@ -1594,7 +1595,7 @@ textarea:focus-visible {
     color: var(--accent-ink);
     background: var(--accent);
     border-color: transparent;
-    box-shadow: inset 0 -3px 0 oklch(0.55 0.15 30 / 0.55);
+    box-shadow: inset 0 -3px 0 var(--accent-lip);
   }
 
   .bcase.is-ready.bcase--green .bcase__cta,
@@ -1723,7 +1724,7 @@ textarea:focus-visible {
   .qgroup__btn {
     color: var(--accent-ink);
     background: var(--accent);
-    box-shadow: inset 0 -3px 0 oklch(0.55 0.15 30 / 0.55);
+    box-shadow: inset 0 -3px 0 var(--accent-lip);
   }
 
   /* Battles */
@@ -1851,5 +1852,643 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .sheet__panel {
     animation: none !important;
+  }
+}
+
+/* ============================== Menu v2 (the owner's sketch, 2026-11-27) ============================== */
+:root:not(#ui) {
+  .glyph--3d {
+    object-fit: contain;
+    -webkit-user-drag: none;
+  }
+
+  .gmodes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .gmode {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    min-height: 128px;
+    padding: 12px 10px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
+    border: 1px solid var(--line);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .gmode .glyph--3d {
+    margin-bottom: 6px;
+  }
+
+  .gmode b {
+    font: 800 14px/1.15 var(--font-display);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .gmode small {
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--text-3);
+  }
+
+  .gmode[aria-current='page'] {
+    border-color: var(--accent-line);
+    background: linear-gradient(180deg, var(--accent-soft), var(--surface-1));
+  }
+
+  .gmode:active {
+    transform: scale(0.97);
+  }
+
+  .menu__bonus {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    color: var(--accent-ink);
+    background: linear-gradient(135deg, var(--accent-top), var(--accent));
+    box-shadow: inset 0 -4px 0 var(--accent-lip);
+    text-decoration: none;
+  }
+
+  .menu__bonus span {
+    flex: 1;
+    display: grid;
+    gap: 2px;
+  }
+
+  .menu__bonus b {
+    font: 800 17px/1.1 var(--font-display);
+  }
+
+  .menu__bonus small {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  .menu__tiles {
+    margin-top: 6px;
+  }
+
+  .mtile {
+    color: var(--text);
+  }
+
+  .menu__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .menu__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font: 650 13px/1 var(--font-body);
+    color: var(--text-2);
+    background: var(--surface-1);
+    border: 1px solid var(--line);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .menu__chip .glyph {
+    color: var(--accent);
+  }
+
+  /* 3D icons sit on their own — no coloured chip behind them. */
+  :is(.gtile__ico, .mrow__ico, .tabbar__ico):has(.glyph--3d) {
+    background: none;
+  }
+
+  .tabbar__item[aria-current='page'] .tabbar__ico:has(.glyph--3d) {
+    background: var(--accent-soft);
+  }
+
+  .tabbar__item:not([aria-current='page']) .glyph--3d {
+    opacity: 0.6;
+    filter: saturate(0.5);
+  }
+}
+
+/* ============================== Upgrader v2 (the owner's sketch, 2026-11-27) ==============================
+   A big ring; the chance on top of its middle and the stake and the target INSIDE it, under the chance. No black
+   stages, no shadows under the brainrots, no shake or burnt glass on a loss — a loss is as plain as a win. */
+:root:not(#ui) {
+  .up-title {
+    margin: 0 0 10px;
+    text-align: center;
+  }
+
+  .up-stage {
+    --ring: min(88vw, 340px);
+    position: relative;
+    padding: 14px 12px 14px;
+    animation: none;
+    transform: none;
+  }
+
+  .up-stage.is-lose,
+  .up-stage.is-win {
+    animation: none;
+    box-shadow: none;
+    border-color: var(--line);
+  }
+
+  .up-stage.is-win::after {
+    content: none;
+  }
+
+  .uring {
+    --size: var(--ring);
+    margin: 0 auto;
+  }
+
+  .uring__core {
+    width: 70%;
+    height: 70%;
+    align-content: start;
+    padding-top: 13%;
+    gap: 4px;
+  }
+
+  .uring__mult {
+    display: none;
+  }
+
+  .uring__chance {
+    font-size: 40px;
+  }
+
+  /* The pair sits in the lower half of the ring's middle. */
+  .up-pair {
+    position: absolute;
+    top: calc(14px + var(--ring) * 0.47);
+    left: 50%;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: calc(var(--ring) * 0.56);
+    transform: translateX(-50%);
+  }
+
+  .up-pair__arrow {
+    display: none;
+  }
+
+  .up-pair .slot.slot--stage,
+  .up-pair .slot.slot--rocket.slot--stage {
+    gap: 2px;
+    padding: 4px 4px 6px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px dashed var(--line-strong);
+    box-shadow: none;
+  }
+
+  .up-pair .slot.slot--stage.slot--filled {
+    border-style: solid;
+    background: radial-gradient(80% 70% at 50% 40%, var(--tier-soft, var(--surface-3)), var(--surface-2));
+  }
+
+  .up-pair .slot.slot--stage.is-won {
+    border-color: var(--green-line);
+    background: radial-gradient(80% 70% at 50% 40%, var(--green-soft), var(--surface-2));
+  }
+
+  .up-pair .slot.slot--stage.is-burnt {
+    opacity: 1;
+    filter: none;
+  }
+
+  .up-pair .slot .slot__tier,
+  .up-pair .slot .slot__name,
+  .up-pair .slot .slot__sub {
+    display: none;
+  }
+
+  .up-pair .slot .slot__title,
+  .up-pair .slot--stage:not(.slot--filled) .slot__title {
+    order: 0;
+    font: 650 12px/1.1 var(--font-body);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-2);
+  }
+
+  .up-pair .slot .slot__price {
+    font: 800 12px/1 var(--font-display);
+    gap: 3px;
+  }
+
+  .ustage,
+  [data-layout='pc'] & .ustage {
+    height: calc(var(--ring) * 0.2);
+    background: none;
+    border-radius: 0;
+  }
+
+  .ustage__floor,
+  .ustage__light,
+  .ustage__sil,
+  .ustage::before,
+  .slot.is-won .ustage::before {
+    display: none;
+    content: none;
+  }
+
+  .up-pair .slot.slot--stage img.ustage__art {
+    max-width: 90%;
+    max-height: calc(var(--ring) * 0.19);
+    filter: none;
+    animation: none;
+  }
+
+  .slot.is-burnt .ustage__art {
+    filter: grayscale(0.6);
+    opacity: 0.6;
+  }
+
+  .ustage__chev {
+    width: 34px;
+    height: 34px;
+    filter: none;
+  }
+
+  .ustage__count {
+    background: var(--surface-3);
+    box-shadow: none;
+  }
+
+  .slot__crack,
+  .fx-crack,
+  .uring__crack {
+    display: none;
+  }
+
+  .up-pair .slot__clear {
+    top: -6px;
+    right: -6px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .up-go {
+    margin-top: 12px;
+  }
+
+  .result-line {
+    margin: 8px 0 4px;
+    text-align: center;
+    font-weight: 600;
+  }
+}
+
+/* ============================== Home v2 (the owner's sketch, 2026-11-27) ==============================
+   Phones: the day's top drop first, then the free case / quests / bonuses row, then the cases three in a row. */
+:root:not(#ui)[data-layout='phone'] {
+  .home__top {
+    display: contents;
+  }
+
+  .home > .live-panel,
+  .home__top > .live-panel {
+    order: -3;
+  }
+
+  .home > .quick {
+    order: -2;
+  }
+
+  .home__cases .cases,
+  .home__cases .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .home__cases .case-card {
+    gap: 6px;
+    padding: 6px 6px 8px;
+    border-radius: 16px;
+  }
+
+  .home__cases .case-card__stage {
+    border-radius: 12px;
+  }
+
+  .home__cases .case-card__name {
+    padding: 0 2px;
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .home__cases .case-card__price {
+    height: 32px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  .home__cases .case-card__count {
+    display: none;
+  }
+
+  .home__cases .case-card__badge {
+    top: 8px;
+    left: 8px;
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+}
+
+:root:not(#ui) {
+  .home {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* «История действий» under the games */
+  .ghist {
+    margin-top: 14px;
+    border-radius: var(--card-r);
+    background: var(--surface-1);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  .ghist__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: 700 15px/1 var(--font-body);
+    cursor: pointer;
+  }
+
+  .ghist.is-open .ghist__head svg {
+    transform: rotate(180deg);
+  }
+
+  .ghist__list {
+    display: grid;
+    margin: 0;
+    padding: 0 8px 8px;
+    list-style: none;
+  }
+
+  .ghist__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .ghist__row img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+  }
+
+  .ghist__dot {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--red-soft);
+  }
+
+  .ghist__text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  .ghist__text b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+
+  .ghist__text small {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+
+  .ghist__sum {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: 800 13px/1 var(--font-display);
+  }
+
+  .ghist__row.is-win .ghist__sum {
+    color: var(--green);
+  }
+
+  .ghist__row.is-lose .ghist__sum {
+    color: var(--text-3);
+  }
+
+  .ghist__empty {
+    padding: 12px 8px;
+    color: var(--text-3);
+    font-size: 14px;
+  }
+
+  .game-foot {
+    display: flex;
+    justify-content: center;
+    margin-top: 14px;
+  }
+}
+
+/* ---------- Phone fit (the 2026-11-27 sweep: 320 / 390 / 412 px wide) ---------- */
+:root:not(#ui)[data-layout='phone'] {
+  /* The sketch's header: menu · BC mark · balance · «+» — the wordmark only where there is room. */
+  .logo__word {
+    display: none;
+  }
+
+  .topbar__inner {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .balance-chip {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .balance-chip__value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+:root:not(#ui) {
+  .topbar__inner > * {
+    min-width: 0;
+  }
+
+  .case-tools {
+    min-width: 0;
+  }
+
+  .case-tools .chips {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .case-tools .chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .case-tools .chip {
+    flex: none;
+  }
+
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bt-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .bt-head .btn {
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 420px) {
+  :root:not(#ui)[data-layout='phone'] .logo__word {
+    display: inline;
+  }
+}
+
+/* ---------- Bonuses (the owner's sketch): the code on top, then each bonus case as «Забрать» + its picture ---------- */
+:root:not(#ui) {
+  .bonuses {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bonuses > .bonuses__head { order: -4; }
+  .bonuses > .bnc--code2 { order: -3; }
+  .bonuses > .bcases { order: -2; }
+
+  .bcase,
+  .bcase--wide {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+
+  .bcase__art,
+  .bcase--wide .bcase__art {
+    order: 2;
+    height: 104px;
+    border-radius: 14px;
+    background: radial-gradient(70% 60% at 50% 45%, var(--surface-3), transparent 75%);
+  }
+
+  .bcase__cta {
+    min-height: 44px;
+  }
+
+  /* Dice: the inventory under the board */
+  .dice__inv {
+    margin-top: 14px;
+  }
+}
+
+/* ---------- Events row on phones: a slim strip right above the bottom bar, never over the page ---------- */
+:root[data-hud='phone'] {
+  --hud-h: 46px;
+}
+
+:root:not(#ui) {
+  .ev-hud--phone {
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    justify-content: center;
+    gap: 6px;
+    max-width: none;
+    height: var(--hud-h);
+    padding: 6px 8px;
+    background: var(--bg-deep);
+    border-top: 1px solid var(--line);
+  }
+
+  .ev-hud--phone .ev-hud__side {
+    gap: 6px;
+  }
+
+  .ev-hud--phone .ev-hud__chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    height: 34px;
+    padding: 0 10px 0 6px;
+    border-radius: 10px;
+    background: var(--surface-1);
+    border: 1px solid var(--line);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .ev-hud--phone .ev-hud__chip img {
+    width: 24px;
+    height: 24px;
+    animation: none;
+  }
+
+  .ev-hud--phone .ev-hud__chip b {
+    font-size: 13px;
+  }
+
+  .ev-hud--phone .ev-hud__chip small {
+    font: 650 11px/1 var(--font-body);
+    text-transform: none;
+    color: var(--text-2);
+  }
+
+  .field__control input,
+  .promo-form input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text);
   }
 }

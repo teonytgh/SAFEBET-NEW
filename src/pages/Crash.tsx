@@ -1,3 +1,5 @@
+import { openSheet } from '../store/ui';
+import { GameHistory } from '../components/GameHistory';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { BrainrotThumb } from '../components/BrainrotCard';
@@ -316,6 +318,13 @@ export function Crash() {
 
       <BetList title={`Ставки раунда #${view?.k ?? ''}`} bets={view?.bets ?? []} empty="В этом раунде никто не поставил — ракета летит вхолостую" />
       {(view?.next.length ?? 0) > 0 && <BetList title="На следующий раунд" bets={view!.next} empty="" />}
+
+      <div className="game-foot">
+        <button type="button" className="menu__chip" onClick={() => openSheet('fair')}>
+          <Icon name="shield" size={16} /> Честная игра
+        </button>
+      </div>
+      <GameHistory game="crash" title="История игр" />
 
       <InventoryPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={(i) => setStakeUid(i.id)} selectedUid={stakeUid} />
     </section>

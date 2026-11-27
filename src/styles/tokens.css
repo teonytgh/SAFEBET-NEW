@@ -2,26 +2,26 @@
   color-scheme: dark;
 
   /*
-   * «Crash Soft» (2026-11-27 rework, the owner: «контраст мягкий, удобный, приятный… под наш стиль»): a calm graphite
+   * «Crash Soft» blue (2026-11-27 rework; blue at the owner's word the same evening, the owner: «контраст мягкий, удобный, приятный… под наш стиль»): a calm graphite
    * with a faint cool tint (never pure black), off-white text (never pure white), ONE accent — the coral of our logo's
    * B — for what you press, gold only for coins, green for free/wins, the C's blue for info. Elevation = lightness.
    */
-  --bg: oklch(0.19 0.012 265);
-  --bg-deep: oklch(0.165 0.011 265);
-  --bg-glass: oklch(0.19 0.012 265 / 0.96);
-  --surface-1: oklch(0.228 0.013 265);
-  --surface-2: oklch(0.262 0.014 265);
-  --surface-3: oklch(0.3 0.015 265);
-  --line: oklch(0.95 0.01 265 / 0.075);
-  --line-strong: oklch(0.95 0.01 265 / 0.14);
-  --scrim: oklch(0.1 0.01 265 / 0.66);
+  --bg: oklch(0.2 0.034 255);
+  --bg-deep: oklch(0.175 0.03 255);
+  --bg-glass: oklch(0.2 0.034 255 / 0.96);
+  --surface-1: oklch(0.24 0.038 252);
+  --surface-2: oklch(0.28 0.042 250);
+  --surface-3: oklch(0.33 0.046 248);
+  --line: oklch(0.82 0.07 235 / 0.13);
+  --line-strong: oklch(0.82 0.08 235 / 0.24);
+  --scrim: oklch(0.12 0.03 255 / 0.68);
 
-  --text: oklch(0.94 0.008 85);
-  --text-2: oklch(0.79 0.01 265);
-  --text-3: oklch(0.63 0.012 265);
+  --text: oklch(0.96 0.008 240);
+  --text-2: oklch(0.82 0.025 245);
+  --text-3: oklch(0.68 0.035 248);
   --ink-on-bright: oklch(0.22 0.02 265);
-  --on-accent: oklch(0.23 0.05 30);
-  --accent-ink: oklch(0.23 0.05 30);
+  --on-accent: oklch(0.2 0.05 245);
+  --accent-ink: oklch(0.2 0.05 245);
 
   --blue: oklch(0.76 0.1 245);
   --blue-strong: oklch(0.66 0.12 250);
@@ -34,22 +34,22 @@
   --red-line: oklch(0.68 0.17 18 / 0.4);
   --red-glow: oklch(0.6 0.18 18 / 0.35);
 
-  --accent: oklch(0.74 0.14 32);
-  --accent-top: oklch(0.77 0.13 36);
-  --accent-strong: oklch(0.68 0.15 30);
-  --accent-soft: oklch(0.74 0.14 32 / 0.13);
-  --accent-line: oklch(0.74 0.14 32 / 0.42);
-  --accent-glow: oklch(0.68 0.15 30 / 0.3);
+  --accent: oklch(0.77 0.14 230);
+  --accent-top: oklch(0.84 0.11 222);
+  --accent-strong: oklch(0.66 0.16 240);
+  --accent-soft: oklch(0.77 0.14 230 / 0.15);
+  --accent-line: oklch(0.77 0.14 230 / 0.45);
+  --accent-glow: oklch(0.66 0.16 240 / 0.35);
 
   /* Scenes */
   --btn-primary-top: oklch(0.67 0.15 254);
-  --panel-deep: oklch(0.165 0.011 265 / 0.96);
-  --stage-glow: oklch(0.3 0.02 265 / 0.5);
-  --stage-top: oklch(0.24 0.014 265);
-  --stage-bottom: oklch(0.2 0.012 265);
-  --overlay-glow: oklch(0.26 0.015 265 / 0.7);
-  --overlay-bg: oklch(0.15 0.011 265 / 0.97);
-  --reel-bg: oklch(0.17 0.011 265);
+  --panel-deep: oklch(0.175 0.03 255 / 0.96);
+  --stage-glow: oklch(0.32 0.06 248 / 0.5);
+  --stage-top: oklch(0.26 0.04 250);
+  --stage-bottom: oklch(0.2 0.034 255);
+  --overlay-glow: oklch(0.3 0.06 248 / 0.7);
+  --overlay-bg: oklch(0.16 0.03 255 / 0.97);
+  --reel-bg: oklch(0.18 0.03 255);
   --stripe-white: oklch(0.96 0.01 250 / 0.85);
   /* «Дорога»: asphalt, lane paint and the kerb stones (every palette inherits these) */
   --road-top: oklch(0.25 0.02 258);
@@ -59,7 +59,7 @@
   --road-kerb-alt: oklch(0.29 0.015 258);
   --brand-line: linear-gradient(90deg, transparent, var(--red) 20%, var(--on-accent) 50%, var(--blue) 80%, transparent);
   /* Telegram header/background accept hex only */
-  --tg-color: #14161c;
+  --tg-color: #0f1a2b;
 
   /* Signals */
   --green: oklch(0.78 0.14 155);
