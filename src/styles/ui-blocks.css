@@ -773,133 +773,11 @@
       justify-self: center;
     }
   }
-/* sky */ display: grid;
-  grid-template-columns: 112px 1fr;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 12px 14px 12px 12px;
-  border: 0;
-  border-radius: 20px;
-  text-align: left;
-  color: var(--text);
-  background:
-    radial-gradient(60% 120% at 0% 50%, color-mix(in oklch, var(--tier) 34%, transparent), transparent 70%),
-    linear-gradient(135deg, oklch(0.26 0.04 250), oklch(0.18 0.04 250));
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tier) 40%, transparent);
-
-  & .tdrop__stage {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 112px;
-    height: 104px;
-
-    &::before {
-      content: '';
-      position: absolute;
-      left: 10%;
-      right: 10%;
-      bottom: 6px;
-      height: 22px;
-      border-radius: 50%;
-      background: radial-gradient(closest-side, color-mix(in oklch, var(--tier) 70%, transparent), transparent);
-    }
-
-    & img {
-      position: relative;
-      width: 96px;
-      height: 96px;
-      object-fit: contain;
-    }
-  }
-/* sky */ .tdrop__body {
-    display: grid;
-    gap: 5px;
-    min-width: 0;
-  }
-/* sky */ .tdrop__kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 800 11px/1 var(--font-display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: oklch(0.78 0.14 155);
-  }
-/* sky */ .tdrop__name {
-    overflow: hidden;
-    font: 800 17px/1.15 var(--font-display);
-    letter-spacing: -0.02em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-/* sky */ .tdrop__price {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 800 18px/1 var(--font-display);
-    color: oklch(0.78 0.14 155);
-  }
-/* sky */ .tdrop__who {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    font: 600 12.5px/1.2 var(--font-body);
-    color: var(--text-2);
-
-    & > span:last-child {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
-/* sky */ .tdrop__dot {
-    width: 20px;
-    height: 20px;
-  }
-/* sky */ .fuse-soon {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  margin: 10px 0 12px;
-  padding: 16px;
-  border-radius: 20px;
-  text-align: center;
-  background:
-    radial-gradient(80% 120% at 50% 0%, oklch(0.77 0.14 230 / 0.3), transparent 70%),
-    linear-gradient(180deg, oklch(0.30 0.04 250), oklch(0.20 0.04 250));
-  box-shadow: inset 0 0 0 1px oklch(0.77 0.14 230 / 0.35);
-}
-/* sky */ .fuse-soon__kicker {
-  font: 800 12px/1 var(--font-display);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: oklch(0.77 0.14 230);
-}
-/* sky */ .fuse-soon__timer {
-  font: 900 32px/1.1 var(--font-display);
-  letter-spacing: -0.02em;
-  color: white;
-  text-shadow: 0 0 22px oklch(0.77 0.14 230 / 0.6);
-}
-/* sky */ .fuse-soon__note {
-  font: 600 13px/1.2 var(--font-body);
-  color: var(--text-2);
-}
-/* sky */ .mn-gem--decor {
-  width: 80%;
-  height: 80%;
-}
 /* sky */ .mn-bomb--art {
   width: 78%;
   height: 78%;
   object-fit: contain;
   filter: drop-shadow(0 4px 8px oklch(0.5 0.25 330 / 0.55));
-}
-/* sky */ :root[data-v3]:not(#v3a):not(#v3b):not(#v3c) .tdrop .tdrop__stage img {
-  animation: sky-drop-in 0.6s var(--v3-ease) both;
 }
 /* fit */ .pin-gate { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px 16px; background: var(--bg); color: var(--text); text-align: center; }
 /* fit */ .pin-gate .brand-mark, .pin-gate img { width: 56px; height: auto; }
@@ -1549,6 +1427,103 @@
 @media (prefers-reduced-motion: reduce) {
   .cdie__cube {
     transition: none;
+  }
+}
+
+
+/* ---------- Top drop of the day, our own card (2026-11-17) ---------- */
+.tdrop {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px 12px 12px;
+  border: 0;
+  border-radius: 20px;
+  text-align: left;
+  color: var(--text);
+  background:
+    radial-gradient(60% 120% at 0% 50%, color-mix(in oklch, var(--tier) 34%, transparent), transparent 70%),
+    linear-gradient(135deg, oklch(0.26 0.06 245), oklch(0.18 0.04 252));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tier) 40%, transparent);
+
+  & .tdrop__stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 112px;
+    height: 104px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      bottom: 6px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, color-mix(in oklch, var(--tier) 70%, transparent), transparent);
+    }
+
+    & img {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+    }
+  }
+
+  & .tdrop__body {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  & .tdrop__kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 800 11px/1 var(--font-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: oklch(0.88 0.15 85);
+  }
+
+  & .tdrop__name {
+    overflow: hidden;
+    font: 800 17px/1.15 var(--font-display);
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & .tdrop__price {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 800 18px/1 var(--font-display);
+    color: oklch(0.88 0.15 85);
+  }
+
+  & .tdrop__who {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font: 600 12.5px/1.2 var(--font-body);
+    color: var(--text-2);
+
+    & > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  & .tdrop__dot {
+    width: 20px;
+    height: 20px;
   }
 }
 
