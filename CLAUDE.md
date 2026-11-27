@@ -4,6 +4,36 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **CURRENT LOOK «Crash Soft» (2026-11-27 full rework, the owner: «фулл реворк… контраст мягкий, удобный… звуки обычные,
+  приятные, не тяжёлые… понятная навигация… макс фпс… старые стили полностью удаляешь»; his reference was a competitor's
+  bot — the language taken, not its brand/art/colours).** Every older look is DELETED: the skins/seasons/palettes files
+  (nova, v3, sky, skin-steel, brand-neon, rocket, crash-theme, palette-*, season-*, halloween*, autumn, winter, motion*,
+  perf, fit), the 3D icons (public/icons3d), Spiders/Autumn*/WinterSnow/HalloweenArt, TopNav, LiveRail, SupportButton,
+  lib/motion.ts and the «Тема оформления»/Листопад/Зимняя тема settings. `<html lang="ru">` has no data-palette/skin/ui/v3.
+  The bullets below about those looks are history. Now:
+  - Tokens (`src/styles/tokens.css`): a calm graphite with a faint cool tint (`--bg` oklch(0.19 0.012 265), surfaces
+    0.228/0.262/0.3), off-white text, ONE coral accent from the logo's B (`--accent` oklch(0.74 0.14 32)) with dark ink
+    on it (`--accent-ink`), gold for coins only, green for free/wins, blue for info. Font: Onest Variable only (800 for
+    titles/numbers). `theme-color` #14161c.
+  - `src/styles/ui-blocks.css`: layout of blocks whose only rules lived in the deleted files (profile, quests, battles,
+    dice cubes, top drop, upgrader stages, start path, invite, PIN, twinks), recoloured. `src/styles/ui.css` (loaded
+    last): the one design layer, every rule under `:root:not(#ui)` (postcss-nested; an id's weight, so it beats the
+    older structural files without !important) — buttons are soft plates with a lip (`inset 0 -4px 0`), flat cards
+    (`--card-r` 20px) with a hairline, no shadows/blur/filters, sentence case everywhere (small eyebrows stay caps).
+    A new component: style it there with tokens.
+  - Navigation: header = menu button · BC mark + «BrainrotCrash» · balance chip with a coral «+» (PC: + avatar,
+    fullscreen). Bottom bar (phones): Кейсы · Игры · Апгрейд (coral chip) · Бонусы · Профиль — a plain bar, colour
+    only. The menu (`SideMenu.tsx`, drawer on phones, the 300px sidebar on PC) in three sections: Игры (a row per game +
+    one line), Награды (tiles: Бонусы, Задания, Батл пасс, Розыгрыши, Рефералы, Почта with a counter), Аккаунт
+    (Профиль, Достижения, Настройки, Поддержка, Вопросы и правила, Медиа/Админ). New route `#/games` (`Games.tsx`): every
+    game as a tile. `useGames()` filters early-access games. Icons: Phosphor duotone only (`Glyph`).
+  - Upgrader ring: a flat rim, the chance as a green band from 12 o'clock clockwise (the server's roll frame), the rest
+    grey (red on a loss), an off-white wedge pointer, «Победа» / «Мимо» in the middle. The pointer rests in the middle
+    of the zone (chance × 180°).
+  - Sounds: `scripts/music/ui_sounds.py` click/cta/soft/tab are short light pops now (no low thump); coin/cashout/error
+    and the games' own sounds unchanged.
+  - Max FPS: the decoration-loop stop list sits at the end of ui.css (`document.getAnimations()` with Infinity
+    iterations = 0 on home, games, upgrader, bonuses, profile, case page).
 - DRAFT skin «Сталь» (2026-11-03, the owner: «как caser.gg, текущий сохрани — обязательно верну»): `index.html` has
   `<html data-palette="crash" data-skin="steel">`, `src/styles/skin-steel.css` restyles over Crash (gunmetal tiles, green
   bevelled CTA, ember-orange highlights, hard edges, plain capitals) and the season script steps aside while a skin is

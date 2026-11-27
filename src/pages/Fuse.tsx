@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { Burst, Confetti } from '../components/Fx';
-import { NightSky } from '../components/HalloweenArt';
 import { Icon } from '../components/Icon';
 import { EventBanner, useEvents } from '../components/Events';
 import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
@@ -338,7 +337,6 @@ export function Fuse() {
         style={{ '--pace': pace } as CSSProperties}
         ref={scene}
       >
-        <NightSky />
         <div
           className="fuse-house"
           onPointerDown={poke}

@@ -83,14 +83,15 @@ def save(name, x, peak_db=-6.0):
 
 os.makedirs(OUT, exist_ok=True)
 
-# A button: a rounded wooden «tok» — a pitched body that falls a little, a felt-soft transient, a hint of room.
-save('click', room(mix(sine(820, 0.09, 0.022, glide=560) * 0.9, sine(1640, 0.05, 0.008) * 0.18, noise(0.02, 0.0018, 2500, 9000) * 0.35), 0.1), -9)
-# The main buttons: deeper and fuller — a low thump under the tok and a small glassy glint on top.
-save('cta', room(mix(sine(190, 0.16, 0.05, glide=120) * 1.0, sine(620, 0.1, 0.022, glide=430) * 0.55, place(sine(2350, 0.08, 0.02) * 0.12, 0.006), noise(0.02, 0.002, 2000, 8000) * 0.3), 0.14), -7)
-# Chips, tabs, switches: a tiny bright tick.
-save('soft', room(mix(sine(1900, 0.05, 0.009, glide=1500) * 0.7, noise(0.012, 0.0012, 4000, 12000) * 0.4), 0.08), -13)
-# The bottom bar: a water drop — a quick rising pitch with a round decay and a second, smaller drip.
-save('tab', room(mix(sine(420, 0.14, 0.035, attack=0.003, glide=1150) * 0.9, place(sine(1300, 0.08, 0.02, glide=1700) * 0.25, 0.055)), 0.16), -9)
+# 2026-11-27 rework (the owner: «звуки обычные, приятные, не тяжёлые»): light, short, no low thumps.
+# A button: a soft round pop — one gently falling sine, a hush of air, nothing under 600 Hz.
+save('click', room(mix(sine(1180, 0.06, 0.012, attack=0.002, glide=900) * 0.9, noise(0.012, 0.001, 3000, 9000) * 0.12), 0.06), -16)
+# The main buttons: the same pop a little rounder, with a quiet second partial — confident, not heavy.
+save('cta', room(mix(sine(880, 0.08, 0.018, attack=0.002, glide=700) * 0.9, sine(1760, 0.05, 0.008) * 0.15, noise(0.012, 0.001, 3000, 9000) * 0.1), 0.08), -14)
+# Chips, tabs, switches: a tiny tick.
+save('soft', room(mix(sine(1600, 0.035, 0.006, glide=1400) * 0.7, noise(0.008, 0.0008, 5000, 12000) * 0.25), 0.05), -19)
+# The bottom bar: a short soft blip.
+save('tab', room(mix(sine(980, 0.06, 0.014, attack=0.002, glide=1150) * 0.8), 0.06), -17)
 # A coin: two bright inharmonic bell partials, a second strike, a short shimmer.
 coin = lambda f: mix(sine(f, 0.5, 0.12) * 0.7, sine(f * 2.76, 0.4, 0.06) * 0.25, sine(f * 5.4, 0.2, 0.02) * 0.1)
 save('coin', room(mix(coin(1975), place(coin(2637), 0.07)), 0.18), -8)

@@ -2,62 +2,54 @@
   color-scheme: dark;
 
   /*
-   * Palette «tricolor»: soft navy, pleasant blue, rose-red and pearl white.
-   * The previous palette lives in palette-classic.css (html[data-palette='classic']).
+   * «Crash Soft» (2026-11-27 rework, the owner: «контраст мягкий, удобный, приятный… под наш стиль»): a calm graphite
+   * with a faint cool tint (never pure black), off-white text (never pure white), ONE accent — the coral of our logo's
+   * B — for what you press, gold only for coins, green for free/wins, the C's blue for info. Elevation = lightness.
    */
+  --bg: oklch(0.19 0.012 265);
+  --bg-deep: oklch(0.165 0.011 265);
+  --bg-glass: oklch(0.19 0.012 265 / 0.96);
+  --surface-1: oklch(0.228 0.013 265);
+  --surface-2: oklch(0.262 0.014 265);
+  --surface-3: oklch(0.3 0.015 265);
+  --line: oklch(0.95 0.01 265 / 0.075);
+  --line-strong: oklch(0.95 0.01 265 / 0.14);
+  --scrim: oklch(0.1 0.01 265 / 0.66);
 
-  /* Surfaces: calm navy, elevation by lightness */
-  --bg: oklch(0.155 0.028 258);
-  --bg-deep: oklch(0.125 0.025 258);
-  --bg-glass: oklch(0.14 0.026 258 / 0.84);
-  --surface-1: oklch(0.195 0.03 258);
-  --surface-2: oklch(0.232 0.032 257);
-  --surface-3: oklch(0.278 0.036 256);
-  --line: oklch(0.92 0.02 250 / 0.12);
-  --line-strong: oklch(0.92 0.03 250 / 0.24);
-  --scrim: oklch(0.09 0.02 258 / 0.72);
+  --text: oklch(0.94 0.008 85);
+  --text-2: oklch(0.79 0.01 265);
+  --text-3: oklch(0.63 0.012 265);
+  --ink-on-bright: oklch(0.22 0.02 265);
+  --on-accent: oklch(0.23 0.05 30);
+  --accent-ink: oklch(0.23 0.05 30);
 
-  /* Text: pearl white rather than pure white */
-  --text: oklch(0.96 0.01 250);
-  --text-2: oklch(0.83 0.022 252);
-  --text-3: oklch(0.68 0.03 254);
-  --ink-on-bright: oklch(0.2 0.03 258);
-  --on-accent: oklch(0.985 0.006 250);
-  /* Text on an accent fill (primary buttons, the selected segment…): white here, dark ink on the gold «crash» accent */
-  --accent-ink: var(--on-accent);
+  --blue: oklch(0.76 0.1 245);
+  --blue-strong: oklch(0.66 0.12 250);
+  --blue-soft: oklch(0.76 0.1 245 / 0.13);
+  --blue-line: oklch(0.76 0.1 245 / 0.38);
+  --blue-glow: oklch(0.66 0.12 250 / 0.35);
+  --red: oklch(0.68 0.17 18);
+  --red-strong: oklch(0.6 0.18 18);
+  --red-soft: oklch(0.68 0.17 18 / 0.13);
+  --red-line: oklch(0.68 0.17 18 / 0.4);
+  --red-glow: oklch(0.6 0.18 18 / 0.35);
 
-  /* Brand: blue + red + white */
-  --blue: oklch(0.75 0.12 248);
-  --blue-strong: oklch(0.6 0.155 256);
-  --blue-soft: oklch(0.62 0.15 255 / 0.16);
-  --blue-line: oklch(0.7 0.13 252 / 0.45);
-  --blue-glow: oklch(0.6 0.155 256 / 0.5);
-  --red: oklch(0.71 0.165 20);
-  --red-strong: oklch(0.61 0.18 22);
-  --red-soft: oklch(0.64 0.18 22 / 0.15);
-  --red-line: oklch(0.68 0.17 22 / 0.45);
-  --red-glow: oklch(0.62 0.18 22 / 0.48);
-
-  /*
-   * Accent of every button, switch, selected tab and the menu: a warm, soft coral-red rather than pure red
-   * (hue 24°, chroma kept moderate so it stays pleasant on the navy).
-   */
-  --accent: oklch(0.7 0.145 24);
-  --accent-top: oklch(0.72 0.14 27);
-  --accent-strong: oklch(0.6 0.155 22);
-  --accent-soft: oklch(0.66 0.15 24 / 0.16);
-  --accent-line: oklch(0.7 0.14 24 / 0.5);
-  --accent-glow: oklch(0.6 0.16 22 / 0.48);
+  --accent: oklch(0.74 0.14 32);
+  --accent-top: oklch(0.77 0.13 36);
+  --accent-strong: oklch(0.68 0.15 30);
+  --accent-soft: oklch(0.74 0.14 32 / 0.13);
+  --accent-line: oklch(0.74 0.14 32 / 0.42);
+  --accent-glow: oklch(0.68 0.15 30 / 0.3);
 
   /* Scenes */
   --btn-primary-top: oklch(0.67 0.15 254);
-  --panel-deep: oklch(0.125 0.025 258 / 0.94);
-  --stage-glow: oklch(0.34 0.08 256 / 0.5);
-  --stage-top: oklch(0.18 0.045 258);
-  --stage-bottom: oklch(0.11 0.025 258);
-  --overlay-glow: oklch(0.27 0.07 256 / 0.75);
-  --overlay-bg: oklch(0.08 0.02 258 / 0.96);
-  --reel-bg: oklch(0.13 0.026 258 / 0.9);
+  --panel-deep: oklch(0.165 0.011 265 / 0.96);
+  --stage-glow: oklch(0.3 0.02 265 / 0.5);
+  --stage-top: oklch(0.24 0.014 265);
+  --stage-bottom: oklch(0.2 0.012 265);
+  --overlay-glow: oklch(0.26 0.015 265 / 0.7);
+  --overlay-bg: oklch(0.15 0.011 265 / 0.97);
+  --reel-bg: oklch(0.17 0.011 265);
   --stripe-white: oklch(0.96 0.01 250 / 0.85);
   /* «Дорога»: asphalt, lane paint and the kerb stones (every palette inherits these) */
   --road-top: oklch(0.25 0.02 258);
@@ -67,15 +59,15 @@
   --road-kerb-alt: oklch(0.29 0.015 258);
   --brand-line: linear-gradient(90deg, transparent, var(--red) 20%, var(--on-accent) 50%, var(--blue) 80%, transparent);
   /* Telegram header/background accept hex only */
-  --tg-color: #070e1b;
+  --tg-color: #14161c;
 
   /* Signals */
-  --green: oklch(0.78 0.17 152);
-  --green-strong: oklch(0.72 0.17 152);
+  --green: oklch(0.78 0.14 155);
+  --green-strong: oklch(0.7 0.14 155);
   --green-soft: oklch(0.72 0.17 152 / 0.14);
   --green-line: oklch(0.72 0.17 152 / 0.45);
   --green-glow: oklch(0.72 0.17 152 / 0.5);
-  --gold: oklch(0.85 0.15 84);
+  --gold: oklch(0.85 0.13 85);
   /* x8 luck (iteration 35): the rainbow clover pile's colours, the same in every palette. */
   --luck-rainbow: linear-gradient(90deg, oklch(0.7 0.2 25), oklch(0.82 0.17 75), oklch(0.85 0.19 130), oklch(0.75 0.15 230), oklch(0.65 0.2 300));
   /* «Небо Meowl» (iteration 35): a daytime sky over the map, the egg's pink glow. */
@@ -184,6 +176,8 @@
   --tier-secret: oklch(0.68 0.21 22);
   --tier-secret-soft: oklch(0.68 0.21 22 / 0.16);
   --tier-secret-line: oklch(0.68 0.21 22 / 0.5);
+  --pk-ink: oklch(0.2 0.03 300);
+  --pk-glow: oklch(0.88 0.16 85);
 
   /* Dice faces */
   --dice-red: oklch(0.66 0.21 22);
@@ -194,46 +188,28 @@
   --dice-purple: oklch(0.64 0.2 305);
 
   /* Type */
-  --font-display: 'Unbounded Variable', 'Arial Black', system-ui, sans-serif;
-  --font-body: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   /* Page titles; the Halloween palette swaps it for a dripping one. */
   --font-spooky: var(--font-display);
 
   /* Shape & space */
-  --r-xs: 8px;
-  --r-sm: 12px;
-  --r-md: 16px;
+  --r-xs: 10px;
+  --r-sm: 14px;
+  --r-md: 18px;
   --r-lg: 22px;
   --r-pill: 999px;
   --gutter: 16px;
   --page-max: 480px;
   /* The phone's bottom navigation (BottomNav), without the safe area */
-  --nav-h: 64px;
+  --nav-h: 62px;
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spin: cubic-bezier(0.1, 0.72, 0.1, 1);
 
-  --shadow-lift: 0 14px 34px -16px oklch(0.05 0.03 264 / 0.9);
+  --shadow-lift: 0 10px 28px -14px oklch(0.08 0.01 265 / 0.8);
 
-  /* «Тыквенная ночь» (Halloween game): its own night palette */
-  --pk-night-top: oklch(0.2 0.09 300);
-  --pk-night-mid: oklch(0.14 0.07 295);
-  --pk-night-bottom: oklch(0.09 0.04 290);
-  --pk-hill: oklch(0.08 0.03 300);
-  --pk-orange: oklch(0.74 0.18 55);
-  --pk-orange-deep: oklch(0.58 0.17 45);
-  --pk-orange-dark: oklch(0.42 0.13 40);
-  --pk-glow: oklch(0.88 0.16 85);
-  --pk-glow-soft: oklch(0.8 0.17 65 / 0.45);
-  --pk-stem: oklch(0.45 0.08 120);
-  --pk-leaf: oklch(0.66 0.16 140);
-  --pk-slime: oklch(0.86 0.21 140);
-  --pk-purple: oklch(0.62 0.2 305);
-  --pk-moon: oklch(0.95 0.06 95);
-  --pk-ghost: oklch(0.97 0.02 260);
-  --pk-ghost-shade: oklch(0.8 0.05 270);
-  --pk-ink: oklch(0.13 0.04 300);
 }
 
 
@@ -260,16 +236,3 @@
   --trial-candle-ink: oklch(0.85 0.14 75);
 }
 
-/* «Ракета» frame and capsules (2026-11-09): the hull's red and gold — the same in every palette. */
-:root {
-  --rocket-red: oklch(0.55 0.2 25);
-  --rocket-red-dark: oklch(0.36 0.15 25);
-  --rocket-gold: oklch(0.8 0.14 80);
-  --rocket-rivet: oklch(0.85 0.1 85);
-  --rocket-shadow: oklch(0 0 0 / 0.45);
-  --rocket-glow: oklch(0.6 0.16 50 / 0.18);
-  --rocket-floor: oklch(0.6 0.16 50 / 0.12);
-  --rocket-window: oklch(0.14 0.03 270);
-  --rocket-window-glow: oklch(0.3 0.06 270);
-  --rocket-disc-hi: oklch(0.72 0.18 35);
-}

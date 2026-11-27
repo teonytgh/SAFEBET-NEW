@@ -1,59 +1,26 @@
 <!doctype html>
 <!--
-  Palette: data-palette="crash" is BrainrotCrash's own look (src/styles/palette-crash.css, theme-color #070b15);
-  "halloween" is the spooky skin, no attribute the soft red/blue/white palette, "classic" the original colours.
-  DRAFT (2026-11-03): data-skin="steel" lays the «Сталь» skin over Crash (src/styles/skin-steel.css) and holds the
-  season back. To bring the saved Crash look (with the autumn season) back, delete data-skin="steel" — nothing else.
-  2026-11-10: data-ui="nova" lays the modern «Nova» design over all of it (src/styles/nova.css). Deleting data-ui="nova"
-  brings the look before it back (and the «Тема оформления» picker with it).
+  Look (2026-11-27 rework): one design for everybody — tokens in src/styles/tokens.css, every component in
+  src/styles/ui.css. No skins, seasons or palettes any more.
 -->
-<html lang="ru" data-palette="crash" data-skin="steel" data-ui="nova" data-v3>
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#0d0d14" />
+    <meta name="theme-color" content="#14161c" />
     <title>BrainrotCrash</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preload" as="image" href="/coin.webp" type="image/webp" />
     <link rel="preload" as="image" href="/logo-bc.webp" type="image/webp" />
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
-      // Seasons over the Crash look, tokens in src/styles/season-*.css. Autumn (iteration 40, the owner: «весь проект в
-      // осеннем стиле») until 1 December 00:00 Moscow time (30 November 21:00 UTC), then the site goes back by itself.
-      // The Halloween season (iteration 37) gave way to it on 29 October.
+      // «Облегчённые эффекты»: the player's choice, else on for a weak device (≤ 4 cores or ≤ 3 GB of memory).
       (function () {
-        // Настройки → «Тема оформления» (2026-11-08, src/lib/look.ts): Сталь (default) / Осень / Хэллоуин, per device.
-        var root = document.documentElement;
-        var theme = null;
-        try { theme = localStorage.getItem('brainrotcrash:theme'); } catch (e) {}
-        // «Облегчённые эффекты»: the player's choice, else on for a weak device (≤ 4 cores or ≤ 3 GB of memory).
         try {
           var lite = localStorage.getItem('brainrotcrash:lite');
           var weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
-          if (lite === 'on' || (lite !== 'off' && weak)) root.setAttribute('data-lite', '');
+          if (lite === 'on' || (lite !== 'off' && weak)) document.documentElement.setAttribute('data-lite', '');
         } catch (e) {}
-        var meta = document.querySelector('meta[name="theme-color"]');
-        // Winter (2026-11-12, the owner: «сейчас запусти снегопад»): from now until 15 January 2027 00:00 Moscow time, over
-        // Nova too — snow that falls for a moment when the app opens and a frosty header rim (winter.css, WinterSnow.tsx).
-        // Настройки → «Зимняя тема» (brainrotcrash:winter = off) brings the usual look and music back on this device.
-        var winterOff = false;
-        try { winterOff = localStorage.getItem('brainrotcrash:winter') === 'off'; } catch (e) {}
-        // Paused for everybody (2026-11-16, the owner: «временно отключи у всех зимний стиль») — set WINTER = true to bring it back.
-        var WINTER = false;
-        if (WINTER && Date.now() < Date.UTC(2027, 0, 14, 21) && !winterOff) root.dataset.season = 'winter';
-        if (root.dataset.ui === 'nova') return; // «Nova»: one look for everybody, no themes or seasons
-        if (theme === 'autumn' || theme === 'halloween') delete root.dataset.skin;
-        if (theme === 'halloween') {
-          root.dataset.season = 'halloween';
-          if (meta) meta.setAttribute('content', '#160b18');
-          return;
-        }
-        if (root.dataset.skin) return; // the draft skin has no season
-        if (Date.now() < Date.UTC(2026, 10, 30, 21)) {
-          document.documentElement.dataset.season = 'autumn';
-          var m = document.querySelector('meta[name="theme-color"]');
-          if (m) m.setAttribute('content', '#130804');
-        }
       })();
     </script>
     <script>

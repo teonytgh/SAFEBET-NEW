@@ -2,29 +2,28 @@ import { Glyph, type GlyphName } from './Glyph';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
-import { openMenu, useUi } from '../store/ui';
+import { GAMES } from './SideMenu';
 
 /**
- * The phone's main sections within the thumb's reach (the owner's pick): Главная · Дайсы · the upgrader — his main
- * game — raised in the middle · Профиль · Ещё (the full menu). The PC layout has the sidebar instead.
- *
- * Liquid glass (2026-11-04, the owner: «как iOS жидкое стекло, с анимацией, звук жидкости как виброотклик, и чтоб фпс
- * не жрало»): a floating pill with a glass drop under the current tab. The drop only moves by `transform` (its slot
- * is a CSS variable); on the way it stretches and settles with a springy curve — no blur, no layout, no JS per frame.
+ * The phone's bottom bar (2026-11-27 rework, the owner: «понятная навигация»): Главная · Игры · the upgrader — his main
+ * game — in the middle · Бонусы · Профиль. Everything else is one tap away in the header's menu. A plain bar: the
+ * current tab is lit by colour only, nothing moves.
  */
 interface Tab {
   route: RouteName;
   label: string;
   icon: GlyphName;
-  /** Other routes that light this tab up (a case page belongs to Главная). */
   also?: RouteName[];
 }
 
-const LEFT: Tab[] = [
-  { route: 'home', label: 'Главная', icon: 'home', also: ['case'] },
-  { route: 'dice', label: 'Дайсы', icon: 'dice' },
+const GAME_ROUTES = GAMES.map((g) => g.route).filter((r) => r !== 'upgrader');
+const TABS: Tab[] = [
+  { route: 'home', label: 'Кейсы', icon: 'cases', also: ['case'] },
+  { route: 'games', label: 'Игры', icon: 'dice', also: GAME_ROUTES },
+  { route: 'upgrader', label: 'Апгрейд', icon: 'upgrade' },
+  { route: 'bonuses', label: 'Бонусы', icon: 'bonus', also: ['quests', 'pass', 'giveaways', 'referrals', 'mail'] },
+  { route: 'profile', label: 'Профиль', icon: 'profile', also: ['achievements', 'ranks'] },
 ];
-const RIGHT: Tab[] = [{ route: 'profile', label: 'Профиль', icon: 'profile' }];
 
 function feel() {
   sfx.press('soft');
@@ -33,41 +32,25 @@ function feel() {
 
 export function BottomNav() {
   const route = useRoute();
-  const { menuOpen } = useUi();
-  const on = (t: Tab) => route.name === t.route || !!t.also?.includes(route.name);
-  // Which of the 5 slots holds the drop (-1: a page none of them owns → the drop fades out).
-  const slot = menuOpen ? 4 : LEFT.findIndex(on) >= 0 ? LEFT.findIndex(on) : route.name === 'upgrader' ? 2 : RIGHT.some(on) ? 3 : -1;
-
-  const link = (t: Tab) => (
-    <a key={t.route} href={routeHref(t.route)} className="tabbar__item" aria-current={on(t) ? 'page' : undefined} onPointerDown={on(t) ? undefined : feel}>
-      <Glyph name={t.icon} size={23} />
-      <span>{t.label}</span>
-    </a>
-  );
-
   return (
-    <nav className="tabbar tabbar--glass" aria-label="Основные разделы" style={{ '--slot': Math.max(0, slot) } as React.CSSProperties}>
-      <span className={slot < 0 || slot === 2 ? 'tabbar__drop is-off' : 'tabbar__drop'} aria-hidden="true">
-        <i key={slot} />
-      </span>
-      {LEFT.map(link)}
-      <a
-        href={routeHref('upgrader')}
-        data-tour="nav-upgrader"
-        className="tabbar__item tabbar__item--main"
-        aria-current={route.name === 'upgrader' ? 'page' : undefined}
-        onPointerDown={route.name === 'upgrader' ? undefined : feel}
-      >
-        <span className="tabbar__disc" aria-hidden="true">
-          <Glyph name="upgrade" size={28} flat />
-        </span>
-        <span>Апгрейд</span>
-      </a>
-      {RIGHT.map(link)}
-      <button type="button" className="tabbar__item" onClick={openMenu} onPointerDown={feel} aria-expanded={menuOpen} aria-haspopup="dialog">
-        <Glyph name="more" size={23} />
-        <span>Ещё</span>
-      </button>
+    <nav className="tabbar" aria-label="Основные разделы">
+      {TABS.map((t) => {
+        const on = route.name === t.route || !!t.also?.includes(route.name);
+        return (
+          <a
+            key={t.route}
+            href={routeHref(t.route)}
+            className={t.route === 'upgrader' ? 'tabbar__item tabbar__item--main' : 'tabbar__item'}
+            aria-current={on ? 'page' : undefined}
+            onPointerDown={on ? undefined : feel}
+          >
+            <span className="tabbar__ico">
+              <Glyph name={t.icon} size={t.route === 'upgrader' ? 24 : 22} />
+            </span>
+            <span className="tabbar__label">{t.label}</span>
+          </a>
+        );
+      })}
     </nav>
   );
 }

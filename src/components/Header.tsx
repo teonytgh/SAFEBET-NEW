@@ -3,8 +3,6 @@ import { Coin } from './Coin';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { DemoIcon } from './DemoTag';
-import { TopNav } from './TopNav';
-import { AutumnGarland } from './AutumnGarland';
 import { useEffect, useState } from 'react';
 import { useLayout } from '../store/layout';
 import { fullscreenApi } from '../lib/telegram';
@@ -15,9 +13,6 @@ import { cx, formatCoins, formatCompactCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { openMenu, openSheet } from '../store/ui';
 
-/** «v3» look (2026-11-15): `<html data-v3>` in index.html. */
-export const v3On = () => typeof document !== 'undefined' && 'v3' in document.documentElement.dataset;
-
 export function Header() {
   const { user, maintenance } = useMe();
   const { mode } = useLayout();
@@ -27,19 +22,14 @@ export function Header() {
   return (
     <header className="topbar">
       <div className="topbar__inner">
-        {/* Phones have «Ещё» in the bottom bar; only the PC layout on a narrow window shows this. */}
+        {/* 2026-11-27 rework: the menu button on the left on every phone (the PC has the sidebar). */}
         <button type="button" className="icon-btn topbar__menu" aria-label="Открыть меню" onClick={openMenu}>
           <Icon name="menu" />
         </button>
         <a href="#/" className="topbar__logo" aria-label="BrainrotCrash — на главную">
           <Logo />
         </a>
-        {/* Settings right after the logo (2026-11-09, the owner: «настройки передвинь после лого»). */}
-        <button type="button" className="icon-btn topbar__settings" aria-label="Настройки" onClick={() => openSheet('settings')}>
-          <Icon name="settings" size={20} />
-        </button>
-        {/* v3 (2026-11-15): the PC sections live in the header row, BrainrotFarm-style; the sidebar is gone. */}
-        {mode === 'pc' && v3On() && <TopNav />}
+        <span className="topbar__space" />
         <button
           type="button"
           className={cx('balance-chip', !user.deposited && 'balance-chip--cta', demoMode && 'balance-chip--demo')}
@@ -60,11 +50,11 @@ export function Header() {
         </button>
         {(user.demoBalance > 0 || demoMode) && <WalletSwitch demo={demoMode} />}
         {mode === 'pc' && <FullscreenButton />}
-        {/* The profile takes the room the settings had (2026-11-09, the owner): a pill with the avatar and the name. */}
-        <a href={routeHref('profile')} className="topbar__me" aria-label="Профиль и инвентарь">
-          <Avatar user={user} size={32} />
-          <span className="topbar__me-name">{user.name?.split(' ')[0] || 'Профиль'}</span>
-        </a>
+        {mode === 'pc' && (
+          <a href={routeHref('profile')} className="topbar__me" aria-label="Профиль и инвентарь">
+            <Avatar user={user} size={34} />
+          </a>
+        )}
       </div>
       {maintenance.enabled && (
         <a className="topbar__notice" href="#/admin/maintenance">
@@ -76,7 +66,6 @@ export function Header() {
           Аккаунт заморожен — можно только смотреть
         </div>
       )}
-      <AutumnGarland />
     </header>
   );
 }

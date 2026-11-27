@@ -14,7 +14,6 @@ import { sfx, type WindLoop } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { toast } from '../store/toast';
 import { openSheet } from '../store/ui';
-import '../styles/sky.css';
 
 /**
  * «Небо Meowl» (iteration 35): the event's page. The lobby says what it is and lets the player take off; the flight

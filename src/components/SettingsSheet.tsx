@@ -12,9 +12,7 @@ import { bgMusic, useBgMusic } from '../lib/bgMusic';
 import { closeSheet, openSheet, useUi } from '../store/ui';
 import { routeHref } from '../lib/router';
 import { STREAMER_PARTS, setStreamer, useStreamer, type BlurLevel } from '../store/streamer';
-import { autumnSeason, setWinterTheme, winterSeason, winterWindow } from '../lib/season';
-import { setLeaves, useLeaves } from '../store/leaves';
-import { THEMES, currentTheme, liteChoice, liteOn, setLite, setTheme, weakDevice } from '../lib/look';
+import { liteChoice, liteOn, setLite, weakDevice } from '../lib/look';
 import { FAIR_GAMES_PER_PAIR, CLIENT_SEED_MAX, fairMessage, rollFromHex } from '../../shared/fair';
 import { toast } from '../store/toast';
 
@@ -167,8 +165,6 @@ export function SettingsSheet() {
   const { sheet } = useUi();
   const [sound, setSound] = useState(() => !isMuted());
   const music = useBgMusic();
-  const leaves = useLeaves();
-  const theme = currentTheme();
 
   return (
     <Sheet open={sheet === 'settings'} onClose={closeSheet} title="Настройки">
@@ -191,27 +187,6 @@ export function SettingsSheet() {
         <StreamerCard />
         <HideStatsCard />
         <LiteCard />
-        {autumnSeason() && (
-          <Card title="Листопад" text="Осенние листья падают поверх страниц">
-            <Switch on={leaves} label="Листопад" onChange={setLeaves} />
-          </Card>
-        )}
-        {winterWindow() && (
-          <Card title="Зимняя тема" text="Новогодний фон, шапки Деда Мороза, гирлянда и «Jingle Bells». Выключишь — вернётся обычный вид и музыка">
-            <Switch on={winterSeason()} label="Зимняя тема" onChange={setWinterTheme} />
-          </Card>
-        )}
-        {winterSeason() && (
-          <Card title="Снегопад" text="Снег сыплет пару секунд, когда открываешь приложение">
-            <Switch on={leaves} label="Снегопад" onChange={setLeaves} />
-          </Card>
-        )}
-        {/* «Nova» (2026-11-10) is one look for everybody: the older themes come back with it switched off in index.html. */}
-        {document.documentElement.dataset.ui !== 'nova' && (
-          <Card title="Тема оформления" text={THEMES.find((t) => t.id === theme)?.note} wide>
-            <Segmented value={theme} label="Тема оформления" options={THEMES} onChange={(id) => id !== theme && setTheme(id)} />
-          </Card>
-        )}
         <Card title="Язык · Мова" text="Українська — головні екрани; решта поки російською" wide>
           <Segmented value={getLang()} label="Язык" options={[{ id: 'ru' as const, label: 'Русский' }, { id: 'uk' as const, label: 'Українська' }]} onChange={(l) => l !== getLang() && setLang(l)} />
         </Card>

@@ -125,7 +125,7 @@ export function CasePage({ id }: { id: string }) {
   const [opening, setOpening] = useState<Opening | null>(null);
   const [stripHost, setStripHost] = useState<HTMLDivElement | null>(null);
   // The v3 look only (its «витрина» strip); one case at a time; «Пропустить» goes straight to the result anyway.
-  const inlineSpin = !!opening && opening.count === 1 && mode !== 'skip' && typeof document !== 'undefined' && document.documentElement.hasAttribute('data-v3');
+  const inlineSpin = !!opening && opening.count === 1 && mode !== 'skip';
   useEffect(() => {
     if (inlineSpin && stripHost) stripHost.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [inlineSpin, stripHost]);

@@ -4,11 +4,6 @@ import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { UPGRADE_CURVE } from '../lib/spinCurve';
 
-/** Skins with their own Blender art for the ring: only the current one's pictures are loaded. */
-const skin = () => (typeof document === 'undefined' ? '' : document.documentElement.dataset.palette ?? '');
-/** The draft «Сталь» skin: the chance fills the disc from the bottom, marks 0 / 50 / 100, the chance said in words. */
-const steelOn = () => typeof document !== 'undefined' && document.documentElement.dataset.skin === 'steel';
-
 /** The chance in words under the number («Сталь»). */
 export function chanceWord(chance: number): string {
   if (chance < 0.15) return 'очень низкий шанс';
@@ -16,14 +11,6 @@ export function chanceWord(chance: number): string {
   if (chance < 0.6) return 'средний шанс';
   return 'высокий шанс';
 }
-
-/** «Сталь»: where the marks sit (degrees from the top, clockwise) — the zone grows clockwise from the top. */
-const STEEL_MARKS = [
-  { label: '0%', at: 0 },
-  { label: '25%', at: 90 },
-  { label: '50%', at: 180 },
-  { label: '75%', at: 270 },
-];
 
 export interface UpgradeRingHandle {
   /** Spins the needle forward to `angle` (0° = top, clockwise) over `ms`, several full turns first. */
@@ -81,8 +68,6 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
   const angle = useRef(0);
   const frame = useRef(0);
   const spinning = useRef(false);
-  const [art] = useState(skin);
-  const [steel] = useState(steelOn);
 
   const growlRef = useRef<{ stop(): void } | null>(null);
   useEffect(() => () => {
@@ -170,9 +155,8 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
   const style = { '--chance': `${(chance ?? 0) * 360}deg`, '--needle': '0deg', '--trail': '70deg' } as CSSProperties;
 
   return (
-    <div className={cx('uring', steel && 'uring--steel', chance === null && 'is-empty', result && `is-${result}`)} style={style} ref={root}>
+    <div className={cx('uring', chance === null && 'is-empty', result && `is-${result}`)} style={style} ref={root}>
       {/* Halloween: a Blender stone circle and wand. Crash: no picture under it — a compact gauge drawn in CSS. */}
-      {art === 'halloween' && <img className="uring__plate" src="/upgrader/plate.webp" alt="" aria-hidden="true" />}
       <span className="uring__halo" aria-hidden="true" />
       <span className="uring__track" aria-hidden="true" />
       <span className="uring__bezel" aria-hidden="true" />
@@ -180,18 +164,6 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       <span className="uring__trail" ref={trail} aria-hidden="true" />
       <span className="uring__glow" aria-hidden="true" />
       <span className="uring__ticks" aria-hidden="true" />
-      {steel ? (
-        <span className="uring__marks uring__marks--steel" aria-hidden="true">
-          {STEEL_MARKS.map((m) => {
-            const a = (m.at / 180) * Math.PI;
-            return (
-              <span key={m.at} style={{ left: `${50 + 41 * Math.sin(a)}%`, top: `${50 - 41 * Math.cos(a)}%` }}>
-                {m.label}
-              </span>
-            );
-          })}
-        </span>
-      ) : (
       <span className="uring__marks" aria-hidden="true">
         {[0, 25, 50, 75].map((p) => {
           const a = (p / 100) * 2 * Math.PI;
@@ -202,10 +174,8 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           );
         })}
       </span>
-      )}
       <div className="uring__needle" ref={needle} aria-hidden="true">
         <span />
-        {art === 'halloween' && <img className="uring__wand" src="/upgrader/wand.webp" alt="" />}
         <i className="uring__tip" />
         <i className="uring__spark" />
       </div>
@@ -213,21 +183,18 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           or red and says so. */}
       <div className="uring__core">
         {/* Crash: our BC mark in the middle (the owner's reference gauge), the chance under it. */}
-        {art === 'crash' && <img className="uring__logo" src="/logo-bc-256.webp" alt="" aria-hidden="true" />}
         {/* v3 (2026-11-15): the result as one big word over the chance — «СУПЕР!» / «МИМО» — then the line under it. */}
         <span className={cx('uring__chance', result && 'uring__word')} aria-live="polite">
-          {result === 'win' ? 'СУПЕР!' : result === 'lose' ? 'МИМО' : shownChance === null ? '—' : formatChance(shownChance)}
+          {result === 'win' ? 'Победа' : result === 'lose' ? 'Мимо' : shownChance === null ? '—' : formatChance(shownChance)}
         </span>
         <span className="uring__label">
           {result === 'win'
             ? 'брейнрот твой'
             : result === 'lose'
               ? 'ставка сгорела'
-              : shownChance === null && art === 'crash'
-                ? idle ?? 'ожидание ставки'
-                : steel && shownChance !== null
-                  ? chanceWord(shownChance)
-                  : 'шанс'}
+              : shownChance === null
+                ? idle ?? 'выбери ставку'
+                : 'шанс'}
         </span>
         {multiplier !== null && <span className="uring__mult">x{multiplier.toFixed(multiplier < 10 ? 2 : 1)}</span>}
       </div>

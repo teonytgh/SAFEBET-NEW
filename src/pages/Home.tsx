@@ -21,8 +21,6 @@ import { sfx } from '../lib/sound';
 import { openPlayer, openSheet } from '../store/ui';
 import { LiveDrops, PlayerDot } from '../components/LiveDrops';
 import { atName, useWhois } from '../lib/whois';
-import { AutumnMeowl } from '../components/AutumnMeowl';
-import { autumnSeason } from '../lib/season';
 import { tierOf } from '../lib/tier';
 import { ChannelStrip } from '../components/ChannelStrip';
 import { XmasCountdown } from '../components/XmasCountdown';
@@ -280,7 +278,6 @@ export function Home() {
       </div>
 
       <ChannelStrip />
-      {autumnSeason() && <AutumnMeowl />}
 
       <div className="case-tools">
         <div className="chips" role="tablist" aria-label="Темы кейсов">

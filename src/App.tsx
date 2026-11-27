@@ -2,26 +2,19 @@ import { openSheet, useUi } from './store/ui';
 import { useQuery } from '@tanstack/react-query';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
-import { SupportButton } from './components/SupportButton';
 import { ShoutOverlay } from './components/ShoutOverlay';
 import { MachineFx, RitualFx } from './components/ritual/RitualFx';
 import { WhatsNew } from './components/WhatsNew';
-import { SpookyLayer } from './components/HalloweenArt';
-import { Spiders } from './components/Spiders';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnlyScreen } from './components/GateScreen';
-import { Header, v3On } from './components/Header';
+import { Header } from './components/Header';
 import { PromoSheet } from './components/PromoSheet';
 import { NAV, SideMenu, Sidebar } from './components/SideMenu';
-import { LiveRail } from './components/LiveRail';
-import { steelSkin } from './lib/season';
 import { Toaster } from './components/Toaster';
 import { EventsHud, SnapOverlay } from './components/Events';
 import { ConsentScreen } from './components/Consent';
 import { PinGate } from './components/PinGate';
 import { TacosRain } from './components/TacosRain';
-import { AutumnLeaves } from './components/AutumnLeaves';
-import { WinterSnow } from './components/WinterSnow';
 import { SquidInvite } from './components/SquidInvite';
 import { WithdrawSheet, WithdrawalWatcher } from './components/WithdrawSheet';
 import { ApiError, useGate } from './api/client';
@@ -71,6 +64,7 @@ const LOADERS = {
   settings: () => import('./components/SettingsSheet'),
   player: () => import('./components/PlayerSheet'),
 };
+const Games = lazy(() => import('./pages/Games').then((m) => ({ default: m.Games })));
 const Admin = lazy(() => LOADERS.admin().then((m) => ({ default: m.Admin })));
 const Battles = lazy(() => LOADERS.battles().then((m) => ({ default: m.Battles })));
 const Bonuses = lazy(() => LOADERS.bonuses().then((m) => ({ default: m.Bonuses })));
@@ -120,6 +114,8 @@ function prefetchPages() {
 function Page({ route }: { route: RouteState }) {
   const me = useMe();
   switch (route.name) {
+    case 'games':
+      return <Games />;
     case 'home':
       return <Home />;
     case 'upgrader':
@@ -206,7 +202,6 @@ function backTarget(route: RouteState): (() => void) | null {
 function Shell() {
   const route = useRoute();
   const { mode } = useLayout();
-  const steel = steelSkin();
   const ui = useUi();
 
   useEffect(prefetchPages, []);
@@ -239,27 +234,21 @@ function Shell() {
 
   return (
     <>
-      <SpookyLayer />
       <Header />
       <TestStrip />
       <AnnouncementBanner />
       <div className="shell">
-        {mode === 'pc' && steel && <LiveRail />}
-        {mode === 'pc' && !v3On() && <Sidebar />}
+        {mode === 'pc' && <Sidebar />}
         <main className="page">
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
             <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
           </Suspense>
         </main>
       </div>
-      <AutumnLeaves />
-      <WinterSnow />
       <MailWatch />
       <TacosRain />
       <EventsHud phone={mode === 'phone'} />
       {mode === 'phone' && <BottomNav />}
-      <Spiders />
-      <SupportButton />
       <ShoutOverlay />
       <RitualFx />
       <MachineFx />
