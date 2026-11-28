@@ -74,7 +74,30 @@ export async function fairState(v: Viewer) {
     `SELECT * FROM fair_seeds WHERE user_id = $1 AND revealed_at IS NOT NULL ORDER BY id DESC LIMIT 5`,
     [v.id],
   );
+  // The last games rolled by the pairs (2026-11-28, the owner: «честную игру понятнее, изи чекать»): each one can be
+  // checked with one tap once its pair is revealed.
+  const games = await q<{ id: string; game: string; result: string; meta: { p: number; n: number; r: number; chance?: number }; name: string | null; image: string | null; at: string }>(
+    `SELECT d.id, d.game, d.result, jsonb_build_object('p', d.meta->'fair'->'p', 'n', d.meta->'fair'->'n', 'r', COALESCE(d.meta->'fair'->'r', d.meta->'r'),
+                               'chance', CASE WHEN d.game = 'upgrade' THEN d.meta->'chance' END) AS meta,
+            b.name, b.image, d.created_at AS at
+       FROM drops d LEFT JOIN brainrots b ON b.id = COALESCE(d.brainrot_id, d.meta->>'to')
+      WHERE d.user_id = $1 AND jsonb_typeof(d.meta->'fair') = 'object'
+      ORDER BY d.created_at DESC LIMIT 15`,
+    [v.id],
+  );
   return {
+    games: games.map((g) => ({
+      id: num(g.id),
+      game: g.game,
+      win: g.result === 'win',
+      pair: Number(g.meta.p),
+      nonce: Number(g.meta.n),
+      r: Number(g.meta.r),
+      chance: g.meta.chance == null ? null : Number(g.meta.chance),
+      name: g.name,
+      image: g.image,
+      at: ms(g.at)!,
+    })),
     active: { id: num(active.id), hash: active.server_hash, clientSeed: active.client_seed, games: active.nonce, of: FAIR_GAMES_PER_PAIR },
     revealed: past.map((p) => ({
       id: num(p.id),

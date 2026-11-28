@@ -259,22 +259,8 @@ export function Home() {
             Пополнить с +{promo.percent}%
           </button>
         </section>
-        {/* «Рождественская обнова» countdown to 1 December (2026-11-12), then the admin machine and the free case. */}
+        {/* «Рождественская обнова» countdown to 1 December (2026-11-12). */}
         <XmasCountdown />
-        {/* «Ритуал» and «Админ-машина» (2026-11-09): what the circle needs and when the next hourly event rolls. */}
-        <div className="rhome">
-          {catalog.adminMachine?.enabled && catalog.adminMachine.next && (
-            <div className="rhome__tile rhome__tile--machine">
-              <Glyph name="bolt" size={34} />
-              <span>
-                <b>Админ-машина</b>
-                <small>
-                  Ивент через <Countdown to={catalog.adminMachine.next} format={hms} />
-                </small>
-              </span>
-            </div>
-          )}
-        </div>
       </div>
 
       <ChannelStrip />

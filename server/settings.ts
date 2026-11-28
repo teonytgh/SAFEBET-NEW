@@ -125,8 +125,7 @@ export type SettingKey =
   | 'immortal'
   | 'okup_cut'
   | 'crypto'
-  | 'ritual'
-  | 'admin_machine';
+  | 'ritual';
 
 /** Every setting as one row of columns — also folded into the profile query (`buildMe`), saving a round trip. */
 export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'maintenance') AS maintenance,

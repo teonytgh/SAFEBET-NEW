@@ -53,8 +53,6 @@ let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 let lastTick = 0;
 let lastType = 0;
-/** When the global press click last played (see pressFeedback): a component's own tap right after is skipped. */
-let lastPress = 0;
 
 function audio(): AudioContext | null {
   if (muted) return null;
@@ -68,8 +66,8 @@ function audio(): AudioContext | null {
 }
 
 /**
- * Recorded UI sounds (2026-11-16, the owner: «обычные звуки везде поменяй на качественные»): small WAVs rendered by
- * scripts/music/ui_sounds.py (layered partials, a soft room). Loaded once, on the first sound; until a file is there
+ * Recorded UI sounds: since 2026-11-28 light CC0 samples from Kenney's «Interface Sounds» (kenney.nl; licence in
+ * public/sfx/LICENSE-kenney.txt) — the owner: «поищи в инете… нормальные лёгкие звуки». Loaded once, on the first sound; until a file is there
  * (or if it fails) the old synthesised version plays instead. The upgrader's and the case reel's sounds don't use them.
  */
 type SampleName = 'click' | 'cta' | 'soft' | 'tab' | 'coin' | 'cashout' | 'error';
@@ -218,38 +216,10 @@ export interface WindLoop {
 }
 
 export const sfx = {
-  tap: () => {
-    if (performance.now() - lastPress < 160) return;
-    if (sample('soft', 0.9, 0.06)) return;
-    tone({ freq: 620, type: 'triangle', dur: 0.05, vol: 0.06 });
-  },
-  /**
-   * The click every button, tab and switch makes (2026-11-06, the owner: «приятные звуки»): a rounded «pop» — a sine
-   * falling fast in pitch, with a tiny tick of filtered noise on top for definition. The big filled buttons get a deeper
-   * «thock» with a glint, chips/tabs/switches a light tick.
-   */
-  press: (kind: 'click' | 'cta' | 'soft' = 'click') => {
-    lastPress = performance.now();
-    if (sample(kind, 0.9, 0.05)) return;
-    if (kind === 'cta') {
-      tone({ freq: 340, to: 150, type: 'sine', dur: 0.075, vol: 0.085, attack: 0.002 });
-      tone({ freq: 1180, to: 980, type: 'triangle', dur: 0.03, vol: 0.014, attack: 0.002, delay: 0.004 });
-      burst({ dur: 0.014, vol: 0.03, from: 5200, to: 2600, type: 'bandpass' });
-    } else if (kind === 'soft') {
-      tone({ freq: 760, to: 520, type: 'sine', dur: 0.032, vol: 0.04, attack: 0.002 });
-      burst({ dur: 0.008, vol: 0.018, from: 6400, to: 3800, type: 'bandpass' });
-    } else {
-      tone({ freq: 640, to: 280, type: 'sine', dur: 0.045, vol: 0.06, attack: 0.002 });
-      burst({ dur: 0.01, vol: 0.024, from: 5000, to: 2800, type: 'bandpass' });
-    }
-  },
-  /** The bottom bar's liquid glass moving to another tab: a soft water «bloop» (a quick rising sine + a tiny drip). */
-  liquid: () => {
-    lastPress = performance.now();
-    if (sample('tab', 0.8, 0.04)) return;
-    tone({ freq: 260, to: 720, type: 'sine', dur: 0.11, vol: 0.07 });
-    tone({ freq: 900, to: 1400, type: 'sine', dur: 0.05, vol: 0.025, delay: 0.07 });
-  },
+  /** UI presses make no sound (2026-11-28, the owner): kept as no-ops so the components need no change. */
+  tap: () => {},
+  press: (_kind: 'click' | 'cta' | 'soft' = 'click') => {},
+  liquid: () => {},
   /** One typed letter of Meowl's speech: a soft typewriter key (a click of filtered noise, a slightly random pitch). */
   type: () => {
     const now = performance.now();
@@ -416,7 +386,7 @@ export const sfx = {
     tone({ freq: 1700, type: 'square', dur: 0.02, vol: 0.025 });
   },
   coin: () => {
-    if (sample('coin', 0.75, 0.04)) return;
+    if (sample('coin', 0.45, 0.04)) return;
     tone({ freq: 1320, type: 'triangle', dur: 0.08, vol: 0.08 });
     tone({ freq: 1980, type: 'triangle', dur: 0.14, vol: 0.07, delay: 0.07 });
   },
@@ -475,8 +445,8 @@ export const sfx = {
     burst({ dur: 0.9, vol: 0.35, from: 1800, to: 60 });
     tone({ freq: 120, to: 40, type: 'sine', dur: 0.7, vol: 0.25 });
   },
-  cashout: () => sample('cashout', 0.8) || [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.12, vol: 0.04, delay: i * 0.05 })),
-  error: () => sample('error', 0.75) || tone({ freq: 200, type: 'square', dur: 0.12, vol: 0.05 }),
+  cashout: () => sample('cashout', 0.5) || [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.12, vol: 0.04, delay: i * 0.05 })),
+  error: () => sample('error', 0.4) || tone({ freq: 200, type: 'square', dur: 0.12, vol: 0.05 }),
   /** The case gathering power before it bursts open: a rising hum and a swelling hiss. */
   charge: (seconds: number, delay = 0, out?: AudioNode) => {
     tone({ freq: 110, to: 440, type: 'sawtooth', dur: seconds, vol: 0.035, delay, out });

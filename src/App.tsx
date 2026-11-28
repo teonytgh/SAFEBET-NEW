@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { BottomNav } from './components/BottomNav';
 import { ShoutOverlay } from './components/ShoutOverlay';
-import { MachineFx, RitualFx } from './components/ritual/RitualFx';
+import { RitualFx } from './components/ritual/RitualFx';
 import { WhatsNew } from './components/WhatsNew';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BannedScreen, ErrorScreen, MaintenanceScreen, SplashScreen, TelegramOnlyScreen } from './components/GateScreen';
@@ -251,7 +251,6 @@ function Shell() {
       {mode === 'phone' && <BottomNav />}
       <ShoutOverlay />
       <RitualFx />
-      <MachineFx />
       <SideMenu />
       <Later when={ui.sheet === 'deposit'}>
         <DepositSheet />

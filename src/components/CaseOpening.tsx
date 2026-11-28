@@ -29,13 +29,13 @@ export interface CaseWin {
 
 const REEL_LENGTH = 64;
 const WIN_INDEX = 54;
-/** Card width (104) plus the gap (8). */
-const STEP = 112;
+/** Card width (124) plus the gap (8) — ui.css «Case opening v4». */
+const STEP = 132;
 /** Several reels at once: shorter strips of smaller cards (72 + 8), so up to five fit on a phone. */
 const COMPACT = { length: 48, winIndex: 40, step: 80 };
 const TIMING: Record<Exclude<OpenMode, 'skip'>, { intro: number; spin: number; reveal: number }> = {
-  slow: { intro: 0, spin: 10000, reveal: 300 },
-  fast: { intro: 0, spin: 2400, reveal: 200 },
+  slow: { intro: 0, spin: 10000, reveal: 900 },
+  fast: { intro: 0, spin: 2400, reveal: 650 },
 };
 
 interface Props {

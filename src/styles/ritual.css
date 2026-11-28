@@ -69,23 +69,8 @@
 .rfx__text strong { display: block; margin-top: 6px; font: 900 22px/1.1 var(--font-display); color: oklch(1 0 0); }
 .rfx__text small { display: block; margin-top: 6px; color: var(--ritual-rune); font-weight: 700; }
 
-/* ---------- Админ-машина: a strip of event icons rolls and stops on the one that started ---------- */
-.mfx { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 74px); z-index: 84; width: min(92vw, 380px); transform: translateX(-50%);
-  border-radius: 18px; padding: 12px; background: linear-gradient(180deg, var(--machine-a), var(--machine-b)); border: 2px solid var(--neon-gold, gold);
-  box-shadow: 0 16px 40px oklch(0 0 0 / 0.55); animation: mfx-in 0.35s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
-.mfx.is-leaving { opacity: 0; transform: translate(-50%, -12px); transition: opacity 0.3s, transform 0.3s; }
-@keyframes mfx-in { from { opacity: 0; transform: translate(-50%, -20px); } }
-.mfx__title { display: flex; justify-content: space-between; align-items: center; font: 900 13px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--neon-gold, gold); }
-.mfx__window { position: relative; margin: 10px 0; height: 72px; overflow: hidden; border-radius: 12px; background: oklch(0 0 0 / 0.35); }
-.mfx__window::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--neon-gold, gold); }
-.mfx__strip { display: flex; gap: 8px; padding: 6px 0; will-change: transform; animation: mfx-roll 3.2s cubic-bezier(0.12, 0.7, 0.2, 1) forwards; }
-@keyframes mfx-roll { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
-.mfx__strip img { width: 60px; height: 60px; flex: none; object-fit: contain; border-radius: 10px; background: oklch(1 0 0 / 0.06); }
-.mfx__result { text-align: center; font: 800 15px/1.3 var(--font-display); opacity: 0; animation: mfx-show 0.4s ease-out 3.2s forwards; }
-@keyframes mfx-show { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.mfx__result b { color: var(--neon-gold, gold); }
 @media (prefers-reduced-motion: reduce) {
-  .rfx__runes, .rfx__item, .rfx__flash, .rfx__text, .mfx__strip, .mfx__result, .rseat.is-filled, .rcircle[data-shake] { animation-duration: 0.01s; animation-delay: 0s; }
+  .rfx__runes, .rfx__item, .rfx__flash, .rfx__text, .rseat.is-filled, .rcircle[data-shake] { animation-duration: 0.01s; animation-delay: 0s; }
 }
 
 /* ---------- Ritual 2.0: seats placed around the circle by style; «Что может выпасть» ---------- */

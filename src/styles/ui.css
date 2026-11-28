@@ -467,6 +467,24 @@ textarea:focus-visible {
   transform: scale(0.92);
 }
 
+/* «Меню» is a button, not a link: no plate, same look as the tabs; lit while the drawer is open. */
+button.tabbar__item {
+  padding: 0;
+  min-height: 0;
+  height: auto;
+  box-shadow: none;
+  cursor: pointer;
+  font: 600 11px/1 var(--font-body);
+}
+
+.tabbar__item[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+.tabbar__item[aria-expanded='true'] .tabbar__ico {
+  background: var(--accent-soft);
+}
+
 /* ---------- Sheets ---------- */
 .sheet::backdrop {
   background: var(--scrim);
@@ -2781,8 +2799,41 @@ textarea:focus-visible {
     color: var(--gold);
   }
 
-  .up-win .btn {
+  .up-win__acts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
     margin-top: 6px;
+  }
+
+  .up-win__acts .btn {
+    min-width: 0;
+    gap: 6px;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+
+  /* The strips scroll sideways (2026-11-28, the owner: «там не двигается»): a grid track sized by its content made the
+     row as wide as all its tiles, so there was nothing to scroll. One shrinkable column keeps them swipeable. */
+  .up-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .up-stage > *,
+  .up-quick,
+  .up-suggest {
+    min-width: 0;
+  }
+
+  /* The stage centres its children (justify-items: center), which sized these rows to all their tiles: stretch them. */
+  .up-quick,
+  .up-suggest {
+    justify-self: stretch;
+    max-width: none;
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -2929,5 +2980,392 @@ textarea:focus-visible {
   }
   100% {
     transform: scale(1);
+  }
+}
+
+/* ============================================================================================================
+   Case opening v4 (2026-11-28, the owner: «красивую анимацию открытия… открывается норм, а не в листе дропов»).
+   Our own: a full-width band, tall cards with the rarity bar at the bottom (the caser.gg page's language, our colours),
+   a slim sky-blue marker. While it runs the card under the marker lifts; when it stops the others fade back and the
+   drop rises with one spring and a single light sweep. Everything is one-shot, transform/opacity only.
+   STEP in CaseOpening.tsx = card width 124 + gap 8.
+   ============================================================================================================ */
+:root:not(#ui) {
+  .opening--spin,
+  .opening--reveal {
+    background:
+      radial-gradient(70% 42% at 50% 47%, color-mix(in oklch, var(--accent) 13%, transparent), transparent 72%),
+      var(--bg-deep);
+  }
+
+  .opening--spin .opening__stage,
+  .opening--reveal .opening__stage {
+    gap: 18px;
+    max-width: 640px;
+  }
+
+  .opening__title {
+    font: 800 15px/1.2 var(--font-display);
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--text-2);
+  }
+
+  .opening__stage.is-revealed .opening__title {
+    color: var(--tier);
+    text-shadow: none;
+    animation: ui-pop 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+
+  .reel--case:not(.reel--compact) {
+    width: min(100vw, 640px);
+    padding: 18px 0;
+    border: 0;
+    border-block: 1px solid var(--line);
+    border-radius: 0;
+    background: linear-gradient(180deg, transparent, oklch(1 0 0 / 0.035) 50%, transparent);
+    box-shadow: none;
+    animation: case4-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+
+  .reel--case:not(.reel--compact) .reel__window {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  }
+
+  .reel--case:not(.reel--compact) .reel__card {
+    position: relative;
+    width: 124px;
+    height: 156px;
+    gap: 6px;
+    padding: 10px 8px 14px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 14px;
+    background:
+      radial-gradient(70% 45% at 50% 42%, color-mix(in oklch, var(--tier) 30%, transparent), transparent 75%),
+      linear-gradient(180deg, color-mix(in oklch, var(--tier) 14%, var(--surface-1)), var(--surface-1) 75%);
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.06);
+    transition:
+      transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1),
+      opacity 0.4s ease-out;
+  }
+
+  /* The rarity bar along the bottom edge. */
+  .reel--case:not(.reel--compact) .reel__card::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 4px;
+    background: var(--tier);
+  }
+
+  .reel--case:not(.reel--compact) .reel__card img {
+    width: 96px;
+    height: 96px;
+  }
+
+  .reel--case:not(.reel--compact) .reel__card span {
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  /* A slim sky-blue marker with two notches. */
+  .reel--case .reel__marker {
+    width: 2px;
+    border-radius: 1px;
+    background: linear-gradient(180deg, var(--accent), #fff 50%, var(--accent));
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  .reel--case .reel__marker::before,
+  .reel--case .reel__marker::after {
+    border-width: 8px;
+    filter: none;
+  }
+
+  .reel--case .reel__marker::before {
+    top: -1px;
+    border-top-color: var(--accent);
+  }
+
+  .reel--case .reel__marker::after {
+    bottom: -1px;
+    border-bottom-color: var(--accent);
+  }
+
+  .reel--case .reel__card.is-center {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tier) 60%, transparent);
+  }
+
+  /* Landed: the rest steps back, the drop rises. */
+  .reel--case.is-landed .reel__card:not(.is-won) {
+    opacity: 0.28;
+    transform: scale(0.9);
+  }
+
+  .reel--case.is-landed .reel__marker {
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .reel--case .reel__card.is-won {
+    z-index: 3;
+    transform: translateY(-6px) scale(1.14);
+    box-shadow:
+      inset 0 0 0 2px var(--tier),
+      0 18px 40px -14px var(--tier);
+    animation: case4-won 0.55s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+  }
+
+  /* One light sweep across the drop. */
+  .reel--case .reel__card.is-won::before {
+    content: '';
+    position: absolute;
+    inset: -20% auto -20% -60%;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.35), transparent);
+    transform: skewX(-18deg) translateX(0);
+    animation: case4-sweep 0.7s 0.15s ease-out both;
+    pointer-events: none;
+  }
+
+  .opening__flash {
+    animation-duration: 0.45s;
+    opacity: 0.5;
+  }
+
+  .reel__beams {
+    opacity: 0.55;
+  }
+
+  .opening__skip {
+    min-width: 150px;
+  }
+
+  /* The result card springs up. */
+  .opening--result .win-card {
+    animation: case4-card 0.5s cubic-bezier(0.2, 1.25, 0.4, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reel--case,
+    .reel--case .reel__card.is-won,
+    .reel--case .reel__card.is-won::before,
+    .opening--result .win-card {
+      animation: ui-fade 0.2s ease-out both;
+    }
+  }
+}
+
+@keyframes case4-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.92);
+  }
+}
+
+@keyframes case4-won {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  60% {
+    transform: translateY(-8px) scale(1.2);
+  }
+  100% {
+    transform: translateY(-6px) scale(1.14);
+  }
+}
+
+@keyframes case4-sweep {
+  from {
+    transform: skewX(-18deg) translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: skewX(-18deg) translateX(420%);
+    opacity: 0;
+  }
+}
+
+@keyframes case4-card {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+
+/* «Честная игра» v2 (2026-11-28): steps in plain words, the last games with a one-tap check. */
+:root:not(#ui) {
+  .fair__steps {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fair__steps li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface-1);
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+
+  .fair__steps li b {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font: 800 14px/1 var(--font-display);
+    color: var(--accent-ink);
+    background: var(--accent);
+  }
+
+  .fair__steps em {
+    font-style: normal;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .fair__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .fair__label {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+  }
+
+  .fair__okcount {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--green);
+  }
+
+  .fair__games-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fairg {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .fairg.is-ok {
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--green) 55%, transparent);
+  }
+
+  .fairg.is-bad {
+    box-shadow: inset 0 0 0 1px var(--red);
+  }
+
+  .fairg__art {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text-3);
+  }
+
+  .fairg__art img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+  }
+
+  .fairg__text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .fairg__text b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13.5px;
+  }
+
+  .fairg__text small {
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+
+  .fairg__text .fairg__res {
+    color: var(--green);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fairg.is-bad .fairg__res {
+    color: var(--red);
+  }
+
+  .fairg__mark {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font: 800 16px/1 var(--font-body);
+    color: var(--accent-ink);
+    background: var(--green);
+    animation: ui-pop 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+
+  .fairg__mark.is-bad {
+    color: #fff;
+    background: var(--red);
+  }
+
+  .fairg__wait {
+    max-width: 78px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: right;
+    color: var(--text-3);
+  }
+
+  .fair__adv {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface-1);
+  }
+
+  .fair__adv summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+
+  .fair__adv[open] summary {
+    margin-bottom: 6px;
   }
 }

@@ -193,7 +193,7 @@ export function SettingsSheet() {
         <button type="button" className="set-card set-card--link" onClick={() => openSheet('fair')}>
           <span className="set-card__text">
             <span className="set-card__title">Честная игра</span>
-            <span className="set-card__sub">Свой client seed и смена пары сидов (provably fair)</span>
+            <span className="set-card__sub">Проверь любую свою игру одним нажатием</span>
           </span>
           <Icon name="chevronRight" size={20} />
         </button>
@@ -214,7 +214,21 @@ export function SettingsSheet() {
   );
 }
 
+interface FairGame {
+  id: number;
+  game: string;
+  win: boolean;
+  pair: number;
+  nonce: number;
+  r: number;
+  chance: number | null;
+  name: string | null;
+  image: string | null;
+  at: number;
+}
+
 interface FairState {
+  games: FairGame[];
   active: { id: number; hash: string; clientSeed: string; games: number; of: number };
   revealed: { id: number; seed: string; hash: string; clientSeed: string; games: number; from: number; to: number }[];
 }
@@ -285,24 +299,91 @@ function Revealed({ p }: { p: FairState['revealed'][number] }) {
   );
 }
 
-/** «Честная игра»: the active pair's hash, the client seed, games on the pair, «Сменить пару сидов», revealed seeds. */
+const GAME_LABEL: Record<string, string> = { case: 'Кейс', upgrade: 'Апгрейд', bottle: 'Бутылочка', ritual: 'Ритуал' };
+
+type Check = { ok: boolean; r: number } | 'busy';
+
+/** Recomputes one game in the browser from the revealed seed: the same number → ✓. */
+async function checkGame(g: FairGame, pair: FairState['revealed'][number]): Promise<{ ok: boolean; r: number }> {
+  const hashOk = (await sha256Hex(pair.seed)) === pair.hash;
+  const r = rollFromHex(await hmacHex(pair.seed, fairMessage(pair.clientSeed, g.nonce)));
+  return { ok: hashOk && Math.abs(r - g.r) < 1e-9, r };
+}
+
+/** One recent game: what it was, and a one-tap check once its pair is revealed. */
+function FairGameRow({ g, pair, check, onCheck }: { g: FairGame; pair: FairState['revealed'][number] | undefined; check: Check | undefined; onCheck: () => void }) {
+  return (
+    <li className={cx('fairg', check && check !== 'busy' && (check.ok ? 'is-ok' : 'is-bad'))}>
+      <span className="fairg__art">{g.image ? <img src={g.image} alt="" /> : <Icon name="dice" size={20} />}</span>
+      <span className="fairg__text">
+        <b>{g.name ?? GAME_LABEL[g.game] ?? g.game}</b>
+        <small>
+          {GAME_LABEL[g.game] ?? g.game}
+          {g.game === 'upgrade' && (g.win ? ' · вышел' : ' · мимо')} · игра №{g.nonce}
+          {g.chance != null && ` · шанс ${(g.chance * 100).toFixed(2)}%`}
+        </small>
+        {check && check !== 'busy' && (
+          <small className="fairg__res">
+            {check.ok ? '✓ Совпало' : '✗ Не совпало'} · число {check.r.toFixed(6)}
+            {g.chance != null && (check.r < g.chance ? ' < шанса → победа' : ' ≥ шанса → проигрыш')}
+          </small>
+        )}
+      </span>
+      {pair ? (
+        check && check !== 'busy' ? (
+          <span className={cx('fairg__mark', check.ok ? 'is-ok' : 'is-bad')} aria-label={check.ok ? 'Честно' : 'Не совпало'}>
+            {check.ok ? '✓' : '✗'}
+          </span>
+        ) : (
+          <button type="button" className="btn btn--ghost btn--sm" disabled={check === 'busy'} onClick={onCheck}>
+            Проверить
+          </button>
+        )
+      ) : (
+        <span className="fairg__wait">после смены ключа</span>
+      )}
+    </li>
+  );
+}
+
+/**
+ * «Честная игра» (2026-11-28, the owner: «сделай понятнее разбираться и изи чекать»): three steps in plain words, the
+ * player's last games with a one-tap «Проверить» (recomputed in the browser → ✓), one button that reveals the key and
+ * checks everything; the seeds and the manual calculator are folded under «Для продвинутых».
+ */
 export function FairSheet() {
   const { sheet } = useUi();
   const open = sheet === 'fair';
   const q = useQuery({ queryKey: FAIR_KEY, queryFn: () => api<FairState>('/api/fair'), enabled: open, staleTime: 5_000 });
   const [seed, setSeed] = useState('');
   const [busy, setBusy] = useState(false);
+  const [checks, setChecks] = useState<Record<number, Check>>({});
   const st = q.data;
   useEffect(() => {
     if (st) setSeed(st.active.clientSeed);
   }, [st]);
 
-  const rotate = async (clientSeed?: string) => {
+  const pairOf = (g: FairGame, s: FairState | undefined = st) => s?.revealed.find((p) => p.id === g.pair);
+
+  const check = async (g: FairGame, s: FairState | undefined = st) => {
+    const pair = pairOf(g, s);
+    if (!pair) return;
+    setChecks((c) => ({ ...c, [g.id]: 'busy' }));
+    const res = await checkGame(g, pair);
+    setChecks((c) => ({ ...c, [g.id]: res }));
+  };
+
+  const checkAll = async (s: FairState) => {
+    for (const g of s.games) if (pairOf(g, s)) await check(g, s);
+  };
+
+  const rotate = async (clientSeed?: string, thenCheck = false) => {
     setBusy(true);
     try {
       const next = await api<FairState>('/api/fair/rotate', { body: clientSeed ? { clientSeed } : {} });
       queryClient.setQueryData(FAIR_KEY, next);
-      toast(clientSeed ? 'Client seed сохранён — новая пара сидов' : 'Пара сменена — прошлый server seed раскрыт', 'success');
+      toast(clientSeed ? 'Свой ключ сохранён — начата новая пара' : 'Ключ раскрыт — можно проверять', 'success');
+      if (thenCheck) await checkAll(next);
     } catch (e) {
       toast(errorMessage(e));
     } finally {
@@ -310,48 +391,84 @@ export function FairSheet() {
     }
   };
 
+  const waiting = st ? st.games.filter((g) => !pairOf(g)).length : 0;
+  const checkable = st ? st.games.filter((g) => pairOf(g)).length : 0;
+  const okCount = Object.values(checks).filter((c) => c !== 'busy' && c.ok).length;
+
   return (
-    <Sheet open={open} onClose={() => openSheet('settings')} title="Честная игра">
+    <Sheet open={open} onClose={closeSheet} title="Честная игра">
       <div className="fair">
-        <p className="fair__intro">
-          Каждый дроп в кейсах и каждый результат апгрейдера считается из пары сидов: наш <b>server seed</b> (до игр ты видишь только его хэш) и твой{' '}
-          <b>client seed</b>. Число игры r = HMAC-SHA256(server seed, «client seed:номер игры»). После смены пары server seed раскрывается — любую игру
-          можно пересчитать здесь же.
-        </p>
+        <ol className="fair__steps">
+          <li>
+            <b>1</b>
+            <span>
+              Ещё до игры результат зашифрован нашим <em>секретным ключом</em>. Ты видишь только его отпечаток — поменять ключ незаметно мы уже не можем.
+            </span>
+          </li>
+          <li>
+            <b>2</b>
+            <span>Каждая игра — это номер. Её число считается из нашего ключа, твоего ключа и номера игры. Число решает дроп в кейсе и исход апгрейда.</span>
+          </li>
+          <li>
+            <b>3</b>
+            <span>Нажми «Раскрыть ключ и проверить» — мы покажем ключ, а телефон сам пересчитает каждую игру. Совпало — горит ✓.</span>
+          </li>
+        </ol>
         {!st ? (
           <p className="hint">{q.isError ? errorMessage(q.error) : 'Загружаем…'}</p>
         ) : (
           <>
-            <p className="fair__label">Server seed (хэш активной пары)</p>
-            <Seed value={st.active.hash} />
-            <p className="fair__label">Client seed</p>
-            <div className="fair__client">
-              <input value={seed} maxLength={CLIENT_SEED_MAX} spellCheck={false} onChange={(e) => setSeed(e.target.value.replace(/\s/g, ''))} aria-label="Client seed" />
-              <button type="button" className="btn btn--ghost" disabled={busy || !seed || seed === st.active.clientSeed} onClick={() => rotate(seed)}>
-                Сохранить
-              </button>
+            <div className="fair__head">
+              <p className="fair__label">Мои последние игры</p>
+              {okCount > 0 && <span className="fair__okcount">✓ {okCount} проверено</span>}
             </div>
-            <p className="fair__note">До {CLIENT_SEED_MAX} символов без пробелов. Новый client seed начинает новую пару — прошлый server seed раскроется.</p>
-            <div className="fair__games">
-              <span>Игр на этой паре</span>
-              <b>
-                {st.active.games} из {FAIR_GAMES_PER_PAIR}
-              </b>
-            </div>
-            <button type="button" className="btn btn--primary btn--block" disabled={busy} onClick={() => rotate()}>
-              Сменить пару сидов
-            </button>
-            <p className="fair__note">Пара меняется и сама — каждые {FAIR_GAMES_PER_PAIR} игр.</p>
-            {st.revealed.length > 0 && (
-              <>
-                <p className="fair__label">Раскрытый server seed прошлой пары</p>
-                <Revealed p={st.revealed[0]!} />
-              </>
+            {st.games.length ? (
+              <ul className="fair__games-list">
+                {st.games.map((g) => (
+                  <FairGameRow key={g.id} g={g} pair={pairOf(g)} check={checks[g.id]} onCheck={() => void check(g)} />
+                ))}
+              </ul>
+            ) : (
+              <p className="fair__note">Пока нет игр. Открой кейс или сыграй в апгрейдер — они появятся здесь.</p>
             )}
-            <p className="fair__note fair__note--small">
-              По сидам считаются кейсы и апгрейдер. Мины и FUSE — свой ключ раунда (его хэш показан до игры), точка падения в Краше фиксируется при
-              создании раунда.
-            </p>
+            {waiting > 0 && (
+              <button type="button" className="btn btn--primary btn--block" disabled={busy} onClick={() => void rotate(undefined, true)}>
+                Раскрыть ключ и проверить {waiting === 1 ? 'игру' : `${waiting} ${waiting < 5 ? 'игры' : 'игр'}`}
+              </button>
+            )}
+            {waiting === 0 && checkable > 0 && (
+              <button type="button" className="btn btn--ghost btn--block" disabled={busy} onClick={() => void checkAll(st)}>
+                Проверить все
+              </button>
+            )}
+            <p className="fair__note">Ключ меняется и сам — каждые {FAIR_GAMES_PER_PAIR} игр. На этом ключе сыграно {st.active.games} из {FAIR_GAMES_PER_PAIR}.</p>
+
+            <details className="fair__adv">
+              <summary>Для продвинутых: ключи и ручной пересчёт</summary>
+              <p className="fair__note">
+                Число игры r = HMAC-SHA256(server seed, «client seed:номер игры»), первые 52 бита / 2⁵². Апгрейд выигран, если r меньше шанса.
+              </p>
+              <p className="fair__label">Отпечаток (SHA-256) текущего server seed</p>
+              <Seed value={st.active.hash} />
+              <p className="fair__label">Твой ключ (client seed)</p>
+              <div className="fair__client">
+                <input value={seed} maxLength={CLIENT_SEED_MAX} spellCheck={false} onChange={(e) => setSeed(e.target.value.replace(/\s/g, ''))} aria-label="Client seed" />
+                <button type="button" className="btn btn--ghost" disabled={busy || !seed || seed === st.active.clientSeed} onClick={() => void rotate(seed)}>
+                  Сохранить
+                </button>
+              </div>
+              <p className="fair__note">До {CLIENT_SEED_MAX} символов без пробелов. Новый ключ начинает новую пару — прошлый server seed раскроется.</p>
+              {st.revealed.length > 0 && (
+                <>
+                  <p className="fair__label">Раскрытый server seed прошлой пары</p>
+                  <Revealed p={st.revealed[0]!} />
+                </>
+              )}
+              <p className="fair__note fair__note--small">
+                По ключам считаются кейсы, апгрейдер и бутылочка. Мины, FUSE, Кнопка и Сундуки — свой ключ раунда (его отпечаток показан до игры), точка
+                падения в Краше фиксируется при создании раунда.
+              </p>
+            </details>
           </>
         )}
       </div>

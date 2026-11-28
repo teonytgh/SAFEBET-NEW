@@ -54,6 +54,8 @@ interface Result {
   chance: number;
   /** What was on the table (shown burnt in the slot after a loss). */
   stake: Stake;
+  /** The won brainrot's inventory row (for «Апгрейдить» / «Продать»). */
+  itemId: number | null;
   key: number;
 }
 
@@ -113,6 +115,7 @@ export function Upgrader() {
   const [locked, setLocked] = useState<Stake | null>(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [selling, setSelling] = useState(false);
   const [consolation, setConsolation] = useState<number | null>(null);
   const [spinChance, setSpinChance] = useState<number | null>(null);
   const [fly, setFly] = useState<Fly | null>(null);
@@ -268,17 +271,44 @@ export function Upgrader() {
     setMe(response.me);
     setLocked(null);
     setSpinChance(null);
-    setResult({ win, target, chance, stake: snapshot, key: Date.now() });
+    setResult({ win, target, chance, stake: snapshot, itemId: response.result.itemId, key: Date.now() });
+    // A win clears the target by itself (2026-11-28, the owner: «пока не нажмёшь икс — не начнётся»): the brainrot is
+    // in the inventory, the win card offers to upgrade it on or sell it.
+    if (win) setTargetId(null);
     if (win) {
       if (tierOf(target.price) === 'secret' || tierOf(target.price) === 'legendary') sfx.bigWin();
       else sfx.win();
     } else {
       sfx.lose();
     }
-    haptic(win ? 'success' : 'error');
     // Let the loss sink in for a moment, then offer the consolation spin.
     const consolationId = response.result.consolationId;
     if (!win && consolationId) setTimeout(() => setConsolation(consolationId), 900);
+  }
+
+  /** The win card's «Апгрейдить»: the won brainrot becomes the new stake. */
+  function upgradeWon() {
+    const id = result?.win ? result.itemId : null;
+    if (id == null) return;
+    setResult(null);
+    setPicked([id]);
+  }
+
+  /** The win card's «Продать · N»: sells the won brainrot at its catalog price. */
+  async function sellWon() {
+    const id = result?.win ? result.itemId : null;
+    if (id == null || selling) return;
+    setSelling(true);
+    try {
+      const r = await act<{ coins: number }>('/api/inventory/sell', { itemIds: [id] });
+      setMe(r.me);
+      sfx.coin();
+      toast(`+${formatCoins(r.result.coins)} B`, 'success');
+      setResult(null);
+    } catch (e) {
+      toast(errorMessage(e), 'error');
+    }
+    setSelling(false);
   }
 
   /** Sends the stake pictures flying into the ring. */
@@ -511,9 +541,14 @@ export function Upgrader() {
             <span className="up-win__price">
               <Coin size={16} /> {formatCoins(won.target.price)}
             </span>
-            <button type="button" className="btn btn--primary btn--block" onClick={() => setResult(null)}>
-              Забрать
-            </button>
+            <div className="up-win__acts">
+              <button type="button" className="btn btn--primary" disabled={won.itemId == null || selling} onClick={upgradeWon}>
+                <Icon name="arrowUp" size={18} /> Апгрейдить
+              </button>
+              <button type="button" className="btn btn--ghost" disabled={won.itemId == null || selling} onClick={() => void sellWon()}>
+                Продать · <Coin size={14} /> {formatCoins(won.target.price)}
+              </button>
+            </div>
           </div>
         )}
       </div>

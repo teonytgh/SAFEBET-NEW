@@ -227,18 +227,11 @@ export function getInitData(): string {
   return webApp()?.initData ?? '';
 }
 
-export function haptic(kind: 'success' | 'error' | 'tap' | 'select' | 'tick' | 'land' | 'press') {
-  const tg = supports('6.1');
-  if (!tg) return;
-  // Every press (2026-11-17, the owner: «виброотклик лёгкий другой, а не капелька»): one short soft knock.
-  if (kind === 'press') tg.HapticFeedback.impactOccurred('soft');
-  else if (kind === 'tap') tg.HapticFeedback.impactOccurred('light');
-  // A reel or the upgrader needle passing a card / a mark: a short hard knock (like the tick sound); the stop: heavy.
-  else if (kind === 'tick') tg.HapticFeedback.impactOccurred('medium');
-  else if (kind === 'land') tg.HapticFeedback.impactOccurred('heavy');
-  else if (kind === 'select') tg.HapticFeedback.selectionChanged();
-  else tg.HapticFeedback.notificationOccurred(kind);
-}
+/**
+ * Vibration is OFF everywhere (2026-11-28, the owner: «виброотклики прям бесит»). The calls stay in the components so
+ * one line here could bring a single kind back.
+ */
+export function haptic(_kind: 'success' | 'error' | 'tap' | 'select' | 'tick' | 'land' | 'press') {}
 
 export function bindBackButton(visible: boolean, onBack: () => void): () => void {
   const tg = supports('6.1');

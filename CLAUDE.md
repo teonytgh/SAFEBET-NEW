@@ -4,6 +4,23 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **Batch 2026-11-28 (the owner: «убери везде звуки, виброотклики — бесит… кнопка Апгрейдить и Продать… открытие кейса
+  как раньше, красиво… удали админ-машину… снизу Меню вместо Профиля… честную игру понятнее… лента не двигается»):**
+  presses are SILENT and vibration is OFF everywhere (`haptic()` in telegram.ts is a no-op, `sfx.tap/press/liquid` are
+  no-ops, `installPressFeedback` only warms sounds); event sounds (coin, cashout, error) are CC0 samples from Kenney's
+  «Interface Sounds» (kenney.nl, licence `public/sfx/LICENSE-kenney.txt`; click/cta/soft/tab files are there but unused;
+  `scripts/music/ui_sounds.py` is no longer the source). Upgrader win: the target clears by itself, the win card has
+  «Апгрейдить» (the won item becomes the stake, `upgradeWon`) and «Продать · price» (`sellWon`); «Забрать» is gone. The
+  quick-pick and «готовые цели» rows scroll again (`justify-self: stretch` — the stage's `justify-items: center` sized
+  them to all their tiles). Bottom bar: Кейсы · Игры · Апгрейд · Бонусы · **Меню** (a button → `openMenu`). The
+  «Админ-машина» is DELETED (server/shared files, tick job, catalog field, home tile, MachineFx, admin card, test); its
+  `admin_machine` setting row stays unread. Case opening: always the overlay again (`inlineSpin = false` in CasePage);
+  «Case opening v4» at the end of ui.css — a full-width band, 124×156 cards with a rarity bar at the bottom, a slim
+  sky-blue marker, on landing the rest fade to 0.28 and the drop rises with one spring + one light sweep (`STEP` 132,
+  reveal 900 ms / 650 ms fast). «Честная игра» v2 (`FairSheet` in SettingsSheet.tsx): three plain steps, «Мои последние
+  игры» from `GET /api/fair` → `games` (last 15 drops with `meta.fair`; bottle keeps r at `meta.r`), one tap
+  «Проверить» recomputes r in the browser from the revealed pair (✓ / ✗, upgrade shows r vs the chance), «Раскрыть ключ
+  и проверить» rotates the pair and checks all; seeds + manual calculator under «Для продвинутых».
 - **Upgrader v3 (2026-11-27 night, the owner's RubUP screen recordings: «цель и брейн снизу — мешает… такой апгрейдер, только в
   нашем цвете… не копируй фулл»):** `Upgrader.tsx` + the «Upgrader v3» block of ui.css. A compact ring (`--size`
   min(62vw, 252px)) with the TARGET's picture inside (`art` / `onCore` props of `UpgradeRing`: a tap opens the picker; «+

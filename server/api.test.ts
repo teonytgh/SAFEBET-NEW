@@ -4522,21 +4522,6 @@ describe('ritual and admin machine (2026-11-09)', () => {
     await pool.query(`DELETE FROM settings WHERE key = 'luck'`);
   });
 
-  it('the admin machine rolls one event of its pool, once an hour, and admins can spin it', async () => {
-    const { adminMachineTick } = await import('./adminMachine');
-    expect((await call(ALICE, 'POST', '/api/admin/admin-machine', { spin: true })).status).toBe(403);
-    const r = await ok(OWNER, 'POST', '/api/admin/admin-machine', { pool: ['tacos'], minutes: 10, spin: true });
-    expect(r.last.event).toBe('tacos');
-    const cat = await ok(ALICE, 'GET', '/api/catalog');
-    expect(cat.events.tacos).toBeGreaterThan(Date.now());
-    expect(cat.adminMachine.last.event).toBe('tacos');
-    expect(cat.adminMachine.next).toBeGreaterThan(Date.now());
-    // Already rolled this hour: the tick does nothing more.
-    await pool.query(`UPDATE settings SET value = jsonb_set(value, '{lastHour}', to_jsonb(floor(extract(epoch from now()) / 3600)::bigint)) WHERE key = 'admin_machine'`);
-    expect(await adminMachineTick()).toBeNull();
-    await ok(OWNER, 'POST', '/api/admin/admin-machine', { enabled: false, pool: ['cases', 'luck4', 'tacos', 'fuse', 'upgrade'], minutes: 20 });
-    await pool.query(`DELETE FROM settings WHERE key = 'tacos'`);
-  });
 });
 
 describe('«Друг выиграл» (2026-11-12)', () => {

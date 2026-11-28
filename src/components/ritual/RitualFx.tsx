@@ -1,12 +1,10 @@
 /**
  * Everybody's moments (2026-11-09): the ritual (runes spin up, the three brainrots fly into the circle, a flash, «БАМ!»,
- * x2 luck) and the hourly «Админ-машина» roll (a strip of event icons that stops on the event that has started). Each
- * plays once per device, only while fresh; a tap closes it. The result is already decided — the animation only shows it.
+ * x2 luck). It plays once per device, only while fresh; a tap closes it. The result is already decided — the animation only shows it.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { catalogQuery, serverOffset } from '../../api/queries';
-import { EVENT_INFO, type EventId } from '../../../shared/events';
 import { RITUAL_FRESH_MS, type RitualView } from '../../../shared/ritual';
 import { api } from '../../api/client';
 import { navigate } from '../../lib/router';
@@ -101,44 +99,3 @@ export function RitualFx() {
   );
 }
 
-const ROLL = 18;
-
-export function MachineFx() {
-  const { data } = useQuery(catalogQuery);
-  const last = data?.adminMachine?.last ?? null;
-  const strip = useMemo(() => {
-    if (!last) return [];
-    const ids = Object.keys(EVENT_INFO) as EventId[];
-    // A random-looking run of icons that ends (under the marker) on the event that really started.
-    return Array.from({ length: ROLL }, (_, i) => (i === ROLL - 2 ? last.event : ids[(i * 7 + (last.at % 5)) % ids.length]!));
-  }, [last]);
-  const m = useMoment(last?.at, 'brainrotcrash:machine-seen', 6500, () => {
-    sfx.charge(3);
-    setTimeout(() => {
-      sfx.win();
-      haptic('success');
-    }, 3200);
-  });
-  if (!m.shown || !last) return null;
-  const step = 68;
-  const to = `calc(50% - ${(ROLL - 2) * step + 30}px)`;
-  const minutes = Math.max(1, Math.round((last.until - last.at) / 60_000));
-  return (
-    <div className={cx('mfx', m.leaving && 'is-leaving')} role="alert" onClick={m.close}>
-      <div className="mfx__title">
-        <span>Админ-машина</span>
-        <span>каждый час</span>
-      </div>
-      <div className="mfx__window">
-        <div className="mfx__strip" style={{ ['--from' as string]: '0px', ['--to' as string]: to }}>
-          {strip.map((e, i) => (
-            <img key={i} src={EVENT_INFO[e].icon} alt="" />
-          ))}
-        </div>
-      </div>
-      <div className="mfx__result">
-        Выпало: <b>{EVENT_INFO[last.event].name}</b> · {minutes} мин
-      </div>
-    </div>
-  );
-}

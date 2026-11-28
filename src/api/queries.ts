@@ -8,7 +8,6 @@ import type { SkyRun } from '../../shared/sky';
 import type { SquidGameView } from '../../shared/squid';
 import type { Shout } from '../../shared/shout';
 import type { RitualView } from '../../shared/ritual';
-import type { AdminMachineView } from '../../shared/adminMachine';
 import { unpackBrainrots, type PackedMutants } from '../../shared/mutations';
 import { ApiError, api } from './client';
 import { liveSocketOpen } from '../lib/socketState';
@@ -41,7 +40,6 @@ export interface CatalogResponse {
   /** «Ритуал» (2026-11-09): the circle, the hints, the last ritual. */
   ritual?: RitualView;
   /** «Админ-машина»: the last hourly roll and the next one. */
-  adminMachine?: AdminMachineView;
   /** «Почта»: the newest letter to everyone; a new one refetches the mailbox (and the envelope's count). */
   mailAll?: number | null;
   /** «test» on the test server (server/stage.ts). */

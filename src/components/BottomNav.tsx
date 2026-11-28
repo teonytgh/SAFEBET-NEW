@@ -1,12 +1,12 @@
 import { Glyph, type GlyphName } from './Glyph';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
-import { sfx } from '../lib/sound';
-import { haptic } from '../lib/telegram';
+import { openMenu, useUi } from '../store/ui';
 import { GAMES } from './SideMenu';
 
 /**
  * The phone's bottom bar (2026-11-27 rework, the owner: «понятная навигация»): Главная · Игры · the upgrader — his main
- * game — in the middle · Бонусы · Профиль. Everything else is one tap away in the header's menu. A plain bar: the
+ * game — in the middle · Бонусы · Меню (2026-11-28, the owner: «убери профиль, поставь меню»; the profile is in the
+ * menu's top card). Silent: no click, no vibration. A plain bar: the
  * current tab is lit by colour only, nothing moves.
  */
 interface Tab {
@@ -22,16 +22,11 @@ const TABS: Tab[] = [
   { route: 'games', label: 'Игры', icon: 'dice', also: GAME_ROUTES },
   { route: 'upgrader', label: 'Апгрейд', icon: 'upgrade' },
   { route: 'bonuses', label: 'Бонусы', icon: 'bonus', also: ['quests', 'pass', 'giveaways', 'referrals', 'mail'] },
-  { route: 'profile', label: 'Профиль', icon: 'profile', also: ['achievements', 'ranks'] },
 ];
-
-function feel() {
-  sfx.press('soft');
-  haptic('press');
-}
 
 export function BottomNav() {
   const route = useRoute();
+  const { menuOpen } = useUi();
   return (
     <nav className="tabbar" aria-label="Основные разделы">
       {TABS.map((t) => {
@@ -42,7 +37,6 @@ export function BottomNav() {
             href={routeHref(t.route)}
             className={t.route === 'upgrader' ? 'tabbar__item tabbar__item--main' : 'tabbar__item'}
             aria-current={on ? 'page' : undefined}
-            onPointerDown={on ? undefined : feel}
           >
             <span className="tabbar__ico">
               <Glyph name={t.icon} size={t.route === 'upgrader' ? 24 : 26} flat={t.route === 'upgrader'} />
@@ -51,6 +45,12 @@ export function BottomNav() {
           </a>
         );
       })}
+      <button type="button" className="tabbar__item" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={openMenu}>
+        <span className="tabbar__ico">
+          <Glyph name="more" size={26} />
+        </span>
+        <span className="tabbar__label">Меню</span>
+      </button>
     </nav>
   );
 }

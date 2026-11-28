@@ -40,7 +40,6 @@ import * as bonuses from './bonuses';
 import * as freeGate from './freeGate';
 import * as games from './games';
 import { adminRitual, getTrial, moveTrial, offerRitual, openTrialChest, ritualView, setRitual } from './ritual';
-import { adminMachine, machineView, setAdminMachine } from './adminMachine';
 import { broadcast, liveTicket, markViewer, publicOnline } from './live';
 import { buildMe } from './me';
 import { recentDrops } from './liveDrops';
@@ -95,8 +94,8 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, machine, mailAll, prod, gamesLive] = await Promise.all([
-          getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), machineView(db), mail.latestLetterToAll(),
+        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, mailAll, prod, gamesLive] = await Promise.all([
+          getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), mail.latestLetterToAll(),
           stage.isTestStage() ? stage.prodLive() : Promise.resolve(null),
           stage.liveGames(),
         ]);
@@ -124,9 +123,8 @@ const routes: Route[] = [
           shout: settings.shout,
           // Media streaming right now (their linked YouTube/Twitch, checked by the tick).
           liveMedia: liveNow,
-          // «Ритуал» and «Админ-машина» (2026-11-09): the circle for everybody, the hourly roll.
+          // «Ритуал» (2026-11-09): the circle for everybody.
           ritual,
-          adminMachine: machine,
           // «Почта» (2026-11-12): the newest letter to everyone — a new one makes every open app refetch its mailbox.
           mailAll,
           // Тест-сервер (2026-11-13): the app shows the «ТЕСТ-СЕРВЕР» strip and production's LIVE.
@@ -313,8 +311,6 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/admin/shout', access: 'admin', handler: ({ v, body }) => admin.shout(v, body) },
   { method: 'GET', path: '/api/admin/ritual', access: 'admin', handler: () => adminRitual() },
   { method: 'POST', path: '/api/admin/ritual', access: 'admin', handler: ({ v, body }) => setRitual(v, body) },
-  { method: 'GET', path: '/api/admin/admin-machine', access: 'admin', handler: () => adminMachine() },
-  { method: 'POST', path: '/api/admin/admin-machine', access: 'admin', handler: ({ v, body }) => setAdminMachine(v, body) },
   { method: 'POST', path: '/api/admin/okup-cut', access: 'admin', handler: ({ v, body }) => admin.setOkupCut(v, body) },
   { method: 'POST', path: '/api/admin/top-drop/reset', access: 'admin', handler: ({ v }) => admin.resetTopDrop(v) },
   { method: 'POST', path: '/api/admin/immortal', access: 'admin', handler: ({ v, body }) => admin.setImmortal(v, body) },
