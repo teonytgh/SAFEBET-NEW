@@ -1386,7 +1386,7 @@ describe('bot notifications', () => {
     await pool.query(`UPDATE users SET last_seen_at = now() - interval '4 days' WHERE id = $1`, [BOB]);
     botCalls.length = 0;
     expect((await runNotifications(DAY)).comeback).toBe(1);
-    expect(String(photosTo(BOB)[0]!.params.caption)).toMatch(/пропал|ждём|обиделись/);
+    expect(String(photosTo(BOB)[0]!.params.caption)).toMatch(/давно не заходил|загляни|скучаем/);
     await runNotifications(DAY);
     expect(photosTo(BOB)).toHaveLength(1);
   });
@@ -4296,39 +4296,6 @@ describe('2026-11-17: mutated brainrots out of every case', () => {
 });
 
 
-describe('2026-11-07: achievements → titles', () => {
-  it('counts the history, hides secrets, lets a player wear an earned title and tells them in the bot', { timeout: 60_000 }, async () => {
-    // A paid case in ALICE's history (the danger-zone tests above may have wiped hers).
-    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, meta) VALUES ($1, 'case', 'lose', 55, 20, '{"caseId": "noobini"}')`, [ALICE]);
-    const st = await ok(ALICE, 'GET', '/api/achievements');
-    expect(st.items.length).toBeGreaterThanOrEqual(100);
-    const byId = new Map(st.items.map((a: { id: string }) => [a.id, a]));
-    // ALICE has opened cases in the tests above.
-    expect((byId.get('case-1') as { at: number | null }).at).not.toBeNull();
-    const secret = st.items.find((a: { secret: boolean; at: number | null }) => a.secret && a.at === null);
-    expect(secret).toMatchObject({ title: '???', icon: null, value: null });
-    // Only an earned one can be worn.
-    expect((await call(ALICE, 'POST', '/api/achievements/wear', { id: 'crashx-50' })).status).toBe(400);
-    const worn = await ok(ALICE, 'POST', '/api/achievements/wear', { id: 'case-1' });
-    expect(worn.me.user.achTitle).toMatchObject({ id: 'case-1', title: 'Первооткрыватель' });
-    const pub = await ok(BOB, 'GET', `/api/players/${worn.me.user.publicId}`);
-    expect(pub.achTitle).toMatchObject({ title: 'Первооткрыватель' });
-    expect((await ok(ALICE, 'POST', '/api/achievements/wear', { id: null })).me.user.achTitle).toBeNull();
-
-    // The tick: a crash cashed out at x20 makes a «Космонавт», and the bot says so once.
-    await pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, meta) VALUES ($1, 'crash', 'win', 10, 200, '{"cashedAt": 20, "crashPoint": 31}')`, [BOB]);
-    botCalls.length = 0;
-    await runTick();
-    const bob = (await pool.query(`SELECT ach FROM user_achievements WHERE user_id = $1`, [BOB])).rows.map((r) => r.ach);
-    expect(bob).toContain('crashx-20');
-    const msg = botCalls.find((c) => c.method === 'sendMessage' && c.params.chat_id === BOB && String(c.params.text).includes('Космонавт'));
-    expect(msg).toBeTruthy();
-    botCalls.length = 0;
-    await runTick();
-    expect(botCalls.some((c) => c.params.chat_id === BOB && String(c.params.text).includes('Космонавт'))).toBe(false);
-  });
-});
-
 describe('2026-11-07: media league (rating only)', () => {
   const LG_A = 7701;
   const LG_B = 7702;
@@ -4533,7 +4500,7 @@ describe('«Друг выиграл» (2026-11-12)', () => {
     await pool.query(`UPDATE users SET referred_by = $1, referred_at = now(), first_name = 'Петя', last_name = NULL, hide_stats = false WHERE id = $2`, [R, F]);
     const add = (value: number, stake: number, demo = false) =>
       pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, demo) VALUES ($1, 'upgrade', 'win', $2, $3, $4)`, [F, stake, value, demo]);
-    const toR = () => botCalls.filter((c) => c.params.chat_id === R && String(c.params.text ?? c.params.caption ?? '').includes('только что выбил'));
+    const toR = () => botCalls.filter((c) => c.params.chat_id === R && String(c.params.text ?? c.params.caption ?? '').includes(' выбил '));
     await add(5000, 100, true); // demo
     await add(100, 10); // too small
     await add(500, 400); // not ×2

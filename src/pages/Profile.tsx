@@ -1,4 +1,3 @@
-import { AchPill } from '../components/AchPill';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { RankBadge } from '../components/RankBadge';
@@ -196,7 +195,6 @@ export function Profile() {
             </span>
             <span className="prof__meta">
               {user.media && <MediaBadge platform={user.media} />}
-              <AchPill t={user.achTitle} />
               <button type="button" className="prof__id" onClick={() => copyText(user.publicId, 'ID скопирован')} aria-label="Скопировать ID">
                 ID {user.publicId} <Icon name="copy" size={13} />
               </button>
@@ -232,7 +230,6 @@ export function Profile() {
           <IosRow href={routeHref('bonuses')} tone="gold" icon="bonus" label="Бонусы" />
           <IosRow href={routeHref('quests')} tone="green" icon="quests" label="Задания и тикеты" value={formatCoins(user.tickets)} />
           <IosRow href={routeHref('referrals')} tone="violet" icon="friends" label="Реферальная программа" value={user.refBalance > 0 ? `${formatCoins(user.refBalance)} B` : undefined} />
-          <IosRow href={routeHref('achievements')} tone="orange" icon="trophy" label="Достижения" />
           <IosRow href={routeHref('leaders')} tone="sky" icon="crown" label="Лидеры недели" />
         </IosGroup>
         <IosGroup title="Ещё">

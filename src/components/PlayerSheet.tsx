@@ -1,4 +1,3 @@
-import { AchPill } from './AchPill';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from './Avatar';
 import { BrainrotThumb } from './BrainrotCard';
@@ -50,7 +49,6 @@ export function PlayerSheet() {
                 <TitleBadges titles={p.titles} owner={display} />
               </span>
               {p.media && <MediaBadge platform={p.media} />}
-              <AchPill t={p.achTitle} />
               <span className="player__since">В игре с {joined.format(p.joinedAt)}</span>
             </div>
           </div>

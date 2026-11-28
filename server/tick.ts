@@ -1,6 +1,5 @@
 import { detectTwinks } from './twinks';
 import { leagueCoolTick } from './mediaLeague';
-import { achievementsTick } from './achievements';
 import { resolveStaleBattles } from './battles';
 import { healCases } from './caseHealth';
 import { expireOverdue } from './itemDeposits';
@@ -77,8 +76,6 @@ export async function runTick() {
   const milestones = await job('milestones', () => payPlayedMilestones());
   // RevShare: the week before a Friday 17:00 MSK onto the referral balances (once; the bot tells them in `notify`).
   const revshare = await job('revshare', () => settleRevShare());
-  // Achievements of everybody who played since the last pass, and the bot's «Новое достижение» (server/achievements.ts).
-  const achievements = await job('achievements', () => achievementsTick());
   // Media league: cooling warnings (3 / 7 / 14 days without content), twice an hour.
   if (new Date().getUTCMinutes() % 30 === 7) await job('media_league', () => leagueCoolTick());
   if (new Date().getUTCMinutes() % 10 === 3) await job('twinks', () => detectTwinks());
@@ -121,5 +118,5 @@ export async function runTick() {
   // «Почта»: gift notices of list letters the request itself didn't get to (sent in quiet hours too: the admin sent them).
   const mail = await job('mail', () => sendMailNotices(25, started + NOTIFY_UNTIL_MS));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { chests, mirror, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, achievements, sky, squid, crypto, mediaChannels, notified };
+  return { chests, mirror, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
 }

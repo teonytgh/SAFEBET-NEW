@@ -4,7 +4,6 @@ import * as fair from './fair';
 import { leaders } from './leaders';
 import { setPrivacy } from './players';
 import * as league from './mediaLeague';
-import * as achievements from './achievements';
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
 import { ACTION_LIMIT, rateLimit } from './rateLimit';
 import { ensureSchema } from './autoMigrate';
@@ -206,8 +205,6 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/fair', access: 'user', handler: ({ v }) => fair.fairState(v) },
   { method: 'POST', path: '/api/fair/rotate', access: 'user', handler: ({ v, body }) => fair.rotateFair(v, body) },
   { method: 'POST', path: '/api/privacy', access: 'user', withMe: true, handler: ({ v, body }) => setPrivacy(v, body) },
-  { method: 'GET', path: '/api/achievements', access: 'user', handler: ({ v }) => achievements.achievementsState(v) },
-  { method: 'POST', path: '/api/achievements/wear', access: 'user', withMe: true, handler: ({ v, body }) => achievements.wearAchievement(v, body) },
   { method: 'POST', path: '/api/quests/:id/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimQuest(v, params.id!) },
   { method: 'POST', path: '/api/share/win', access: 'user', handler: ({ v }) => shareWin(v) },
   { method: 'GET', path: '/api/mines', access: 'user', handler: ({ v }) => minesState(v) },

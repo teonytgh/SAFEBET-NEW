@@ -1,4 +1,3 @@
-import { wornTitle } from './achievements';
 import { rankOf } from '../shared/ranks';
 import { ms, num, one, q } from './db';
 import { tacosActive } from '../shared/tacos';
@@ -162,8 +161,6 @@ export async function buildMe(v: Viewer) {
         withdrawn: num(user.withdrawn_value),
       },
       titles,
-      /** The achievement title worn next to the name, or null. */
-      achTitle: wornTitle(user.ach_title),
       /** Настройки → «Скрыть свою статистику». */
       hideStats: user.hide_stats === true,
     },

@@ -45,9 +45,10 @@ function build(speed: (t: number) => number, n = 600): SpinCurve {
  * 6 s: 0–1.5 s winds up from half speed, 1.5–3 s full speed, 3–6 s a long gradual stop.
  */
 export const UPGRADE_CURVE = build((t) => {
-  if (t < 0.25) return 0.5 + 0.5 * smooth(t / 0.25);
-  if (t < 0.5) return 1;
-  const u = (t - 0.5) / 0.5;
+  // 2026-11-28 (the owner: «сделай легко крутящий»): a short soft start, a little full speed, a long easy stop.
+  if (t < 0.12) return 0.6 + 0.4 * smooth(t / 0.12);
+  if (t < 0.35) return 1;
+  const u = (t - 0.35) / 0.65;
   return (1 - u) ** 2;
 });
 

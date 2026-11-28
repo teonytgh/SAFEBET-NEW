@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cx } from '../lib/format';
 import { multiplierAt } from '../../shared/crash';
 
@@ -126,7 +126,7 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame }: Props) {
       </svg>
       <div className="stage2__pad" aria-hidden="true" />
       <div className="stage2__rocket" ref={rocketRef} aria-hidden="true">
-        {phase === 'crashed' ? <Boom /> : <Rocket />}
+        {phase === 'crashed' ? <Boom /> : <LottieRocket flying={phase === 'flying'} />}
       </div>
       <div className="stage__readout stage2__readout">
         <span className="stage__label" ref={labelRef}>
@@ -141,7 +141,53 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame }: Props) {
   );
 }
 
-/** Our own rocket: a glossy capsule with a porthole, striped fins, a nozzle and a two-tone flame. */
+/**
+ * The rocket (2026-11-28, the owner: «в игре ракетке поставь эту анимированную ракетку json» — his Telegram animated
+ * sticker, public/crash/rocket.json, 512², 180 frames at 60 fps). lottie-web's light canvas player is loaded only here
+ * (its own chunk); it plays while the rocket flies and rests on frame 0 on the pad. Until it is in (or with reduced
+ * motion / «Облегчённые эффекты» — then it stays still) the old SVG rocket stands in.
+ */
+function LottieRocket({ flying }: { flying: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const anim = useRef<{ play(): void; goToAndStop(v: number, f: boolean): void; destroy(): void } | null>(null);
+  const [ready, setReady] = useState(false);
+  const still = typeof window !== 'undefined' && (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-lite'));
+  useEffect(() => {
+    let dead = false;
+    void import('lottie-web/build/player/lottie_light_canvas').then(({ default: lottie }) => {
+      if (dead || !box.current) return;
+      const a = lottie.loadAnimation({
+        container: box.current,
+        renderer: 'canvas',
+        loop: true,
+        autoplay: false,
+        path: '/crash/rocket.json',
+        rendererSettings: { clearCanvas: true, preserveAspectRatio: 'xMidYMid meet' },
+      });
+      a.addEventListener('DOMLoaded', () => !dead && setReady(true));
+      anim.current = a;
+    });
+    return () => {
+      dead = true;
+      anim.current?.destroy();
+      anim.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const a = anim.current;
+    if (!a || !ready) return;
+    if (flying && !still) a.play();
+    else a.goToAndStop(0, true);
+  }, [flying, ready, still]);
+  return (
+    <>
+      {!ready && <Rocket />}
+      <div className={cx('stage2__lottie', ready && 'is-ready')} ref={box} />
+    </>
+  );
+}
+
+/** The old SVG rocket — now only the stand-in while the animated one loads. */
 function Rocket() {
   return (
     <>

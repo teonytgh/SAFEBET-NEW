@@ -66,19 +66,54 @@ function audio(): AudioContext | null {
 }
 
 /**
- * Recorded UI sounds: since 2026-11-28 light CC0 samples from Kenney's «Interface Sounds» (kenney.nl; licence in
- * public/sfx/LICENSE-kenney.txt) — the owner: «поищи в инете… нормальные лёгкие звуки». Loaded once, on the first sound; until a file is there
- * (or if it fails) the old synthesised version plays instead. The upgrader's and the case reel's sounds don't use them.
+ * Every sound is a short CC0 sample from Kenney (kenney.nl — «Interface Sounds», «UI Audio», «Impact Sounds»; licences
+ * in public/sfx/LICENSE-kenney*.txt): the owner, 2026-11-28 — «нормальные звуки, обычные, быстрые, простые… клик
+ * везде… и на апгрейдере, и во всех режимах». The clicks and the common ones load on the first touch, the rest a moment
+ * later; until a file is in, the old synth plays once as the fallback.
  */
-type SampleName = 'click' | 'soft' | 'tab' | 'coin' | 'cashout' | 'error' | 'peg' | 'reel' | 'win' | 'bigwin' | 'lose' | 'whoosh' | 'land' | 'open' | 'reveal' | 'tick' | 'boom';
-const SAMPLES: SampleName[] = ['click', 'soft', 'tab', 'coin', 'cashout', 'error', 'peg', 'reel', 'win', 'bigwin', 'lose', 'whoosh', 'land', 'open', 'reveal', 'tick', 'boom'];
+type SampleName =
+  | 'click'
+  | 'soft'
+  | 'tab'
+  | 'coin'
+  | 'cashout'
+  | 'error'
+  | 'peg'
+  | 'reel'
+  | 'win'
+  | 'bigwin'
+  | 'lose'
+  | 'whoosh'
+  | 'land'
+  | 'open'
+  | 'reveal'
+  | 'tick'
+  | 'boom'
+  | 'chime'
+  | 'absorb'
+  | 'sparkle'
+  | 'knock'
+  | 'gulp'
+  | 'growl'
+  | 'creak'
+  | 'ghost'
+  | 'flash';
+const SAMPLES: SampleName[] = ['click', 'soft', 'tab', 'coin', 'cashout', 'error', 'peg', 'reel', 'win', 'bigwin', 'lose', 'whoosh', 'land', 'open', 'reveal', 'tick', 'boom', 'chime', 'absorb', 'sparkle', 'knock', 'gulp', 'growl', 'creak', 'ghost', 'flash'];
 const buffers = new Map<SampleName, AudioBuffer>();
 let samplesLoading = false;
+
+const FIRST: SampleName[] = ['click', 'soft', 'coin', 'win', 'lose', 'error', 'peg', 'reel', 'land'];
 
 function loadSamples(ac: AudioContext) {
   if (samplesLoading) return;
   samplesLoading = true;
-  for (const name of SAMPLES) {
+  const rest = SAMPLES.filter((n) => !FIRST.includes(n));
+  loadSet(ac, FIRST);
+  setTimeout(() => loadSet(ac, rest), 1500);
+}
+
+function loadSet(ac: AudioContext, names: SampleName[]) {
+  for (const name of names) {
     fetch(`/sfx/${name}.wav`)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then((b) => ac.decodeAudioData(b))
@@ -217,8 +252,9 @@ export interface WindLoop {
 
 export const sfx = {
   /** Presses: one very quiet, short Kenney click (2026-11-28, the owner: «звуков нет почти»). */
-  tap: () => void sample('soft', 0.35, 0.06),
-  press: (kind: 'click' | 'cta' | 'soft' = 'click') => void sample(kind === 'soft' ? 'soft' : 'click', 0.3, 0.05),
+  tap: () => void sample('soft', 0.5, 0.06),
+  // A plain short default click (Kenney «UI Audio», the owner: «звук клика обычный, простой, везде»).
+  press: (kind: 'click' | 'cta' | 'soft' = 'click') => void sample(kind === 'soft' ? 'soft' : 'click', 0.55, 0.04),
   liquid: () => void sample('tab', 0.3, 0.04),
   /** One typed letter of Meowl's speech: a soft typewriter key (a click of filtered noise, a slightly random pitch). */
   type: () => {
@@ -380,7 +416,7 @@ export const sfx = {
   },
   /** Rate-limited so fast reels don't turn into a buzz. */
   tick: () => {
-    if (sample('tick', 0.25)) return;
+    if (sample('tick', 0.3)) return;
     const now = performance.now();
     if (now - lastTick < 28) return;
     lastTick = now;
@@ -448,7 +484,7 @@ export const sfx = {
     burst({ dur: 0.25, vol: 0.06, from: 4000, to: 900, type: 'bandpass', delay: 0.03 });
   },
   boom: () => {
-    if (sample('boom', 0.45)) return;
+    if (sample('boom', 0.6)) return;
     burst({ dur: 0.9, vol: 0.35, from: 1800, to: 60 });
     tone({ freq: 120, to: 40, type: 'sine', dur: 0.7, vol: 0.25 });
   },
@@ -509,6 +545,7 @@ export const sfx = {
   },
   /** The lid flies open: a deep thump, a bright crack and a shimmer. */
   burstOpen: () => {
+    if (sample('open', 0.45)) return;
     tone({ freq: 90, to: 38, type: 'sine', dur: 0.5, vol: 0.28 });
     burst({ dur: 0.5, vol: 0.22, from: 5000, to: 400, type: 'lowpass' });
     [1568, 2093, 2637].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.4, vol: 0.035, delay: 0.05 + i * 0.05 }));
@@ -528,7 +565,7 @@ export const sfx = {
    */
   pegTick: (speed: number) => {
     const now = performance.now();
-    if (now - lastTick < 42) return;
+    if (now - lastTick < 70) return;
     lastTick = now;
     if (sample('peg', 0.18 + (1 - Math.min(1, speed)) * 0.17, 0.08)) return;
     const calm = 1 - Math.min(1, speed);
@@ -635,17 +672,20 @@ export const sfx = {
   },
   /** The stake is sucked into the ring. */
   absorb: () => {
+    if (sample('absorb', 0.45)) return;
     burst({ dur: 0.5, vol: 0.1, from: 3200, to: 300, type: 'bandpass' });
     tone({ freq: 660, to: 165, type: 'sine', dur: 0.5, vol: 0.06 });
   },
   /** Glass (or a pumpkin shell) cracking: a sharp snap and a few splinters. */
   crack: () => {
+    if (sample('lose', 0.35)) return;
     burst({ dur: 0.12, vol: 0.3, from: 7000, to: 1200, type: 'highpass' });
     tone({ freq: 140, to: 50, type: 'sine', dur: 0.3, vol: 0.18 });
     for (let i = 0; i < 3; i++) burst({ dur: 0.05, vol: 0.08, from: 6000, to: 2500, type: 'highpass', delay: 0.06 + i * 0.05 + Math.random() * 0.03 });
   },
   /** A safe pick: a chime that climbs with each step (`step` 0, 1, 2…). */
   chime: (step: number) => {
+    if (sample('chime', 0.4, 0.1)) return;
     const f = 523 * 2 ** (Math.min(step, 14) / 12) * 1.5;
     tone({ freq: f, type: 'triangle', dur: 0.28, vol: 0.08 });
     tone({ freq: f * 1.5, type: 'sine', dur: 0.4, vol: 0.04, delay: 0.05 });
@@ -653,6 +693,7 @@ export const sfx = {
   },
   /** A ghost: a wobbling, falling «woooo» with a breath of wind. */
   ghost: () => {
+    if (sample('ghost', 0.35)) return;
     const ac = audio();
     if (!ac) return;
     const t = ac.currentTime;
@@ -690,6 +731,7 @@ export const sfx = {
   },
   /** Knock-knock on a wooden door. */
   knock: () => {
+    if (sample('knock', 0.5, 0.08)) return;
     [0, 0.17].forEach((d) => {
       tone({ freq: 180, to: 90, type: 'sine', dur: 0.09, vol: 0.16, delay: d });
       burst({ dur: 0.05, vol: 0.09, from: 1600, to: 500, type: 'lowpass', delay: d });
@@ -697,17 +739,20 @@ export const sfx = {
   },
   /** The Haunted Fuse's tongue lashing out: a wet rising slurp. */
   slurp: () => {
+    if (sample('gulp', 0.4, 0.1)) return;
     burst({ dur: 0.32, vol: 0.12, from: 300, to: 2400, type: 'bandpass' });
     tone({ freq: 140, to: 420, type: 'sine', dur: 0.26, vol: 0.08 });
   },
   /** …and swallowing the set: a deep gulp with a pop. */
   gulp: () => {
+    if (sample('gulp', 0.45)) return;
     tone({ freq: 210, to: 60, type: 'sine', dur: 0.32, vol: 0.22 });
     tone({ freq: 90, to: 50, type: 'triangle', dur: 0.4, vol: 0.12, delay: 0.08 });
     burst({ dur: 0.08, vol: 0.12, from: 900, to: 300, type: 'lowpass', delay: 0.02 });
   },
   /** A low growl when the house is poked. */
   growl: () => {
+    if (sample('growl', 0.45)) return;
     const ac = audio();
     if (!ac) return;
     const t = ac.currentTime;
@@ -736,21 +781,25 @@ export const sfx = {
     [0, 0.05, 0.1].forEach((d) => tone({ freq: 2400, to: 1800, type: 'triangle', dur: 0.03, vol: 0.02, delay: d }));
   },
   /** A door creaking open. */
-  creak: () => tone({ freq: 240, to: 520, type: 'sawtooth', dur: 0.35, vol: 0.025 }),
+  creak: () => sample('creak', 0.35) || tone({ freq: 240, to: 520, type: 'sawtooth', dur: 0.35, vol: 0.025 }),
   /** A camera flash at the finish line. */
   flash: () => {
+    if (sample('flash', 0.4)) return;
     burst({ dur: 0.18, vol: 0.12, from: 8000, to: 3000, type: 'highpass' });
     tone({ freq: 1800, to: 900, type: 'sine', dur: 0.12, vol: 0.03 });
   },
   /** A few random tinkles (sparkles around a rare drop). */
   sparkle: () => {
+    if (sample('sparkle', 0.35, 0.1)) return;
     for (let i = 0; i < 4; i++) tone({ freq: 2200 + Math.random() * 1800, type: 'sine', dur: 0.12, vol: 0.025, delay: i * 0.07 + Math.random() * 0.04 });
   },
 };
 
 /** Rocket engine hum whose pitch follows the multiplier. */
 export function startEngine(): { set(multiplier: number): void; stop(): void } {
-  const ac = audio();
+  // 2026-11-28 (the owner: «звуки обычные, простые»): no engine drone any more — one short whoosh at the lift-off.
+  sfx.whoosh();
+  const ac = null as AudioContext | null;
   if (!ac) return { set() {}, stop() {} };
   const osc = ac.createOscillator();
   const gain = ac.createGain();

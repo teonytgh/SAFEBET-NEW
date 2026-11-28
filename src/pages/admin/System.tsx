@@ -11,7 +11,6 @@ import { SHOUT_COLORS, SHOUT_COLOR_LABEL, SHOUT_MAX, type ShoutColor } from '../
 import { OKUP_CUTS } from '../../../shared/cases';
 import { cx, formatCoins, formatCountdown } from '../../lib/format';
 import { toast } from '../../store/toast';
-import type * as StarsApi from '../../../server/stars';
 import type * as WithdrawApi from '../../../server/withdrawals';
 import type * as SkyApi from '../../../server/sky';
 import type * as SquidApi from '../../../server/squid';
@@ -68,11 +67,9 @@ export function Maintenance() {
 
 // ---------- Telegram Stars ----------
 
-type PaymentsData = Data<typeof StarsApi.adminPayments>;
 
 export function Payments() {
   const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
-  const list = useAdminQuery<PaymentsData>(['payments'], '/payments');
   const [rate, setRate] = useState('');
   const save = useAdminAction((body: object) => adminApi<SettingsData>('/settings', 'POST', body), { success: 'Курс сохранён' });
 
@@ -82,7 +79,6 @@ export function Payments() {
 
   const parsed = Number(rate.replace(',', '.'));
   const valid = rate !== '' && Number.isFinite(parsed) && parsed >= 0.01 && parsed <= 1000 && /^\d+([.,]\d{1,2})?$/.test(rate);
-  const t = list.data?.totals;
 
   return (
     <>
@@ -98,41 +94,7 @@ export function Payments() {
           Сохранить курс
         </button>
       </Card>
-      <div className="atiles">
-        <div className="atile">
-          <span className="atile__value">{t ? formatCoins(t.stars) : '…'} ⭐</span>
-          <span className="atile__label">Получено всего</span>
-        </div>
-        <div className="atile">
-          <span className="atile__value">{t ? formatCoins(t.stars24) : '…'} ⭐</span>
-          <span className="atile__label">За 24 часа</span>
-        </div>
-        <div className="atile">
-          <span className="atile__value">{t ? formatCoins(t.count) : '…'}</span>
-          <span className="atile__label">Оплат</span>
-        </div>
-        <div className="atile">
-          <span className="atile__value">{t ? formatCoins(t.coins) : '…'}</span>
-          <span className="atile__label">Монет начислено</span>
-        </div>
-      </div>
-      <Card title="Последние оплаты">
-        {list.isPending && <Empty>Загружаем…</Empty>}
-        {list.data?.payments.length === 0 && <Empty>Оплат пока не было.</Empty>}
-        <ul className="alog">
-          {(list.data?.payments ?? []).map((p) => (
-            <li key={p.chargeId}>
-              <time>{formatWhen(p.at)}</time>
-              <p>
-                <strong>{p.user}</strong> · {formatCoins(p.stars)} ⭐ → {formatCoins(p.credited)} B{p.percent ? ` (бонус +${p.percent}%)` : ''}
-              </p>
-              <small>
-                Счёт #{p.orderId} · ID {p.userId} · {p.chargeId.slice(0, 18)}…
-              </small>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {/* The Stars totals and the payments list are hidden (2026-11-28, the owner: «скрой систему инфо о звёздах»). */}
       <CryptoCard />
     </>
   );

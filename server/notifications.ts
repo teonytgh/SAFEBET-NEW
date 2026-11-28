@@ -209,13 +209,13 @@ const dayNumber = () => Math.floor(Date.now() / 86_400_000);
 
 /** The «free case ready» message: the owner's banner (public/promo/free-case.jpg) and the same words as on it. */
 const FREE_TEXT =
-  '🎁 <b>{name}, бесплатный кейс готов!</b>\nЗабирай брейнрота — открытие ничего не стоит.\nНовый бесплатный кейс — каждые 12 часов ⏰';
+  '🎁 <b>{name}, бесплатный кейс готов!</b>\nОткрой и забери брейнрота.';
 const FREE_PHOTO = promo('free-case.jpg');
 
 const COMEBACK_TEXTS = [
-  '😢 <b>{name}, ты куда пропал?</b>\nБрейнроты без тебя скучают, а бесплатный кейс пылится уже который день…',
-  '🥺 <b>Мы тут, вообще-то, ждём.</b>\nТри дня без тебя — кейсы грустят, батлы без соперника. Вернёшься?',
-  '💔 <b>Ну и ладно… мы не обиделись. Почти.</b>\n{name}, бесплатный кейс всё ещё твой — заходи, пока не передумали 😏',
+  '👋 <b>{name}, давно не заходил!</b>\nБесплатный кейс ждёт тебя.',
+  '🎁 <b>{name}, загляни к нам</b>\nБесплатный кейс уже готов.',
+  '🔥 <b>{name}, мы скучаем</b>\nЗаходи — бесплатный кейс твой.',
 ];
 
 const firstName = (name: string) => escapeHtml((name || 'Игрок').split(/\s+/)[0]!.slice(0, 32));
@@ -289,8 +289,8 @@ const claimRevShare: Claim<{ id: string; amount: string; friends: number; late: 
 
 export const revShareMessage = (amount: number, friends: number): Outgoing => ({
   html: `💸 <b>Реферальный доход за неделю: +${amount.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} B</b>\n${
-    friends === 1 ? 'Твой друг играл' : `Друзья играли (${friends})`
-  } — уже на реферальном балансе. Переведи его на основной в «Рефералах».`,
+    friends === 1 ? 'От 1 друга' : `От друзей: ${friends}`
+  }. Деньги на реферальном балансе.`,
   button: { text: '👥 Рефералы', open: 'referrals' },
 });
 
@@ -306,7 +306,7 @@ export async function runNotifications(now = new Date(), deadline = Date.now() +
     (r) => ({
       html: pick(COMEBACK_TEXTS, num(r.id) + day).replace('{name}', firstName(r.first_name)),
       photo: promo('comeback.jpg'),
-      button: { text: '🙏 Ладно, вернусь', open: 'case/free' },
+      button: { text: '🎁 Открыть кейс', open: 'case/free' },
     }),
     Math.min(60, left),
     deadline,
@@ -317,7 +317,7 @@ export async function runNotifications(now = new Date(), deadline = Date.now() +
     (r) => ({
       html: FREE_TEXT.replace('{name}', firstName(r.first_name)),
       photo: FREE_PHOTO,
-      button: { text: '🎁 Открыть бесплатный кейс', open: 'case/free' },
+      button: { text: '🎁 Открыть', open: 'case/free' },
     }),
     left - comeback - friendWins,
     deadline,
@@ -372,7 +372,7 @@ function friendWinMessage(r: FriendWinRow): Outgoing {
   const name = r.hide ? 'Твой друг' : `Твой друг <b>${escapeHtml(r.friend.slice(0, 40))}</b>`;
   const what = r.brainrot ? `<b>${escapeHtml(r.brainrot)}</b> за ${Math.round(num(r.value)).toLocaleString('ru-RU')} B` : `<b>${Math.round(num(r.value)).toLocaleString('ru-RU')} B</b>`;
   return {
-    html: `🔥 ${name} только что выбил ${what} ${GAME_WORDS[r.game] ?? 'в игре'}!\nЗаходи — может, следующий занос твой 😏`,
+    html: `🔥 ${name} выбил ${what} ${GAME_WORDS[r.game] ?? 'в игре'}!`,
     button: { text: '🎮 Играть', open: GAME_OPEN[r.game] },
   };
 }
@@ -386,7 +386,7 @@ const duration = (minutes: number) => {
 };
 
 export const luckBroadcast = (minutes: number, x = 2): Outgoing => ({
-  html: `🍀 <b>x${x} УДАЧА ВКЛЮЧЕНА!</b>\nСледующие ${duration(minutes)} шанс окупа во всех кейсах и батлах ${x === 2 ? 'удвоен' : `×${x}`}.\nУспей открыть кейсы, пока горит таймер ⏳`,
+  html: `🍀 <b>x${x} УДАЧА ВКЛЮЧЕНА</b> на ${duration(minutes)}\nШанс окупа в кейсах и батлах ${x === 2 ? 'удвоен' : `×${x}`}.`,
   photo: promo('luck.jpg'),
-  button: { text: `🍀 Крутить с x${x} удачей` },
+  button: { text: '🍀 Открыть кейс' },
 });

@@ -4,6 +4,28 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **Batch 2026-11-28 evening (the owner: «звуки обычные, простые, клик везде… апгрейдер лагает, будто каждую проверяет —
+  легко крутящий… убери сундуки семми… ракета 🚀 — анимированная json в ракетке… систему достижений удали… оповещения о
+  фри кейсе короче… скрой инфо о звёздах в админке… звуки всех режимов поменяй»):**
+  - Sounds: every sound is a CC0 Kenney sample (`public/sfx/*.wav`; «Interface Sounds» + «UI Audio» (the plain click1/
+    click3 press clicks) + «Impact Sounds» (boom, land, knock, growl); licences `public/sfx/LICENSE-kenney*.txt`; the
+    GitHub mirrors Calinou/kenney-interface-sounds, Calinou/kenney-ui-audio, Boyquotes/kenney-impact-sounds-for-godot —
+    kenney.nl itself answers 403 here). `SAMPLES` in sound.ts; the common ones load on the first touch, the rest 1.5 s
+    later; every game sound (cases, upgrader pegs, reels, mines, crash, dice, battles, button, bottle, FUSE) maps to a
+    sample, the synth is only the first-play fallback. Crash has no engine drone any more (`startEngine` = one whoosh).
+  - Upgrader: `targets` / `suggestions` are `useMemo`'d by the stake value, the target grid is `TargetCard` (React.memo +
+    one stable handler) — a tap re-renders only the cards that changed (4× throttle, dev build: 950 → ~210–290 ms per tap).
+    Spin 4.5 s / 6 turns, `UPGRADE_CURVE` short soft start → long easy stop, a peg tick every 15° (≥ 70 ms apart).
+  - Crash rocket: the owner's animated Telegram sticker (`public/crash/rocket.json`, Lottie 512², 180 f @ 60 fps) played by
+    lottie-web 5.12.2's light CANVAS player (`LottieRocket` in CrashStage.tsx; its own ~50 KB gz chunk, loaded on the crash
+    page only; ~2 ms a frame); it plays while flying, rests on frame 0 on the pad, stays still with reduced motion /
+    data-lite; the old SVG rocket stands in until it loads; the canvas is turned −42° (the sticker already points up-right).
+  - «Сундуки Сэмми» left the app (menu, route, page deleted; `EARLY` is empty; the server's early-access gate keeps them
+    closed for players). Achievements are DELETED (page, route, menu/profile entries, AchPill, `/api/achievements*`,
+    the tick job and its bot messages, server/shared files; `user_achievements` / `users.ach_title` stay as history, the
+    danger zone still wipes them). Bot texts are short (`server/notifications.ts`: free case, comeback, RevShare, friend
+    win, luck). Admin: the Stars totals tiles (overview) and the Stars payments list (Платежи) are gone — the rate setting
+    and crypto stay. «Что нового» = `glass-rocket-2026-11` (new look, rocket, leaders, upgrader).
 - **CURRENT LOOK «BC Glass» (2026-11-28, the owner's references — Gifts Battle, GiftStarsin, the «211 онлайн» upgrader, BrainWorld's
   case backgrounds: «стиль iOS 26… каждую иконку анимируй… фон кейсов градиент»; the language taken, never their art/brand):**
   `src/styles/glass.css` (loaded after ui.css, every rule under `:root:not(#ui):not(#gl)`). iOS 26 layers: a scene gradient

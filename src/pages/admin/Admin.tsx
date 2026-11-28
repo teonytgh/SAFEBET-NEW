@@ -101,8 +101,6 @@ const TILES: { key: string; label: string; coins?: boolean }[] = [
   { key: 'active24', label: 'Активны за 24 ч' },
   { key: 'games24', label: 'Игр за 24 ч' },
   { key: 'cases_total', label: 'Кейсов открыто' },
-  { key: 'stars24', label: 'Звёзд за 24 ч' },
-  { key: 'stars', label: 'Звёзд всего' },
   { key: 'coins', label: 'Монет на балансах', coins: true },
   { key: 'items', label: 'Предметов у игроков' },
   { key: 'withdrawals', label: 'Выводов в очереди' },

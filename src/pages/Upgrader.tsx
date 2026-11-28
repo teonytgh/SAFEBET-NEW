@@ -1,5 +1,5 @@
 import { GameHistory } from '../components/GameHistory';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { MutIcon } from '../components/MutMark';
 import { MutationPicker } from '../components/MutationPicker';
 import { BrainrotCard } from '../components/BrainrotCard';
@@ -43,8 +43,8 @@ const MAX_ITEMS = 5;
  */
 /** 2026-11-06 (the owner: «сначала очень быстро… медленно остановился, +2 сек», then «заметно каждой секундой»): 8.5 s. */
 const SPIN = {
-  // 2026-11-17 (the owner): 6 s — quick start, fast, 3 s gradual stop (UPGRADE_CURVE).
-  normal: { ms: 6000, turns: 10 },
+  // 2026-11-28 (the owner: «сделай легко крутящий»): 4.5 s, 6 turns — a light spin with a soft stop (UPGRADE_CURVE).
+  normal: { ms: 4500, turns: 6 },
   fast: { ms: 1600, turns: 3 },
 };
 
@@ -168,9 +168,17 @@ export function Upgrader() {
   const blockReason = (b: Brainrot): string | null =>
     !stake ? null : b.price <= stakeValue ? 'дешевле ставки' : upgradeChance(stakeValue, b.price) > MAX_UPGRADE_CHANCE ? `шанс > ${MAX_UPGRADE_CHANCE * 100}%` : tooFar(stakeValue, b.price) ? 'слишком далеко' : null;
   // The grid shows regular brainrots; one is listed while it or any of its mutations can be the target.
-  const targets = stake
-    ? catalog.active.filter((b) => !blockReason(b) || (catalog.mutantsOf.get(b.id) ?? []).some((m) => !blockReason(m))).sort((a, b) => a.price - b.price)
-    : catalog.active.slice(1);
+  // Memoised by the stake's value (2026-11-28, the owner: «апгрейдер лагает, будто каждую проверяет»): the catalog
+  // used to be filtered and sorted again on every tap.
+  const hasStake = !!stake;
+  const targets = useMemo(
+    () =>
+      hasStake
+        ? catalog.active.filter((b) => !blockReason(b) || (catalog.mutantsOf.get(b.id) ?? []).some((m) => !blockReason(m))).sort((a, b) => a.price - b.price)
+        : catalog.active.slice(1),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hasStake, stakeValue, catalog],
+  );
   const shownTargets = tab === 'wish' ? targets.filter((b) => wish.includes(b.id)) : targets;
   const [mutBase, setMutBase] = useState<Brainrot | null>(null);
   const mutOptions = mutBase
@@ -210,6 +218,16 @@ export function Upgrader() {
     setPicked((list) => [...list.filter((id) => pickedItems.some((p) => p.item.id === id)), item.id]);
     retarget(itemsValue + price);
   }
+
+  // One stable handler for every target card, so a tap re-renders only the cards whose look changed.
+  const cardAct = useRef<(b: Brainrot, muts: number) => void>(() => {});
+  cardAct.current = (b, muts) => {
+    if (!muts) return pickTarget(b);
+    if (busy) return;
+    sfx.tap();
+    setMutBase(b);
+  };
+  const onTargetCard = useCallback((b: Brainrot, muts: number) => cardAct.current(b, muts), []);
 
   function pickTarget(b: Brainrot) {
     if (busy) return;
@@ -335,8 +353,8 @@ export function Upgrader() {
 
   const won = result?.win ? result : null;
   // Ready targets: the closest brainrot to stake × m for each m, deduped, only those the rules allow.
-  const suggestions = (() => {
-    if (!stake || stakeValue <= 0) return [] as { b: Brainrot; x: string }[];
+  const suggestions = useMemo(() => {
+    if (!hasStake || stakeValue <= 0) return [] as { b: Brainrot; x: string }[];
     const seen = new Set<string>();
     const out: { b: Brainrot; x: string }[] = [];
     for (const m of SUGGEST_X) {
@@ -347,7 +365,8 @@ export function Upgrader() {
       out.push({ b, x: x < 10 ? x.toFixed(1).replace(/\.0$/, '') : String(Math.round(x)) });
     }
     return out;
-  })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasStake, stakeValue, catalog]);
   const hint = frozen
     ? 'Аккаунт заморожен — играть нельзя'
     : !stake
@@ -599,28 +618,16 @@ export function Upgrader() {
             {shownTargets.map((b) => {
               // The chosen target stands in for its regular brainrot's card when it is one of its mutations.
               const shown = target && target.base === b.id ? target : b;
-              const muts = catalog.mutantsOf.get(b.id)?.length ?? 0;
               return (
-                <BrainrotCard
+                <TargetCard
                   key={b.id}
-                  brainrot={shown}
+                  base={b}
+                  shown={shown}
                   selected={targetId === shown.id}
                   disabled={busy}
                   meta={stake && !blockReason(shown) ? formatChance(upgradeChance(stakeValue, shown.price)) : undefined}
-                  badge={
-                    muts ? (
-                      <span className="mut-count" title="Есть мутации">
-                        <MutIcon id="rainbow" size={12} />
-                        {muts}
-                      </span>
-                    ) : undefined
-                  }
-                  onClick={() => {
-                    if (!muts) return pickTarget(b);
-                    if (busy) return;
-                    sfx.tap();
-                    setMutBase(b);
-                  }}
+                  muts={catalog.mutantsOf.get(b.id)?.length ?? 0}
+                  onPick={onTargetCard}
                 />
               );
             })}
@@ -791,3 +798,40 @@ function Rolling({ value, format }: { value: number; format: (n: number) => stri
   }, [value]);
   return <span className="rolling">{format(shown)}</span>;
 }
+
+/** A target card that re-renders only when its own look changes (React.memo + one stable handler). */
+const TargetCard = memo(function TargetCard({
+  base,
+  shown,
+  selected,
+  disabled,
+  meta,
+  muts,
+  onPick,
+}: {
+  base: Brainrot;
+  shown: Brainrot;
+  selected: boolean;
+  disabled: boolean;
+  meta: string | undefined;
+  muts: number;
+  onPick: (b: Brainrot, muts: number) => void;
+}) {
+  return (
+    <BrainrotCard
+      brainrot={shown}
+      selected={selected}
+      disabled={disabled}
+      meta={meta}
+      badge={
+        muts ? (
+          <span className="mut-count" title="Есть мутации">
+            <MutIcon id="rainbow" size={12} />
+            {muts}
+          </span>
+        ) : undefined
+      }
+      onClick={() => onPick(base, muts)}
+    />
+  );
+});

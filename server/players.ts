@@ -2,7 +2,6 @@ import { ms, num, one, q } from './db';
 import { bad, notFound } from './errors';
 import { publicName } from './catalog';
 import { userTitles } from './me';
-import { wornTitle } from './achievements';
 import type { UserRow } from './users';
 import type { Viewer } from './auth';
 import { SEARCH_LIMIT, rateLimit } from './rateLimit';
@@ -36,7 +35,6 @@ export async function publicProfile(publicId: string) {
     photoUrl: user.photo_url,
     media: user.media_platform,
     titles,
-    achTitle: wornTitle(user.ach_title),
     joinedAt: ms(user.created_at)!,
     bestDrop: best ? { brainrotId: best.brainrot_id, at: ms(best.created_at)! } : null,
     stats: {

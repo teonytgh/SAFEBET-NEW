@@ -25,10 +25,10 @@ export const GAMES: { route: RouteName; label: string; hint: string }[] = [
   { route: 'dice', label: 'Дайсы', hint: 'Угадай цвет — ×2 или ×3' },
   { route: 'button', label: 'Кнопка', hint: 'Жми и поднимай множитель' },
   { route: 'bottle', label: 'Бутылочка', hint: 'Крути — куда укажет' },
-  { route: 'chests', label: 'Сундуки Сэмми', hint: 'Открывай — не попадись' },
   { route: 'fuse', label: 'Winter Fuse', hint: 'Сплавь трёх в одного' },
 ];
-export const EARLY = new Set<RouteName>(['chests']);
+/** Early-access games (none since «Сундуки Сэмми» left the app, 2026-11-28). */
+export const EARLY = new Set<RouteName>([]);
 
 export const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
   home: 'cases',
@@ -38,13 +38,11 @@ export const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
   mines: 'mines',
   button: 'button',
   bottle: 'bottle',
-  chests: 'chest',
   fuse: 'fuse',
   dice: 'dice',
   battle: 'battle',
   bonuses: 'bonus',
   quests: 'quests',
-  achievements: 'medal',
   pass: 'pass',
   giveaways: 'trophy',
   faq: 'faq',
@@ -180,7 +178,6 @@ function MenuContent() {
         {tile('pass', 'Батл пасс')}
         {tile('referrals', 'Рефералы')}
         {tile('mail', 'Почта', mailCount || undefined)}
-        {tile('achievements', 'Достижения')}
       </nav>
 
       <div className="menu__chips">

@@ -29,7 +29,8 @@ interface Props {
   onCore?: () => void;
 }
 
-const TICK_DEG = 7.5;
+/** A soft tick every 15° (was 7.5°: «будто каждую проверяет» — too many clicks). */
+const TICK_DEG = 15;
 
 /** The spin's curve (2026-11-17, the owner: «2 с медленно, 2 с разогнался, 2 с медленно остановился») — see spinCurve.ts. */
 const spinAt = UPGRADE_CURVE.at;

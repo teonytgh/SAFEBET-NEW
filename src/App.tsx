@@ -46,7 +46,6 @@ const LOADERS = {
   mines: () => import('./pages/Mines'),
   button: () => import('./pages/ButtonGame'),
   bottle: () => import('./pages/Bottle'),
-  chests: () => import('./pages/Chests'),
   ritual: () => import('./pages/Ritual'),
   trial: () => import('./pages/Trial'),
   sky: () => import('./pages/Sky'),
@@ -55,7 +54,6 @@ const LOADERS = {
   fuse: () => import('./pages/Fuse'),
   quests: () => import('./pages/Quests'),
   mail: () => import('./pages/Mail'),
-  achievements: () => import('./pages/Achievements'),
   pass: () => import('./pages/Pass'),
   ranks: () => import('./pages/Ranks'),
   legal: () => import('./pages/Legal'),
@@ -77,7 +75,6 @@ const Crash = lazy(() => LOADERS.crash().then((m) => ({ default: m.Crash })));
 const Mines = lazy(() => LOADERS.mines().then((m) => ({ default: m.Mines })));
 const ButtonGame = lazy(() => LOADERS.button().then((m) => ({ default: m.ButtonGame })));
 const Bottle = lazy(() => LOADERS.bottle().then((m) => ({ default: m.Bottle })));
-const Chests = lazy(() => LOADERS.chests().then((m) => ({ default: m.Chests })));
 const Ritual = lazy(() => LOADERS.ritual().then((m) => ({ default: m.Ritual })));
 const Trial = lazy(() => LOADERS.trial().then((m) => ({ default: m.Trial })));
 const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
@@ -86,7 +83,6 @@ const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Givea
 const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
 const Quests = lazy(() => LOADERS.quests().then((m) => ({ default: m.Quests })));
 const Mail = lazy(() => LOADERS.mail().then((m) => ({ default: m.Mail })));
-const Achievements = lazy(() => LOADERS.achievements().then((m) => ({ default: m.Achievements })));
 const Pass = lazy(() => LOADERS.pass().then((m) => ({ default: m.Pass })));
 const Ranks = lazy(() => LOADERS.ranks().then((m) => ({ default: m.Ranks })));
 const DepositSheet = lazy(() => LOADERS.deposit().then((m) => ({ default: m.DepositSheet })));
@@ -135,8 +131,6 @@ function Page({ route }: { route: RouteState }) {
       return <ButtonGame />;
     case 'bottle':
       return <Bottle />;
-    case 'chests':
-      return <Chests />;
     case 'ritual':
       return <Ritual />;
     case 'trial':
@@ -166,8 +160,6 @@ function Page({ route }: { route: RouteState }) {
       return <Quests />;
     case 'mail':
       return <Mail />;
-    case 'achievements':
-      return <Achievements />;
     case 'pass':
       return <Pass />;
     case 'ranks':

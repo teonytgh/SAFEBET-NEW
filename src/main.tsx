@@ -19,7 +19,6 @@ import './styles/meowl.css';
 import './styles/streamer.css';
 import './styles/desktop.css';
 import './styles/mutations.css';
-import './styles/achievements.css';
 import './styles/home2.css';
 import './styles/mail.css';
 import './styles/ui-blocks.css';

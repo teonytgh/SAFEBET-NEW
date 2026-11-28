@@ -5971,3 +5971,9 @@ button.history-row {
 .uring__glow {
   display: none;
 }
+/* The owner's animated rocket (2026-11-28, CrashStage LottieRocket): the sticker already flies up-right, so its canvas
+   is turned back ~40° — the stage's own rotate (35…45°, written per frame) then tilts it along the curve. */
+.stage2__lottie { position: absolute; inset: -18%; opacity: 0; transform: rotate(-42deg); transition: opacity 0.2s; pointer-events: none; }
+.stage2__lottie.is-ready { opacity: 1; }
+.stage2__lottie canvas { width: 100% !important; height: 100% !important; }
+.stage2__rocket:has(.stage2__lottie.is-ready) { filter: none; }
