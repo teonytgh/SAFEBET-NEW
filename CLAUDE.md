@@ -1469,7 +1469,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
   switched from `{ "region": "aws:eu-west-1" }` to `{ "mode": "off" }` — the Worker now connects from the colo near the
   player instead of the placement host in Ireland (whose route to the pooler was broken). Right after: 103 requests,
   0 errors, p50 0.58 s / p90 1.8 s (was 20 s hangs, ~20 % 500s). Normal requests are a bit slower (farther from the DB);
-  try putting the region back once the route recovers.
+  try putting the region back once the route recovers. 2026-11-28, after the move to the new Supabase project, placement is `aws:eu-west-1` again — set through the Cloudflare API (PATCH workers/scripts/safebet/settings, no code deploy; the owner said «на прод»): /api/me p50 409 → 194 ms, /api/catalog 295 → 132 ms, no connect errors. wrangler.jsonc still says `{ "mode": "off" }` — change it to the region before the next production deploy, or the deploy turns placement off again.
 
 - Upgrader commission back (2026-11-21, the owner after «почему выбивают драконов»: «верни апгрейдер и так далее»): the
   no-commission week (v3.3) let zero-deposit twinks fire hundreds of 80–130 B shots at Dragon Cannelloni at 8–13 %.
