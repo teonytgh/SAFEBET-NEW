@@ -213,7 +213,7 @@ Log: `/tmp/blender-mcp.log`. Plain `blender -b -P script.py` still works for bat
 - Brand: **BrainrotCrash** (renamed from a friend's BrainZone project, of which this repo, SAFEBET-NEW, is a separate
   copy on its own accounts) — bot @braincrashbot, site https://safebet.teonytofficial.workers.dev (`siteUrl()` in
   `server/env.ts`, the `URL` var in `wrangler.jsonc`), its own Cloudflare (worker `safebet`, KV `9fa1ea5b…`) and
-  Supabase (project ref `nvbdjvdvgqfwyqfpmoql`, eu-west-1). No «BrainZone» anywhere in texts, art, localStorage keys
+  Supabase (project ref `tvzqujsalwqzybjzbjmc`, eu-west-1, the owner's NEW account/org `vzespuafqxbocltmgagy` since 2026-11-28; the old project `nvbdjvdvgqfwyqfpmoql` was copied over table by table through the Management API — `/home/user/supabase-dump/make-dump.py`, restore = split the big INSERTs under ~1.5 MB (413), then setval every nextval column to its max — and is kept as a fallback, nothing writes to it). The Worker secret DATABASE_URL points at the new pooler aws-0-eu-west-1:6543 (password set by PATCH /v1/projects/<ref>/database/password). The cloud environment's network secret for api.supabase.com OVERRIDES any Authorization header you send — a token pasted in chat seems to «see the wrong account» until that secret is replaced. No «BrainZone» anywhere in texts, art, localStorage keys
   (`brainrotcrash:`) or signatures — only the history in `docs/SPEC.md` and already-applied migrations keep it.
   News channel @BrainrotCrash and support bot @bcrashsupport_bot (`NEWS_URL` / `SUPPORT_URL` in `shared/links.ts`: the
   /start buttons; iteration 37: a round chat button `SupportButton` in the corner on pages without a sticky action bar,
