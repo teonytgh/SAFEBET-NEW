@@ -1,6 +1,7 @@
 import { TWINK_MESSAGE, clearTwink, isTwink, rememberIp, twinkInfo } from './twinks';
 import { assertPin, clientIp, deviceToken, pinSettings, pinStatus, recoverPin, resetPin, setPin, setPinIps, setPinWord, verifyPin } from './pin';
 import * as fair from './fair';
+import { leaders } from './leaders';
 import { setPrivacy } from './players';
 import * as league from './mediaLeague';
 import * as achievements from './achievements';
@@ -201,6 +202,7 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/ranks', access: 'user', handler: ({ v }) => rankState(v) },
   { method: 'POST', path: '/api/ranks/:level/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimRankGift(v, params.level) },
   { method: 'GET', path: '/api/quests', access: 'user', handler: ({ v }) => questsState(v) },
+  { method: 'GET', path: '/api/leaders', access: 'user', handler: ({ v }) => leaders(v) },
   { method: 'GET', path: '/api/fair', access: 'user', handler: ({ v }) => fair.fairState(v) },
   { method: 'POST', path: '/api/fair/rotate', access: 'user', handler: ({ v, body }) => fair.rotateFair(v, body) },
   { method: 'POST', path: '/api/privacy', access: 'user', withMe: true, handler: ({ v, body }) => setPrivacy(v, body) },

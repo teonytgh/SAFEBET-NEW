@@ -4,6 +4,26 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **CURRENT LOOK «BC Glass» (2026-11-28, the owner's references — Gifts Battle, GiftStarsin, the «211 онлайн» upgrader, BrainWorld's
+  case backgrounds: «стиль iOS 26… каждую иконку анимируй… фон кейсов градиент»; the language taken, never their art/brand):**
+  `src/styles/glass.css` (loaded after ui.css, every rule under `:root:not(#ui):not(#gl)`). iOS 26 layers: a scene gradient
+  behind everything per section (`html[data-route]` set in App.tsx → `--scene-a|b`), solid content cards, Liquid Glass ONLY on
+  navigation (header, bottom bar, sheets) — real `backdrop-filter` except under `data-lite` (auto on weak phones), where a
+  gradient «glass» stands in. Bottom bar = `.gnav` (BottomNav.tsx): a floating glass capsule Кейсы · Игры · Апгрейд · Бонусы
+  with a glass drop that springs to the current tab (`--i`) + a round glass «Меню»; scrolling down slims it and folds the
+  labels (`is-min`); the landed tab's icon plays its own one-shot scene (`data-g`: hop / dice flip / spin / wiggle). Logo:
+  the BC mark lands with a spring, a light sweep every 9 s by a class (`Logo.tsx`, never an endless CSS loop). Buttons and
+  chips are capsules with springs (`--spring`). Case scenes: `src/lib/caseScene.ts` picks royal/ghost/moon/ocean/winter/meme/
+  free/fire/candy/sky/violet/jungle from the case's (and its theme's) name → `data-scene` on case cards, the case page hero
+  and the opening overlay (gradient + glow); the opening keeps no intro (the owner's 2026-11-08 word). «Игры» = colourful
+  posters (`.gposter`, a gradient per game, the big 3D icon floats in once) + a «Лидеры недели» banner. «Лидеры недели»
+  (`#/leaders`, `src/pages/Leaders.tsx`, `server/leaders.ts`, `GET /api/leaders`): turnover of real stakes this MSK week
+  (no demo, no staff), top 50 cached 60 s per isolate, podium 1-2-3 with a crown, a clock to Monday, «Ваше место»; a
+  rating only, no prizes; `publicName` rules (hidden players masked, no photo/ID). Profile: iOS grouped rows (`IosGroup`/
+  `IosRow`: Награды, Ещё, Панели) instead of tiles. Upgrader «211»: the chance big in the ring's middle (the target faint
+  behind it, «Добавь своих брейнротов…» while empty), tall stake/target cards with a violet / amber glow and «+ Выбрать»,
+  `.up-chance` hidden. Checked: 0 overflow on 3 phones × 24 routes, 0 infinite animations, upgrader spin p50 16.7 ms at 4×
+  throttle, 262 tests.
 - **Batch 2026-11-28 (the owner: «убери везде звуки, виброотклики — бесит… кнопка Апгрейдить и Продать… открытие кейса
   как раньше, красиво… удали админ-машину… снизу Меню вместо Профиля… честную игру понятнее… лента не двигается»):**
   vibration is OFF everywhere (`haptic()` in telegram.ts is a no-op). Every sound is a light CC0 sample from Kenney's

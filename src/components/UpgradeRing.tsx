@@ -188,14 +188,14 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
       {/* The middle shows what you aim at (the target's picture) or a «+» that opens the picker; the chance itself is
           said under the ring by the page. No bursts on the result: a loss greys the ring, a win keeps it lit. */}
       <button type="button" className={cx('uring__core', art && 'has-art')} onClick={onCore} disabled={!onCore} aria-label={art ? 'Сменить цель' : idle ?? 'Выбрать цель'}>
-        {art ? (
-          <img key={art} className="uring__art" src={art} alt="" decoding="async" draggable={false} />
-        ) : (
-          <>
-            <span className="uring__plus" aria-hidden="true">+</span>
-            <span className="uring__label">{idle ?? 'выбери цель'}</span>
-          </>
-        )}
+        {/* «211» look (2026-11-28, the owner's reference): the chance big in the middle, the target faint behind it. */}
+        {art && <img key={art} className="uring__art" src={art} alt="" decoding="async" draggable={false} />}
+        <b className="uring__pct" aria-hidden="true">
+          {result === 'win' ? 'Победа' : result === 'lose' ? 'Мимо' : shownChance === null ? '0%' : formatChance(shownChance)}
+        </b>
+        <span className="uring__label" aria-hidden="true">
+          {result ? (result === 'win' ? 'брейнрот твой' : 'в следующий раз') : shownChance === null ? (idle === 'выбери цель' ? 'Выбери цель — тапни сюда' : 'Добавь своих брейнротов, чтобы увеличить шанс') : multiplier !== null ? `x${multiplier.toFixed(2)}` : 'шанс улучшения'}
+        </span>
         <span className="visually-hidden" aria-live="polite">
           {result === 'win' ? 'Победа' : result === 'lose' ? 'Мимо' : shownChance === null ? '' : `Шанс ${formatChance(shownChance)}`}
           {multiplier !== null ? `, x${multiplier.toFixed(2)}` : ''}

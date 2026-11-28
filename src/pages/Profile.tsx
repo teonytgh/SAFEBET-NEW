@@ -3,13 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { RankBadge } from '../components/RankBadge';
 import { RANKS, nextRank } from '../../shared/ranks';
-import { Ticket } from '../components/Ticket';
 import { Avatar } from '../components/Avatar';
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
-import { Glyph } from '../components/Glyph';
+import { Glyph, type GlyphName } from '../components/Glyph';
 import { WagerChip } from '../components/Wager';
 import { MediaBadge } from '../components/MediaBadge';
 import { PromoForm } from '../components/PromoForm';
@@ -21,7 +20,8 @@ import { act, queryClient, setMe, useCatalog, useMe } from '../api/queries';
 import { cx, formatCoins } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { haptic } from '../lib/telegram';
+import { haptic, openTelegramLink } from '../lib/telegram';
+import { NEWS_URL, SUPPORT_URL } from '../../shared/links';
 import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet, openWithdraw } from '../store/ui';
@@ -227,40 +227,26 @@ export function Profile() {
           </div>
         </div>
 
-        <nav className="prof__tiles" aria-label="Разделы профиля">
-          <a className="prof__tile" href={routeHref('achievements')}>
-            <Glyph name="trophy" size={26} />
-            <span>Достижения</span>
-          </a>
-          <a className="prof__tile" href={routeHref('quests')}>
-            <Ticket size={26} />
-            <span>
-              Тикеты <b>{formatCoins(user.tickets)}</b>
-            </span>
-          </a>
-          <a className="prof__tile" href={routeHref('referrals')}>
-            <Glyph name="friends" size={26} />
-            <span>
-              Рефералы{user.refBalance > 0 && <b data-private="balance">{formatCoins(user.refBalance)} B</b>}
-            </span>
-          </a>
-          <a className="prof__tile" href={routeHref('bonuses')}>
-            <Glyph name="bonus" size={26} />
-            <span>Бонусы</span>
-          </a>
-          {(user.media || user.isAdmin) && (
-            <a className="prof__tile prof__tile--staff" href={routeHref('media')}>
-              <Glyph name="media" size={26} />
-              <span>Медиа</span>
-            </a>
-          )}
-          {user.isAdmin && (
-            <a className="prof__tile prof__tile--staff" href={routeHref('admin')}>
-              <Glyph name="shield" size={26} />
-              <span>Админ</span>
-            </a>
-          )}
-        </nav>
+        {/* «BC Glass» (2026-11-28, the owner's references): iOS-style grouped rows with a coloured icon square. */}
+        <IosGroup title="Награды">
+          <IosRow href={routeHref('bonuses')} tone="gold" icon="bonus" label="Бонусы" />
+          <IosRow href={routeHref('quests')} tone="green" icon="quests" label="Задания и тикеты" value={formatCoins(user.tickets)} />
+          <IosRow href={routeHref('referrals')} tone="violet" icon="friends" label="Реферальная программа" value={user.refBalance > 0 ? `${formatCoins(user.refBalance)} B` : undefined} />
+          <IosRow href={routeHref('achievements')} tone="orange" icon="trophy" label="Достижения" />
+          <IosRow href={routeHref('leaders')} tone="sky" icon="crown" label="Лидеры недели" />
+        </IosGroup>
+        <IosGroup title="Ещё">
+          <IosRow onClick={() => openSheet('settings')} tone="grey" icon="sliders" label="Настройки" />
+          <IosRow onClick={() => openSheet('fair')} tone="blue" icon="shield" label="Честная игра" />
+          <IosRow onClick={() => openTelegramLink(NEWS_URL)} tone="sky" icon="send" label="Telegram-канал" />
+          <IosRow onClick={() => openTelegramLink(SUPPORT_URL)} tone="orange" icon="support" label="Связаться с поддержкой" />
+        </IosGroup>
+        {(user.media || user.isAdmin) && (
+          <IosGroup title="Панели">
+            {(user.media || user.isAdmin) && <IosRow href={routeHref('media')} tone="red" icon="media" label="Медиа-панель" />}
+            {user.isAdmin && <IosRow href={routeHref('admin')} tone="red" icon="shield" label="Админ-панель" />}
+          </IosGroup>
+        )}
 
         <ProfileRank rank={user.rank} deposited={user.deposited} />
       </div>
@@ -485,5 +471,38 @@ export function Profile() {
       </div>
 
     </section>
+  );
+}
+
+type Tone = 'gold' | 'green' | 'violet' | 'orange' | 'sky' | 'blue' | 'grey' | 'red';
+
+function IosGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="ios-group">
+      <h2 className="ios-group__title">{title}</h2>
+      <div className="ios-group__list">{children}</div>
+    </section>
+  );
+}
+
+function IosRow({ href, onClick, tone, icon, label, value }: { href?: string; onClick?: () => void; tone: Tone; icon: GlyphName; label: string; value?: string }) {
+  const body = (
+    <>
+      <span className={`ios-row__ico ios-row__ico--${tone}`} aria-hidden="true">
+        <Glyph name={icon} size={18} flat />
+      </span>
+      <span className="ios-row__label">{label}</span>
+      {value && <span className="ios-row__value">{value}</span>}
+      <Icon name="chevronRight" size={18} className="ios-row__chev" />
+    </>
+  );
+  return href ? (
+    <a className="ios-row" href={href}>
+      {body}
+    </a>
+  ) : (
+    <button type="button" className="ios-row" onClick={onClick}>
+      {body}
+    </button>
   );
 }

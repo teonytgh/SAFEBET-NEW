@@ -1,3 +1,4 @@
+import { caseScene } from '../lib/caseScene';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type CSSProperties } from 'react';
 import { CaseArt } from '../components/CaseArt';
@@ -291,6 +292,7 @@ export function Home() {
                 key={c.id}
                 className={cx('case-card', c.kind === 'tickets' && 'case-card--tickets', c.badge && `case-card--${c.badge}`, c.priceCycle && 'case-card--floating')}
                 href={routeHref('case', c.id)}
+                data-scene={caseScene(c, g.title)}
                 style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
                 data-tour={i === 0 && g === shown[0] ? 'case-grid' : undefined}
               >

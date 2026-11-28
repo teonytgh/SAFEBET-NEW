@@ -39,6 +39,8 @@ const TIMING: Record<Exclude<OpenMode, 'skip'>, { intro: number; spin: number; r
 };
 
 interface Props {
+  /** The case's scene (src/lib/caseScene.ts): the opening stands on the same gradient as its card. */
+  scene?: string;
   kase: CaseDef;
   pool: { brainrot: Brainrot; weight: number }[];
   /** One drop per opened case, in the order the server rolled them. */
@@ -77,7 +79,7 @@ const isBig = (b: Brainrot, kase: CaseDef) => {
  * rarity colour (confetti for the big ones) and the win card counts its price up. Several cases at once spin one
  * compact reel each, landing one after another, and end on one card with every drop.
  */
-export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPrice, againCount, againShort, againBusy, onAgain, onDeposit, onClose, inlineHost }: Props) {
+export function CaseOpening({ scene, kase, pool, wins, demo, me, mode, again, againPrice, againCount, againShort, againBusy, onAgain, onDeposit, onClose, inlineHost }: Props) {
   // No intro any more (2026-11-08, the owner: «убери анимацию открытия, сразу открывался»): straight to the reel.
   const [phase, setPhase] = useState<Phase>(mode === 'skip' ? 'result' : 'spin');
   const [instant, setInstant] = useState(false);
@@ -216,6 +218,7 @@ export function CaseOpening({ kase, pool, wins, demo, me, mode, again, againPric
   return (
     <div
       className={cx('opening', `opening--${phase}`, `tier-${tier}`, big && 'is-big', multi && 'is-multi')}
+      data-scene={scene}
       style={timingVars}
       role="dialog"
       aria-modal="true"

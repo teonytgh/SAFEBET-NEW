@@ -65,6 +65,7 @@ const LOADERS = {
   player: () => import('./components/PlayerSheet'),
 };
 const Games = lazy(() => import('./pages/Games').then((m) => ({ default: m.Games })));
+const Leaders = lazy(() => import('./pages/Leaders').then((m) => ({ default: m.Leaders })));
 const Admin = lazy(() => LOADERS.admin().then((m) => ({ default: m.Admin })));
 const Battles = lazy(() => LOADERS.battles().then((m) => ({ default: m.Battles })));
 const Bonuses = lazy(() => LOADERS.bonuses().then((m) => ({ default: m.Bonuses })));
@@ -116,6 +117,8 @@ function Page({ route }: { route: RouteState }) {
   switch (route.name) {
     case 'games':
       return <Games />;
+    case 'leaders':
+      return <Leaders />;
     case 'home':
       return <Home />;
     case 'upgrader':
@@ -225,6 +228,11 @@ function Shell() {
   useEffect(() => {
     if (takePendingSheet() === 'deposit') openSheet('deposit');
   }, []);
+
+  // «BC Glass» (2026-11-28): every section has its own scene gradient behind the glass (glass.css, html[data-route]).
+  useEffect(() => {
+    document.documentElement.dataset.route = route.name;
+  }, [route.name]);
 
   useEffect(() => {
     window.scrollTo(0, 0);

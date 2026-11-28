@@ -1,3 +1,4 @@
+import { caseScene } from '../lib/caseScene';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Brainrot } from '../../shared/types';
 import { BrainrotCard } from '../components/BrainrotCard';
@@ -271,8 +272,9 @@ export function CasePage({ id }: { id: string }) {
   const againTotal = againKey ? 0 : round2(kase.price * againCount);
   const againShort = costless || againKey ? 0 : round2(againTotal - spendable);
 
+  const scene = caseScene(kase, catalog.sections.find((x) => x.id === kase.sectionId)?.title);
   return (
-    <section className="case-page" aria-labelledby="case-title">
+    <section className="case-page" aria-labelledby="case-title" data-scene={scene}>
       <a className="back-link" href={routeHref('home')}>
         <Icon name="chevronRight" size={18} className="back-link__icon" /> Назад
       </a>
@@ -430,6 +432,7 @@ export function CasePage({ id }: { id: string }) {
       {opening && (
         <CaseOpening
           key={opening.key}
+          scene={scene}
           kase={kase}
           pool={pool}
           wins={opening.wins}

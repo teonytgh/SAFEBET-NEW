@@ -3,6 +3,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 export const ROUTES = [
   'home',
   'games',
+  'leaders',
   'upgrader',
   'battle',
   'dice',

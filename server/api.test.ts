@@ -4931,3 +4931,23 @@ describe('twinks (2026-11-22)', () => {
     expect((await ok(TW, 'GET', '/api/twink')).twink).toBe(false);
   });
 });
+
+describe('«Лидеры недели» (2026-11-28)', () => {
+  it('ranks this week’s real stakes: demo, staff and last week stay out; the viewer sees their own place', async () => {
+    const [L1, L2, L3] = [9811, 9812, 9813];
+    for (const u of [L1, L2, L3]) await ok(u, 'GET', '/api/me');
+    const add = (u: number, stake: number, demo = false, at = new Date()) =>
+      pool.query(`INSERT INTO drops (user_id, game, result, stake_value, payout_value, demo, created_at) VALUES ($1, 'case', 'lose', $2, 0, $3, $4)`, [u, stake, demo, at]);
+    await add(L1, 900_000);
+    await add(L2, 950_000, true);
+    await add(L3, 800_000, false, new Date(Date.now() - 9 * 86_400_000));
+    await add(OWNER, 990_000);
+    const r = await ok(L1, 'GET', '/api/leaders');
+    expect(r.endsAt).toBeGreaterThan(Date.now());
+    expect(r.top[0].turnover).toBe(900_000);
+    expect(r.me).toMatchObject({ place: 1, turnover: 900_000 });
+    expect(r.top.some((l: { turnover: number }) => l.turnover === 950_000 || l.turnover === 990_000 || l.turnover === 800_000)).toBe(false);
+    const other = await ok(L3, 'GET', '/api/leaders');
+    expect(other.me.place).toBe(null);
+  });
+});
