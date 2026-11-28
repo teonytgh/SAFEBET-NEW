@@ -70,8 +70,8 @@ function audio(): AudioContext | null {
  * public/sfx/LICENSE-kenney.txt) — the owner: «поищи в инете… нормальные лёгкие звуки». Loaded once, on the first sound; until a file is there
  * (or if it fails) the old synthesised version plays instead. The upgrader's and the case reel's sounds don't use them.
  */
-type SampleName = 'click' | 'cta' | 'soft' | 'tab' | 'coin' | 'cashout' | 'error';
-const SAMPLES: SampleName[] = ['click', 'cta', 'soft', 'tab', 'coin', 'cashout', 'error'];
+type SampleName = 'click' | 'soft' | 'tab' | 'coin' | 'cashout' | 'error' | 'peg' | 'reel' | 'win' | 'bigwin' | 'lose' | 'whoosh' | 'land' | 'open' | 'reveal' | 'tick' | 'boom';
+const SAMPLES: SampleName[] = ['click', 'soft', 'tab', 'coin', 'cashout', 'error', 'peg', 'reel', 'win', 'bigwin', 'lose', 'whoosh', 'land', 'open', 'reveal', 'tick', 'boom'];
 const buffers = new Map<SampleName, AudioBuffer>();
 let samplesLoading = false;
 
@@ -216,10 +216,10 @@ export interface WindLoop {
 }
 
 export const sfx = {
-  /** UI presses make no sound (2026-11-28, the owner): kept as no-ops so the components need no change. */
-  tap: () => {},
-  press: (_kind: 'click' | 'cta' | 'soft' = 'click') => {},
-  liquid: () => {},
+  /** Presses: one very quiet, short Kenney click (2026-11-28, the owner: «звуков нет почти»). */
+  tap: () => void sample('soft', 0.35, 0.06),
+  press: (kind: 'click' | 'cta' | 'soft' = 'click') => void sample(kind === 'soft' ? 'soft' : 'click', 0.3, 0.05),
+  liquid: () => void sample('tab', 0.3, 0.04),
   /** One typed letter of Meowl's speech: a soft typewriter key (a click of filtered noise, a slightly random pitch). */
   type: () => {
     const now = performance.now();
@@ -380,6 +380,7 @@ export const sfx = {
   },
   /** Rate-limited so fast reels don't turn into a buzz. */
   tick: () => {
+    if (sample('tick', 0.25)) return;
     const now = performance.now();
     if (now - lastTick < 28) return;
     lastTick = now;
@@ -392,6 +393,7 @@ export const sfx = {
   },
   /** A win: a cold, clear bell — a shimmer, a low thump and a glassy chord that rings out. */
   win: () => {
+    if (sample('win', 0.5)) return;
     burst({ dur: 0.5, vol: 0.07, from: 7000, to: 11000, type: 'highpass' });
     tone({ freq: 110, to: 70, type: 'sine', dur: 0.25, vol: 0.16 });
     [988, 1480, 1976, 2960].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.9 - i * 0.15, vol: 0.075 - i * 0.012, delay: i * 0.05 }));
@@ -415,22 +417,26 @@ export const sfx = {
     burst({ dur: 0.5, vol: 0.05, from: 4000, to: 8000, type: 'bandpass', delay: 0.1 });
   },
   bigWin: () => {
+    if (sample('bigwin', 0.55)) return;
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.3, vol: 0.09, delay: i * 0.07 }));
     [1568, 2093].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.5, vol: 0.05, delay: 0.4 + i * 0.1 }));
   },
   /** A loss: a dull steel thud with a low, cold drop. */
   lose: () => {
+    if (sample('lose', 0.4)) return;
     burst({ dur: 0.12, vol: 0.2, from: 1400, to: 200, type: 'lowpass' });
     tone({ freq: 174, to: 82, type: 'sine', dur: 0.5, vol: 0.14 });
     tone({ freq: 1320, to: 900, type: 'sine', dur: 0.25, vol: 0.025, delay: 0.03 });
   },
-  whoosh: () => burst({ dur: 0.45, vol: 0.12, from: 400, to: 3200, type: 'bandpass' }),
+  whoosh: () => sample('whoosh', 0.35) || burst({ dur: 0.45, vol: 0.12, from: 400, to: 3200, type: 'bandpass' }),
   open: () => {
+    if (sample('open', 0.45)) return;
     burst({ dur: 0.35, vol: 0.12, from: 600, to: 4000, type: 'bandpass' });
     tone({ freq: 880, to: 1760, type: 'sine', dur: 0.35, vol: 0.05, delay: 0.1 });
   },
   /** The stop: a heavy steel clack and a short cold ring. */
   land: () => {
+    if (sample('land', 0.5)) return;
     burst({ dur: 0.05, vol: 0.28, from: 6000, to: 1500, type: 'bandpass' });
     tone({ freq: 140, to: 60, type: 'sine', dur: 0.2, vol: 0.2 });
     [1980, 2970, 4190].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.5 - i * 0.12, vol: 0.035 }));
@@ -442,6 +448,7 @@ export const sfx = {
     burst({ dur: 0.25, vol: 0.06, from: 4000, to: 900, type: 'bandpass', delay: 0.03 });
   },
   boom: () => {
+    if (sample('boom', 0.45)) return;
     burst({ dur: 0.9, vol: 0.35, from: 1800, to: 60 });
     tone({ freq: 120, to: 40, type: 'sine', dur: 0.7, vol: 0.25 });
   },
@@ -523,6 +530,7 @@ export const sfx = {
     const now = performance.now();
     if (now - lastTick < 42) return;
     lastTick = now;
+    if (sample('peg', 0.18 + (1 - Math.min(1, speed)) * 0.17, 0.08)) return;
     const calm = 1 - Math.min(1, speed);
     const jitter = 0.94 + Math.random() * 0.12;
     burst({ dur: 0.012, vol: 0.05 + calm * 0.05, from: 7200 * jitter, to: 5200 * jitter, type: 'bandpass' });
@@ -543,7 +551,8 @@ export const sfx = {
    * low-pass; `set(speed 0…1)` raises the pitch, the rattle rate and the volume with the speed, `stop()` fades it.
    */
   spinGrowl: (): WindLoop => {
-    const ac = audio();
+    // Silent since 2026-11-28 (the owner wants the light sounds only): the ticks carry the spin.
+    const ac = null as AudioContext | null;
     if (!ac) return { set: () => {}, stop: () => {} };
     const osc = ac.createOscillator();
     osc.type = 'sawtooth';
@@ -596,6 +605,7 @@ export const sfx = {
     const now = performance.now();
     if (now - lastTick < 30) return;
     lastTick = now;
+    if (sample('reel', 0.22 + (1 - Math.max(0, Math.min(1, speed))) * 0.15, 0.08)) return;
     const ac = audio();
     if (!ac) return;
     const v = Math.max(0, Math.min(1, speed));
@@ -607,6 +617,7 @@ export const sfx = {
   },
   /** The drop is revealed: the dearer, the grander. */
   reveal: (tier: 'common' | 'rare' | 'epic' | 'legendary' | 'secret') => {
+    if (sample('reveal', 0.5)) return;
     const chords: Record<string, number[]> = {
       common: [523, 659],
       rare: [523, 659, 784],

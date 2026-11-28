@@ -6,10 +6,11 @@ owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went st
 ## Palette & layout
 - **Batch 2026-11-28 (the owner: «убери везде звуки, виброотклики — бесит… кнопка Апгрейдить и Продать… открытие кейса
   как раньше, красиво… удали админ-машину… снизу Меню вместо Профиля… честную игру понятнее… лента не двигается»):**
-  presses are SILENT and vibration is OFF everywhere (`haptic()` in telegram.ts is a no-op, `sfx.tap/press/liquid` are
-  no-ops, `installPressFeedback` only warms sounds); event sounds (coin, cashout, error) are CC0 samples from Kenney's
-  «Interface Sounds» (kenney.nl, licence `public/sfx/LICENSE-kenney.txt`; click/cta/soft/tab files are there but unused;
-  `scripts/music/ui_sounds.py` is no longer the source). Upgrader win: the target clears by itself, the win card has
+  vibration is OFF everywhere (`haptic()` in telegram.ts is a no-op). Every sound is a light CC0 sample from Kenney's
+  «Interface Sounds» (kenney.nl, licence `public/sfx/LICENSE-kenney.txt`; `SAMPLES` in sound.ts): a quiet click per press
+  (then «звуков нет почти» — `installPressFeedback`), coin, cashout, error, the upgrader's peg ticks, the reel ticks, win,
+  big win, lose, whoosh, land, open, reveal, tick, boom; the synth stays only as the fallback; the upgrader/bottle
+  «гррр» loop is silent. `scripts/music/ui_sounds.py` is no longer the source. Upgrader win: the target clears by itself, the win card has
   «Апгрейдить» (the won item becomes the stake, `upgradeWon`) and «Продать · price» (`sellWon`); «Забрать» is gone. The
   quick-pick and «готовые цели» rows scroll again (`justify-self: stretch` — the stage's `justify-items: center` sized
   them to all their tiles). Bottom bar: Кейсы · Игры · Апгрейд · Бонусы · **Меню** (a button → `openMenu`). The
