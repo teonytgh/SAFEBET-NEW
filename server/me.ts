@@ -147,6 +147,8 @@ export async function buildMe(v: Viewer) {
       deposited: num(row?.deposited),
       /** Quest tickets (spent on the ticket cases). */
       tickets: num(user.tickets ?? 0),
+      /** ❄ снежинки of the winter season, whole flakes. */
+      snow: Math.floor(num(user.snow ?? 0)),
       /** The Meowl tour was done or skipped (true until its migration ran, so nobody sees a half-ready tour). */
       onboarded: user.onboarded_at === undefined ? true : user.onboarded_at !== null,
       freeCaseAt: ms(user.free_case_at),

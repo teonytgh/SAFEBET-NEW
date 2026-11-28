@@ -21,6 +21,8 @@ import { ApiError, useGate } from './api/client';
 import { catalogQuery, meQuery, queryClient, useCatalog, useMe } from './api/queries';
 import { TestStrip } from './components/TestStrip';
 import { useLiveUpdates } from './lib/live';
+import { useBlackFriday } from './lib/winter';
+import { WINTER_LOOK_UNTIL, winterThemeOn } from './lib/season';
 import { navigate, useRoute, type RouteState } from './lib/router';
 import { bindBackButton, getInitData, takePendingSheet } from './lib/telegram';
 import { useLayout } from './store/layout';
@@ -57,6 +59,7 @@ const LOADERS = {
   pass: () => import('./pages/Pass'),
   ranks: () => import('./pages/Ranks'),
   legal: () => import('./pages/Legal'),
+  winter: () => import('./pages/Winter'),
   // Sheets (2026-11-15, speed): loaded on first open and prefetched when idle, not in the first bundle.
   deposit: () => import('./components/DepositSheet'),
   settings: () => import('./components/SettingsSheet'),
@@ -64,6 +67,7 @@ const LOADERS = {
 };
 const Games = lazy(() => import('./pages/Games').then((m) => ({ default: m.Games })));
 const Leaders = lazy(() => import('./pages/Leaders').then((m) => ({ default: m.Leaders })));
+const Winter = lazy(() => LOADERS.winter().then((m) => ({ default: m.Winter })));
 const Admin = lazy(() => LOADERS.admin().then((m) => ({ default: m.Admin })));
 const Battles = lazy(() => LOADERS.battles().then((m) => ({ default: m.Battles })));
 const Bonuses = lazy(() => LOADERS.bonuses().then((m) => ({ default: m.Bonuses })));
@@ -115,6 +119,8 @@ function Page({ route }: { route: RouteState }) {
       return <Games />;
     case 'leaders':
       return <Leaders />;
+    case 'winter':
+      return <Winter />;
     case 'home':
       return <Home />;
     case 'upgrader':
@@ -225,6 +231,20 @@ function Shell() {
   useEffect(() => {
     document.documentElement.dataset.route = route.name;
   }, [route.name]);
+  // «Новогодний сезон» (2026-11-28): the winter look (winter.css) while the season runs and until 15 January — the test
+  // server shows it at once — unless Настройки → «Зимняя тема» is off on this device; the black-and-gold look while a
+  // Black Friday runs.
+  const catalog = useCatalog();
+  const bf = useBlackFriday(catalog.winter);
+  useEffect(() => {
+    const root = document.documentElement;
+    const w = catalog.winter;
+    const on = !!w && Date.now() >= w.start - 3 * 86_400_000 && Date.now() < Math.max(w.end, WINTER_LOOK_UNTIL) && winterThemeOn();
+    if (on || catalog.stage === 'test' && winterThemeOn()) root.dataset.season = 'winter';
+    else if (root.dataset.season === 'winter') delete root.dataset.season;
+    if (bf) root.dataset.bf = '';
+    else delete root.dataset.bf;
+  }, [catalog.winter, catalog.stage, bf]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -234,6 +254,11 @@ function Shell() {
 
   return (
     <>
+      <div className="snowfall" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
       <Header />
       <TestStrip />
       <AnnouncementBanner />

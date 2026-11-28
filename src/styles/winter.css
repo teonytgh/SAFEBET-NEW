@@ -1,0 +1,952 @@
+/*
+ * «Новогодний сезон» (2026-11-28, the owner: «зимнюю тему сделаем фулл передел»). Loaded after glass.css.
+ *
+ * 1. The season's own blocks (always styled): the ❄ chip, the home cards, the «Новый год» page, the black Friday strip.
+ * 2. `html[data-season='winter']` — the winter look over BC Glass: an aurora-on-ice night (cold teal and ice blue
+ *    instead of the usual navy/violet scene), frosted glass on the navigation, a garland under the header, snow caps on
+ *    the bottom bar and the case cards, ice-glass buttons, three slow snow layers (transform only, the one endless
+ *    decoration; none with reduced motion or «Облегчённые эффекты»).
+ * 3. `html[data-bf]` — Black Friday: black and gold, while a Friday runs.
+ * Every rule sits under the same id weight as glass.css so it wins without !important.
+ */
+
+:root:not(#ui):not(#gl):not(#wt) {
+  --ice: oklch(0.86 0.08 220);
+  --ice-deep: oklch(0.62 0.13 225);
+  --ice-ink: oklch(0.22 0.05 245);
+  --frost: oklch(0.97 0.015 230);
+  --aurora: oklch(0.62 0.14 175);
+  --bf-gold: oklch(0.82 0.13 85);
+  --bf-gold-deep: oklch(0.66 0.13 75);
+  --bf-ink: oklch(0.14 0.005 80);
+
+  /* ---------- ❄ chip in the header ---------- */
+  & .snow-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 10px 0 7px;
+    margin-right: 6px;
+    border-radius: 999px;
+    background: oklch(0.86 0.08 220 / 0.12);
+    border: 1px solid oklch(0.86 0.08 220 / 0.3);
+    color: var(--frost);
+    font-weight: 800;
+    font-size: 14px;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+
+  & .snow-chip img {
+    display: block;
+  }
+
+  & .snow-chip__value {
+    animation: wt-pop 0.35s var(--spring) both;
+  }
+
+  & .snow-ico {
+    display: inline-block;
+    vertical-align: -0.2em;
+  }
+
+  /* ---------- Home ---------- */
+  & .winter-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px 14px 10px;
+    margin-bottom: 12px;
+    border-radius: 22px;
+    overflow: hidden;
+    text-decoration: none;
+    color: var(--frost);
+    background:
+      radial-gradient(120% 140% at 0% 0%, oklch(0.62 0.14 175 / 0.45), transparent 60%),
+      radial-gradient(120% 120% at 100% 100%, oklch(0.55 0.14 235 / 0.55), transparent 65%),
+      oklch(0.27 0.06 235);
+    border: 1px solid oklch(0.86 0.08 220 / 0.25);
+    animation: wt-rise 0.5s var(--spring-soft) both;
+  }
+
+  & .winter-card__art {
+    flex: none;
+    width: 84px;
+    height: 84px;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 14px oklch(0 0 0 / 0.35));
+  }
+
+  & .winter-card__body {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  & .winter-card__kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ice);
+  }
+
+  & .winter-card__title {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+
+  & .winter-card__text,
+  & .winter-card__bf {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: oklch(0.9 0.03 230);
+  }
+
+  & .winter-card__bf {
+    color: var(--bf-gold);
+  }
+
+  & .bf-strip {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+    align-items: center;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border-radius: 20px;
+    color: var(--frost);
+    background:
+      linear-gradient(115deg, oklch(0.82 0.13 85 / 0.18), transparent 45%),
+      oklch(0.15 0.008 80);
+    border: 1px solid oklch(0.82 0.13 85 / 0.5);
+  }
+
+  & .bf-strip__tag,
+  & .bf-card__tag {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: var(--bf-gold);
+  }
+
+  & .bf-strip__text {
+    grid-column: 1 / -1;
+    font-size: 14px;
+  }
+
+  & .bf-strip__text b {
+    color: var(--bf-gold);
+  }
+
+  & .bf-strip__clock {
+    justify-self: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+
+  & .bf-strip__cta {
+    grid-column: 1 / -1;
+  }
+
+  & .btn--bf {
+    background: linear-gradient(180deg, var(--bf-gold), var(--bf-gold-deep));
+    color: var(--bf-ink);
+    border: 0;
+    box-shadow: inset 0 -3px 0 oklch(0 0 0 / 0.2);
+    font-weight: 800;
+  }
+
+  /* ---------- «Новый год» page ---------- */
+  & .winter-page {
+    display: grid;
+    gap: 14px;
+    padding-bottom: 24px;
+  }
+
+  & .winter-hero {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 22px 16px 18px;
+    border-radius: 26px;
+    text-align: center;
+    color: var(--frost);
+    overflow: hidden;
+    background:
+      radial-gradient(80% 70% at 50% 0%, oklch(0.62 0.14 175 / 0.5), transparent 70%),
+      radial-gradient(90% 80% at 100% 100%, oklch(0.5 0.15 255 / 0.55), transparent 70%),
+      oklch(0.24 0.055 240);
+    border: 1px solid oklch(0.86 0.08 220 / 0.22);
+  }
+
+  & .winter-hero.is-loading {
+    min-height: 260px;
+  }
+
+  & .winter-hero__art {
+    width: 132px;
+    height: 132px;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 18px oklch(0 0 0 / 0.4));
+    animation: wt-drop 0.7s var(--spring) both;
+  }
+
+  & .winter-hero__kicker {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ice);
+  }
+
+  & .winter-hero__title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  & .winter-hero__bal {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: oklch(1 0 0 / 0.08);
+    border: 1px solid oklch(1 0 0 / 0.14);
+  }
+
+  & .winter-hero__bal img {
+    align-self: center;
+  }
+
+  & .winter-hero__bal b {
+    font-size: 30px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .winter-hero__bal span {
+    font-size: 14px;
+    color: oklch(0.88 0.03 230);
+  }
+
+  & .winter-hero__clock {
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .winter-hero__note {
+    margin: 0;
+    max-width: 34ch;
+    font-size: 13px;
+    color: oklch(0.85 0.03 230);
+  }
+
+  & .w-card {
+    padding: 16px;
+    border-radius: var(--card-r, 20px);
+    background: var(--surface-1);
+    border: 1px solid oklch(1 0 0 / 0.08);
+    animation: wt-rise 0.45s var(--spring-soft) both;
+  }
+
+  & .w-card + .w-card {
+    animation-delay: 40ms;
+  }
+
+  & .w-card__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  & .w-card__title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  & .w-card__row .w-card__title {
+    margin: 0;
+  }
+
+  & .w-card > .w-card__title {
+    margin-bottom: 12px;
+  }
+
+  & .w-card__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 800;
+    color: var(--ice);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .w-how,
+  & .w-earn {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  & .w-earn li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Streak: seven steps, the 7th a gift */
+  & .w-streak__len {
+    font-weight: 800;
+    color: oklch(0.82 0.15 60);
+  }
+
+  & .w-streak__steps {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+  }
+
+  & .w-step {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 8px 2px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid oklch(1 0 0 / 0.06);
+    font-variant-numeric: tabular-nums;
+    transition: background 0.3s var(--ease-ios), transform 0.3s var(--spring);
+  }
+
+  & .w-step__day {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  & .w-step__r {
+    font-size: 11px;
+    color: var(--text-dim, oklch(0.75 0.02 250));
+  }
+
+  & .w-step.is-got {
+    background: oklch(0.62 0.13 225 / 0.35);
+    border-color: oklch(0.86 0.08 220 / 0.45);
+  }
+
+  & .w-step.is-got .w-step__r {
+    color: var(--frost);
+  }
+
+  & .w-step.is-now {
+    background: var(--accent);
+    color: var(--accent-ink);
+    transform: translateY(-3px);
+  }
+
+  & .w-step.is-now .w-step__r {
+    color: var(--accent-ink);
+  }
+
+  & .w-step.is-big:not(.is-now):not(.is-got) {
+    background: oklch(0.82 0.13 85 / 0.16);
+    border-color: oklch(0.82 0.13 85 / 0.45);
+  }
+
+  & .w-streak__cta {
+    display: grid;
+    gap: 8px;
+  }
+
+  /* Calendar */
+  & .w-today {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    background: oklch(0.62 0.13 225 / 0.16);
+    font-size: 14px;
+  }
+
+  & .w-today small {
+    color: var(--text-dim, oklch(0.75 0.02 250));
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .w-bar {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background: oklch(1 0 0 / 0.08);
+    overflow: hidden;
+  }
+
+  & .w-bar i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--ice-deep), var(--ice));
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+    transition: transform 0.6s var(--ease-ios);
+  }
+
+  & .w-cal {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & .w-cell button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 16px;
+    background: var(--surface-2);
+    border: 1px solid oklch(1 0 0 / 0.07);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.25s var(--spring), background 0.3s var(--ease-ios);
+  }
+
+  & .w-cell button:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  & .w-cell button:disabled {
+    cursor: default;
+  }
+
+  & .w-cell__day {
+    position: absolute;
+    top: 5px;
+    left: 7px;
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .w-cell__gift {
+    width: 62%;
+    height: auto;
+    margin-top: 6px;
+  }
+
+  & .w-cell__got {
+    display: grid;
+    place-items: center;
+    margin-top: 6px;
+  }
+
+  & .w-cell__cost {
+    position: absolute;
+    bottom: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--ice);
+  }
+
+  & .w-cell.is-locked button {
+    opacity: 0.5;
+  }
+
+  & .w-cell.is-locked .w-cell__gift {
+    filter: grayscale(0.7);
+  }
+
+  & .w-cell.is-opened button {
+    background: oklch(0.62 0.13 225 / 0.22);
+    border-color: oklch(0.86 0.08 220 / 0.35);
+  }
+
+  & .w-cell.is-missed button {
+    background: oklch(1 0 0 / 0.03);
+    border-style: dashed;
+  }
+
+  & .w-cell.is-missed .w-cell__gift {
+    opacity: 0.55;
+  }
+
+  & .w-cell.is-today button {
+    background: oklch(0.86 0.08 220 / 0.16);
+    border-color: var(--ice);
+    box-shadow: 0 0 0 2px oklch(0.86 0.08 220 / 0.35);
+  }
+
+  & .w-cell.is-ready button {
+    background: var(--accent);
+    color: var(--accent-ink);
+    animation: wt-nudge 0.9s var(--spring) 0.2s 2 both;
+  }
+
+  & .w-cell.is-count button {
+    background: oklch(0.82 0.13 85 / 0.1);
+  }
+
+  & .w-cell.is-25 button {
+    border-color: oklch(0.82 0.13 85 / 0.6);
+  }
+
+  & .w-super {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: oklch(0.82 0.13 85 / 0.12);
+    font-size: 13px;
+  }
+
+  & .w-super img {
+    object-fit: contain;
+  }
+
+  /* Shop */
+  & .w-shop {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & .w-item {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 4px;
+    padding: 12px 10px;
+    border-radius: 18px;
+    text-align: center;
+    background: radial-gradient(90% 70% at 50% 0%, oklch(0.62 0.13 225 / 0.28), transparent 70%), var(--surface-2);
+    border: 1px solid oklch(1 0 0 / 0.07);
+  }
+
+  & .w-item__art {
+    width: 84px;
+    height: 84px;
+    object-fit: contain;
+  }
+
+  & .w-item__name {
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  & .w-item__text {
+    font-size: 12px;
+    color: var(--text-dim, oklch(0.75 0.02 250));
+    min-height: 2.4em;
+  }
+
+  & .w-item {
+    min-width: 0;
+  }
+
+  & .w-item__buy {
+    min-width: 0;
+    max-width: 100%;
+    padding-inline: 8px;
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .w-item__open {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ice);
+    text-decoration: none;
+    padding: 6px;
+  }
+
+  /* Raffle */
+  & .w-raffle__me {
+    margin: 0 0 10px;
+    font-size: 14px;
+  }
+
+  & .w-prizes,
+  & .w-winners {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & .w-prizes li {
+    display: grid;
+    grid-template-columns: 26px 44px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    font-size: 14px;
+  }
+
+  & .w-prizes img {
+    object-fit: contain;
+  }
+
+  & .w-prizes__place {
+    font-weight: 800;
+    color: var(--bf-gold);
+  }
+
+  & .w-prizes__price {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .w-winners {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+
+  /* Black Friday card on the page */
+  & .bf-card {
+    padding: 16px;
+    border-radius: 22px;
+    color: var(--frost);
+    background:
+      linear-gradient(120deg, oklch(0.82 0.13 85 / 0.14), transparent 50%),
+      oklch(0.16 0.008 80);
+    border: 1px solid oklch(0.82 0.13 85 / 0.35);
+  }
+
+  & .bf-card.is-live {
+    border-color: oklch(0.82 0.13 85 / 0.8);
+  }
+
+  & .bf-card__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  & .bf-card__clock {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: oklch(0.88 0.02 80);
+    text-transform: capitalize;
+  }
+
+  & .bf-card__title {
+    margin: 8px 0 10px;
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  & .bf-card__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  & .bf-card__list b {
+    color: var(--bf-gold);
+  }
+
+  & .bf-card__list em {
+    font-style: normal;
+    color: oklch(0.75 0.02 80);
+  }
+
+  & .bf-card__cta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  /* Menu row */
+  & .menu__winter {
+    background:
+      radial-gradient(120% 140% at 0% 0%, oklch(0.62 0.14 175 / 0.4), transparent 60%),
+      oklch(0.3 0.07 235);
+  }
+
+  & .menu__winter img {
+    flex: none;
+  }
+
+  /* ---------- Snowfall layers (the component is always there; it shows only in the winter look) ---------- */
+  & .snowfall {
+    display: none;
+  }
+
+  /* ======================================================================
+     The winter look
+     ====================================================================== */
+  &[data-season='winter'] {
+    --scene-a: oklch(0.55 0.13 190 / 0.42);
+    --scene-b: oklch(0.45 0.14 240 / 0.45);
+    --glass-fill: oklch(0.3 0.05 230 / 0.5);
+    --glass-fill-strong: oklch(0.27 0.05 232 / 0.75);
+    --glass-edge: oklch(0.92 0.04 220 / 0.22);
+    --glass-hi: oklch(1 0 0 / 0.3);
+    --bg: oklch(0.2 0.04 240);
+    --bg-deep: oklch(0.16 0.035 245);
+  }
+
+  /* Every section keeps its own hue, cooled and with an aurora band. */
+  &[data-season='winter'][data-route='upgrader'] {
+    --scene-a: oklch(0.52 0.13 200 / 0.42);
+    --scene-b: oklch(0.42 0.15 265 / 0.4);
+  }
+
+  &[data-season='winter'][data-route='bonuses'],
+  &[data-season='winter'][data-route='winter'] {
+    --scene-a: oklch(0.6 0.13 175 / 0.4);
+    --scene-b: oklch(0.45 0.13 230 / 0.45);
+  }
+
+  &[data-season='winter'] body::before {
+    background:
+      radial-gradient(70% 30% at 30% -4%, oklch(0.7 0.14 170 / 0.35), transparent 70%),
+      radial-gradient(90% 55% at 15% -5%, var(--scene-a), transparent 70%),
+      radial-gradient(80% 50% at 100% 30%, var(--scene-b), transparent 70%),
+      radial-gradient(120% 40% at 50% 110%, oklch(0.85 0.05 225 / 0.14), transparent 70%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 70%);
+  }
+
+  /* A frosted rim and a garland under the header */
+  &[data-season='winter'] .topbar {
+    border-bottom-color: oklch(0.95 0.03 220 / 0.35);
+  }
+
+  &[data-season='winter'] .topbar::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -14px;
+    height: 18px;
+    background: url('/winter/garland.svg') repeat-x center / auto 100%;
+    pointer-events: none;
+    opacity: 0.95;
+  }
+
+  /* Snow on the floating bar and the round «Меню» */
+  &[data-season='winter'] .gnav__bar,
+  &[data-season='winter'] .gnav__menu {
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.35),
+      0 10px 30px oklch(0.1 0.04 240 / 0.45);
+  }
+
+  &[data-season='winter'] .gnav__bar::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: -5px;
+    height: 9px;
+    background: url('/winter/snowcap.svg') repeat-x center / auto 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* Cards: a cap of snow along the top edge, a cool lit rim */
+  &[data-season='winter'] .case-card {
+    border-color: oklch(0.9 0.05 220 / 0.22);
+  }
+
+  &[data-season='winter'] .case-card::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 0;
+    height: 12px;
+    background: url('/winter/snowcap.svg') repeat-x top center / auto 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Ice-glass buttons: the accent stays, with frost on the top edge */
+  &[data-season='winter'] .btn--primary:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.55),
+      inset 0 -4px 0 oklch(0 0 0 / 0.16);
+  }
+
+  &[data-season='winter'] .balance-chip {
+    border-color: oklch(0.9 0.05 220 / 0.32);
+  }
+
+  &[data-season='winter'] .snowfall {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  &[data-season='winter'] .snowfall i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -400px;
+    height: calc(100% + 800px);
+    background-repeat: repeat;
+    will-change: transform;
+  }
+
+  &[data-season='winter'] .snowfall i:nth-child(1) {
+    background-image: url('/winter/snow-far.svg');
+    background-size: 300px 300px;
+    opacity: 0.5;
+    animation: wt-snow 26s linear infinite;
+  }
+
+  &[data-season='winter'] .snowfall i:nth-child(2) {
+    background-image: url('/winter/snow-mid.svg');
+    background-size: 360px 360px;
+    opacity: 0.6;
+    animation: wt-snow-mid 18s linear infinite;
+  }
+
+  &[data-season='winter'] .snowfall i:nth-child(3) {
+    background-image: url('/winter/snow-near.svg');
+    background-size: 400px 400px;
+    opacity: 0.75;
+    animation: wt-snow-near 12s linear infinite;
+  }
+
+  &[data-season='winter'][data-lite] .snowfall i:nth-child(n + 2) {
+    display: none;
+  }
+
+  /* ======================================================================
+     Black Friday: black and gold while a Friday runs
+     ====================================================================== */
+  &[data-bf] {
+    --scene-a: oklch(0.55 0.11 85 / 0.28);
+    --scene-b: oklch(0.3 0.02 80 / 0.4);
+    --bg: oklch(0.15 0.006 80);
+    --bg-deep: oklch(0.11 0.004 80);
+    --glass-fill: oklch(0.18 0.01 80 / 0.6);
+    --glass-fill-strong: oklch(0.16 0.01 80 / 0.8);
+    --glass-edge: oklch(0.82 0.13 85 / 0.3);
+  }
+
+  &[data-bf] .topbar {
+    border-bottom-color: oklch(0.82 0.13 85 / 0.45);
+  }
+
+  &[data-bf] .gnav__drop {
+    background: linear-gradient(180deg, oklch(0.82 0.13 85 / 0.35), oklch(0.66 0.13 75 / 0.25));
+  }
+}
+
+@keyframes wt-snow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-40px, 300px, 0);
+  }
+}
+
+@keyframes wt-snow-mid {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(40px, 360px, 0);
+  }
+}
+
+@keyframes wt-snow-near {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-30px, 400px, 0);
+  }
+}
+
+@keyframes wt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes wt-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.9);
+  }
+}
+
+@keyframes wt-pop {
+  from {
+    transform: scale(0.7);
+  }
+}
+
+@keyframes wt-nudge {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#ui):not(#gl):not(#wt) .snowfall {
+    display: none !important;
+  }
+
+  :root:not(#ui):not(#gl):not(#wt) :is(.winter-card, .winter-hero__art, .w-card, .w-cell.is-ready button, .snow-chip__value) {
+    animation: none;
+  }
+}

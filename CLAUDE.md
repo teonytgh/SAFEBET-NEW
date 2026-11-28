@@ -4,6 +4,42 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **«Новогодний сезон» (2026-11-28, the owner: «бонусная монета… адвент… как 7 дней… чёрная пятница каждую пятницу —
+  включать/выключать/переносить в админке… зимнюю тему фулл передел… в тесте всё заранее запускать»; refused by him:
+  ёлка игроков, команды, зимний час, щелчки/удачи/тако по датам, скидки на кейсы в пятницу).** Rules `shared/winter.ts`,
+  server `server/winter.ts`, Worker migration `winter` (= `20261229100000_winter.sql`), page `#/winter`
+  (`src/pages/Winter.tsx`), admin «Новый год» (`WinterAdmin.tsx`, owners), look `src/styles/winter.css`, art
+  `scripts/blender/winter_art.py` → `public/winter/*.webp`. Season = setting `winter` {start, end, bf, bfw, rafflePrizes,
+  adventPrize}: production 1 Dec → 1 Jan MSK; the TEST server moves its start to 28 Nov once (`testStart`) so everything
+  can be tried early; owners change the dates in the admin.
+  - ❄ Снежинки = `users.snow` (NUMERIC, ≥ 0; the app shows whole flakes, `me.user.snow`, the header `SnowChip` → #/winter).
+    Stakes: the `drops_snow` trigger (real, non-demo, in season) — 1 per 10 B in case/battle/upgrade/fuse/dice, 1 per 20 B
+    elsewhere, × `bf.snowMult` (3) inside a Black Friday window. Deposits: `winterDeposit` (Stars, crypto, brainrots —
+    called next to `payFirstDepositBonus`) 1 per 10 B once per payment ref; a done withdrawal takes its value back
+    (`winterWithdraw`, never below 0). Friends: +50 when a friend plays 300 B in the season's 12 % games (tick, every 5 min).
+    Every once-only credit/spend is a `winter_log` row (user, kind, ref). Spent only in the shop; worthless after the season.
+  - 7-day streak (`POST /api/winter/streak`): needs a deposit ever; 5/5/10/10/15/20/40 ❄, the 7th also a «Снежок» key if the
+    last 7 days saw ≥ 100 B staked; one «заморозка» a season for 30 ❄ saves one missed day.
+  - Calendar (`POST /api/winter/cells/:day`): 1–25 advent (❄, tickets, winter case keys, the 25th = title «Снеговик» + 60 ❄),
+    26–30 countdown (60…100 ❄); today's cell opens after 30 B (countdown 100…300 B) of real stakes that day; a passed advent
+    cell opens for 20 ❄. Super prize (admin) drawn among those who opened all 25, after the 25th (`winter_winners` 'advent').
+  - «Зимняя лавка» (`POST /api/winter/shop`): keys of «Снежок» 150 / «Ёлка» 400 / «Подарок Санты» 1000 ❄ (cases `winter-*`,
+    `bonus = 'winter'`, open only with a key → `winter_key`; contents picked by price, hand-set chances, ≈ 0.12 B a flake),
+    raffle tickets 100 ❄ (×1…10), title «Снежный король» 500 ❄. Raffle drawn at the season's end, one chance per ticket,
+    staff out, prizes from the admin (`winter_winners` 'raffle', bot message).
+  - Black Friday EVERY Friday 00:00–24:00 MSK (windows `bfw`, 8 weeks ahead, recomputed by the tick and on every admin
+    save; the trigger and the app read them): +25 % (cap 250 B, wagered, once per Friday on the first deposit; never
+    staff/twinks), ×3 ❄, the «Чёрный кейс» (`black-friday`, paid 199 B, ≈ 75 % RTP, `bonus = 'black'` → `bf_closed`
+    outside a Friday, its own theme shown first on home only then; never in battles), a Friday deposit race when the admin
+    set prizes (a giveaway created once per window). Owners: on/off, %, cap, ×, skip / move any Friday, «Запустить сейчас
+    на N ч», «Остановить» (`POST /api/admin/winter {action}`), logged `winter_*`. Look: `html[data-bf]` black + gold.
+  - Winter look (`html[data-season='winter']`, App.tsx): from 3 days before the season until 15 Jan (`WINTER_LOOK_UNTIL`),
+    on the test server at once, unless Настройки → «Зимняя тема» is off on the device (`brainrotcrash:winter`). Aurora-on-ice
+    scenes per section, frosted nav with a snow cap, a garland under the header, snow caps on case cards, three slow snow
+    layers (`.snowfall`, transform only — the one endless decoration; one layer under data-lite, none with reduced motion).
+    Home + «Бонусы»: `WinterBanner` (BF strip, season card). Menu: «Новый год» row. «Что нового» = `winter-2026-12`.
+  - Tests: the suite switches Black Friday off in `beforeAll` (it may run on a Friday); `Новогодний сезон` covers it all.
+
 - **Batch 2026-11-28 evening (the owner: «звуки обычные, простые, клик везде… апгрейдер лагает, будто каждую проверяет —
   легко крутящий… убери сундуки семми… ракета 🚀 — анимированная json в ракетке… систему достижений удали… оповещения о
   фри кейсе короче… скрой инфо о звёздах в админке… звуки всех режимов поменяй»):**

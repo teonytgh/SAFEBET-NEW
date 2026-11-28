@@ -16,6 +16,7 @@ import { OPEN_COUNTS } from '../../shared/cases';
 import { round2 } from '../../shared/money';
 import { cx, formatCoins, formatCountdown, plural } from '../lib/format';
 import { routeHref } from '../lib/router';
+import { bfActive } from '../lib/winter';
 import { sfx } from '../lib/sound';
 import { tierOf } from '../lib/tier';
 import { luckIcon } from '../lib/luck';
@@ -161,6 +162,9 @@ export function CasePage({ id }: { id: string }) {
   const free = kase.kind === 'free';
   const nick = kase.bonus === 'nick';
   const referral = kase.bonus === 'referral';
+  // «Новогодний сезон»: winter cases open with keys (the shop, the calendar); the black case on a Black Friday only.
+  const winterCase = kase.bonus === 'winter';
+  const blackClosed = kase.bonus === 'black' && !bfActive(catalog.winter);
   const costless = kase.kind !== 'paid';
   // Ticket cases cost quest tickets, never coins.
   const ticketPrice = kase.kind === 'tickets' ? (kase.ticketPrice ?? 0) : 0;
@@ -359,7 +363,15 @@ export function CasePage({ id }: { id: string }) {
           </button>
         </p>
       )}
-      {referral && keys === 0 ? (
+      {winterCase && keys === 0 ? (
+        <a className="btn btn--primary btn--lg btn--block" href={routeHref('winter')}>
+          ❄ Купить ключ в Зимней лавке
+        </a>
+      ) : winterCase ? null : blackClosed ? (
+        <button type="button" className="btn btn--lg btn--block" disabled>
+          🖤 Только в Чёрную пятницу
+        </button>
+      ) : referral && keys === 0 ? (
         <a className="btn btn--primary btn--lg btn--block" href={routeHref('referrals')}>
           <Icon name="users" size={20} /> Пригласить друга
         </a>
@@ -411,6 +423,8 @@ export function CasePage({ id }: { id: string }) {
               : 'Бесплатный кейс можно открывать раз в 12 часов'
             : nick
               ? 'Кейс за ник открывается раз в 12 часов'
+              : winterCase
+                ? 'Ключи — в Зимней лавке за снежинки, в календаре и за серию входов'
               : referral
                 ? 'Один раз на аккаунт: когда приходишь по ссылке друга или когда к тебе приходит первый друг'
                 : ticketPrice

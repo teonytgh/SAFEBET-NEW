@@ -1,3 +1,5 @@
+import { WinterBanner } from '../components/WinterBanner';
+import { bfWindow } from '../lib/winter';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { CaseArt } from '../components/CaseArt';
@@ -50,6 +52,7 @@ export function Bonuses() {
         <p className="bonuses__lead">Бесплатные кейсы, кэшбэк и награды за друзей — всё в одном месте.</p>
       </header>
       <StartPath freeCase={catalog.cases.find((c) => c.kind === 'free')} />
+      <WinterBanner bf={bfWindow(catalog.winter)} snow={me.user.snow} />
       {/* «Почта» lives here since 2026-11-16 (the owner: «почту с меню и возле профиля убери, поставь в бонусы»). */}
       <a className={cx('bonus-alert bonus-alert--mail', mailHot && 'is-hot')} href={routeHref('mail')}>
         <span className="bonus-alert__icon" aria-hidden="true">

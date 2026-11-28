@@ -11,6 +11,7 @@ import type { RitualView } from '../../shared/ritual';
 import { unpackBrainrots, type PackedMutants } from '../../shared/mutations';
 import { ApiError, api } from './client';
 import { liveSocketOpen } from '../lib/socketState';
+import type { WinterCatalog } from '../lib/winter';
 
 export type { Me };
 
@@ -44,6 +45,8 @@ export interface CatalogResponse {
   mailAll?: number | null;
   /** «test» on the test server (server/stage.ts). */
   stage?: 'test' | null;
+  /** «Новогодний сезон» (2026-11-28): the season's dates and the Black Friday windows. */
+  winter?: WinterCatalog;
   /** Early-access games open here (server/stage.ts EARLY_GAMES). */
   gamesLive?: string[];
   liveMedia?: { platform: 'youtube' | 'twitch' | 'tiktok'; channel: string; url: string; title: string | null; avatar: string | null }[];

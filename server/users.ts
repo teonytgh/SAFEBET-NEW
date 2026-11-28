@@ -39,6 +39,8 @@ export interface UserRow {
   ref_percent: string | null;
   /** Iteration 32 (absent until its migration ran): quest tickets and the Meowl tour (done or skipped). */
   tickets?: number;
+  /** «Новогодний сезон» (2026-11-28): ❄ снежинки (NUMERIC: two decimals). */
+  snow?: string | number;
   onboarded_at?: string | null;
   /** The achievement title worn next to the name (shared/achievements.ts). */
   ach_title?: string | null;

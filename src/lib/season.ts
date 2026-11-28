@@ -2,8 +2,17 @@
 export const season = (): string | undefined => (typeof document === 'undefined' ? undefined : document.documentElement.dataset.season);
 export const autumnSeason = () => season() === 'autumn';
 export const winterSeason = () => season() === 'winter';
-/** The winter window (index.html): the «Зимняя тема» switch shows while it lasts. */
-export const winterWindow = () => Date.now() < Date.UTC(2027, 0, 14, 21);
+/** The winter look lasts until 15 January 00:00 MSK; the «Зимняя тема» switch shows while it lasts. */
+export const WINTER_LOOK_UNTIL = Date.UTC(2027, 0, 14, 21);
+export const winterWindow = () => Date.now() < WINTER_LOOK_UNTIL;
+/** Настройки → «Зимняя тема» (device-local, on unless switched off). */
+export function winterThemeOn() {
+  try {
+    return localStorage.getItem('brainrotcrash:winter') !== 'off';
+  } catch {
+    return true;
+  }
+}
 export function setWinterTheme(on: boolean) {
   try {
     localStorage.setItem('brainrotcrash:winter', on ? 'on' : 'off');

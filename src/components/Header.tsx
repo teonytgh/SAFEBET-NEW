@@ -6,7 +6,8 @@ import { DemoIcon } from './DemoTag';
 import { useEffect, useState } from 'react';
 import { useLayout } from '../store/layout';
 import { fullscreenApi } from '../lib/telegram';
-import { act, setMe, useMe } from '../api/queries';
+import { act, setMe, useCatalog, useMe } from '../api/queries';
+import { seasonOn } from '../lib/winter';
 import { errorMessage } from '../api/client';
 import { toast } from '../store/toast';
 import { cx, formatCoins, formatCompactCoins } from '../lib/format';
@@ -30,6 +31,7 @@ export function Header() {
           <Logo />
         </a>
         <span className="topbar__space" />
+        <SnowChip snow={user.snow} />
         <button
           type="button"
           className={cx('balance-chip', !user.deposited && 'balance-chip--cta', demoMode && 'balance-chip--demo')}
@@ -67,6 +69,19 @@ export function Header() {
         </div>
       )}
     </header>
+  );
+}
+
+/** ❄ of the winter season (2026-11-28): shown while it runs (and on the test server early) → the «Новый год» page. */
+function SnowChip({ snow }: { snow: number }) {
+  const catalog = useCatalog();
+  const w = catalog.winter;
+  if (!w || !(seasonOn(w) || (catalog.stage === 'test' && Date.now() < w.end))) return null;
+  return (
+    <a href={routeHref('winter')} className="snow-chip" aria-label={`Снежинки: ${formatCoins(snow)}. Новый год`}>
+      <img src="/winter/snow.webp" alt="" width={18} height={18} />
+      <span key={snow} className="snow-chip__value">{formatCompactCoins(snow)}</span>
+    </a>
   );
 }
 

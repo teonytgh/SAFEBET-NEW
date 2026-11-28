@@ -4,6 +4,7 @@ export const ROUTES = [
   'home',
   'games',
   'leaders',
+  'winter',
   'upgrader',
   'battle',
   'dice',

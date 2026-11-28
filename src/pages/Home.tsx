@@ -13,6 +13,8 @@ import { GIVEAWAY_KIND_NAMES, type GiveawayCard } from '../../shared/giveaways';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { PROMO_WINDOW_MS } from '../../shared/promo';
 import { routeHref } from '../lib/router';
+import { useBlackFriday } from '../lib/winter';
+import { WinterBanner } from '../components/WinterBanner';
 import { timeLeft } from '../lib/halloween';
 import { Countdown, useNow, useReached } from '../lib/useNow';
 import { luckIcon } from '../lib/luck';
@@ -88,14 +90,19 @@ export function Home() {
   const freeCase = catalog.cases.find((c) => c.kind === 'free');
   const query = search.trim().toLowerCase();
   // Ticket cases sit in their own theme («Бесплатные») next to the paid ones.
-  const paid = catalog.cases.filter((c) => (c.kind === 'paid' || c.kind === 'tickets') && (!query || c.name.toLowerCase().includes(query)));
+  const bf = useBlackFriday(catalog.winter);
+  const paid = catalog.cases.filter(
+    (c) => (c.kind === 'paid' || c.kind === 'tickets') && (c.bonus !== 'black' || !!bf) && (!query || c.name.toLowerCase().includes(query)),
+  );
   // One block per theme (admin «Темы»); cases without one go to the first theme.
   const sections = catalog.sections.length ? catalog.sections : [{ id: -1, title: 'Кейсы', sort: 0 }];
-  const groups = sections
-    .map((s, i) => ({
+  // On a Black Friday its own theme («Чёрная пятница», the black case) goes first.
+  const ordered = bf ? [...sections].sort((a, b) => Number(b.title === 'Чёрная пятница') - Number(a.title === 'Чёрная пятница')) : sections;
+  const groups = ordered
+    .map((s) => ({
       key: String(s.id),
       title: s.title,
-      cases: paid.filter((c) => c.sectionId === s.id || (i === 0 && !sections.some((x) => x.id === c.sectionId))),
+      cases: paid.filter((c) => c.sectionId === s.id || (s.id === sections[0]!.id && !sections.some((x) => x.id === c.sectionId))),
     }))
     .filter((g) => g.cases.length);
   const shown = theme === 'all' || query ? groups : groups.filter((g) => g.key === theme);
@@ -121,6 +128,7 @@ export function Home() {
   useOnscreen(casesRef, [shown.map((g) => g.key).join(), search]);
   return (
     <div className="home">
+      <WinterBanner bf={bf} snow={me.user.snow} />
       {luck && luckOn && (
         <div className={cx('luck-banner', `luck-banner--x${luck.x}`)} role="status">
           <img src={luckIcon(luck.x)} alt="" />

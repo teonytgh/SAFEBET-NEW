@@ -163,6 +163,15 @@ function MenuContent() {
         ))}
       </nav>
 
+      <a href={routeHref('winter')} className="menu__bonus menu__winter" aria-current={here('winter')} onClick={closeMenu}>
+        <img src="/winter/snow.webp" alt="" width={36} height={36} />
+        <span>
+          <b>Новый год</b>
+          <small>Снежинки, адвент-календарь, Зимняя лавка, Чёрная пятница</small>
+        </span>
+        <Glyph name="chevron" size={18} flat />
+      </a>
+
       <a href={routeHref('bonuses')} className="menu__bonus" aria-current={here('bonuses')} onClick={closeMenu}>
         <Glyph name="bonus" size={36} />
         <span>

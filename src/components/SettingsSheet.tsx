@@ -13,6 +13,7 @@ import { closeSheet, openSheet, useUi } from '../store/ui';
 import { routeHref } from '../lib/router';
 import { STREAMER_PARTS, setStreamer, useStreamer, type BlurLevel } from '../store/streamer';
 import { liteChoice, liteOn, setLite, weakDevice } from '../lib/look';
+import { setWinterTheme, winterThemeOn, winterWindow } from '../lib/season';
 import { FAIR_GAMES_PER_PAIR, CLIENT_SEED_MAX, fairMessage, rollFromHex } from '../../shared/fair';
 import { toast } from '../store/toast';
 
@@ -161,6 +162,16 @@ function LiteCard() {
   );
 }
 
+/** «Зимняя тема» (2026-11-28): the winter look on this device until 15 January; off brings the usual look back. */
+function WinterCard() {
+  if (!winterWindow()) return null;
+  return (
+    <Card title="Зимняя тема" text="Снег, гирлянда и зимние цвета. Выключи — вернётся обычный вид (на этом устройстве)">
+      <Switch on={winterThemeOn()} label="Зимняя тема" onChange={(v) => setWinterTheme(v)} />
+    </Card>
+  );
+}
+
 export function SettingsSheet() {
   const { sheet } = useUi();
   const [sound, setSound] = useState(() => !isMuted());
@@ -187,6 +198,7 @@ export function SettingsSheet() {
         <StreamerCard />
         <HideStatsCard />
         <LiteCard />
+        <WinterCard />
         <Card title="Язык · Мова" text="Українська — головні екрани; решта поки російською" wide>
           <Segmented value={getLang()} label="Язык" options={[{ id: 'ru' as const, label: 'Русский' }, { id: 'uk' as const, label: 'Українська' }]} onChange={(l) => l !== getLang() && setLang(l)} />
         </Card>
