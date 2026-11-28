@@ -1,3 +1,4 @@
+import { blackFridayNow } from './winter';
 import { fairRoll, fixedRng } from './fair';
 import { MAX_OPEN_COUNT, OPEN_COUNTS, pickWeighted } from '../shared/cases';
 import { DICE_COLORS, countMatches, diceMultiplier, rollDice, type DiceColorId } from '../shared/dice';
@@ -212,6 +213,9 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
         throw bad('no_tickets', `Не хватает ${short} тикетов — их дают за задания`, { short });
       }
       paid = 0;
+    } else if (table.bonus === 'winter') {
+      // «Новогодний сезон»: winter cases open with keys only (the shop, the calendar, the streak).
+      throw bad('winter_key', 'Этот кейс открывается ключом — его дают в Зимней лавке за снежинки и в календаре');
     } else if (table.bonus === 'referral') {
       throw bad('need_invite', 'Реферальный кейс даётся один раз на аккаунт: за вход по ссылке друга или за первого друга по твоей ссылке');
     } else if (table.bonus === 'nick') {
@@ -229,6 +233,8 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
       await c.query('UPDATE users SET free_case_at = now() WHERE id = $1', [v.id]);
       paid = 0;
     } else {
+      // The black case: on a Black Friday only.
+      if (table.bonus === 'black' && !(await blackFridayNow(c))) throw bad('bf_closed', 'Чёрный кейс открывается только в Чёрную пятницу');
       ({ demo } = await spendCoins(c, v.id, round2(table.price * count)));
     }
     const drops: { brainrotId: string; itemId: number | null; coins: number }[] = [];

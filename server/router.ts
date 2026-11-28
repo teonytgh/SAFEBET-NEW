@@ -2,6 +2,7 @@ import { TWINK_MESSAGE, clearTwink, isTwink, rememberIp, twinkInfo } from './twi
 import { assertPin, clientIp, deviceToken, pinSettings, pinStatus, recoverPin, resetPin, setPin, setPinIps, setPinWord, verifyPin } from './pin';
 import * as fair from './fair';
 import { leaders } from './leaders';
+import * as winter from './winter';
 import { setPrivacy } from './players';
 import * as league from './mediaLeague';
 import { deleteCaseConfig, listCaseConfigs, loadCaseConfig, saveCaseConfig } from './caseConfigs';
@@ -94,10 +95,11 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, mailAll, prod, gamesLive] = await Promise.all([
+        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, mailAll, prod, gamesLive, winterView] = await Promise.all([
           getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), mail.latestLetterToAll(),
           stage.isTestStage() ? stage.prodLive() : Promise.resolve(null),
           stage.liveGames(),
+          winter.winterCatalog(),
         ]);
         const topDrop = (prod?.topDrop as typeof ownTop | undefined) ?? ownTop;
         // Mutated copies go in short form (~1 800 rows → a few KB); the app expands them (shared/mutations.ts).
@@ -129,6 +131,8 @@ const routes: Route[] = [
           mailAll,
           // Тест-сервер (2026-11-13): the app shows the «ТЕСТ-СЕРВЕР» strip and production's LIVE.
           stage: stage.isTestStage() ? 'test' : null,
+          // «Новогодний сезон» (2026-11-28): the season's dates and the Black Friday windows (look, black case, banner).
+          winter: winterView,
           // Games in early access that are open on production (setting `games_live`); the test server opens them all.
           gamesLive: stage.isTestStage() ? [...stage.EARLY_GAMES] : gamesLive,
         };
@@ -201,6 +205,12 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/ranks', access: 'user', handler: ({ v }) => rankState(v) },
   { method: 'POST', path: '/api/ranks/:level/claim', access: 'user', withMe: true, handler: ({ v, params }) => claimRankGift(v, params.level) },
   { method: 'GET', path: '/api/quests', access: 'user', handler: ({ v }) => questsState(v) },
+  { method: 'GET', path: '/api/winter', access: 'user', handler: ({ v }) => winter.winterState(v) },
+  { method: 'POST', path: '/api/winter/streak', access: 'user', withMe: true, handler: ({ v, body }) => winter.claimStreak(v, body) },
+  { method: 'POST', path: '/api/winter/cells/:day', access: 'user', withMe: true, handler: ({ v, params }) => winter.openCell(v, params.day!) },
+  { method: 'POST', path: '/api/winter/shop', access: 'user', withMe: true, handler: ({ v, body }) => winter.buy(v, body) },
+  { method: 'GET', path: '/api/admin/winter', access: 'admin', handler: ({ v }) => winter.adminWinter(v) },
+  { method: 'POST', path: '/api/admin/winter', access: 'admin', handler: ({ v, body }) => winter.setWinter(v, body) },
   { method: 'GET', path: '/api/leaders', access: 'user', handler: ({ v }) => leaders(v) },
   { method: 'GET', path: '/api/fair', access: 'user', handler: ({ v }) => fair.fairState(v) },
   { method: 'POST', path: '/api/fair/rotate', access: 'user', handler: ({ v, body }) => fair.rotateFair(v, body) },

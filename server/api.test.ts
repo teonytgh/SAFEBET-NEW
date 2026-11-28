@@ -24,6 +24,8 @@ import { activeBrainrots, allBrainrots } from './catalog';
 import { MUTATIONS, autoMutantPrice, mutantArt, mutantId, mutantName, mutationMult, unpackBrainrots } from '../shared/mutations';
 import { useCryptoApi } from './crypto';
 import { ensureSchema } from './autoMigrate';
+import { creditWinterFriends, winterDeposit } from './winter';
+import { tx } from './db';
 import { verifyLiveTicket, withLiveScope } from './live';
 import { dropsByIds } from './liveDrops';
 import { cashbackDayStart, isCashbackDay, weekIndex, weekStart } from '../shared/bonuses';
@@ -158,6 +160,7 @@ beforeAll(async () => {
   await pool.query(`INSERT INTO _migrations (name) VALUES ('20261214100000_meme_cases_admin_snapshot.sql'), ('20261216100000_games_live.sql') ON CONFLICT DO NOTHING`);
   await ensureSchema();
   await pool.query(`DELETE FROM settings WHERE key = 'okup_cut'`);
+  await pool.query(`UPDATE settings SET value = jsonb_set(value, '{bf,enabled}', 'false') WHERE key = 'winter'`);
   // The first-deposit bonus (+20 %) is checked by its own test; every other test player has had it.
   await pool.query(`ALTER TABLE users ALTER COLUMN first_bonus_at SET DEFAULT now()`);
   // Outcomes in these tests are forced through crypto.getRandomValues (fixRandom); the seed pairs have their own test.
@@ -4917,4 +4920,114 @@ describe('«Лидеры недели» (2026-11-28)', () => {
     const other = await ok(L3, 'GET', '/api/leaders');
     expect(other.me.place).toBe(null);
   });
+});
+
+describe('Новогодний сезон', () => {
+  const W = 9_300_001;
+  const W2 = 9_300_002;
+  const iso = (ms: number) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
+
+  it('❄ from stakes and deposits, the 7-day streak, the calendar, the shop and Black Friday', async () => {
+    NAMES[W] = 'winter1';
+    NAMES[W2] = 'winter2';
+    await ok(W, 'GET', '/api/me');
+    await ok(W2, 'GET', '/api/me');
+    // Before the season nothing opens.
+    await ok(OWNER, 'POST', '/api/admin/winter', { action: 'dates', start: iso(Date.now() + 5 * 86_400_000), end: iso(Date.now() + 20 * 86_400_000) });
+    expect((await call(W, 'POST', '/api/winter/streak', {})).data.error).toBe('winter_soon');
+    // Players can't touch the season settings.
+    expect((await call(ALICE, 'POST', '/api/admin/winter', { action: 'bf_toggle', enabled: true })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/winter', { action: 'dates', start: iso(Date.now()), end: iso(Date.now() + 20 * 86_400_000) });
+    let s = await ok(W, 'GET', '/api/winter');
+    expect(s).toMatchObject({ active: true, day: 1, snow: 0 });
+    expect(s.calendar).toHaveLength(30);
+    expect(s.calendar[0].state).toBe('today');
+    expect(s.calendar[1].state).toBe('locked');
+
+    // The streak needs a deposit first.
+    expect((await call(W, 'POST', '/api/winter/streak', {})).data.error).toBe('need_deposit');
+    await pool.query(`INSERT INTO star_payments (charge_id, order_id, user_id, stars, credited) VALUES ('w-dep-1', NULL, $1, 100, 200)`, [W]);
+    await tx((c) => winterDeposit(c, W, 200, 'test:1'));
+    // The same payment never counts twice.
+    await tx((c) => winterDeposit(c, W, 200, 'test:1'));
+    expect((await ok(W, 'GET', '/api/winter')).snow).toBe(20);
+    const st = (await ok(W, 'POST', '/api/winter/streak', {})).result;
+    expect(st).toMatchObject({ reward: 5, step: 1, key: false });
+    expect(st.state.snow).toBe(25);
+    expect((await call(W, 'POST', '/api/winter/streak', {})).data.error).toBe('claimed');
+
+    // A real stake in a case: 1 ❄ per 10 B by the trigger; the calendar's cell wants 30 B today.
+    expect((await call(W, 'POST', '/api/winter/cells/1')).data.error).toBe('need_play');
+    expect((await call(W, 'POST', '/api/winter/cells/2')).data.error).toBe('locked');
+    await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 1000, noWager: true });
+    const price = (await ok(W, 'GET', '/api/catalog')).cases.find((c: { id: string }) => c.id === 'noobini').price as number;
+    const coinsBefore = (await ok(W, 'GET', '/api/me')).user.balance;
+    await ok(W, 'POST', '/api/case/open', { caseId: 'noobini' });
+    expect((await ok(W, 'GET', '/api/me')).user.balance).toBe(coinsBefore - price);
+    expect((await ok(W, 'GET', '/api/winter')).snow).toBe(Math.floor(25 + price / 10)); // 1 ❄ per 10 B, shown whole
+    const cell = (await ok(W, 'POST', '/api/winter/cells/1')).result;
+    expect(cell.reward).toEqual({ kind: 'snow', amount: 10 });
+    expect(cell.state.calendar[0].state).toBe('opened');
+    expect((await call(W, 'POST', '/api/winter/cells/1')).data.error).toBe('opened');
+
+    // A passed day opens for 20 ❄ without the play condition.
+    await pool.query(`UPDATE settings SET value = jsonb_set(value, '{start}', to_jsonb((value->>'start')::bigint - 86400000)) WHERE key = 'winter'`);
+    expect((await ok(W, 'GET', '/api/winter')).calendar[0].state).toBe('opened');
+    const snowBefore = (await ok(W, 'GET', '/api/winter')).snow;
+    const missed = await ok(W, 'POST', '/api/winter/cells/1').catch(() => null);
+    expect(missed).toBe(null); // day 1 is already opened
+    await pool.query(`DELETE FROM winter_log WHERE user_id = $1 AND kind = 'cell'`, [W]);
+    const back = (await ok(W, 'POST', '/api/winter/cells/1')).result;
+    expect(back.state.snow).toBe(snowBefore - 20 + 10);
+
+    // The shop: not enough flakes → the shortfall; enough → a key of the winter case that opens with it.
+    expect((await call(W, 'POST', '/api/winter/shop', { item: 'key-santa' })).data).toMatchObject({ error: 'no_snow' });
+    await pool.query(`UPDATE users SET snow = 500 WHERE id = $1`, [W]);
+    const bought = (await ok(W, 'POST', '/api/winter/shop', { item: 'key-snow' })).result;
+    expect(bought.state.snow).toBe(350);
+    expect((await ok(W, 'GET', '/api/me')).caseKeys['winter-snow']).toBe(1);
+    expect((await call(W, 'POST', '/api/case/open', { caseId: 'winter-tree' })).data.error).toBe('winter_key');
+    const opened = await ok(W, 'POST', '/api/case/open', { caseId: 'winter-snow', useKey: true });
+    expect(opened.result.brainrotId).toBeTruthy();
+    // Raffle tickets, several at once.
+    const t = (await ok(W, 'POST', '/api/winter/shop', { item: 'raffle', count: 3 })).result;
+    expect(t.state.raffle.mine).toBe(3);
+    expect(t.state.snow).toBe(50);
+    // The black case is closed outside a Black Friday.
+    expect((await call(W, 'POST', '/api/case/open', { caseId: 'black-friday' })).data.error).toBe('bf_closed');
+
+    // Black Friday right now: ×3 flakes from stakes, +25 % on the first deposit of the Friday (once), the black case opens.
+    await ok(OWNER, 'POST', '/api/admin/winter', { action: 'bf_toggle', enabled: true });
+    const adm = await ok(OWNER, 'POST', '/api/admin/winter', { action: 'bf_now', hours: 2 });
+    expect(adm.active).toBeTruthy();
+    const cat = await ok(W, 'GET', '/api/catalog');
+    expect(cat.winter.bfw.some(([a, b]: [number, number]) => a <= Date.now() && b > Date.now())).toBe(true);
+    const raw0 = Number((await pool.query('SELECT snow FROM users WHERE id = $1', [W])).rows[0].snow);
+    await ok(W, 'POST', '/api/case/open', { caseId: 'noobini' });
+    expect(Number((await pool.query('SELECT snow FROM users WHERE id = $1', [W])).rows[0].snow)).toBeCloseTo(raw0 + (price / 10) * 3, 2);
+    const bal0 = (await ok(W, 'GET', '/api/me')).user.balance;
+    expect(await tx((c) => winterDeposit(c, W, 400, 'test:2'))).toBe(100);
+    expect(await tx((c) => winterDeposit(c, W, 400, 'test:3'))).toBe(0);
+    expect((await ok(W, 'GET', '/api/me')).user.balance).toBe(bal0 + 100);
+    const black = await ok(W, 'POST', '/api/case/open', { caseId: 'black-friday' });
+    expect(black.result.brainrotId).toBeTruthy();
+    // Staff never get the Friday bonus.
+    expect(await tx((c) => winterDeposit(c, OWNER, 400, 'test:4'))).toBe(0);
+    // «Остановить» ends it; the black case closes again.
+    await ok(OWNER, 'POST', '/api/admin/winter', { action: 'bf_stop' });
+    expect((await call(W, 'POST', '/api/case/open', { caseId: 'black-friday' })).data.error).toBe('bf_closed');
+
+    // A friend who played 300 B in the season's 12 % games: +50 ❄ to the referrer, once (the tick, minute % 5 = 2).
+    await pool.query(`UPDATE users SET referred_by = $1 WHERE id = $2`, [W, W2]);
+    await pool.query(`INSERT INTO drops (user_id, game, stake_value, result) VALUES ($1, 'case', 300, 'lose')`, [W2]);
+    const snowF = (await ok(W, 'GET', '/api/winter')).snow;
+    await creditWinterFriends();
+    await creditWinterFriends();
+    const fr = await ok(W, 'GET', '/api/winter');
+    expect(fr.friends.counted).toBe(1);
+    expect(fr.snow).toBe(snowF + 50);
+
+    // Black Friday off for the rest of the suite.
+    await ok(OWNER, 'POST', '/api/admin/winter', { action: 'bf_toggle', enabled: false });
+  }, 60_000);
 });

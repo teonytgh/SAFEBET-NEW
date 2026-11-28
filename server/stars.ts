@@ -27,6 +27,7 @@ import { displayName, getUser, upsertTelegramUser } from './users';
 import { int, type Body } from './validate';
 import { PASS_PAYLOAD, passCheckout, passPaid } from './pass';
 import { payFirstDepositBonus } from './firstDeposit';
+import { winterDeposit } from './winter';
 import { handleMediaPromoCallback } from './mediaPromo';
 
 /** An unpaid invoice stays payable for this long; older ones are refused at checkout. */
@@ -264,6 +265,8 @@ async function creditPayment(from: TgUser, sp: NonNullable<NonNullable<Update['m
     // The referrer earns from this friend's losses (weekly RevShare), not from the deposit itself.
     const referrer = await markActiveReferral(c, userId, total);
     await payFirstDepositBonus(c, userId, exact ? num(o.coins) : total);
+    // «Новогодний сезон»: ❄ for the deposit, and the Black Friday +% once per Friday.
+    await winterDeposit(c, userId, exact ? num(o.coins) : total, `star:${sp.telegram_payment_charge_id}`);
     const milestones = await payMilestones(c, userId);
     return { userId, total, bonus: bonusOk ? num(o.bonus) : 0, percent: bonusOk ? o.bonus_percent : 0, mismatch: !exact || userId !== from.id, referrer, milestones };
   });

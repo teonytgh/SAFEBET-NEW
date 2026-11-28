@@ -12,6 +12,7 @@ import { getSettings } from './settings';
 import { escapeHtml, notify, safeEqual } from './telegram';
 import { int, type Body } from './validate';
 import { payFirstDepositBonus } from './firstDeposit';
+import { winterDeposit } from './winter';
 
 /**
  * Crypto deposits (iteration 38) through Crypto Pay — @CryptoBot's merchant API. The player picks roubles, we open an
@@ -197,6 +198,7 @@ async function settleInvoice(inv: CryptoInvoice): Promise<'credited' | 'duplicat
     await addWager(c, userId, coins, 'deposit');
     const referrer = await markActiveReferral(c, userId, coins);
     await payFirstDepositBonus(c, userId, coins);
+    await winterDeposit(c, userId, coins, `crypto:${inv.invoice_id}`);
     const milestones = await payMilestones(c, userId);
     const mismatch = (inv.fiat && inv.fiat !== CRYPTO_FIAT) || Math.abs(Number(inv.amount) - num(o.rub)) > 0.001;
     return { userId, coins, rub: num(o.rub), referrer, milestones, mismatch };

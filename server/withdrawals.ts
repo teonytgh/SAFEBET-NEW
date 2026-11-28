@@ -1,3 +1,4 @@
+import { winterWithdraw } from './winter';
 import { rankOf } from '../shared/ranks';
 import { round2 } from '../shared/money';
 import { CANCELLABLE_WITHDRAW_STATUSES, DEMO_BLOCK, MAX_WITHDRAW_ITEMS, OPEN_WITHDRAW_STATUSES, WITHDRAW_REMIND_MS, WITHDRAW_TRADE_MS, formatMsk, parseMskDate, wagerProblem, withdrawBlock, withdrawProblem, type WithdrawStatus } from '../shared/withdraw';
@@ -328,6 +329,8 @@ async function finish(id: number, adminId: number): Promise<Outcome> {
     // The locked items leave for good (the guard trigger allows it now that the request is done).
     await c.query('DELETE FROM inventory WHERE withdrawal_id = $1', [id]);
     await c.query('UPDATE users SET withdrawn_value = withdrawn_value + $2 WHERE id = $1', [w.user_id, w.value]);
+    // «Новогодний сезон»: the deposit flakes of what goes out come back off.
+    await winterWithdraw(c, num(w.user_id), num(w.value), `w:${w.id}`);
     await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)', [
       adminId,
       'withdraw_done',

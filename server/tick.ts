@@ -1,4 +1,5 @@
 import { detectTwinks } from './twinks';
+import { winterTick } from './winter';
 import { leagueCoolTick } from './mediaLeague';
 import { resolveStaleBattles } from './battles';
 import { healCases } from './caseHealth';
@@ -72,6 +73,8 @@ export async function runTick() {
   const mines = await job('mines', () => closeIdleMines());
   const chests = await job('chests', () => closeIdleChests());
   const buttons = await job('button', () => closeIdleButtons());
+  // «Новогодний сезон»: Black Friday windows, the Friday race, friends' flakes, the advent and raffle draws.
+  const winter = await job('winter', () => winterTick());
   const giveaways = await job('giveaways', () => settleDueGiveaways());
   const milestones = await job('milestones', () => payPlayedMilestones());
   // RevShare: the week before a Friday 17:00 MSK onto the referral balances (once; the bot tells them in `notify`).
@@ -118,5 +121,5 @@ export async function runTick() {
   // «Почта»: gift notices of list letters the request itself didn't get to (sent in quiet hours too: the admin sent them).
   const mail = await job('mail', () => sendMailNotices(25, started + NOTIFY_UNTIL_MS));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { chests, mirror, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
+  return { winter, chests, mirror, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
 }

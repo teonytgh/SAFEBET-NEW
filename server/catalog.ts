@@ -56,7 +56,7 @@ interface CaseRow {
   price: string;
   image: string;
   kind: 'paid' | 'free' | 'bonus' | 'tickets';
-  bonus: 'referral' | 'nick' | null;
+  bonus: 'referral' | 'nick' | 'winter' | 'black' | null;
   /** Only once iteration 32's migration ran (SELECT *). */
   ticket_price?: number | null;
   status: 'active' | 'hidden';

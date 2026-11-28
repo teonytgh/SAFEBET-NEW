@@ -41,7 +41,7 @@ export interface CaseDef {
   /** The price in tickets of a `tickets` case (null for the others). */
   ticketPrice: number | null;
   /** Which bonus rule opens it: referral → keys for invited friends, nick → the name tag every 12 hours. */
-  bonus: 'referral' | 'nick' | null;
+  bonus: 'referral' | 'nick' | 'winter' | 'black' | null;
   status: 'active' | 'hidden';
   sort: number;
   /** Mystery cases hide the reel until the drop lands. */

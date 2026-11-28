@@ -15,6 +15,7 @@ import { int, robloxNick, type Body } from './validate';
 import { DEPOSIT_SECTION_OF, MAX_DEPOSIT_ITEMS, MAX_DEPOSIT_MODS, moddedPrice, depositMutationMult, DEPOSIT_MUTATION_MULT, type DepositMod } from '../shared/deposit';
 import { MUTATIONS } from '../shared/mutations';
 import { payFirstDepositBonus } from './firstDeposit';
+import { winterDeposit } from './winter';
 
 /** A player sends at most this many brainrots in one trade (shared with the picker). */
 export { MAX_DEPOSIT_ITEMS };
@@ -357,6 +358,7 @@ async function creditDeposit(id: number, adminId: number): Promise<Outcome> {
     referrer = await markActiveReferral(c, num(d.user_id), total(d));
     // +20 % on an account's first deposit (wagered; shared/firstDeposit.ts).
     await payFirstDepositBonus(c, num(d.user_id), num(d.value));
+    await winterDeposit(c, num(d.user_id), num(d.value), `item:${d.id}`);
     milestones = await payMilestones(c, num(d.user_id));
     await c.query('INSERT INTO admin_log (admin_id, action, target_user, details) VALUES ($1, $2, $3, $4::jsonb)', [
       adminId,
