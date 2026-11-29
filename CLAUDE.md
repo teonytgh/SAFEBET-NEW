@@ -8,8 +8,10 @@ owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went st
   включать/выключать/переносить в админке… зимнюю тему фулл передел… в тесте всё заранее запускать»; refused by him:
   ёлка игроков, команды, зимний час, щелчки/удачи/тако по датам, скидки на кейсы в пятницу).** Rules `shared/winter.ts`,
   server `server/winter.ts`, Worker migration `winter` (= `20261229100000_winter.sql`), page `#/winter`
-  (`src/pages/Winter.tsx`), admin «Новый год» (`WinterAdmin.tsx`, owners), look `src/styles/winter.css`, art
-  `scripts/blender/winter_art.py` → `public/winter/*.webp`. Season = setting `winter` {start, end, bf, bfw, rafflePrizes,
+  (`src/pages/Winter.tsx`), admin «Новый год» (`WinterAdmin.tsx`, owners), look `src/styles/winter.css`, art = our blue 3D icon pack (the owner, 2026-11-29: «вместо блендера — 3д иконки
+  голубые наши»): Fluent Emoji 3D (MIT) ice / tree / gift / snowflake / snowman / crown + the pack's chest (dark for the black
+  case), recoloured by `scripts/recolor_icons3d.py` (the ramp learned from public/icons3d) → `public/winter/*.webp`;
+  `scripts/blender/winter_art.py` is no longer used. Season = setting `winter` {start, end, bf, bfw, rafflePrizes,
   adventPrize}: production 1 Dec → 1 Jan MSK; the TEST server moves its start to 28 Nov once (`testStart`) so everything
   can be tried early; owners change the dates in the admin.
   - ❄ Снежинки = `users.snow` (NUMERIC, ≥ 0; the app shows whole flakes, `me.user.snow`, the header `SnowChip` → #/winter).
