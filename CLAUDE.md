@@ -23,8 +23,8 @@ owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went st
   - 7-day streak (`POST /api/winter/streak`): needs a deposit ever; 5/5/10/10/15/20/40 ❄, the 7th also a «Снежок» key if the
     last 7 days saw ≥ 100 B staked; one «заморозка» a season for 30 ❄ saves one missed day.
   - Calendar (`POST /api/winter/cells/:day`): 1–25 advent (❄, tickets, winter case keys, the 25th = title «Снеговик» + 60 ❄),
-    26–30 countdown (60…100 ❄); today's cell opens after 30 B (countdown 100…300 B) of real stakes that day; a passed advent
-    cell opens for 20 ❄. Super prize (admin) drawn among those who opened all 25, after the 25th (`winter_winners` 'advent').
+    26–30 countdown (60…100 ❄); countdown cells open after 100…300 B of real stakes that day; a passed advent
+    cell opens too — the advent is FREE since 2026-11-29 (the owner: «адвент календарь сделай бесплатной»: no stake condition, `MISSED_CELL_COST` 0; the countdown 26–30 keeps its stakes). Super prize (admin) drawn among those who opened all 25, after the 25th (`winter_winners` 'advent').
   - «Зимняя лавка» (`POST /api/winter/shop`): keys of «Снежок» 150 / «Ёлка» 400 / «Подарок Санты» 1000 ❄ (cases `winter-*`,
     `bonus = 'winter'`, open only with a key → `winter_key`; contents picked by price, hand-set chances, ≈ 0.12 B a flake),
     raffle tickets 100 ❄ (×1…10), title «Снежный король» 500 ❄. Raffle drawn at the season's end, one chance per ticket,

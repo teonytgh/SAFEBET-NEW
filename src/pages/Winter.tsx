@@ -253,7 +253,7 @@ function Calendar({ s, busy, onOpen }: { s: WinterState; busy: string | null; on
         <h2 className="w-card__title">Адвент-календарь</h2>
         <span className="w-card__meta">{s.advent.opened}/25</span>
       </div>
-      {today && today.state === 'today' && (
+      {today && today.state === 'today' && today.play > 0 && (
         <div className="w-today">
           <span>
             Сегодня: сыграй на {today.play} B — откроется окошко {today.day}
@@ -279,7 +279,7 @@ function Calendar({ s, busy, onOpen }: { s: WinterState; busy: string | null; on
           </span>
         </p>
       )}
-      <p className="hint">Пропущенное окошко можно открыть позже за 20 ❄. С 26 по 30 декабря — задания отсчёта до Нового года.</p>
+      <p className="hint">Адвент бесплатный: открывай окошко каждый день, пропущенные тоже можно забрать. С 26 по 30 декабря — задания отсчёта до Нового года.</p>
     </section>
   );
 }
@@ -293,7 +293,7 @@ function Cell({ c, busy, onOpen }: { c: WinterCellView; busy: string | null; onO
       : c.state === 'locked'
         ? `Окошко ${c.day}: откроется позже`
         : c.state === 'missed'
-          ? `Окошко ${c.day}: пропущено${c.countdown ? '' : ', открыть за 20 снежинок'}`
+          ? `Окошко ${c.day}: пропущено${c.countdown ? '' : ', можно забрать'}`
           : `Окошко ${c.day}: сегодня${ready ? ', можно открыть' : ''}`;
   return (
     <li className={cx('w-cell', `is-${c.state}`, ready && 'is-ready', c.countdown && 'is-count', c.day === 25 && 'is-25')}>
@@ -306,7 +306,7 @@ function Cell({ c, busy, onOpen }: { c: WinterCellView; busy: string | null; onO
         ) : (
           <img className="w-cell__gift" src="/winter/gift.webp" alt="" width={44} height={44} />
         )}
-        {c.state === 'missed' && !c.countdown && <span className="w-cell__cost">20 ❄</span>}
+        {c.state === 'missed' && !c.countdown && <span className="w-cell__cost">Забрать</span>}
       </button>
     </li>
   );

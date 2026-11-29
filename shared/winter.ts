@@ -66,9 +66,9 @@ export const WINTER_CASES = {
 } as const;
 export const BLACK_CASE = 'black-friday';
 
-const s = (day: number, amount: number, play = 30): CalendarCell => ({ day, play, reward: { kind: 'snow', amount } });
-const t = (day: number, amount: number): CalendarCell => ({ day, play: 30, reward: { kind: 'tickets', amount } });
-const k = (day: number, caseId: string): CalendarCell => ({ day, play: 30, reward: { kind: 'key', caseId } });
+const s = (day: number, amount: number, play = 0): CalendarCell => ({ day, play, reward: { kind: 'snow', amount } });
+const t = (day: number, amount: number): CalendarCell => ({ day, play: 0, reward: { kind: 'tickets', amount } });
+const k = (day: number, caseId: string): CalendarCell => ({ day, play: 0, reward: { kind: 'key', caseId } });
 
 export const CALENDAR: CalendarCell[] = [
   s(1, 10), t(2, 10), s(3, 15), k(4, WINTER_CASES.snow), s(5, 15),
@@ -77,7 +77,7 @@ export const CALENDAR: CalendarCell[] = [
   s(16, 30), t(17, 30), s(18, 35), s(19, 35), k(20, WINTER_CASES.tree),
   s(21, 40), t(22, 40), s(23, 45), s(24, 50),
   // The 25th: the «Снеговик» title + 60 ❄, and a place in the super-prize draw for those who opened all 25.
-  { day: 25, play: 30, reward: { kind: 'title', amount: 60 } },
+  { day: 25, play: 0, reward: { kind: 'title', amount: 60 } },
   { ...s(26, 60, 100), countdown: true },
   { ...s(27, 70, 150), countdown: true },
   { ...s(28, 80, 200), countdown: true },
@@ -85,8 +85,8 @@ export const CALENDAR: CalendarCell[] = [
   { ...s(30, 100, 300), countdown: true },
 ];
 export const ADVENT_DAYS = 25;
-/** A cell whose day has passed opens for flakes instead of the play condition. */
-export const MISSED_CELL_COST = 20;
+/** The advent is free (the owner, 2026-11-29: «адвент календарь сделай бесплатной»): today's cell and a passed one open for nothing. */
+export const MISSED_CELL_COST = 0;
 export const WINTER_TITLE = 'Снеговик';
 export const WINTER_TITLE_KING = 'Снежный король';
 

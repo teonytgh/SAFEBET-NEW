@@ -4957,7 +4957,6 @@ describe('Новогодний сезон', () => {
     expect((await call(W, 'POST', '/api/winter/streak', {})).data.error).toBe('claimed');
 
     // A real stake in a case: 1 ❄ per 10 B by the trigger; the calendar's cell wants 30 B today.
-    expect((await call(W, 'POST', '/api/winter/cells/1')).data.error).toBe('need_play');
     expect((await call(W, 'POST', '/api/winter/cells/2')).data.error).toBe('locked');
     await ok(OWNER, 'POST', '/api/admin/give', { user: String(W), type: 'coins', amount: 1000, noWager: true });
     const price = (await ok(W, 'GET', '/api/catalog')).cases.find((c: { id: string }) => c.id === 'noobini').price as number;
@@ -4978,7 +4977,7 @@ describe('Новогодний сезон', () => {
     expect(missed).toBe(null); // day 1 is already opened
     await pool.query(`DELETE FROM winter_log WHERE user_id = $1 AND kind = 'cell'`, [W]);
     const back = (await ok(W, 'POST', '/api/winter/cells/1')).result;
-    expect(back.state.snow).toBe(snowBefore - 20 + 10);
+    expect(back.state.snow).toBe(snowBefore + 10); // the advent is free
 
     // The shop: not enough flakes → the shortfall; enough → a key of the winter case that opens with it.
     expect((await call(W, 'POST', '/api/winter/shop', { item: 'key-santa' })).data).toMatchObject({ error: 'no_snow' });
