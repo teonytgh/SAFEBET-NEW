@@ -108,6 +108,7 @@ import m104 from '../netlify/database/migrations/20261226100000_upgrade_commissi
 import m105 from '../netlify/database/migrations/20261227100000_twinks.sql';
 import m106 from '../netlify/database/migrations/20261228100000_upgrade_fair2.sql';
 import m107 from '../netlify/database/migrations/20261229100000_winter.sql';
+import m108 from '../netlify/database/migrations/20261229200000_test_snow_gift.sql';
 
 export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261017150000_schema.sql', sql: m0 },
@@ -218,4 +219,5 @@ export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261227100000_twinks.sql', sql: m105 },
   { name: '20261228100000_upgrade_fair2.sql', sql: m106 },
   { name: '20261229100000_winter.sql', sql: m107 },
+  { name: '20261229200000_test_snow_gift.sql', sql: m108 },
 ];
