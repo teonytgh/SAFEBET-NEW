@@ -5819,7 +5819,7 @@ button.history-row {
   background: linear-gradient(180deg, #5d687f, #2c3342); box-shadow: 0 6px 14px oklch(0 0 0 / 0.5);
 }
 .stage2__rocket {
-  position: absolute; left: 4%; bottom: 7%; width: 20%; aspect-ratio: 120 / 150; transform-origin: 50% 70%;
+  position: absolute; left: 2%; bottom: 6%; width: 31%; aspect-ratio: 120 / 150; transform-origin: 50% 70%;
   will-change: transform; filter: drop-shadow(0 10px 16px oklch(0.05 0.03 264 / 0.75));
 }
 .stage2__rocket > svg, .stage2__flame { position: absolute; inset: 0; }

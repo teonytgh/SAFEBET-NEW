@@ -78,7 +78,7 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame }: Props) {
       if (text !== lastText && valueRef.current) valueRef.current.textContent = lastText = text;
       // The rocket rides a curve from the pad (bottom-left) towards the top-right: x10 ≈ the end of it.
       const p = ph === 'betting' ? 0 : Math.min(1, Math.log(Math.max(1, m)) / Math.log(10));
-      const tf = `translate(${(p * 0.62 * w).toFixed(1)}px, ${(-Math.pow(p, 1.35) * 0.58 * h).toFixed(1)}px) rotate(${(35 + p * 10).toFixed(2)}deg)`;
+      const tf = `translate(${(p * 0.56 * w).toFixed(1)}px, ${(-Math.pow(p, 1.35) * 0.5 * h).toFixed(1)}px) rotate(${(35 + p * 10).toFixed(2)}deg)`;
       // Written only when it moved (on the pad it never does).
       if (tf !== lastTf && rocketRef.current) rocketRef.current.style.transform = lastTf = tf;
       if (ph === 'flying') L.onFrame?.(m);
@@ -164,6 +164,8 @@ function LottieRocket({ flying }: { flying: boolean }) {
         path: '/crash/rocket.json',
         rendererSettings: { clearCanvas: true, preserveAspectRatio: 'xMidYMid meet' },
       });
+      // The owner (2026-11-30): «побольше… ускорь 1.5х».
+      a.setSpeed(1.5);
       a.addEventListener('DOMLoaded', () => !dead && setReady(true));
       anim.current = a;
     });

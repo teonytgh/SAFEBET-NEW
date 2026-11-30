@@ -114,7 +114,7 @@ function loadSamples(ac: AudioContext) {
 
 function loadSet(ac: AudioContext, names: SampleName[]) {
   for (const name of names) {
-    fetch(`/sfx/${name}.wav`)
+    fetch(`/sfx/${name}.wav?v=bc1`)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then((b) => ac.decodeAudioData(b))
       .then((buf) => buffers.set(name, buf))
