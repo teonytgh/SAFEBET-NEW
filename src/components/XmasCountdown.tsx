@@ -3,8 +3,8 @@ import { openTelegramLink } from '../lib/telegram';
 import { useNow, useReached } from '../lib/useNow';
 import '../styles/xmas.css';
 
-/** 1 December 2026 00:00 Moscow time — the Christmas update. */
-export const XMAS_UPDATE_AT = Date.UTC(2026, 10, 30, 21);
+/** 1 December 2026 01:30 Moscow time — the Christmas update. */
+export const XMAS_UPDATE_AT = Date.UTC(2026, 10, 30, 22, 30); // 01:30 MSK (the owner moved it)
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

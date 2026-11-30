@@ -29,7 +29,7 @@ export const dayOfDate = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00
 export const dateOfDay = (d: number) => new Date(d * DAY).toISOString().slice(0, 10);
 
 /** Default season: 1 December 00:00 MSK → 1 January 00:00 MSK. */
-export const SEASON_START = mskDayStart(dayOfDate('2026-12-01'));
+export const SEASON_START = mskDayStart(dayOfDate('2026-12-01')) + 90 * 60_000; // 01:30 MSK (the owner)
 export const SEASON_END = mskDayStart(dayOfDate('2027-01-01'));
 
 // ---------- 7-day streak ----------

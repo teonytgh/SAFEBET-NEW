@@ -12,7 +12,7 @@ import { floor2, round2 } from './money';
 export const FUSE_RTP = 0.88;
 /** «Winter Fuse» (2026-11-17, the owner: «недоступно, Coming in + таймер до 1 декабря»): opens 1 Dec 2026 00:00 MSK.
  * Staff can play before it (to test); the setting `fuse_opens_at` (ms) overrides the moment (the tests set 0). */
-export const FUSE_OPENS_AT = Date.UTC(2026, 10, 30, 21, 0, 0);
+export const FUSE_OPENS_AT = Date.UTC(2026, 10, 30, 22, 30, 0); // 01:30 MSK
 export const MIN_FUSE_ITEMS = 3;
 export const MAX_FUSE_ITEMS = 4;
 
