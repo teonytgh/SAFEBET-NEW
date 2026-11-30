@@ -312,6 +312,7 @@ export function Home() {
                   {c.priceHistory && c.priceHistory.length > 1 && <PriceChart prices={c.priceHistory} className="case-card__chart" />}
                 </span>
                 <span className="case-card__name">{c.name}</span>
+                <CaseTop kase={c} byId={catalog.byId} />
                 {c.kind === 'tickets' ? (
                   <span className="case-card__price case-card__price--tickets">
                     <Ticket size={17} /> {formatCoins(c.ticketPrice ?? 0)}
@@ -368,5 +369,22 @@ function TopDrop({ name, image, price, player, nick }: { name: string; image: st
         </span>
       </span>
     </button>
+  );
+}
+
+/** «до X»: the dearest brainrot the case can really drop (2026-11-30, the owner's reference: the card says how far it goes). */
+function CaseTop({ kase, byId }: { kase: { items: { brainrotId: string }[]; mystery?: boolean }; byId: Map<string, { name: string; image: string; price: number }> }) {
+  if (kase.mystery) return null;
+  let top: { name: string; image: string; price: number } | undefined;
+  for (const it of kase.items) {
+    const b = byId.get(it.brainrotId);
+    if (b && (!top || b.price > top.price)) top = b;
+  }
+  if (!top) return null;
+  return (
+    <span className="case-card__top" title={top.name}>
+      <img src={top.image} alt="" loading="lazy" decoding="async" />
+      до {formatCoins(top.price)}
+    </span>
   );
 }

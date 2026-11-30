@@ -1216,3 +1216,19 @@
     transform: translateY(-16px) rotate(-20deg) scale(0.6);
   }
 }
+
+/* «до X» on case cards (2026-11-30): the dearest brainrot the case can drop — a tiny picture + its price, one muted line. */
+:root:not(#ui):not(#gl) .case-card__top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: -2px auto 4px;
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim, oklch(0.75 0.02 250));
+  white-space: nowrap;
+  overflow: hidden;
+  img { width: 16px; height: 16px; object-fit: contain; flex: none; }
+}

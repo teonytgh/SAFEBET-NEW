@@ -9,6 +9,8 @@ owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went st
   character (`scripts/music/bc_sounds.py` → public/sfx click/soft/tab/open/land/coin/cashout/win/bigwin/lose/whoosh/boom/tick,
   replacing those Kenney files; none of their audio used; fetched as `?v=bc1`); the crash Lottie rocket is ~1.5× bigger
   (`.stage2__rocket` width 31 %, flight path 0.56 w × 0.5 h) and plays at `setSpeed(1.5)`.
+  Part 3 (screens «не целиком»): case cards show «до X» under the name — the dearest brainrot the case can drop, a 16 px
+  picture + its price (`CaseTop` in Home.tsx, `.case-card__top` in glass.css; none for a mystery case).
 - **«Новогодний сезон» (2026-11-28, the owner: «бонусная монета… адвент… как 7 дней… чёрная пятница каждую пятницу —
   включать/выключать/переносить в админке… зимнюю тему фулл передел… в тесте всё заранее запускать»; refused by him:
   ёлка игроков, команды, зимний час, щелчки/удачи/тако по датам, скидки на кейсы в пятницу).** Rules `shared/winter.ts`,
