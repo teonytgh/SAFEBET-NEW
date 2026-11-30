@@ -5,4 +5,15 @@ import { TEST_MIGRATIONS } from '../server/testMigrations.gen';
 
 useBootstrapMigrations(TEST_MIGRATIONS);
 
-export { default, LiveHub, GameRoom } from './index';
+import prod from './index';
+
+export { LiveHub, GameRoom } from './index';
+
+// The test server must never show up in search results: its robots.txt shuts everything.
+export default {
+  ...prod,
+  fetch(req: Request, env: unknown, ctx: unknown) {
+    if (new URL(req.url).pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
+    return (prod.fetch as (r: Request, e: unknown, c: unknown) => Promise<Response>)(req, env, ctx);
+  },
+};
