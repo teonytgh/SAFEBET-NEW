@@ -1,0 +1,259 @@
+/* «Motion 3» (2026-11-30, the owner: «все анимации… на тест»): the motion language of the owner's reference (a
+   competitor's mini app) — springy pops with a small overshoot, a landing bounce + window jolt on the case reel, a
+   win card that springs, stamps its title and sweeps a light once, LIVE tiles that drop in and flash, an upgrader that
+   shakes on a loss and pops on a win, menus and sheets that cascade with a 1–2 px overshoot. Our own keyframes, our
+   own timings; nothing copied. Every animation is ONE-SHOT and transform/opacity only (the Max FPS rule): glows are
+   pseudo-elements fading in and out, never an animated box-shadow. Reduced motion → fades, «Облегчённые эффекты» → none. */
+:root {
+  --mo-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --mo-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --mo-land: cubic-bezier(0.25, 0.9, 0.3, 1.3);
+}
+
+:root:not(#ui):not(#gl):not(#mo) {
+  /* ---------- Pages, sheets, menu ---------- */
+  .page > :is(section, div) > :nth-child(-n + 8) {
+    animation: mo-in 0.32s var(--mo-out) backwards;
+  }
+  .page > :is(section, div) > :nth-child(7) { animation-delay: 180ms; }
+  .page > :is(section, div) > :nth-child(8) { animation-delay: 210ms; }
+
+  .sheet--bottom[open] .sheet__panel {
+    animation: mo-sheet 0.38s var(--mo-out) backwards;
+  }
+
+  .sheet[open] :is(.gmode, .mtile, .menu__bonus, .menu__chip, .mrow) {
+    animation: mo-in 0.3s var(--mo-out) backwards;
+  }
+
+  /* ---------- Taps ---------- */
+  :is(.btn, .chip, .up-sug, .tabbar__item):active {
+    transform: scale(0.95);
+    transition-duration: 0s;
+  }
+  :is(.btn, .chip, .up-sug, .tabbar__item) {
+    transition: transform 0.28s var(--mo-spring), background-color 0.15s, border-color 0.15s;
+  }
+  .chip.is-active,
+  .up-sug.is-on {
+    animation: mo-pop 0.34s var(--mo-spring);
+  }
+  .tabbar__item[aria-current='page'] .tabbar__ico {
+    animation: mo-bump 0.42s var(--mo-spring);
+  }
+
+  /* Case cards on home pop in on a spring. */
+  .case-card {
+    animation: mo-pop-in 0.42s var(--mo-spring) backwards;
+  }
+  .case-card:nth-child(2) { animation-delay: 30ms; }
+  .case-card:nth-child(3) { animation-delay: 60ms; }
+  .case-card:nth-child(4) { animation-delay: 90ms; }
+  .case-card:nth-child(n + 5) { animation-delay: 110ms; }
+
+  /* ---------- Case reel: landing ---------- */
+  .reel--case.is-landed .reel__window {
+    animation: mo-jolt 0.3s ease-out 1;
+  }
+  .reel--case.is-landed .reel__card.is-won {
+    position: relative;
+    animation: mo-land 0.55s var(--mo-land) both;
+    z-index: 2;
+  }
+  /* One light sweep across the won card and two glow beats behind it, then still. */
+  .reel--case.is-landed .reel__card.is-won::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.5) 50%, transparent 70%);
+    transform: translateX(-120%);
+    animation: mo-sweep 0.9s 0.25s var(--mo-out) both;
+  }
+  .reel--case.is-landed .reel__marker {
+    animation: mo-marker 0.6s var(--mo-out) 1;
+  }
+
+  /* ---------- Case result card ---------- */
+  .opening--result .win-card {
+    animation: mo-card 0.6s var(--mo-out) backwards;
+  }
+  .opening--result .win-card__art {
+    animation: mo-art 0.7s 0.1s var(--mo-spring) backwards;
+  }
+  .opening--result .win-card__title {
+    animation: mo-stamp 0.45s 0.32s var(--mo-out) backwards;
+  }
+  .opening--result :is(.win-card__tier, .win-card__name) {
+    animation: mo-in 0.32s 0.42s var(--mo-out) backwards;
+  }
+  .opening--result :is(.win-card__price, .win-card__total) {
+    animation: mo-pop-in 0.4s 0.5s var(--mo-spring) backwards;
+  }
+  .opening--result .win-card__actions {
+    animation: mo-in 0.32s 0.6s var(--mo-out) backwards;
+  }
+  .opening--result .win-card__rays {
+    animation: mo-rays 1.6s 0.15s var(--mo-out) backwards;
+  }
+  .opening--result .win-card__stage {
+    position: relative;
+    overflow: hidden;
+  }
+  .opening--result .win-card__stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
+    transform: translateX(-120%) skewX(-12deg);
+    animation: mo-sweep 1s 0.7s var(--mo-out) both;
+  }
+  .opening--result .win-grid > li {
+    animation: mo-pop-in 0.4s var(--mo-spring) backwards;
+  }
+  .opening--result .win-grid > li:nth-child(2) { animation-delay: 70ms; }
+  .opening--result .win-grid > li:nth-child(3) { animation-delay: 140ms; }
+  .opening--result .win-grid > li:nth-child(4) { animation-delay: 210ms; }
+  .opening--result .win-grid > li:nth-child(5) { animation-delay: 280ms; }
+
+  /* ---------- LIVE: a new drop falls in and flashes once ---------- */
+  .ld.is-new {
+    position: relative;
+    animation: mo-live 0.5s var(--mo-spring) backwards;
+  }
+  .ld.is-new::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: 0 0 0 2px var(--accent), 0 0 22px var(--accent);
+    animation: mo-flash 0.9s ease-out both;
+  }
+
+  /* ---------- Upgrader ---------- */
+  .up-stage.is-lose .uring {
+    animation: mo-shake 0.45s ease-out 1;
+  }
+  .up-stage.is-win .uring {
+    animation: mo-win 0.6s var(--mo-spring) 1;
+  }
+  .up-win {
+    animation: mo-win-card 0.5s var(--mo-spring) backwards;
+  }
+  .up-win img {
+    animation: mo-art 0.6s 0.08s var(--mo-spring) backwards;
+  }
+  .up-win__name {
+    animation: mo-stamp 0.4s 0.25s var(--mo-out) backwards;
+  }
+  .up-win__acts {
+    animation: mo-in 0.3s 0.4s var(--mo-out) backwards;
+  }
+
+  /* ---------- Battles ---------- */
+  .battle-card,
+  .bcard {
+    animation: mo-pop-in 0.36s var(--mo-spring) backwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page > :is(section, div) > *,
+    .sheet--bottom[open] .sheet__panel,
+    .sheet[open] :is(.gmode, .mtile, .menu__bonus, .menu__chip, .mrow),
+    .case-card,
+    .reel--case.is-landed :is(.reel__window, .reel__card.is-won, .reel__marker),
+    .opening--result :is(.win-card, .win-card__art, .win-card__title, .win-card__tier, .win-card__name, .win-card__price, .win-card__total, .win-card__actions, .win-card__rays),
+    .opening--result .win-grid > li,
+    .ld.is-new,
+    .up-stage :is(.uring),
+    .up-win,
+    .up-win :is(img, .up-win__name, .up-win__acts),
+    .battle-card,
+    .bcard {
+      animation: mo-fade 0.2s ease-out backwards;
+    }
+    .reel--case.is-landed .reel__card.is-won::after,
+    .opening--result .win-card__stage::after,
+    .ld.is-new::after {
+      display: none;
+    }
+  }
+
+  &[data-lite] {
+    .page > :is(section, div) > *,
+    .sheet[open] :is(.gmode, .mtile, .menu__bonus, .menu__chip, .mrow),
+    .case-card,
+    .bcard,
+    .battle-card,
+    .reel--case.is-landed .reel__window {
+      animation: none;
+    }
+    .reel--case.is-landed .reel__card.is-won::after,
+    .opening--result .win-card__stage::after,
+    .ld.is-new::after {
+      display: none;
+    }
+  }
+}
+
+@keyframes mo-fade { from { opacity: 0; } }
+@keyframes mo-in {
+  0% { opacity: 0; transform: translateY(10px); }
+  70% { opacity: 1; transform: translateY(-1.5px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes mo-sheet {
+  0% { transform: translateY(28px); opacity: 0.4; }
+  70% { transform: translateY(-2px); opacity: 1; }
+  100% { transform: none; }
+}
+@keyframes mo-pop { 0% { transform: scale(0.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes mo-bump { 0% { transform: scale(0.8); } 55% { transform: scale(1.18) translateY(-2px); } 100% { transform: none; } }
+@keyframes mo-pop-in { 0% { opacity: 0; transform: scale(0.84) translateY(12px); } 100% { opacity: 1; transform: none; } }
+@keyframes mo-jolt {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-3px); }
+  40% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(1px); }
+}
+@keyframes mo-land {
+  0% { transform: translateY(0) scale(0.94); }
+  45% { transform: translateY(-10px) scale(1.18); }
+  70% { transform: translateY(-5px) scale(1.06); }
+  100% { transform: translateY(-6px) scale(1.12); }
+}
+@keyframes mo-sweep { 0% { transform: translateX(-120%); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(120%); opacity: 0; } }
+@keyframes mo-marker { 0% { transform: scaleY(1); } 40% { transform: scaleY(1.25); } 100% { transform: scaleY(1); } }
+@keyframes mo-card {
+  0% { opacity: 0; transform: translateY(18px) scale(0.86); }
+  60% { opacity: 1; transform: translateY(0) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes mo-art {
+  0% { opacity: 0; transform: scale(0.4) translateY(14px) rotate(-6deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes mo-stamp { 0% { opacity: 0; transform: scale(1.35); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes mo-rays { 0% { opacity: 0; transform: scale(0.6) rotate(0deg); } 40% { opacity: 1; } 100% { opacity: 0.55; transform: scale(1) rotate(40deg); } }
+@keyframes mo-live {
+  0% { opacity: 0; transform: translateY(-40px) scale(0.75); }
+  60% { opacity: 1; transform: translateY(3px) scale(1.06); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes mo-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mo-shake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-9px); }
+  36% { transform: translateX(9px); }
+  54% { transform: translateX(-5px); }
+  72% { transform: translateX(5px); }
+}
+@keyframes mo-win { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes mo-win-card {
+  0% { opacity: 0; transform: translateX(-50%) translateY(16px) scale(0.6); }
+  100% { opacity: 1; transform: translateX(-50%); }
+}

@@ -4,6 +4,7 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **Motion 3 (2026-11-30, the owner: «все анимации… на тест», his reference = a competitor's saved mini app, Brainrot Battle):** `src/styles/motion3.css` (loaded last, `:root:not(#ui):not(#gl):not(#mo)`): our own keyframes in that motion language — springy pops (`--mo-spring`), pages/menu/sheets rise with a 1–2 px overshoot, case cards pop in, the case reel lands with a bounce + window jolt + one light sweep on the won card, the win card springs / stamps its title / sweeps once, LIVE tiles drop in and flash, the upgrader shakes on a loss and pops on a win. One-shot, transform/opacity only (entrances use `backwards` fill so hover/press transforms still work); reduced motion → fades, data-lite → none. Their CSS/art is not copied.
 - **«Новогодний сезон» (2026-11-28, the owner: «бонусная монета… адвент… как 7 дней… чёрная пятница каждую пятницу —
   включать/выключать/переносить в админке… зимнюю тему фулл передел… в тесте всё заранее запускать»; refused by him:
   ёлка игроков, команды, зимний час, щелчки/удачи/тако по датам, скидки на кейсы в пятницу).** Rules `shared/winter.ts`,
