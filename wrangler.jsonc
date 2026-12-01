@@ -21,7 +21,7 @@
     { "tag": "v2", "new_sqlite_classes": ["GameRoom"] }
   ],
   // Run the Worker next to the database (Supabase, eu-west-1): every query is a round trip.
-  "placement": { "mode": "off" },
+  "placement": { "region": "aws:eu-west-1" },
   "triggers": { "crons": ["* * * * *"] },
   "vars": { "URL": "https://safebet.teonytofficial.workers.dev", "LIVE_UPDATES": "1" },
   "observability": { "enabled": true },
