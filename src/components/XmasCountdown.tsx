@@ -31,9 +31,6 @@ function Digits() {
  * four boxes. A tap opens the news channel, where the update is announced. Gone by itself once the moment comes.
  */
 export function XmasCountdown() {
-  return null; // paused by the owner (2026-11-30): the Christmas update moves to a later date
-}
-export function XmasCountdownPaused() {
   const reached = useReached(XMAS_UPDATE_AT);
   if (reached) return null;
   return (
