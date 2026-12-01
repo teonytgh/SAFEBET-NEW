@@ -5,6 +5,15 @@ owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went st
 
 ## Palette & layout
 - **SEO (2026-11-30, the owner: «в поиске BrainrotCrash — наш сайт первым»):** index.html has a descriptive title, meta description/keywords, canonical, Open Graph (promo/welcome.jpg), JSON-LD `WebApplication` (sameAs t.me/braincrashbot, t.me/BrainrotCrash) and a static `.seo-intro` text inside #root for crawlers (removed at once inside Telegram; React replaces it); `public/robots.txt` (Allow /, Disallow /api/, sitemap) + `public/sitemap.xml`. The test Worker answers its own `Disallow: /` robots (`run_worker_first: ["/robots.txt"]` in wrangler.test.jsonc + worker/test.ts). Search Console / Yandex Webmaster verification is the owner's (his accounts).
+- **«Живые пиксели» (2026-12-01, the owner: «перенеси с брейнбатла анимации и дизайн — живой пиксельный», TEST only):**
+  `src/styles/pixel.css` (loaded last, `:root:not(#ui):not(#gl):not(#mo):not(#px)`): the reference's LANGUAGE, our own
+  art — every corner square (rings, pictures, photos, spinners and dots excepted), stepped 4/6 px pixel corners
+  (`--px4`/`--px6` clip-paths) on buttons, chips, inputs, price plates and cards, a pixel bevel on buttons (light top
+  row, dark bottom lip, press = 2 px down), fonts Press Start 2P (h1) + Tiny5 (buttons, labels, case names, h2/h3) —
+  both OFL with Cyrillic (Pixelify Sans was tried: its Cyrillic reads badly), stepped one-shot motion. Bottom bar icons
+  are living pixel sprites (`PixelIcon`, `public/pixel/<name>.png` = 8 frames 16×18 drawn ×2, made by
+  `scripts/pixel/nav_sprites.py` from our icons3d: hop + squash + a light pixel crossing), played once when a tab lights
+  up and again every 7 s by a class toggle (no endless CSS loop). None of their sprites/CSS used. Off = drop the import.
 - **Motion 3 (2026-11-30, the owner: «все анимации… на тест», his reference = a competitor's saved mini app, Brainrot Battle):** `src/styles/motion3.css` (loaded last, `:root:not(#ui):not(#gl):not(#mo)`): our own keyframes in that motion language — springy pops (`--mo-spring`), pages/menu/sheets rise with a 1–2 px overshoot, case cards pop in, the case reel lands with a bounce + window jolt + one light sweep on the won card, the win card springs / stamps its title / sweeps once, LIVE tiles drop in and flash, the upgrader shakes on a loss and pops on a win. One-shot, transform/opacity only (entrances use `backwards` fill so hover/press transforms still work); reduced motion → fades, data-lite → none. Their CSS/art is not copied.
   Same day, part 2 (the owner: «их звуки… не целиком… ракетку побольше, ускорь 1.5х»): our own synthesised sounds in that
   character (`scripts/music/bc_sounds.py` → public/sfx click/soft/tab/open/land/coin/cashout/win/bigwin/lose/whoosh/boom/tick,

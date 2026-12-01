@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Glyph, type GlyphName } from './Glyph';
+import type { GlyphName } from './Glyph';
+import { PixelIcon } from './PixelIcon';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { openMenu, useUi } from '../store/ui';
 import { GAMES } from './SideMenu';
@@ -67,7 +68,7 @@ export function BottomNav() {
             <a key={t.route} href={routeHref(t.route)} className="gnav__item" data-g={t.route} aria-current={on ? 'page' : undefined}>
               {/* Remounted when the tab lights up, so its one-shot icon scene plays again. */}
               <span key={on ? 'on' : 'off'} className={on ? 'gnav__ico is-pop' : 'gnav__ico'}>
-                <Glyph name={t.icon} size={26} />
+                <PixelIcon name={t.icon} play={on} />
               </span>
               <span className="gnav__label">{t.label}</span>
             </a>
@@ -75,7 +76,7 @@ export function BottomNav() {
         })}
       </div>
       <button type="button" className="gnav__menu" aria-label="Меню" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={openMenu}>
-        <Glyph name="more" size={26} />
+        <PixelIcon name="more" play={menuOpen} />
         <span className="gnav__label">Меню</span>
       </button>
     </nav>

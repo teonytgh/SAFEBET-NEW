@@ -26,6 +26,7 @@ import './styles/ui.css';
 import './styles/glass.css';
 import './styles/winter.css';
 import './styles/motion3.css';
+import './styles/pixel.css';
 import { App } from './App';
 import { queryClient } from './api/queries';
 import { unlockAudioOnFirstTap } from './lib/sound';

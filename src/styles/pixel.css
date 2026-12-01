@@ -1,0 +1,149 @@
+@import '@fontsource/press-start-2p/cyrillic-400.css';
+@import '@fontsource/press-start-2p/latin-400.css';
+@import '@fontsource/tiny5/cyrillic-400.css';
+@import '@fontsource/tiny5/latin-400.css';
+
+/* «Живые пиксели» (2026-12-01, the owner: «перенеси с брейнбатла анимации и дизайн — живой пиксельный»): the LANGUAGE
+   of that app over our own look — stepped pixel corners instead of round ones, a pixel bevel on buttons (a light top
+   row, a dark bottom lip), two pixel fonts (OFL): Press Start 2P for page titles, Tiny5 for buttons, labels and names, stepped one-shot
+   motion, and our own living pixel sprites in the bottom bar (PixelIcon, public/pixel/*.png from
+   scripts/pixel/nav_sprites.py — our blue 3D icons brought down to 16 px). None of their art, sprites or CSS is used.
+   Loaded last; four ids of weight beat glass.css and motion3.css. Delete the import in main.tsx to switch it off. */
+
+:root {
+  --font-pixel: 'Tiny5', var(--font-display);
+  --font-pixel-title: 'Press Start 2P', var(--font-display);
+  /* A stepped corner of N px — the pixel «rounding». */
+  --px4: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
+  --px6: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px,
+    calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px),
+    3px calc(100% - 6px), 0 calc(100% - 6px));
+}
+
+:root:not(#ui):not(#gl):not(#mo):not(#px) {
+  /* ---------- Type ---------- */
+  & :is(h2, h3, .btn, .gnav__label, .case-card__name, .sec-pill, .win-card__title, .up-win__name, .tabs__tab, .chip) {
+    font-family: var(--font-pixel);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+  }
+  & h1 {
+    font-family: var(--font-pixel-title);
+    font-weight: 400;
+    font-size: clamp(16px, 5vw, 22px);
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+  & .gnav__label {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  /* ---------- Square everything: pixels have no round corners (the ring, photos, pictures and spinners stay) ---------- */
+  & :where(*):not(img, svg, svg *, .uring, .uring *, [class*='avatar'], [class*='ava'], [class*='photo'], [class*='spin'], [class*='dot'], .coin, .pxi) {
+    border-radius: 0;
+  }
+  & :where(*)::before,
+  & :where(*)::after {
+    border-radius: 0;
+  }
+
+  /* ---------- Buttons: pixel plates ---------- */
+  & .btn {
+    border-radius: 0;
+    clip-path: var(--px4);
+    transition: transform 0.12s steps(2), background-color 0.15s;
+  }
+  & .btn:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+  & .btn--primary {
+    background: linear-gradient(180deg, var(--accent-top) 0 3px, var(--accent) 3px 60%, var(--accent-strong) 60%);
+    box-shadow:
+      inset 0 2px 0 oklch(1 0 0 / 0.45),
+      inset 0 -4px 0 var(--accent-lip);
+  }
+  & .btn--primary:active:not(:disabled) {
+    box-shadow:
+      inset 0 2px 0 oklch(1 0 0 / 0.3),
+      inset 0 -2px 0 var(--accent-lip);
+  }
+  & .btn--ghost {
+    border-radius: 0;
+    box-shadow:
+      inset 0 2px 0 oklch(1 0 0 / 0.1),
+      inset 0 -3px 0 oklch(0 0 0 / 0.25);
+  }
+
+  & :is(.chip, .up-sug, .case-card__price, input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+    border-radius: 0;
+    clip-path: var(--px4);
+  }
+  & .chip.is-active,
+  & .chip[aria-selected='true'],
+  & .chip[aria-pressed='true'] {
+    box-shadow: inset 0 -3px 0 var(--accent-line);
+  }
+
+  /* ---------- Cards: a bigger stepped corner ---------- */
+  & :is(.case-card, .card, .gposter, .gmode, .mtile, .bnc, .ld, .tdrop, .bcard, .win-card, .up-win) {
+    border-radius: 0;
+    clip-path: var(--px6);
+  }
+
+  /* ---------- Bottom bar: square glass with pixel corners, living sprites ---------- */
+  & .gnav__bar,
+  & .gnav__menu,
+  & .gnav__drop {
+    border-radius: 0;
+    clip-path: var(--px6);
+  }
+  & .gnav__ico.is-pop {
+    animation: none;
+  }
+
+  /* ---------- Stepped one-shot motion: the pixel feel ---------- */
+  & .case-card {
+    animation-timing-function: steps(6, end);
+  }
+  & .chip.is-active,
+  & .up-sug.is-on {
+    animation: px-pop 0.3s steps(3);
+  }
+  & .ld.is-new {
+    animation: px-drop 0.45s steps(5) backwards;
+  }
+}
+
+/* The living sprite: 8 frames 16×18 drawn ×2 (32×36), moved by transform in steps. */
+.pxi {
+  display: inline-block;
+  width: 32px;
+  height: 36px;
+  overflow: hidden;
+  image-rendering: pixelated;
+}
+.pxi__strip {
+  display: block;
+  width: 256px;
+  height: 36px;
+  max-width: none;
+  image-rendering: pixelated;
+}
+.pxi.is-run .pxi__strip {
+  animation: px-run 0.72s steps(8) 1;
+}
+.gnav__item:not([aria-current='page']) .pxi {
+  opacity: 0.62;
+}
+
+@keyframes px-run { to { transform: translateX(-256px); } }
+@keyframes px-pop { 0% { transform: scale(0.88); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes px-drop { 0% { opacity: 0; transform: translateY(-24px); } 100% { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pxi.is-run .pxi__strip { animation: none; }
+}
+:root[data-lite] .pxi.is-run .pxi__strip { animation: none; }
