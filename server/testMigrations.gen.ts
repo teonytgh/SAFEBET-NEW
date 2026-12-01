@@ -111,6 +111,7 @@ import m107 from '../netlify/database/migrations/20261229100000_winter.sql';
 import m108 from '../netlify/database/migrations/20261229200000_test_snow_gift.sql';
 import m109 from '../netlify/database/migrations/20261229300000_test_case_art_v2.sql';
 import m110 from '../netlify/database/migrations/20261229400000_test_case_art_v3.sql';
+import m111 from '../netlify/database/migrations/20261229500000_test_owner_style_cases.sql';
 
 export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261017150000_schema.sql', sql: m0 },
@@ -224,4 +225,5 @@ export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261229200000_test_snow_gift.sql', sql: m108 },
   { name: '20261229300000_test_case_art_v2.sql', sql: m109 },
   { name: '20261229400000_test_case_art_v3.sql', sql: m110 },
+  { name: '20261229500000_test_owner_style_cases.sql', sql: m111 },
 ];
