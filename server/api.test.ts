@@ -2196,6 +2196,22 @@ describe('iteration 27: road, giveaways, big invites', () => {
   });
 });
 
+describe('winter trailer (2026-12-01)', () => {
+  it('owners launch it for N hours, it rides with the catalog, and stop clears it', async () => {
+    const P = 2801;
+    expect((await call(P, 'POST', '/api/admin/settings', { trailer: { hours: 5 } })).status).toBe(403);
+    expect((await call(OWNER, 'POST', '/api/admin/settings', { trailer: { hours: 0 } })).data.error).toBe('invalid');
+    const t = Date.now();
+    await ok(OWNER, 'POST', '/api/admin/settings', { trailer: { hours: 2 } });
+    let c = (await call(P, 'GET', '/api/catalog')).data;
+    expect(c.trailer.at).toBeGreaterThanOrEqual(t);
+    expect(c.trailer.until).toBe(c.trailer.at + 2 * 3_600_000);
+    await ok(OWNER, 'POST', '/api/admin/settings', { trailer: { stop: true } });
+    c = (await call(P, 'GET', '/api/catalog')).data;
+    expect(c.trailer ?? null).toBe(null);
+  });
+});
+
 describe('iteration 28: mines, events, snap', () => {
   const sha = (x: string) => createHash('sha256').update(x).digest('hex');
   const field = (seed: string, mines: number) => minesFromDigests(mines, Array.from({ length: mines }, (_, i) => sha(minesMessage(seed, i))));

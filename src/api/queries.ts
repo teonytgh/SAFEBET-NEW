@@ -31,6 +31,8 @@ export interface CatalogResponse {
   events?: EventsState;
   /** The last «Щелчок» while its events run. */
   snap?: Snap | null;
+  /** The winter trailer an owner launched (plays once on every device). */
+  trailer?: { at: number; until: number } | null;
   /** «Небо Meowl» while it runs (its seed draws the map). */
   sky?: SkyRun | null;
   /** «Игра Кальмара» from its start until it is settled (the invite shows while its lobby is open). */

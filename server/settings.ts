@@ -32,6 +32,8 @@ export interface Settings {
   upgradeEventUntil: number | null;
   /** The last «Щелчок» while its events run, else null. */
   snap: Snap | null;
+  /** The winter trailer an owner launched: every open app (and every app opened before `until`) plays it once. */
+  trailer: { at: number; until: number } | null;
   /** Roblox accounts admins send brainrot-deposit trades to, saved from the bot. */
   tradeBots: string[];
   /** Free case conditions: subscription to this channel (null = none) and a share before every opening. */
@@ -119,6 +121,7 @@ export type SettingKey =
   | 'luck4'
   | 'luck8'
   | 'snap'
+  | 'trailer'
   | 'sky'
   | 'squid'
   | 'shout'
@@ -142,6 +145,7 @@ export const SETTINGS_COLUMNS = `(SELECT value FROM settings WHERE key = 'mainte
             (SELECT value FROM settings WHERE key = 'luck4') AS luck4,
             (SELECT value FROM settings WHERE key = 'luck8') AS luck8,
             (SELECT value FROM settings WHERE key = 'snap') AS snap,
+            (SELECT value FROM settings WHERE key = 'trailer') AS trailer,
             (SELECT value FROM settings WHERE key = 'sky') AS sky,
             (SELECT value FROM settings WHERE key = 'squid') AS squid,
             (SELECT value FROM settings WHERE key = 'shout') AS shout,
@@ -164,6 +168,7 @@ export type SettingsRow = {
   luck4: { until?: unknown } | null;
   luck8: { until?: unknown } | null;
   snap: { at?: unknown; endsAt?: unknown; events?: unknown } | null;
+  trailer?: { at?: unknown; until?: unknown } | null;
   sky?: Partial<Record<string, unknown>> | null;
   squid?: Partial<Record<string, unknown>> | null;
   shout?: Partial<Record<string, unknown>> | null;
@@ -192,6 +197,7 @@ export function settingsFromRow(row: SettingsRow | undefined | null): Settings {
     fuseEventUntil: untilOf(row?.fuse_event),
     upgradeEventUntil: untilOf(row?.upgrade_event),
     snap: snapOf(row?.snap ?? null),
+    trailer: trailerOf(row?.trailer ?? null),
     tradeBots: Array.isArray(row?.bots) ? (row.bots as unknown[]).filter((b): b is string => typeof b === 'string') : [],
     freeGate: row?.gate
       ? { channel: typeof row.gate.channel === 'string' && row.gate.channel ? row.gate.channel : null, share: row.gate.share !== false }
@@ -274,6 +280,13 @@ const untilOf = (v: { until?: unknown } | null | undefined) => {
   const until = Number(v?.until);
   return Number.isFinite(until) && until > Date.now() ? until : null;
 };
+
+function trailerOf(v: { at?: unknown; until?: unknown } | null): { at: number; until: number } | null {
+  const at = Number(v?.at);
+  const until = Number(v?.until);
+  if (!Number.isFinite(at) || !Number.isFinite(until) || until <= Date.now()) return null;
+  return { at, until };
+}
 
 function snapOf(v: { at?: unknown; endsAt?: unknown; events?: unknown } | null): Snap | null {
   const at = Number(v?.at);

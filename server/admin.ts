@@ -666,6 +666,20 @@ export async function updateSettings(admin: Viewer, body: Body) {
       await setSetting(c, 'snap', { at: now, endsAt, events });
       await log(c, admin, 'snap', null, { minutes, events });
     }
+    // «Трейлер обновы» (2026-12-01): every open app — and every one opened in the next N hours — plays it once.
+    if (body.trailer && typeof body.trailer === 'object') {
+      const b = body.trailer as Body;
+      if (!admin.isOwner) throw forbidden('Трейлер всем запускают только владельцы');
+      if (b.stop === true) {
+        await setSetting(c, 'trailer', null);
+        await log(c, admin, 'trailer_stop', null, {});
+      } else {
+        const hours = int(b.hours, 'часы', 1, 168);
+        const now = Date.now();
+        await setSetting(c, 'trailer', { at: now, until: now + hours * 3_600_000 });
+        await log(c, admin, 'trailer', null, { hours });
+      }
+    }
     if (body.freeGate && typeof body.freeGate === 'object') {
       const g = body.freeGate as Body;
       const raw = typeof g.channel === 'string' ? g.channel.trim().replace(/^https?:\/\/t\.me\//, '@') : '';

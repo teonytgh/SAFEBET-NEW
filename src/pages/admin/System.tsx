@@ -197,6 +197,7 @@ export function Luck() {
       <SquidCard />
       <SkyCard />
       <SnapCard />
+      <TrailerCard />
       <LuckCard />
       <LookEventCard kind="fuse" />
       <LookEventCard kind="upgrade" />
@@ -680,6 +681,54 @@ function SnapCard() {
       >
         ⚡ Щёлкнуть на {n || 0} мин
       </ConfirmButton>
+    </Card>
+  );
+}
+
+/** «Трейлер обновы» (2026-12-01): plays the winter trailer once in every open app (and every app opened in N hours). */
+function TrailerCard() {
+  const settings = useAdminQuery<SettingsData>(['settings'], '/settings');
+  const now = useNow(1000);
+  const [hours, setHours] = useState('24');
+  const run = useAdminAction((body: { hours?: number; stop?: boolean }) => adminApi<SettingsData>('/settings', 'POST', { trailer: body }), {
+    success: 'Готово',
+    catalog: true,
+  });
+  const tr = (settings.data as (SettingsData & { trailer?: { at: number; until: number } | null }) | undefined)?.trailer ?? null;
+  const left = tr ? Math.max(0, tr.until - now) : 0;
+  const n = Number(hours) || 0;
+  return (
+    <Card title="Трейлер обновы">
+      <div className={cx('aluck asnap', left > 0 && 'is-on')}>
+        <img src="/winter/case-snow.webp" alt="" />
+        <div>
+          <p className="arow__title">{left > 0 ? `Показывается · ещё ${formatCountdown(left)}` : 'Зимний трейлер BrainrotCrash V2'}</p>
+          <p className="acard__text">
+            У всех, у кого открыто приложение, сразу начнётся трейлер на весь экран (со звуком, если телефон разрешит). Кто зайдёт в течение
+            выбранного времени — тоже увидит его один раз. Каждый игрок видит его один раз, может пропустить.
+          </p>
+        </div>
+      </div>
+      <Field label="Показывать новым заходам, часов">
+        <span className="ainput ainput--short">
+          <input inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-label="Часов" />
+        </span>
+      </Field>
+      <div className="achips">
+        {[1, 6, 24, 72].map((h) => (
+          <button key={h} type="button" className={cx('chip', n === h && 'is-active')} onClick={() => setHours(String(h))}>
+            {h} ч
+          </button>
+        ))}
+      </div>
+      <ConfirmButton className="btn btn--primary btn--lg btn--block" confirmText="Запустить у всех?" disabled={run.isPending || n < 1 || n > 168} onConfirm={() => run.mutate({ hours: n })}>
+        🎬 Запустить трейлер
+      </ConfirmButton>
+      {left > 0 && (
+        <button type="button" className="btn btn--ghost btn--block" disabled={run.isPending} onClick={() => run.mutate({ stop: true })}>
+          Остановить показ новым
+        </button>
+      )}
     </Card>
   );
 }

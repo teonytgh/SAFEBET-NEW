@@ -1527,3 +1527,29 @@
   }
 }
 
+
+/* Winter trailer overlay (TrailerOverlay.tsx): the film over everything, black bars around it. */
+.trailer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+.trailer__video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.trailer__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+}

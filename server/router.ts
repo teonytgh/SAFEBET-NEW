@@ -117,6 +117,8 @@ const routes: Route[] = [
           announcement: settings.announcement,
           events: eventsOf(settings),
           snap: settings.snap,
+          // The winter trailer (admin «Ивенты» → «Трейлер обновы»): every open app plays it once.
+          trailer: settings.trailer,
           // «Небо Meowl» while it runs (its seed draws the map and the coins in the app).
           sky: settings.sky.run,
           // «Игра Кальмара» from its start until it is settled (the invite in every open app).

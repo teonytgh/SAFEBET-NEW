@@ -12,6 +12,7 @@ import { PromoSheet } from './components/PromoSheet';
 import { NAV, SideMenu, Sidebar } from './components/SideMenu';
 import { Toaster } from './components/Toaster';
 import { EventsHud, SnapOverlay } from './components/Events';
+import { TrailerOverlay } from './components/TrailerOverlay';
 import { ConsentScreen } from './components/Consent';
 import { PinGate } from './components/PinGate';
 import { TacosRain } from './components/TacosRain';
@@ -293,6 +294,7 @@ function Shell() {
       <WithdrawSheet />
       <WithdrawalWatcher />
       <SnapOverlay />
+      <TrailerOverlay />
       <SquidInvite />
       <WhatsNew />
       {/* The Meowl tour was removed (2026-11-03, the owner: «кота-обучальщика удали»). */}
