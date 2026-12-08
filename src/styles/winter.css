@@ -866,6 +866,84 @@
     display: none;
   }
 
+
+  /* ======================================================================
+     Catholic Christmas accent (2026-12-08, the owner: «на рождественский католический чуть-чуть поменять»):
+     the icy night warms to evergreen and crimson, a candle-gold Star of Bethlehem glows over the top,
+     a red ribbon with gold edges runs under the header, cards get a warm gold rim. Snow and garland stay.
+     ====================================================================== */
+  &[data-season='winter'] {
+    --xm-red: oklch(0.52 0.19 25);
+    --xm-red-deep: oklch(0.38 0.15 22);
+    --xm-pine: oklch(0.42 0.1 155);
+    --xm-gold: oklch(0.84 0.13 85);
+    --scene-a: oklch(0.48 0.11 158 / 0.42);
+    --scene-b: oklch(0.42 0.16 22 / 0.38);
+    --glass-fill: oklch(0.27 0.04 170 / 0.55);
+    --glass-fill-strong: oklch(0.24 0.04 170 / 0.78);
+    --glass-edge: oklch(0.84 0.13 85 / 0.22);
+    --bg: oklch(0.19 0.03 175);
+    --bg-deep: oklch(0.15 0.025 200);
+  }
+
+  &[data-season='winter'][data-route='upgrader'] {
+    --scene-a: oklch(0.45 0.1 160 / 0.4);
+    --scene-b: oklch(0.45 0.17 20 / 0.42);
+  }
+
+  &[data-season='winter'][data-route='bonuses'],
+  &[data-season='winter'][data-route='winter'] {
+    --scene-a: oklch(0.5 0.17 25 / 0.4);
+    --scene-b: oklch(0.45 0.1 155 / 0.42);
+  }
+
+  &[data-season='winter'] body::before {
+    background:
+      radial-gradient(18% 9% at 50% -1%, oklch(0.92 0.12 90 / 0.5), transparent 70%),
+      radial-gradient(60% 26% at 50% -6%, oklch(0.8 0.13 80 / 0.22), transparent 70%),
+      radial-gradient(90% 55% at 12% -5%, var(--scene-a), transparent 70%),
+      radial-gradient(80% 50% at 100% 30%, var(--scene-b), transparent 70%),
+      radial-gradient(120% 40% at 50% 110%, oklch(0.8 0.12 80 / 0.1), transparent 70%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 70%);
+  }
+
+  /* Red ribbon with gold edges under the header (the garland hangs from it) */
+  &[data-season='winter'] .topbar {
+    border-bottom: 0;
+    box-shadow:
+      inset 0 -1px 0 var(--xm-gold),
+      inset 0 -4px 0 var(--xm-red),
+      inset 0 -5px 0 oklch(0.84 0.13 85 / 0.7);
+  }
+
+  /* Warm gold rim on cards, a crimson-and-gold price plate */
+  &[data-season='winter'] .case-card {
+    border-color: oklch(0.84 0.13 85 / 0.3);
+  }
+
+  &[data-season='winter'] .balance-chip {
+    border-color: oklch(0.84 0.13 85 / 0.45);
+  }
+
+  &[data-season='winter'] .menu__winter,
+  &[data-season='winter'] .winter-card {
+    background:
+      radial-gradient(120% 140% at 0% 0%, oklch(0.84 0.13 85 / 0.22), transparent 55%),
+      radial-gradient(120% 120% at 100% 100%, oklch(0.42 0.1 155 / 0.6), transparent 65%),
+      linear-gradient(135deg, var(--xm-red-deep), oklch(0.3 0.08 160));
+    border-color: oklch(0.84 0.13 85 / 0.35);
+  }
+
+  &[data-season='winter'] .winter-card__kicker,
+  &[data-season='winter'] .winter-hero__kicker {
+    color: var(--xm-gold);
+  }
+
+  &[data-season='winter'] .gnav__drop {
+    background: linear-gradient(180deg, oklch(0.52 0.19 25 / 0.45), oklch(0.38 0.15 22 / 0.35));
+    box-shadow: inset 0 0 0 1px oklch(0.84 0.13 85 / 0.35);
+  }
+
   /* ======================================================================
      Black Friday: black and gold while a Friday runs
      ====================================================================== */
