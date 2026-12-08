@@ -4,6 +4,11 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **Case RTP cap (2026-12-08, the owner: «багоюз с пиратским и на других всех кейсах… нафармили»):** owner-style cases
+  (every drop ≥ ×0.65 of the price, sold at full price) ran at 93–112 % RTP, and with snowflakes (×3 on Fridays), tickets,
+  pass and cashback on top «open → sell» paid. `CASE_RTP_CAP` 0.9 in shared/cases.ts: `withChances` (catalog.ts, every
+  opening, battles, the admin's view) squeezes a PAID case above 90 % by giving a share of every chance to its cheapest
+  drop (`capRtp`; okup and tops stay, just rarer). Hand-set chances in the table are untouched. Never raise it to ≥ 1.
 - **SEO (2026-11-30, the owner: «в поиске BrainrotCrash — наш сайт первым»):** index.html has a descriptive title, meta description/keywords, canonical, Open Graph (promo/welcome.jpg), JSON-LD `WebApplication` (sameAs t.me/braincrashbot, t.me/BrainrotCrash) and a static `.seo-intro` text inside #root for crawlers (removed at once inside Telegram; React replaces it); `public/robots.txt` (Allow /, Disallow /api/, sitemap) + `public/sitemap.xml`. The test Worker answers its own `Disallow: /` robots (`run_worker_first: ["/robots.txt"]` in wrangler.test.jsonc + worker/test.ts). Search Console / Yandex Webmaster verification is the owner's (his accounts).
 - **«Живые пиксели» (2026-12-01, the owner: «перенеси с брейнбатла анимации и дизайн — живой пиксельный», TEST only):**
   `src/styles/pixel.css` (loaded last, `:root:not(#ui):not(#gl):not(#mo):not(#px)`): the reference's LANGUAGE, our own
