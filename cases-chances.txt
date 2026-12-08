@@ -1,0 +1,405 @@
+Шансы кейсов (прод, 2026-12-08)
+
+=== Базы — 14 B ===
+  Lucky Base                                       12 B   50.4915%
+  Aquatic Base                                     12 B   32.2286%
+  Valentines Base                                  10 B   6.4457%
+  Taco Base                                         9 B   4.8321%
+  Octo Base                                        19 B   1.7051%
+  GingerBread Base                                 22 B   1.4726%
+  Pot Of Gold Base                                 22 B   1.4726%
+  Rose Base                                        24 B   1.3498%
+  Bunny Basket Base                                39 B   0.0010%
+  Tralalero Base                                   52 B   0.0010%
+
+=== Бомж — 19 B ===
+  Ketupat Kepat                                    15 B   60.8763%
+  Los Tangcitos                                    19 B   33.1207%
+  Nuclearo Dinossauro                              20 B   1.5534%
+  Tictac Sahur                                     23 B   1.3508%
+  Los Planitos                                     25 B   1.2427%
+  Orcaledon                                        30 B   1.0356%
+  La Jolly Grande                                  38 B   0.8176%
+  Cupid Wings                                      49 B   0.0010%
+  Pizza and Ranch                                  71 B   0.0010%
+  Divine Capitano Moby                            285 B   0.0010%
+
+=== Скибиди — 19 B ===
+  Skibidi Toilet                                15300 B   0.0010%
+  Candy Skibidi Toilet                          35649 B   0.0010%
+  Yin Yang Skibidi Toilet                       44064 B   0.0010%
+  1 монета                                          1 B   авто
+  Los Planitos                                     25 B   авто
+
+=== Гирсы — 21.56 B ===
+  Candy Slap                                       16 B   56.3988%
+  Cursed Slap                                      11 B   37.5992%
+  Rainbow Slap                                     22 B   2.2968%
+  Phantom Slap                                     39 B   1.2956%
+  Crystal Slap                                     41 B   1.2324%
+  Eclipse Slap                                     43 B   1.1751%
+  Crystal Hammer                                  114 B   0.0010%
+  Rainbow Hammer                                  433 B   0.0010%
+
+=== Меовл — 29 B ===
+  Meowl                                         18999 B   0.0010%
+  Candy Meowl                                   44268 B   0.0010%
+  Yin Yang Meowl                                54717 B   0.0010%
+  1 монета                                          1 B   авто
+  Witch Broom                                      45 B   авто
+
+=== Порк — 29 B ===
+  John Pork                                     16100 B   0.0010%
+  Candy John Pork                               37513 B   0.0010%
+  Yin Yang John Pork                            46368 B   0.0010%
+  1 монета                                          1 B   авто
+  Swaggy Bros                                      45 B   авто
+
+=== Слон — 39 B ===
+  La Secret Combinasion                            50 B   3.0000%
+  Strawberry Elephant                           41600 B   0.0010%
+  Candy Strawberry Elephant                     96928 B   0.0010%
+  Yin Yang Strawberry Elephant                 119808 B   0.0010%
+  1 монета                                          1 B   авто
+
+=== Чилл — 45 B ===
+  Divine Esok Sekolah                              36 B   66.6556%
+  La Summer Grande                                 45 B   27.3414%
+  Phantom Ketupat Kepat                          48.6 B   1.5423%
+  Divine Ketchuru and Musturu                      54 B   1.3881%
+  Rainbow Los Planitos                             61 B   1.2288%
+  Gold Los Sweethreats                          74.37 B   1.0079%
+  Divine Orcaledon                                 90 B   0.8329%
+  Candy La Secret Combinasion                     117 B   0.0010%
+  Divine Garama and Madundung                     180 B   0.0010%
+  Radioactive Los Sekolahs                        673 B   0.0010%
+
+=== Школьный — 49 B ===
+  Wave Rider                                       39 B   93.9960%
+  La Secret Combinasion                            50 B   1.4544%
+  Swag Soda                                        53 B   1.3721%
+  Tralaledon                                       59 B   1.2326%
+  W or L                                           67 B   1.0854%
+  Los Spaghettis                                   85 B   0.8555%
+  Jolly Jolly Sahur                                99 B   0.0010%
+  Globa Stepa                                  143.45 B   0.0010%
+  Diamond Spooky and Pumpky                       196 B   0.0010%
+  Candy Dug Dug Dug                               734 B   0.0010%
+
+=== Мутантный — 59 B ===
+  Witch Broom                                      45 B   52.7528%
+  Bloodrot Money Money Puggy                    57.86 B   41.2442%
+  Lava Ventoliero Pavlino                       63.51 B   1.5478%
+  Bloodrot Los Tictacs                          71.01 B   1.3843%
+  Crystal Tictac Sahur                          80.27 B   1.2246%
+  Galaxy La Romantic Grande                      97.3 B   1.0103%
+  Bloodrot La Summer Grande                       118 B   0.8330%
+  Diamond Fragrama and Chocrama                   153 B   0.0010%
+  Galaxy Fragola La La La                         236 B   0.0010%
+  Candy Rosey and Teddy                           885 B   0.0010%
+
+=== Старт Колор — 72 B ===
+  Money Money Reindeer                             55 B   61.8860%
+  Rainbow Ventoliero Pavlino                    70.76 B   32.1110%
+  Noo my examine                                   85 B   1.4826%
+  Los hotspotsitos                                 95 B   1.3265%
+  La Taco Combinasion                             101 B   1.2477%
+  Bloodrot Cash or Card                           118 B   1.0680%
+  Radioactive La Secret Combinasion               144 B   0.8751%
+  Cyber Garama and Madundung                      187 B   0.0010%
+  Rainbow Fragrama and Chocrama                   288 B   0.0010%
+  Rainbow Venuspino                              1086 B   0.0010%
+
+=== Хеллоуинский — 88 B ===
+  Bupin Bani                                       75 B   56.3976%
+  Queen Bee                                        62 B   37.5984%
+  Capitano Moby                                    95 B   1.8852%
+  Crystal Hammer                                  114 B   1.5710%
+  Festive 67                                      129 B   1.3883%
+  Jacko Jackat                                    155 B   1.1555%
+  Los Amigos                                    191.9 B   0.0010%
+  La Breakfast Combinasion                        249 B   0.0010%
+  Rosey and Teddy                                 380 B   0.0010%
+  Hydra Bunny                                    1549 B   0.0010%
+
+=== Лёгкий — 89 B ===
+  Phantom Money Money Puggy                     71.28 B   64.0909%
+  Crystal Los Planitos                          87.25 B   29.9061%
+  Lava La Anniversary Grande                    96.36 B   1.5383%
+  Rainbow La Anniversary Grande                   107 B   1.3853%
+  Lava Money Money Reindeer                       120 B   1.2353%
+  Bloodrot Eviledon                               147 B   1.0084%
+  Phantom Money Money Reindeer                    178 B   0.8328%
+  Candy Jolly Jolly Sahur                         231 B   0.0010%
+  Candy Smore Serat                               356 B   0.0010%
+  Divine Venuspino                               1335 B   0.0010%
+
+=== Мистери — 99 B ===
+  Money Money Bros                                 85 B   78.0321%
+  Caylusaurus                                      97 B   15.9649%
+  Lazy Ducky                                      109 B   1.5084%
+  Cyber La Jolly Grande                           118 B   1.3934%
+  Cerberus                                        145 B   1.1339%
+  Cloverat Clapat                                 145 B   1.1339%
+  Candy Popuru and Fizzuru                        198 B   0.8304%
+  Lava Fragrama and Chocrama                      258 B   0.0010%
+  Bloodrot Spooky and Pumpky                      397 B   0.0010%
+  Eclipse Rosey and Teddy                        1482 B   0.0010%
+
+=== Рандом — 135 B ===
+  Divine Gold Gold Gold                           108 B   63.3946%
+  Bloodrot La Secret Combinasion                  132 B   30.6024%
+  Rainbow Garama and Madundung                    146 B   1.5418%
+  Phantom La Secret Combinasion                   162 B   1.3895%
+  Rainbow Bupin Bani                              183 B   1.2301%
+  Phantom Stekini Fatini                          224 B   1.0049%
+  Galaxy Caylusaurus                              270 B   0.8337%
+  Gold Rico Dinero                                351 B   0.0010%
+  Crystal Jacko Jackat                            541 B   0.0010%
+  Diamond Hydra Bunny                            2014 B   0.0010%
+
+=== Летний — 138.14 B ===
+  Fragrama and Chocrama                           118 B   37.8101%
+  La Fuse Machine                                 105 B   35.1823%
+  Festive 67                                      129 B   21.0056%
+  Cangurato Gelato                                143 B   1.5624%
+  Gym Bros                                        160 B   1.3964%
+  Guest 666                                     188.1 B   1.1878%
+  Los Sekolahs                                  233.7 B   0.9560%
+  La Breakfast Combinasion                        249 B   0.8973%
+  Duggy Bros                                      315 B   0.0010%
+  Lava Sammyni Cakini                            1750 B   0.0010%
+
+=== Весенний — 149 B ===
+  Cooki and Milki                                 125 B   64.0911%
+  Yetimatic                                       100 B   29.9049%
+  Los Admins                                   173.85 B   3.3515%
+  Rubiko and Kubiko                               220 B   2.6485%
+  Rico Dinero                                  316.35 B   0.0010%
+  Venuspino                                       445 B   0.0010%
+  Bumbatron                                       573 B   0.0010%
+  Hydra Bunny                                    1549 B   0.0010%
+
+=== Новогодний — 159 B ===
+  La Craft Machine                                139 B   82.2778%
+  Smore Serat                                     153 B   11.7182%
+  Sammyni Trackini                                193 B   1.6432%
+  Los Chillis                                     199 B   1.5937%
+  Rubrikiko                                    204.25 B   1.5527%
+  Crystal Bupin Bani                              262 B   1.2104%
+  Examen Bros                                  320.15 B   0.0010%
+  Yin Yang Globa Stepa                            413 B   0.0010%
+  Cyber Rubrikiko                                 635 B   0.0010%
+  Fishino Clownino                            2163.15 B   0.0010%
+
+=== Мёдовый — 169 B ===
+  Spooky and Pumpky                               151 B   56.3976%
+  Festive 67                                      129 B   37.5984%
+  Quackini Snackini                               178 B   1.8368%
+  Los Amigos                                    191.9 B   1.7037%
+  Sammyni Spookyni                                230 B   1.4215%
+  Duggy Bros                                      315 B   1.0379%
+  Los Hackers                                  363.85 B   0.0010%
+  Capitano Americano                              512 B   0.0010%
+  Pancake and Syrup                               939 B   0.0010%
+  La Supreme Combinasion                         2000 B   0.0010%
+
+=== Пацанский — 179 B ===
+  Gold Festive 67                                 143 B   62.6628%
+  Crystal La Secret Combinasion                   175 B   31.3332%
+  Cyber Queen Bee                                 193 B   1.7913%
+  Cyber La Food Combinasion                       215 B   1.6080%
+  Rainbow Jolly Jolly Sahur                       242 B   1.4286%
+  Cyber Los hotspotsitos                          295 B   1.1720%
+  Galaxy Festive 67                               359 B   0.0010%
+  Divine Jacko Jackat                             465 B   0.0010%
+  Yin Yang La Breakfast Combinasion               717 B   0.0010%
+  Radioactive Pancake and Syrup                  2704 B   0.0010%
+
+=== Чёрный кейс — 199 B ===
+  Garama and Madundung                             60 B   30.0000%
+  Yetimatic                                       100 B   30.0000%
+  Spooky and Pumpky                               151 B   22.0000%
+  Los Sekolahs                                  233.7 B   12.0000%
+  La Casa Boo                                     500 B   5.0000%
+  Hydra Bunny                                    1549 B   1.0000%
+
+=== Кровавый — 209 B ===
+  Galaxy Garama and Madundung                     167 B   64.4623%
+  Fortunu and Cashuru                             204 B   29.5347%
+  Gold Fortunu and Cashuru                        226 B   1.5611%
+  Diamond Sammyni Trackini                        251 B   1.4056%
+  Dug Dug Dug                                     315 B   1.1200%
+  Foxini Lanternini                               330 B   1.0691%
+  Phantom Festive 67                              418 B   0.8441%
+  Ketupat Bros                                    539 B   0.0010%
+  Lava Rosey and Teddy                            832 B   0.0010%
+  Kalika Bros                                    2899 B   0.0010%
+
+=== Ракетный — 249 B ===
+  Yin Yang Stekini Fatini                         199 B   63.1741%
+  Gold Rubiko and Kubiko                          244 B   30.8229%
+  Eclipse La Food Combinasion                     269 B   1.5395%
+  Diamond Sammyni Spookyni                        299 B   1.3851%
+  Phantom Burguro and Fryuro                      335 B   1.2362%
+  Diamond Rico Dinero                             411 B   1.0076%
+  Cyber Gym Bros                                  498 B   0.8316%
+  Galaxy Los Sekolahs                             650 B   0.0010%
+  Cyber Examen Bros                               996 B   0.0010%
+  Galaxy Hydra Dragon Cannelloni                 3736 B   0.0010%
+
+=== Лунный — 369 B ===
+  Skelly and Coffy                                330 B   85.0128%
+  Candy Jacko Jackat                              361 B   8.9842%
+  Cursed Cangurato Gelato                         399 B   1.5375%
+  Yin Yang Smore Serat                            441 B   1.3910%
+  Rainbow Fortunu and Cashuru                     498 B   1.2318%
+  Phantom Guest 666                               609 B   1.0073%
+  Candy Rico Dinero                               737 B   0.8324%
+  Divine Examen Bros                              960 B   0.0010%
+  Radioactive Capitano Americano                 1475 B   0.0010%
+  Dragon Gingerini                               5200 B   0.0010%
+
+=== Пасхальный — 449 B ===
+  Rosey and Teddy                                 380 B   56.5749%
+  Rainbow Hammer                                  433 B   37.4231%
+  La Casa Boo                                     500 B   1.2829%
+  Los Secret Combinasionas                        525 B   1.2218%
+  Bumbatron                                       573 B   1.1195%
+  Grabatron                                       784 B   0.8182%
+  Sammyni Cakini                                  799 B   0.8028%
+  Scarino Clownino                                850 B   0.7547%
+  Tirilikalika Tirilikalako                      1349 B   0.0010%
+  Arco Dragon                                    9999 B   0.0010%
+
+=== Драгон — 499 B ===
+  Galaxy Globa Stepa                              399 B   63.3011%
+  Phantom Spooky and Pumpky                       489 B   30.6949%
+  Cursed Sammyni Trackini                         538 B   1.7923%
+  Gold Ketupat Bros                               598 B   1.6125%
+  Crystal Sammyni Trackini                        674 B   1.4307%
+  Bloodrot Dug Dug Dug                            828 B   1.1646%
+  Bunny and Eggy                                  999 B   0.0010%
+  Jelly Moby                                     1299 B   0.0010%
+  Gold Ginger Gerat                              1997 B   0.0010%
+  Love Love Bear                                 6999 B   0.0010%
+
+=== Кристальный — 599 B ===
+  Divine Gym Bros                                 480 B   63.8820%
+  Radioactive Fortunu and Cashuru                 588 B   30.1150%
+  Phantom Los Chillis                             645 B   1.5420%
+  Radioactive La Breakfast Combinasion            717 B   1.3872%
+  Phantom La Breakfast Combinasion                807 B   1.2325%
+  Divine Skelly and Coffy                         990 B   1.0046%
+  Candy Capitano Americano                       1193 B   0.8337%
+  Cyber La Casa Boo                              1555 B   0.0010%
+  Divine Sammyni Cakini                          2397 B   0.0010%
+  Dragon Skeletonini                             8011 B   0.0010%
+
+=== Мажор — 649 B ===
+  Phantom Gym Bros                                518 B   62.3843%
+  Cyber Fortunu and Cashuru                       634 B   31.6117%
+  Lava Examen Bros                                701 B   1.7891%
+  Rainbow Examen Bros                             781 B   1.6059%
+  Galaxy Duggy Bros                               876 B   1.4317%
+  Phantom Foxini Lanternini                      1069 B   1.1732%
+  Diamond Bunny and Eggy                         1299 B   0.0010%
+  Diamond Jelly Moby                             1689 B   0.0010%
+  Diamond Kraken                                 2600 B   0.0010%
+  Radioactive Phoenix                            9792 B   0.0010%
+
+=== Тропический — 799 B ===
+  Grabatron                                       784 B   47.9621%
+  Gold Bumbatron                                  636 B   46.0349%
+  Bloodrot Rico Dinero                            832 B   1.5496%
+  Pancake and Syrup                               939 B   1.3730%
+  Dragon Cannelloni                              1000 B   1.2893%
+  Tirilikalika Tirilikalako                      1349 B   0.9557%
+  Hydra Bunny                                    1549 B   0.8323%
+  Digi Narwhal                                   1899 B   0.0010%
+  Cola Cat                                       2443 B   0.0010%
+  Gold Plant Bros                               14327 B   0.0010%
+
+=== Зевс — 888 B ===
+  Crystal Fortunu and Cashuru                     712 B   65.4719%
+  Gold Grabatron                                  870 B   28.5251%
+  Bloodmoon Hammer                                999 B   1.4749%
+  Spooketti Tualetti                             1000 B   1.4734%
+  Puppetmaster                                   1250 B   1.1787%
+  Cursed Los Secret Combinasionas                1465 B   1.0057%
+  Moby Bros                                      1699 B   0.8672%
+  Radioactive Sammyni Cakini                     2301 B   0.0010%
+  Bloodrot Tirilikalika Tirilikalako             3548 B   0.0010%
+  Eclipse Phoenix                               13260 B   0.0010%
+
+=== Колоред — 1239 B ===
+  Divine Foxini Lanternini                        990 B   63.9858%
+  Rainbow La Casa Boo                            1220 B   30.0102%
+  Candy Bumbatron                                1335 B   1.7947%
+  Gold Hydra Dragon Cannelloni                   1492 B   1.6059%
+  Cyber Ketupat Bros                             1676 B   1.4296%
+  Eclipse Los Secret Combinasionas               2048 B   1.1699%
+  Cyber Sammyni Cakini                           2485 B   0.0010%
+  Gold Kalika Bros                               3218 B   0.0010%
+  Dragon Aquanini                                4999 B   0.0010%
+  Candy Los Dragons                             18638 B   0.0010%
+
+=== Олигарх — 1499 B ===
+  Cyber Rosey and Teddy                          1182 B   59.9944%
+  Yin Yang Capitano Americano                    1475 B   34.0026%
+  Phantom La Casa Boo                            1620 B   1.5334%
+  Crystal Capitano Americano                     1787 B   1.3901%
+  Crystal Bumbatron                              2000 B   1.2420%
+  Bloodrot Pancake and Syrup                     2470 B   1.0057%
+  Divine Bunny and Eggy                          2997 B   0.8288%
+  Divine Jelly Moby                              3897 B   0.0010%
+  Divine Kraken                                  6000 B   0.0010%
+  Cyber Orchidox                                22392 B   0.0010%
+
+=== Королевский — 1799 B ===
+  Hydra Dragon Cannelloni                        1344 B   53.8437%
+  Ginger Gerat                                   1799 B   40.1533%
+  Kraken                                         2000 B   1.5000%
+  Galaxy Grabatron                               2180 B   1.3761%
+  Rainbow Bunny and Eggy                         2438 B   1.2305%
+  Crystal Scarino Clownino                       2967 B   1.0111%
+  Phoenix                                        3400 B   0.8823%
+  Griffin                                        4499 B   0.0010%
+  Orchidox                                       7200 B   0.0010%
+  Rainbow Elefanto Frigo                        27111 B   0.0010%
+
+=== Шейх — 2999 B ===
+  Gold Fishino Clownino                          2401 B   64.2759%
+  Lava Hydra Dragon Cannelloni                   2943 B   29.7201%
+  Phantom Dragon Cannelloni                      3240 B   1.7949%
+  Yin Yang Puppetmaster                          3600 B   1.6154%
+  Phantom Puppetmaster                           4050 B   1.4359%
+  Antonio                                        5040 B   1.1538%
+  Divine La Supreme Combinasion                  6000 B   0.0010%
+  Eclipse Kraken                                 7800 B   0.0010%
+  Candy Dragon Gingerini                        12116 B   0.0010%
+  Crystal Plant Bros                            45045 B   0.0010%
+
+=== Барон — 4999 B ===
+  Divine Hydra Dragon Cannelloni                 4032 B   66.0399%
+  Radioactive Moby Bros                          4893 B   27.9561%
+  Divine Ginger Gerat                            5397 B   1.7927%
+  Galaxy Fishino Clownino                        6014 B   1.6088%
+  Candy Kalika Bros                              6755 B   1.4323%
+  Rainbow Phoenix                                8296 B   1.1662%
+  Crystal Kalika Bros                           10118 B   0.0010%
+  Diamond Arco Dragon                           12999 B   0.0010%
+  Galaxy Orchidox                               20016 B   0.0010%
+  Rainbow Polaroidini                           75350 B   0.0010%
+
+=== Императорский — 9999 B ===
+  Los Dragons                                    7999 B   66.7020%
+  Yin Yang Phoenix                               9792 B   27.2950%
+  Elefanto Frigo                                11111 B   1.5155%
+  Plant Bros                                    12907 B   1.3046%
+  Divine Griffin                                13497 B   1.2476%
+  John Pork                                     16100 B   1.0459%
+  Meowl                                         18999 B   0.8863%
+  Phantom Dragon Skeletonini                    25956 B   0.0010%
+  Strawberry Elephant                           41600 B   0.0010%
+  Crystal Strawberry Elephant                  145184 B   0.0010%
