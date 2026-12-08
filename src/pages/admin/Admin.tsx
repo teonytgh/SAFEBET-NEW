@@ -10,7 +10,7 @@ import { Catalog, Cases, Promos, Titles } from './Content';
 import { Admins, Blacklist, Give, Media, Punish, Users } from './People';
 import { ItemDeposits } from './Deposits';
 import { AdminGiveaways } from './Giveaways';
-import { Announce, DangerZone } from './Owner';
+import { Announce } from './Owner';
 import { Economy, Sources } from './Growth';
 import { Logs, Luck, Maintenance, Payments, Withdrawals } from './System';
 import { Card, type AdminApi, type Data, useAdminQuery } from './ui';
@@ -38,7 +38,6 @@ export const SECTIONS: { id: string; label: string; icon: IconName; owner?: bool
   { id: 'economy', label: 'Экономика', icon: 'gauge', owner: true },
   { id: 'sources', label: 'Источники', icon: 'users', owner: true },
   { id: 'announce', label: 'Рассылка', icon: 'bot', owner: true },
-  { id: 'danger', label: 'Опасная зона', icon: 'trash', owner: true },
 ];
 
 /** The sections this admin may open: owners also get the economy, the traffic sources, announcements and the danger zone. */
@@ -57,7 +56,7 @@ export function Admin({ section }: { section: string | null }) {
       </h1>
       <nav className="admin-nav" aria-label="Разделы админки">
         {sections.map((s) => (
-          <a key={s.id} href={routeHref('admin', s.id)} className={cx('admin-nav__link', current === s.id && 'is-on', s.id === 'danger' && 'admin-nav__link--danger')} aria-current={current === s.id ? 'page' : undefined}>
+          <a key={s.id} href={routeHref('admin', s.id)} className={cx('admin-nav__link', current === s.id && 'is-on')} aria-current={current === s.id ? 'page' : undefined}>
             <Icon name={s.icon} size={16} />
             {s.label}
           </a>
@@ -92,7 +91,6 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'economy' && <Economy />}
         {current === 'sources' && <Sources />}
         {current === 'announce' && <Announce />}
-        {current === 'danger' && <DangerZone />}
       </div>
     </section>
   );
