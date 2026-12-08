@@ -4,6 +4,11 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **«Опасная зона» DELETED (2026-12-08, the owner: «удали систему опасной зоны полностью, мы будем вручную через тебя»):**
+  no admin section, no `/api/admin/danger*`, `server/danger.ts` gone (`WIPE_PASSWORD` is unused). Resets are done by
+  Claude on the owner's word: `scripts/reset-players.sql` (replace `__IDS__`, run through the Supabase Management API) —
+  the same wipe plus ❄. Same day: 11 case farmers (Пиратский / Гирсы / Админ Абьюз, ≥ 200 openings in profit) reset,
+  logged `manual_reset` in admin_log.
 - **Case RTP cap (2026-12-08, the owner: «багоюз с пиратским и на других всех кейсах… нафармили»):** owner-style cases
   (every drop ≥ ×0.65 of the price, sold at full price) ran at 93–112 % RTP, and with snowflakes (×3 on Fridays), tickets,
   pass and cashback on top «open → sell» paid. `CASE_RTP_CAP` 0.9 in shared/cases.ts: `withChances` (catalog.ts, every

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Icon } from '../../components/Icon';
-import type * as DangerApi from '../../../server/danger';
 import { cx, formatCoins } from '../../lib/format';
 import {
   Card,
@@ -9,7 +8,6 @@ import {
   Field,
   ImageInput,
   Segmented,
-  UserField,
   adminApi,
   formatWhen,
   useAdminAction,
@@ -234,154 +232,6 @@ export function Announce() {
             </li>
           ))}
         </ul>
-      </Card>
-    </>
-  );
-}
-
-// ---------- Danger zone ----------
-
-type EggResetResult = Data<typeof DangerApi.resetEggPlayers>;
-
-/** «Небо Meowl» (iteration 38, the owner): every player who picked up an egg is reset at once; the list shows who. */
-function EggResetCard({ players }: { players: { id: number; name: string; eggs: number }[] }) {
-  const [password, setPassword] = useState('');
-  const reset = useAdminAction((body: object) => adminApi<EggResetResult>('/danger/reset-eggs', 'POST', body), {
-    success: (r) => `Обнулено игроков: ${r.players}, предметов удалено ${formatCoins(r.items)}`,
-  });
-  return (
-    <Card title="Обнулить всех, кто подобрал яйцо" className="acard--danger">
-      <p className="acard__text">
-        Все игроки, которые подобрали яйцо в «Небе Meowl», обнуляются как в «Обнулить игрока»: монеты, инвентарь, история, ключи, задания, открытые выводы.
-        Админы и владельцы в список не попадают.
-      </p>
-      {players.length ? (
-        <ul className="aaudit__rows">
-          {players.map((p) => (
-            <li key={p.id}>
-              <span>
-                {p.name} <small>ID {p.id}</small>
-              </span>
-              <span>яйца {formatCoins(p.eggs)} B</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="acard__text">Никто из игроков не подбирал яйцо.</p>
-      )}
-      <Field label="Пароль">
-        <span className="ainput">
-          <input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Пароль для обнуления по яйцам" />
-        </span>
-      </Field>
-      <ConfirmButton
-        className="btn btn--danger btn--block"
-        disabled={!players.length || !password || reset.isPending}
-        confirmText={`Обнулить ${players.length} игрок.?`}
-        onConfirm={() => reset.mutate({ password }, { onSettled: () => setPassword('') })}
-      >
-        <Icon name="reset" size={16} /> Обнулить всех с яйцом ({players.length})
-      </ConfirmButton>
-    </Card>
-  );
-}
-
-type DangerInfo = Data<typeof DangerApi.dangerInfo>;
-type ResetResult = Data<typeof DangerApi.resetPlayer>;
-type WipeResult = Data<typeof DangerApi.wipeAllPlayers>;
-
-export function DangerZone() {
-  const info = useAdminQuery<DangerInfo>(['danger'], '/danger');
-  const [user, setUser] = useState('');
-  const [resetPassword, setResetPassword] = useState('');
-  const [wipePassword, setWipePassword] = useState('');
-  const [phrase, setPhrase] = useState('');
-  const reset = useAdminAction((body: object) => adminApi<ResetResult>('/danger/reset', 'POST', body), {
-    success: (r) => `${r.user.display} обнулён: предметов ${r.items}, записей истории ${r.history}`,
-  });
-  const wipe = useAdminAction((body: object) => adminApi<WipeResult>('/danger/wipe', 'POST', body), {
-    success: (r) => `Готово: обнулены все игроки (${formatCoins(r.players)}), предметов удалено ${formatCoins(r.items)}`,
-  });
-  const expected = info.data?.phrase ?? 'СТЕРЕТЬ ВСЁ';
-
-  if (info.data && !info.data.enabled) {
-    return (
-      <Card title="Опасная зона" className="acard--danger">
-        <p className="acard__text">Выключена: на сервере не задан пароль (секрет WIPE_PASSWORD у Worker).</p>
-      </Card>
-    );
-  }
-
-  return (
-    <>
-      <div className="anote anote--warn" role="note">
-        <p>
-          <b>Опасная зона.</b> Действия здесь не отменить. Каждое просит пароль; после 5 неверных попыток раздел закрывается на 15 минут. Всё записывается в
-          журнал.
-        </p>
-      </div>
-      <Card title="Обнулить игрока" className="acard--danger">
-        <p className="acard__text">
-          Стирает у игрока монеты, реферальный баланс, тикеты, инвентарь, историю игр, ключи кейсов, задания, открытые выводы, кэшбэк и его промокоды.
-          Аккаунт, ник, баны, админка и титулы остаются.
-        </p>
-        <UserField value={user} onChange={setUser} />
-        <Field label="Пароль">
-          <span className="ainput">
-            <input type="password" autoComplete="off" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} aria-label="Пароль" />
-          </span>
-        </Field>
-        <ConfirmButton
-          className="btn btn--danger btn--block"
-          disabled={!user.trim() || !resetPassword || reset.isPending}
-          confirmText={`Обнулить ${user.trim()}?`}
-          onConfirm={() => reset.mutate({ user: user.trim(), password: resetPassword }, { onSettled: () => setResetPassword('') })}
-        >
-          <Icon name="reset" size={16} /> Обнулить игрока
-        </ConfirmButton>
-      </Card>
-      <EggResetCard players={info.data?.eggPlayers ?? []} />
-      <Card title="Обнулить всех игроков" className="acard--danger">
-        <p className="acard__text">
-          У <b>всех</b> игроков: монеты, реферальные балансы и тикеты → 0, инвентари, вся история игр и дропов (LIVE, топ дроп), батлы, ключи, задания, открытые
-          выводы, кэшбэк, утешительные спины, игроковые промокоды. Остаются аккаунты, админы, рефералы, баны, титулы, каталог и кейсы, а также платежи Stars,
-          пополнения брейнротами и выполненные выводы — это записи о настоящих деньгах и предметах (ранги считаются по ним).
-        </p>
-        {info.data?.lastWipe && <p className="acard__text">Последнее полное обнуление: {formatWhen(info.data.lastWipe.at)}.</p>}
-        <Field label="Пароль">
-          <span className="ainput">
-            <input
-              type="password"
-              autoComplete="off"
-              value={wipePassword}
-              onChange={(e) => setWipePassword(e.target.value)}
-              aria-label="Пароль для полного обнуления"
-            />
-          </span>
-        </Field>
-        <Field label={`Впиши «${expected}»`}>
-          <span className="ainput">
-            <input value={phrase} autoComplete="off" onChange={(e) => setPhrase(e.target.value)} aria-label="Подтверждение" placeholder={expected} />
-          </span>
-        </Field>
-        <ConfirmButton
-          className="btn btn--danger btn--lg btn--block"
-          disabled={!wipePassword || phrase.trim() !== expected || wipe.isPending}
-          confirmText="Последний шанс: стереть всех?"
-          onConfirm={() =>
-            wipe.mutate(
-              { password: wipePassword, confirm: phrase.trim() },
-              {
-                onSettled: () => {
-                  setWipePassword('');
-                  setPhrase('');
-                },
-              },
-            )
-          }
-        >
-          <Icon name="trash" size={16} /> Обнулить всех игроков
-        </ConfirmButton>
       </Card>
     </>
   );

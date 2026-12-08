@@ -1797,73 +1797,6 @@ describe('referrals and bonuses', () => {
   });
 });
 
-// Runs last: the full wipe clears every player.
-describe('danger zone', () => {
-  const PASSWORD = 'test-danger-password';
-  beforeAll(() => {
-    process.env.WIPE_PASSWORD = PASSWORD;
-  });
-  afterAll(() => {
-    delete process.env.WIPE_PASSWORD;
-  });
-
-  it('owners only, with the password; five wrong ones lock it for 15 minutes', async () => {
-    expect((await call(ALICE, 'POST', '/api/admin/danger/reset', { user: String(BOB), password: PASSWORD })).status).toBe(403);
-    expect((await call(OWNER, 'POST', '/api/admin/danger/reset', { user: String(BOB) })).data.error).toBe('wrong_password');
-    for (let i = 0; i < 4; i++) expect((await call(OWNER2, 'POST', '/api/admin/danger/reset', { user: String(BOB), password: 'nope' })).data.error).toBe('wrong_password');
-    // The fifth wrong try is counted; after it even the right password waits.
-    expect((await call(OWNER2, 'POST', '/api/admin/danger/reset', { user: String(BOB), password: 'nope' })).data.error).toBe('wrong_password');
-    expect((await call(OWNER2, 'POST', '/api/admin/danger/reset', { user: String(BOB), password: PASSWORD })).data.error).toBe('danger_locked');
-    expect((await call(OWNER, 'POST', '/api/admin/danger/reset', { user: String(OWNER2), password: PASSWORD })).status).toBe(403);
-    expect((await ok(OWNER, 'GET', '/api/admin/danger')).enabled).toBe(true);
-  });
-
-  it('resets one player: coins, items, history and keys go, the account stays', { timeout: 30_000 }, async () => {
-    for (const id of [CAROL, BOB, ALICE]) await ok(id, 'GET', '/api/me');
-    await ok(OWNER, 'POST', '/api/admin/give', { user: String(CAROL), type: 'coins', amount: 500 });
-    await buy(CAROL, 'garama-and-madundung');
-    await ok(CAROL, 'POST', '/api/case/open', { caseId: 'noobini' }).catch(() => undefined);
-    await ok(OWNER, 'POST', '/api/admin/give', { user: String(CAROL), type: 'case', caseId: 'noobini', amount: 2 });
-    const bobBefore = await ok(BOB, 'GET', '/api/me');
-    const r = await ok(OWNER, 'POST', '/api/admin/danger/reset', { user: '@carol', password: PASSWORD });
-    expect(r.user.id).toBe(CAROL);
-    expect(r.items).toBeGreaterThan(0);
-    const me = await ok(CAROL, 'GET', '/api/me');
-    expect(me.user.balance).toBe(0);
-    expect(me.inventory).toHaveLength(0);
-    expect(me.caseKeys.noobini ?? 0).toBe(0);
-    expect((await pool.query('SELECT count(*)::int AS n FROM drops WHERE user_id = $1', [CAROL])).rows[0].n).toBe(0);
-    // Nobody else is touched.
-    expect((await ok(BOB, 'GET', '/api/me')).user.balance).toBeCloseTo(bobBefore.user.balance, 2);
-    expect((await ok(OWNER, 'GET', '/api/admin/logs')).some((l: { action: string }) => l.action === 'danger_reset')).toBe(true);
-  });
-
-  it('wipes every player with the password and the phrase; payment ledgers stay', { timeout: 30_000 }, async () => {
-    const payments = (await pool.query('SELECT count(*)::int AS n FROM star_payments')).rows[0].n;
-    // Tickets and claimed quests are game state too (tickets open ticket cases); admins stay admins.
-    await pool.query('UPDATE users SET tickets = 77 WHERE id = $1', [ALICE]);
-    await pool.query(`INSERT INTO quest_claims (user_id, quest, period, reward, currency) VALUES ($1, 'wipe-test', 'p', 5, 'tickets') ON CONFLICT DO NOTHING`, [ALICE]);
-    const admins = (await pool.query('SELECT count(*)::int AS n FROM admins')).rows[0].n;
-    expect((await call(OWNER, 'POST', '/api/admin/danger/wipe', { password: PASSWORD, confirm: 'да' })).data.error).toBe('invalid');
-    const r = await ok(OWNER, 'POST', '/api/admin/danger/wipe', { password: PASSWORD, confirm: 'СТЕРЕТЬ ВСЁ' });
-    expect(r.players).toBeGreaterThanOrEqual(5);
-    const left = await pool.query(
-      `SELECT (SELECT count(*) FROM inventory)::int AS inv, (SELECT count(*) FROM drops)::int AS drops, (SELECT count(*) FROM battles)::int AS battles,
-              (SELECT count(*) FROM case_keys)::int AS keys, (SELECT count(*) FROM users WHERE balance <> 0 OR ref_balance <> 0)::int AS rich,
-              (SELECT count(*) FROM withdrawals WHERE status <> 'done')::int AS open, (SELECT count(*) FROM star_payments)::int AS payments`,
-    );
-    expect(left.rows[0]).toEqual({ inv: 0, drops: 0, battles: 0, keys: 0, rich: 0, open: 0, payments });
-    const extra = await pool.query(
-      `SELECT (SELECT count(*) FROM users WHERE tickets <> 0)::int AS tickets, (SELECT count(*) FROM quest_claims)::int AS quests, (SELECT count(*) FROM admins)::int AS admins`,
-    );
-    expect(extra.rows[0]).toEqual({ tickets: 0, quests: 0, admins });
-    // Players still log in and play from zero.
-    const me = await ok(ALICE, 'GET', '/api/me');
-    expect(me.user.balance).toBe(0);
-    expect(me.inventory).toHaveLength(0);
-    expect((await ok(OWNER, 'GET', '/api/admin/danger')).lastWipe.details.players).toBe(r.players);
-  });
-});
 
 describe('pre-launch audit fixes', () => {
   const ADM = 2601;
@@ -3620,52 +3553,6 @@ describe('iteration 38: «Откуда инвентарь»', () => {
     expect(a.inventory).toEqual([expect.objectContaining({ source: 'admin', count: 1, demo: false })]);
     expect(a.friends).toMatchObject({ count: 2, deposited: 0, empty: 2 });
     expect(a.friends.list[0]).toMatchObject({ deposited: 0, staked: 0 });
-  });
-});
-
-describe('iteration 38: «Обнулить всех, кто подобрал яйцо»', () => {
-  const PASSWORD = 'egg-danger-password';
-  beforeAll(() => {
-    process.env.WIPE_PASSWORD = PASSWORD;
-  });
-  afterAll(() => {
-    delete process.env.WIPE_PASSWORD;
-  });
-
-  it('lists every player with an egg from «Небо Meowl» (staff aside) and resets them all at once, with the password', async () => {
-    const [E1, E2, C1] = [3841, 3842, 3843];
-    for (const id of [E1, E2, C1]) await ok(id, 'GET', '/api/me');
-    await pool.query('UPDATE users SET balance = 500 WHERE id = ANY($1::bigint[])', [[E1, E2, C1]]);
-    await pool.query(`INSERT INTO inventory (user_id, brainrot_id, source) VALUES ($1, 'meowl', 'admin'), ($2, 'meowl', 'admin'), ($3, 'meowl', 'admin')`, [E1, E2, C1]);
-    const run = (await pool.query(`INSERT INTO sky_runs (seed, ends_at, max_per_player) VALUES (7, now() + interval '1 hour', 10) RETURNING id`)).rows[0].id;
-    await pool.query(
-      `INSERT INTO sky_players (run_id, user_id, x, y, coins, eggs) VALUES ($1, $2, 0, 0, 2, 10), ($1, $3, 0, 0, 0, 20), ($1, $4, 0, 0, 5, 0), ($1, $5, 0, 0, 0, 10)`,
-      [run, E1, E2, C1, OWNER],
-    );
-    const info = await ok(OWNER, 'GET', '/api/admin/danger');
-    // Earlier «Небо Meowl» tests may have left egg holders of their own: only these four are this test's.
-    const listed = info.eggPlayers.map((p: { id: number }) => p.id);
-    expect(listed).toEqual(expect.arrayContaining([E1, E2]));
-    expect(listed).not.toContain(C1);
-    expect(listed).not.toContain(OWNER);
-    expect(info.eggPlayers.find((p: { id: number }) => p.id === E2).eggs).toBe(20);
-    expect((await call(ALICE, 'POST', '/api/admin/danger/reset-eggs', { password: PASSWORD })).status).toBe(403);
-    expect((await call(OWNER, 'POST', '/api/admin/danger/reset-eggs', { password: 'nope' })).data.error).toBe('wrong_password');
-    const r = await ok(OWNER, 'POST', '/api/admin/danger/reset-eggs', { password: PASSWORD });
-    expect(r.players).toBe(listed.length);
-    expect(r.items).toBeGreaterThanOrEqual(2);
-    for (const id of [E1, E2]) {
-      const me = await ok(id, 'GET', '/api/me');
-      expect(me.user.balance).toBe(0);
-      expect(me.inventory).toHaveLength(0);
-    }
-    // The coin-only flyer and the owner keep everything.
-    expect((await ok(C1, 'GET', '/api/me')).user.balance).toBe(500);
-    expect((await ok(C1, 'GET', '/api/me')).inventory).toHaveLength(1);
-    expect((await ok(OWNER, 'GET', '/api/admin/danger')).eggPlayers).toEqual([]);
-    expect((await call(OWNER, 'POST', '/api/admin/danger/reset-eggs', { password: PASSWORD })).data.error).toBe('nobody');
-    const logged = await pool.query(`SELECT details FROM admin_log WHERE action = 'danger_reset_eggs' ORDER BY id DESC LIMIT 1`);
-    expect(logged.rows[0].details).toMatchObject({ players: listed.length, ids: expect.arrayContaining([E1, E2]) });
   });
 });
 
