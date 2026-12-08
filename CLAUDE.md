@@ -9,11 +9,13 @@ owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went st
   Claude on the owner's word: `scripts/reset-players.sql` (replace `__IDS__`, run through the Supabase Management API) —
   the same wipe plus ❄. Same day: 11 case farmers (Пиратский / Гирсы / Админ Абьюз, ≥ 200 openings in profit) reset,
   logged `manual_reset` in admin_log.
-- **Case RTP cap (2026-12-08, the owner: «багоюз с пиратским и на других всех кейсах… нафармили»):** owner-style cases
-  (every drop ≥ ×0.65 of the price, sold at full price) ran at 93–112 % RTP, and with snowflakes (×3 on Fridays), tickets,
-  pass and cashback on top «open → sell» paid. `CASE_RTP_CAP` 0.9 in shared/cases.ts: `withChances` (catalog.ts, every
-  opening, battles, the admin's view) squeezes a PAID case above 90 % by giving a share of every chance to its cheapest
-  drop (`capRtp`; okup and tops stay, just rarer). Hand-set chances in the table are untouched. Never raise it to ≥ 1.
+- **Case chances fix (2026-12-08, the owner: «багоюз с пиратским… откати то что игры менял, исправь шансы в кейсах»):** the
+  hidden Пиратский / Гирсы-era prices let «open → sell» pay 110–204 % (146 players in profit reset, see the line above).
+  A code-level RTP cap was shipped and REVERTED the same day at the owner's word — chances are fixed in the data only:
+  every active paid case above 93 % (the owner's style) had its hand-set chances scaled down so the cheapest (auto)
+  drop takes the rest — Пасхальный 95.2 → 93, Тропический 96.5 → 93, Новогодний 97.4 → 93, Мистери 95.6 → 93, Лунный
+  97.6 → 93 %. Old rows: table `case_items_backup_20261208`. Скибиди / Меовл / Порк / Слон are lottery cases (1 B coin
+  almost always, RTP 10–13 %) — left as the owner made them.
 - **SEO (2026-11-30, the owner: «в поиске BrainrotCrash — наш сайт первым»):** index.html has a descriptive title, meta description/keywords, canonical, Open Graph (promo/welcome.jpg), JSON-LD `WebApplication` (sameAs t.me/braincrashbot, t.me/BrainrotCrash) and a static `.seo-intro` text inside #root for crawlers (removed at once inside Telegram; React replaces it); `public/robots.txt` (Allow /, Disallow /api/, sitemap) + `public/sitemap.xml`. The test Worker answers its own `Disallow: /` robots (`run_worker_first: ["/robots.txt"]` in wrangler.test.jsonc + worker/test.ts). Search Console / Yandex Webmaster verification is the owner's (his accounts).
 - **«Живые пиксели» (2026-12-01, the owner: «перенеси с брейнбатла анимации и дизайн — живой пиксельный», TEST only):**
   `src/styles/pixel.css` (loaded last, `:root:not(#ui):not(#gl):not(#mo):not(#px)`): the reference's LANGUAGE, our own
