@@ -144,13 +144,45 @@ export const MIN_FIXED_CHANCE = 0.000001;
  * with any fixed chance is the admin's call: `ok` only says whether it can drop anything at all. `cut` < 1 is the
  * temporary «Окуп ×0.5» on top (cutOkup).
  */
-export function solveCaseChances(prices: readonly number[], fixed: readonly (number | null)[], casePrice: number, luck = 1, cut = 1): ChanceSolution & { manual: boolean } {
+export function solveCaseChances(
+  prices: readonly number[],
+  fixed: readonly (number | null)[],
+  casePrice: number,
+  luck = 1,
+  cut = 1,
+  cap = Infinity,
+): ChanceSolution & { manual: boolean } {
   const s = solveCaseChancesAt(prices, fixed, casePrice, luck);
-  if (!(cut < 1) || casePrice <= 0) return s;
-  const probs = cutOkup(s.probs, prices, casePrice, cut);
+  if ((!(cut < 1) && !(s.rtp > cap)) || casePrice <= 0) return s;
+  let probs = cutOkup(s.probs, prices, casePrice, cut);
   const ps = prices.map((p) => Math.max(p, 0.01));
+  if (mean(ps, probs) / casePrice > cap) probs = capRtp(probs, ps, casePrice, cap);
   const ev = mean(ps, probs);
   return { ...s, probs, ev, rtp: ev / casePrice, profit: probs.reduce((sum, x, i) => sum + (ps[i]! > casePrice ? x : 0), 0) };
+}
+
+/**
+ * The most a paid case may return on average when it opens (2026-12-08: owner-style cases — every drop ≥ ×0.65 of the
+ * price, sold back at full price — ran at 93–112 %, and with snowflakes, tickets and cashback on top players farmed
+ * them). Hand-set chances above it are squeezed at open time; the admin's table itself is untouched.
+ */
+export const CASE_RTP_CAP = 0.9;
+
+/**
+ * Lowers a case's EV to `cap` × price by giving a share t of every chance to the cheapest drop: the okup and the top
+ * drops stay, just (1 − t) as often. A case whose cheapest drop already costs more than `cap` × price ends on it.
+ */
+export function capRtp(probs: readonly number[], ps: readonly number[], casePrice: number, cap: number): number[] {
+  const target = cap * casePrice;
+  const ev = mean(ps, probs);
+  if (!(ev > target)) return [...probs];
+  let cheapest = -1;
+  probs.forEach((x, i) => {
+    if (x > 0 && (cheapest < 0 || ps[i]! < ps[cheapest]!)) cheapest = i;
+  });
+  if (cheapest < 0 || ps[cheapest]! >= ev) return [...probs];
+  const t = Math.min(1, (ev - target) / (ev - ps[cheapest]!));
+  return probs.map((x, i) => x * (1 - t) + (i === cheapest ? t : 0));
 }
 
 /** The choices of «Окуп в кейсах» (admin «Ивенты»): 1 = as usual, 0 = no drop dearer than the case at all. */

@@ -230,3 +230,19 @@ describe('case composition', () => {
     expect(composeCase(gappy, suggested!).ok).toBe(true);
   });
 });
+
+describe('case RTP cap (2026-12-08)', () => {
+  it('squeezes hand-set chances above the cap toward the cheapest drop, keeping the okup', async () => {
+    const { solveCaseChances, CASE_RTP_CAP } = await import('./cases');
+    const prices = [55, 68, 75, 83, 92, 104, 150, 1000];
+    const fixed = [null, 0.5, 0.1, 0.04, 0.025, 0.015, 0.01, 0.00001];
+    const raw = solveCaseChances(prices, fixed, 69);
+    const capped = solveCaseChances(prices, fixed, 69, 1, 1, CASE_RTP_CAP);
+    expect(raw.rtp).toBeGreaterThan(CASE_RTP_CAP);
+    expect(capped.rtp).toBeCloseTo(CASE_RTP_CAP, 6);
+    expect(capped.probs.reduce((s, x) => s + x, 0)).toBeCloseTo(1, 9);
+    expect(capped.profit).toBeGreaterThan(0);
+    const low = solveCaseChances([10, 50, 200], [null, 0.3, 0.05], 69, 1, 1, CASE_RTP_CAP);
+    expect(low.probs).toEqual(solveCaseChances([10, 50, 200], [null, 0.3, 0.05], 69).probs);
+  });
+});

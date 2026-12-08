@@ -1,5 +1,5 @@
 import { db, num, one, q, type Queryable } from './db';
-import { solveCaseChances } from '../shared/cases';
+import { CASE_RTP_CAP, solveCaseChances } from '../shared/cases';
 import { bad } from './errors';
 import type { Brainrot, BrainrotStatus, CaseDef, CaseItem, CaseSection } from '../shared/types';
 import { getSettings, luckMultiplier } from './settings';
@@ -86,6 +86,7 @@ function withChances(items: ItemRow[], casePrice: number, luck: number, cut: num
     casePrice,
     luck,
     cut,
+    CASE_RTP_CAP,
   );
   return { solution, items: items.map((i, k): CaseItem => ({ brainrotId: i.brainrotId, weight: solution.probs[k]!, fixed: i.fixed })) };
 }
