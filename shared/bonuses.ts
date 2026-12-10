@@ -59,7 +59,7 @@ export const REF_CODE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 export const HOUSE_GAMES = ['case', 'battle'] as const;
 
 /** «Кейс за ник»: the Telegram name has to end with this tag. */
-export const NICK_TAG = '@BrainrotCrash';
+export const NICK_TAG = '@BrainrotCrash1';
 export const NICK_CASE_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 
 export function hasNickTag(first: string, last?: string | null): boolean {

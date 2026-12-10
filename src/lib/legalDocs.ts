@@ -9,7 +9,7 @@ export interface LegalDoc {
   sections: { h: string; p: string[] }[];
 }
 
-const SUPPORT = 'бот @braincrashbot (команда /paysupport) и канал @BrainrotCrash';
+const SUPPORT = 'бот @braincrashbot (команда /paysupport) и канал @BrainrotCrash1';
 
 export const TERMS: LegalDoc = {
   title: 'Пользовательское соглашение',

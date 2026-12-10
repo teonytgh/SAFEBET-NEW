@@ -86,7 +86,7 @@ function GiveawayList() {
 
       {list.isPending && <div className="gw-skeleton" aria-hidden="true" />}
       {list.isSuccess && active.length === 0 && (
-        <EmptyState icon="trophy" title="Сейчас розыгрышей нет" text="Новые розыгрыши появляются здесь и в канале @BrainrotCrash — заглядывай." />
+        <EmptyState icon="trophy" title="Сейчас розыгрышей нет" text="Новые розыгрыши появляются здесь и в канале @BrainrotCrash1 — заглядывай." />
       )}
 
       <div className="gw-grid">

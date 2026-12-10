@@ -92,7 +92,7 @@ export interface FreeGate {
   share: boolean;
 }
 
-export const DEFAULT_FREE_GATE: FreeGate = { channel: '@BrainrotCrash', share: true };
+export const DEFAULT_FREE_GATE: FreeGate = { channel: '@BrainrotCrash1', share: true };
 
 export type SettingKey =
   | 'top_drop_since'
