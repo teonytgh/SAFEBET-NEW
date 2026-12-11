@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GlyphName } from './Glyph';
-import { PixelIcon } from './PixelIcon';
+import { Glyph } from './Glyph';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { openMenu, useUi } from '../store/ui';
 import { GAMES } from './SideMenu';
@@ -58,26 +58,27 @@ export function BottomNav() {
   const { menuOpen } = useUi();
   const min = useMinimized();
   const active = TABS.findIndex((t) => route.name === t.route || !!t.also?.includes(route.name));
+  const tab = (t: Tab, i: number) => {
+    const on = i === active;
+    const center = t.route === 'upgrader';
+    return (
+      <a key={t.route} href={routeHref(t.route)} className={center ? 'snav__item snav__item--core' : 'snav__item'} aria-current={on ? 'page' : undefined}>
+        <span key={on ? 'on' : 'off'} className={on ? 'snav__ico is-pop' : 'snav__ico'}>
+          <Glyph name={t.icon} size={center ? 34 : 26} />
+        </span>
+        <span className="snav__label">{t.label}</span>
+      </a>
+    );
+  };
   return (
-    <nav className={min ? 'gnav is-min' : 'gnav'} aria-label="Основные разделы">
-      <div className="gnav__bar" style={{ ['--i' as string]: Math.max(0, active), ['--n' as string]: TABS.length }}>
-        {active >= 0 && <span className="gnav__drop" aria-hidden="true" />}
-        {TABS.map((t, i) => {
-          const on = i === active;
-          return (
-            <a key={t.route} href={routeHref(t.route)} className="gnav__item" data-g={t.route} aria-current={on ? 'page' : undefined}>
-              {/* Remounted when the tab lights up, so its one-shot icon scene plays again. */}
-              <span key={on ? 'on' : 'off'} className={on ? 'gnav__ico is-pop' : 'gnav__ico'}>
-                <PixelIcon name={t.icon} play={on} />
-              </span>
-              <span className="gnav__label">{t.label}</span>
-            </a>
-          );
-        })}
-      </div>
-      <button type="button" className="gnav__menu" aria-label="Меню" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={openMenu}>
-        <PixelIcon name="more" play={menuOpen} />
-        <span className="gnav__label">Меню</span>
+    <nav className={min ? 'snav is-min' : 'snav'} aria-label="Основные разделы">
+      {tab(TABS[0]!, 0)}
+      {tab(TABS[1]!, 1)}
+      {tab(TABS[2]!, 2)}
+      {tab(TABS[3]!, 3)}
+      <button type="button" className="snav__item" aria-label="Меню" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={openMenu}>
+        <span className="snav__ico"><Glyph name="more" size={26} /></span>
+        <span className="snav__label">Меню</span>
       </button>
     </nav>
   );

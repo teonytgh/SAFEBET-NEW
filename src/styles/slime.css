@@ -1,0 +1,305 @@
+@import '@fontsource-variable/rubik';
+@import '@fontsource/rubik-wet-paint/cyrillic-400.css';
+@import '@fontsource/rubik-wet-paint/latin-400.css';
+
+/* ============================================================================================================
+   «Slime» (2026-12-11, the new owner: «вообще поменять дизайн — шрифт, расположение, стиль всех кнопок, палитру — в виде
+   слайма»). A swamp-dark floor, ONE acid-lime accent (the slime logo) with a toxic violet partner, squishy glossy blob
+   buttons with a thick goo lip that squash on press, dripping page titles (Rubik Wet Paint), Rubik everywhere else, a
+   docked bottom bar with a raised round «Апгрейд» blob in the middle (BottomNav.tsx `.snav`), drips under the header.
+   Loaded last; five ids of weight beat every older look. Transform/opacity motion only, one-shot.
+   ============================================================================================================ */
+
+:root:not(#ui):not(#gl):not(#mo):not(#px):not(#sl) {
+  /* ---------- Palette ---------- */
+  --bg: oklch(0.175 0.03 160);
+  --bg-deep: oklch(0.145 0.026 165);
+  --bg-glass: oklch(0.175 0.03 160 / 0.96);
+  --surface-1: oklch(0.215 0.036 158);
+  --surface-2: oklch(0.255 0.042 155);
+  --surface-3: oklch(0.31 0.05 152);
+  --line: oklch(0.85 0.17 135 / 0.14);
+  --line-strong: oklch(0.85 0.17 135 / 0.28);
+  --text: oklch(0.97 0.02 130);
+  --text-2: oklch(0.84 0.05 140);
+  --text-3: oklch(0.68 0.06 145);
+  --accent: oklch(0.86 0.21 133);
+  --accent-top: oklch(0.93 0.17 125);
+  --accent-strong: oklch(0.72 0.2 140);
+  --accent-soft: oklch(0.86 0.21 133 / 0.15);
+  --accent-line: oklch(0.86 0.21 133 / 0.45);
+  --accent-glow: oklch(0.8 0.22 135 / 0.4);
+  --accent-ink: oklch(0.24 0.08 150);
+  --on-accent: oklch(0.24 0.08 150);
+  --accent-lip: oklch(0.5 0.16 148);
+  --goo: oklch(0.62 0.22 305);
+  --goo-top: oklch(0.74 0.18 305);
+  --goo-lip: oklch(0.42 0.17 300);
+  --blue: oklch(0.74 0.15 200);
+  --scene-a: oklch(0.55 0.2 135 / 0.32);
+  --scene-b: oklch(0.45 0.2 305 / 0.28);
+  --tg-color: #0c1a12;
+  --glass-fill: oklch(0.22 0.04 155 / 0.72);
+  --glass-fill-strong: oklch(0.2 0.04 158 / 0.88);
+  --glass-edge: oklch(0.86 0.21 133 / 0.22);
+  --nv-grad: linear-gradient(180deg, var(--accent-top), var(--accent-strong));
+
+  /* ---------- Type & shape ---------- */
+  --font-display: 'Rubik Variable', system-ui, sans-serif;
+  --font-body: 'Rubik Variable', system-ui, sans-serif;
+  --font-slime: 'Rubik Wet Paint', 'Rubik Variable', system-ui, sans-serif;
+  --card-r: 26px;
+  --ctl-r: 999px;
+  --r-xs: 12px;
+  --r-sm: 16px;
+  --r-md: 22px;
+  --r-lg: 28px;
+  --squish: cubic-bezier(0.3, 1.6, 0.4, 1);
+  --nav-h: 84px;
+
+  & {
+    background: var(--bg-deep);
+  }
+  & body {
+    font-family: var(--font-body);
+    background: transparent;
+  }
+  & body::before {
+    background:
+      radial-gradient(70% 40% at 0% 0%, var(--scene-a), transparent 70%),
+      radial-gradient(60% 40% at 100% 55%, var(--scene-b), transparent 70%),
+      radial-gradient(50% 30% at 30% 100%, oklch(0.5 0.18 140 / 0.18), transparent 70%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 75%);
+  }
+
+  /* ---------- Type ---------- */
+  & h1 {
+    font-family: var(--font-slime);
+    font-weight: 400;
+    font-size: clamp(26px, 7.5vw, 38px);
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    color: var(--accent);
+    text-shadow: 0 3px 0 var(--accent-lip);
+  }
+  & :is(h2, h3, .case-card__name, .sec-pill, .win-card__title, .up-win__name) {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  & :is(.btn, .chip, .tabs__tab, .snav__label) {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  /* ---------- Buttons: glossy goo blobs that squash ---------- */
+  & .btn {
+    border-radius: 999px;
+    border: 0;
+    position: relative;
+    transition: transform 0.18s var(--squish), filter 0.15s;
+  }
+  & :is(.btn--primary, .btn--green) {
+    background: linear-gradient(180deg, var(--accent-top), var(--accent) 55%, var(--accent-strong));
+    color: var(--accent-ink);
+    box-shadow:
+      inset 0 2px 0 oklch(1 0 0 / 0.55),
+      inset 0 -5px 0 var(--accent-lip),
+      0 8px 22px -8px var(--accent-glow);
+  }
+  & :is(.btn--primary, .btn--green)::after {
+    content: '';
+    position: absolute;
+    left: 14%;
+    top: 16%;
+    width: 22%;
+    height: 22%;
+    border-radius: 999px;
+    background: oklch(1 0 0 / 0.55);
+    pointer-events: none;
+  }
+  & :is(.btn--ghost, .btn--secondary, .btn--soft) {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08), inset 0 -4px 0 oklch(0 0 0 / 0.28), 0 0 0 1.5px var(--line-strong);
+  }
+  & .btn--danger,
+  & .btn--red {
+    background: linear-gradient(180deg, var(--goo-top), var(--goo));
+    color: #fff;
+    box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.4), inset 0 -5px 0 var(--goo-lip);
+  }
+  & .btn:active:not(:disabled) {
+    transform: scale(1.04, 0.9) translateY(2px);
+    transition-duration: 0.06s;
+  }
+  & .btn:disabled {
+    filter: grayscale(0.7) brightness(0.8);
+  }
+
+  /* ---------- Chips, tabs, inputs ---------- */
+  & .chip,
+  & .tabs__tab {
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1.5px solid var(--line);
+    color: var(--text-2);
+  }
+  & :is(.chip, .tabs__tab):is(.is-active, [aria-selected='true'], [aria-pressed='true'], .is-on) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: inset 0 -3px 0 var(--accent-lip);
+  }
+  & :is(input, textarea, select) {
+    border-radius: 18px;
+    background: var(--bg-deep);
+    border: 1.5px solid var(--line-strong);
+    color: var(--text);
+  }
+  & :is(input, textarea, select):focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  /* ---------- Cards ---------- */
+  & :is(.card, .case-card, .bcard, .set-card, .ios-group, .tile, .qcard) {
+    border-radius: var(--card-r);
+    border-color: var(--line);
+  }
+  & .case-card {
+    background: radial-gradient(120% 80% at 50% 0%, oklch(0.32 0.08 145), var(--surface-1) 70%);
+    box-shadow: inset 0 0 0 1.5px var(--line), 0 10px 24px -14px oklch(0 0 0 / 0.7);
+  }
+  & .case-card:active {
+    transform: scale(0.97);
+  }
+
+  /* ---------- 3D icons follow the slime green ---------- */
+  & .glyph--3d {
+    filter: hue-rotate(-95deg) saturate(1.25);
+  }
+
+  /* ---------- Header: dark goo with drips under it ---------- */
+  & .topbar {
+    background: linear-gradient(180deg, oklch(0.13 0.03 160), oklch(0.16 0.035 158));
+    border-bottom: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  & .topbar::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 18px;
+    pointer-events: none;
+    background: no-repeat top / 100% 18px
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 18' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V4C380 4 378 14 370 14S362 4 340 4 300 3 296 10 288 4 260 4 222 4 218 16 208 4 180 4 140 4 136 9 126 4 100 4 66 4 62 13 54 4 30 4 0 4Z' fill='%23121f17'/%3E%3C/svg%3E");
+  }
+  & .balance-chip {
+    border-radius: 999px;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1.5px var(--accent-line);
+  }
+
+  /* ---------- Sheets & menu ---------- */
+  & dialog,
+  & .sheet {
+    border-radius: 30px 30px 0 0;
+    background: var(--glass-fill-strong);
+    border-top: 2px solid var(--accent-line);
+  }
+
+  /* ---------- Old bottom capsule is gone ---------- */
+  & .gnav {
+    display: none;
+  }
+}
+
+/* ---------- Bottom bar: docked goo bar, raised round Апгрейд blob in the middle ---------- */
+.snav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, oklch(0.19 0.035 158), oklch(0.14 0.03 162));
+  border-top: 2px solid oklch(0.86 0.21 133 / 0.35);
+  border-radius: 26px 26px 0 0;
+  transition: transform 0.3s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.snav.is-min {
+  transform: translateY(calc(100% - 22px - env(safe-area-inset-bottom)));
+}
+.snav__item {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: oklch(0.72 0.06 145);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.snav__label {
+  font-size: 11px;
+  line-height: 1;
+}
+.snav__ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 34px;
+  border-radius: 999px;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.4, 1);
+}
+.snav__item[aria-current='page'] {
+  color: oklch(0.93 0.17 125);
+}
+.snav__item[aria-current='page'] .snav__ico {
+  background: oklch(0.86 0.21 133 / 0.16);
+}
+.snav__ico.is-pop {
+  animation: snav-pop 0.42s cubic-bezier(0.3, 1.6, 0.4, 1);
+}
+.snav__item:active .snav__ico {
+  transform: scale(0.88);
+}
+.snav__item--core .snav__ico {
+  width: 64px;
+  height: 64px;
+  margin-top: -30px;
+  background: radial-gradient(60% 50% at 35% 28%, oklch(0.96 0.12 120), oklch(0.86 0.21 133) 55%, oklch(0.7 0.2 142));
+  box-shadow:
+    0 0 0 5px oklch(0.14 0.03 162),
+    inset 0 -6px 0 oklch(0.5 0.16 148),
+    0 10px 24px -6px oklch(0.8 0.22 135 / 0.55);
+}
+.snav__item--core[aria-current='page'] .snav__ico {
+  background: radial-gradient(60% 50% at 35% 28%, oklch(0.96 0.12 120), oklch(0.86 0.21 133) 55%, oklch(0.7 0.2 142));
+}
+.snav__item--core .glyph--3d {
+  filter: none;
+}
+@keyframes snav-pop {
+  0% { transform: scale(0.7, 1.2); }
+  60% { transform: scale(1.12, 0.92); }
+  100% { transform: scale(1); }
+}
+@media (min-width: 1024px) {
+  .snav {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snav__ico.is-pop { animation: none; }
+}

@@ -4,6 +4,7 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **CURRENT LOOK «Slime» (2026-12-11, the new owner after the sale: «поменять дизайн — шрифт, расположение, кнопки, палитру — в виде слайма»):** `src/styles/slime.css` (loaded last instead of pixel.css, `:root:not(#ui):not(#gl):not(#mo):not(#px):not(#sl)`): swamp-dark floor (hue ~160), acid-lime accent from the slime BC logo + a toxic violet, Rubik Variable everywhere and Rubik Wet Paint dripping h1s, glossy goo-blob buttons that squash on press, drips under the header, 3D icons hue-rotated green. Bottom bar = `.snav` (BottomNav.tsx): a docked bar, Кейсы · Игры · a raised round lime «Апгрейд» blob · Бонусы · Меню. «Что нового» = `slime-2026-12`. pixel.css / PixelIcon are no longer used.
 - **«Опасная зона» DELETED (2026-12-08, the owner: «удали систему опасной зоны полностью, мы будем вручную через тебя»):**
   no admin section, no `/api/admin/danger*`, `server/danger.ts` gone (`WIPE_PASSWORD` is unused). Resets are done by
   Claude on the owner's word: `scripts/reset-players.sql` (replace `__IDS__`, run through the Supabase Management API) —
