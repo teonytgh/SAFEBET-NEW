@@ -1,6 +1,7 @@
 import { TestersAdmin } from './TestersAdmin';
 import { MailAdmin } from './MailAdmin';
 import { WinterAdmin } from './WinterAdmin';
+import { Music } from './Music';
 import '../../styles/admin.css';
 import { Icon, type IconName } from '../../components/Icon';
 import { useMe } from '../../api/queries';
@@ -31,6 +32,7 @@ export const SECTIONS: { id: string; label: string; icon: IconName; owner?: bool
   { id: 'payments', label: 'Платежи', icon: 'star' },
   { id: 'deposits', label: 'Пополнения', icon: 'box' },
   { id: 'luck', label: 'Ивенты', icon: 'sparkle' },
+  { id: 'music', label: 'Музыка и снег', icon: 'volume' },
   { id: 'giveaways', label: 'Розыгрыши', icon: 'trophy' },
   { id: 'admins', label: 'Админы', icon: 'shield' },
   { id: 'logs', label: 'Журнал', icon: 'quests' },
@@ -88,6 +90,7 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'admins' && <Admins />}
         {current === 'logs' && <Logs />}
         {current === 'winter' && <WinterAdmin />}
+        {current === 'music' && <Music />}
         {current === 'economy' && <Economy />}
         {current === 'sources' && <Sources />}
         {current === 'announce' && <Announce />}

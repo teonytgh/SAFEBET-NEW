@@ -74,3 +74,51 @@ export async function serveUpload(key: string): Promise<Response> {
 export function isImageUrl(url: unknown): url is string {
   return typeof url === 'string' && /^\/brainrots\/[a-z0-9-]+\.webp$|^\/cases\/[a-z0-9-]+\.(?:webp|svg)$|^\/api\/img\/[a-f0-9]{24}$|^\/uploads\/[a-f0-9]{24}\.(?:png|jpg|gif|webp)$/.test(url);
 }
+
+// ---------- Audio (admin «Музыка»: background tracks uploaded through the panel, kept in the same KV) ----------
+
+const AUDIO: Record<string, (b: Uint8Array) => boolean> = {
+  'audio/mpeg': (b) => (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1]! & 0xe0) === 0xe0),
+  'audio/mp4': (b) => String.fromCharCode(...b.slice(4, 8)) === 'ftyp',
+  'audio/ogg': (b) => String.fromCharCode(...b.slice(0, 4)) === 'OggS',
+  'audio/wav': (b) => String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WAVE',
+};
+
+export const MAX_AUDIO_BYTES = 15_000_000;
+
+/** Stores an audio file (MP3, M4A/AAC, OGG, WAV — checked by its first bytes, not by its name) and returns its URL. */
+export async function saveAudio(bytes: Uint8Array): Promise<string> {
+  if (bytes.length > MAX_AUDIO_BYTES) throw bad('too_big', 'Файл больше 15 МБ');
+  const type = Object.keys(AUDIO).find((t) => AUDIO[t]!(bytes));
+  if (!type) throw bad('invalid', 'Поддерживаются MP3, M4A, OGG и WAV');
+  const key = randomBytes(12).toString('hex');
+  await (await getStore()).put(key, { bytes, type });
+  return `/api/audio/${key}`;
+}
+
+/** Serves a stored track, with byte ranges: Safari (Telegram on iPhone) won't play media without them. */
+export async function serveAudio(key: string, req: Request): Promise<Response> {
+  if (!/^[a-f0-9]{24}$/.test(key)) return new Response('Not found', { status: 404 });
+  const file = await (await getStore()).get(key);
+  if (!file || !AUDIO[file.type]) return new Response('Not found', { status: 404 });
+  const size = file.bytes.length;
+  const headers: Record<string, string> = {
+    'content-type': file.type,
+    'accept-ranges': 'bytes',
+    'cache-control': 'public, max-age=31536000, immutable',
+    'x-content-type-options': 'nosniff',
+  };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') ?? '');
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+    let end = m[1] && m[2] ? Number(m[2]) : size - 1;
+    end = Math.min(end, size - 1);
+    if (start > end || start >= size) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
+    start = Math.max(0, start);
+    return new Response(file.bytes.slice(start, end + 1), {
+      status: 206,
+      headers: { ...headers, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': String(end - start + 1) },
+    });
+  }
+  return new Response(new Uint8Array(file.bytes).buffer, { headers: { ...headers, 'content-length': String(size) } });
+}

@@ -51,7 +51,9 @@ import * as deposits from './itemDeposits';
 import * as referrals from './referrals';
 import * as stars from './stars';
 import * as withdrawals from './withdrawals';
-import { serveUpload } from './storage';
+import { serveAudio, serveUpload } from './storage';
+import * as music from './music';
+import * as snow from './snow';
 import type { Body } from './validate';
 import * as sky from './sky';
 import * as squid from './squid';
@@ -81,6 +83,12 @@ const routes: Route[] = [
   { method: 'POST', path: '/api/pin/word', access: 'user', handler: ({ v, body, req }) => setPinWord(v, body, req.headers.get('x-pin'), clientIp(req)) },
   { method: 'POST', path: '/api/pin/set', access: 'user', handler: ({ v, body }) => setPin(v, body) },
   { method: 'POST', path: '/api/pin/verify', access: 'user', handler: ({ v, body }) => verifyPin(v, body) },
+  { method: 'GET', path: '/api/admin/music', access: 'admin', handler: () => music.library() },
+  { method: 'POST', path: '/api/admin/music/select', access: 'admin', handler: ({ v, body }) => music.select(v, body) },
+  { method: 'POST', path: '/api/admin/music/rename', access: 'admin', handler: ({ v, body }) => music.rename(v, body) },
+  { method: 'POST', path: '/api/admin/music/off', access: 'admin', handler: ({ v, body }) => music.setOff(v, body) },
+  { method: 'POST', path: '/api/admin/music/delete', access: 'admin', handler: ({ v, body }) => music.remove(v, body) },
+  { method: 'POST', path: '/api/admin/snow', access: 'admin', handler: ({ v, body }) => snow.setSnow(v, body) },
   { method: 'POST', path: '/api/admin/users/:id/pin/reset', access: 'admin', handler: ({ v, params }) => resetPin(v, Number(params.id)) },
   // A pass for the live-updates WebSocket (/api/live, served by the Worker).
   { method: 'GET', path: '/api/live/ticket', access: 'user', handler: async ({ v }) => {
@@ -94,11 +102,14 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, mailAll, prod, gamesLive, winterView] = await Promise.all([
+        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, mailAll, prod, gamesLive, winterView, bgMusic, bgMusicOff, snowIsOn] = await Promise.all([
           getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), mail.latestLetterToAll(),
           stage.isTestStage() ? stage.prodLive() : Promise.resolve(null),
           stage.liveGames(),
           winter.winterCatalog(),
+          music.activeMusic(),
+          music.musicOff(),
+          snow.snowOn(),
         ]);
         const topDrop = (prod?.topDrop as typeof ownTop | undefined) ?? ownTop;
         // Mutated copies go in short form (~1 800 rows → a few KB); the app expands them (shared/mutations.ts).
@@ -116,6 +127,10 @@ const routes: Route[] = [
           announcement: settings.announcement,
           events: eventsOf(settings),
           snap: settings.snap,
+          // Admin «Музыка и снег» (2026-12-11): the track every app plays (null = built-in), «выключить у всех», snow.
+          music: bgMusic,
+          musicOff: bgMusicOff,
+          snow: snowIsOn,
           // «Небо Meowl» while it runs (its seed draws the map and the coins in the app).
           sky: settings.sky.run,
           // «Игра Кальмара» from its start until it is settled (the invite in every open app).
@@ -437,6 +452,24 @@ export async function handle(req: Request): Promise<Response> {
   await ensureSchema().catch((e) => console.error('auto-migrate', e));
   const img = /^\/api\/img\/([^/]+)$/.exec(url.pathname);
   if (img && req.method === 'GET') return serveUpload(img[1]!);
+  const audio = /^\/api\/audio\/([^/]+)$/.exec(url.pathname);
+  if (audio && req.method === 'GET') return serveAudio(audio[1]!, req);
+  // Admin «Музыка» (2026-12-11): the file is the body itself (megabytes — not JSON); same PIN as every admin route.
+  if (url.pathname === '/api/admin/music/upload' && req.method === 'POST') {
+    try {
+      const v = await authenticate(req, { refreshProfile: false });
+      if (!v.isAdmin) return json({ error: 'forbidden', message: 'Нет доступа' }, 403);
+      await assertPin(v, req.headers.get('x-pin'), clientIp(req));
+      const r = await music.upload(v, req);
+      await bumpCatalogVersion();
+      broadcast('catalog');
+      return json(r);
+    } catch (e) {
+      if (e instanceof HttpError) return json({ error: e.code, message: e.message }, e.status);
+      console.error('music upload', e);
+      return json({ error: 'server_error' }, 500);
+    }
+  }
   // CryptoBot's invoice updates: authenticated by their HMAC signature (server/crypto.ts), not by initData.
   if (url.pathname === '/api/crypto/webhook' && req.method === 'POST') {
     try {

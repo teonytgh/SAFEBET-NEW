@@ -17,9 +17,12 @@ const KEY = 'brainrotcrash:music';
 const USUAL = ['/music/arplands.mp3', '/music/champloo-loop.mp3'];
 /** Winter theme (2026-11-12): our own arrangements of public-domain carols — «Jingle Bells» and «We Wish You a Merry
  * Christmas» (scripts/music/carols.py); the usual playlist comes back with «Зимняя тема» off. */
-const PLAYLIST = winterSeason() ? ['/music/jingle-bells.mp3', '/music/we-wish.mp3'] : USUAL;
+const BUILTIN = winterSeason() ? ['/music/jingle-bells.mp3', '/music/we-wish.mp3'] : USUAL;
 /** Quiet, in the background (2026-11-16, the owner: «уменьши, чтоб не раздражал максимально»; was 0.18). */
 const VOLUME = 0.06;
+let PLAYLIST = BUILTIN;
+/** Admin «Музыка» (2026-12-11): an uploaded track for everybody is louder than the quiet built-in loop. */
+const vol = () => (PLAYLIST === BUILTIN ? VOLUME : 0.25) * getVolume();
 
 function readOn(): boolean {
   try {
@@ -30,7 +33,7 @@ function readOn(): boolean {
 }
 
 let on = readOn();
-let held = false;
+const holds = new Set<string>();
 let track = 0;
 let audio: HTMLAudioElement | null = null;
 let armed = false;
@@ -42,7 +45,7 @@ function element(): HTMLAudioElement {
   if (audio) return audio;
   audio = new Audio(PLAYLIST[track]);
   audio.preload = 'none';
-  audio.volume = VOLUME * getVolume();
+  audio.volume = vol();
   audio.addEventListener('ended', () => {
     track = (track + 1) % PLAYLIST.length;
     audio!.src = PLAYLIST[track]!;
@@ -66,8 +69,8 @@ function armGesture() {
 
 function sync() {
   if (!started) return;
-  if (audio) audio.volume = VOLUME * getVolume();
-  const should = on && getVolume() > 0 && !held && !soundsOff() && !tacosMusic.audible() && document.visibilityState === 'visible';
+  if (audio) audio.volume = vol();
+  const should = on && getVolume() > 0 && holds.size === 0 && !soundsOff() && !tacosMusic.audible() && document.visibilityState === 'visible';
   if (should) {
     const a = element();
     if (a.paused) a.play().catch(() => armGesture());
@@ -88,9 +91,24 @@ export const bgMusic = {
     sync();
   },
   /** The snap cutscene plays: keep quiet. */
-  hold(value: boolean) {
-    held = value;
+  hold(value: boolean, who = 'snap') {
+    if (value) holds.add(who);
+    else holds.delete(who);
     sync();
+  },
+  /** Admin «Музыка»: this track (looped) for everybody; null = the built-in playlist. */
+  setTrack(url: string | null) {
+    const next = url ? [url] : BUILTIN;
+    if (next.join() === PLAYLIST.join()) return;
+    PLAYLIST = next;
+    track = 0;
+    if (audio) {
+      const wasPlaying = !audio.paused;
+      audio.pause();
+      audio.src = PLAYLIST[0]!;
+      audio.volume = vol();
+      if (wasPlaying) sync();
+    }
   },
   set(value: boolean) {
     on = value;

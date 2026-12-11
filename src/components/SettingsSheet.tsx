@@ -13,7 +13,7 @@ import { closeSheet, openSheet, useUi } from '../store/ui';
 import { routeHref } from '../lib/router';
 import { STREAMER_PARTS, setStreamer, useStreamer, type BlurLevel } from '../store/streamer';
 import { liteChoice, liteOn, setLite, weakDevice } from '../lib/look';
-import { setWinterTheme, winterThemeOn, winterWindow } from '../lib/season';
+import { setSnowOnDevice, setWinterTheme, snowOnDevice, winterThemeOn, winterWindow } from '../lib/season';
 import { FAIR_GAMES_PER_PAIR, CLIENT_SEED_MAX, fairMessage, rollFromHex } from '../../shared/fair';
 import { toast } from '../store/toast';
 
@@ -172,6 +172,16 @@ function WinterCard() {
   );
 }
 
+/** «Снег» (2026-12-11): snowflakes over every page on this device (an admin may switch them off for everybody). */
+function SnowCard() {
+  const [on, setOn] = useState(snowOnDevice());
+  return (
+    <Card title="Снег" text="Падающий снег поверх всех страниц (на этом устройстве)">
+      <Switch on={on} label="Снег" onChange={(v) => { setOn(v); setSnowOnDevice(v); }} />
+    </Card>
+  );
+}
+
 export function SettingsSheet() {
   const { sheet } = useUi();
   const [sound, setSound] = useState(() => !isMuted());
@@ -199,6 +209,7 @@ export function SettingsSheet() {
         <HideStatsCard />
         <LiteCard />
         <WinterCard />
+          <SnowCard />
         <Card title="Язык · Мова" text="Українська — головні екрани; решта поки російською" wide>
           <Segmented value={getLang()} label="Язык" options={[{ id: 'ru' as const, label: 'Русский' }, { id: 'uk' as const, label: 'Українська' }]} onChange={(l) => l !== getLang() && setLang(l)} />
         </Card>

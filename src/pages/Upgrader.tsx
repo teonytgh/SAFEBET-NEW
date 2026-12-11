@@ -44,7 +44,8 @@ const MAX_ITEMS = 5;
 /** 2026-11-06 (the owner: «сначала очень быстро… медленно остановился, +2 сек», then «заметно каждой секундой»): 8.5 s. */
 const SPIN = {
   // 2026-11-28 (the owner: «сделай легко крутящий»): 4.5 s, 6 turns — a light spin with a soft stop (UPGRADE_CURVE).
-  normal: { ms: 4500, turns: 6 },
+  // 2026-12-11 (the new owner's video): 9 s, 8 turns — a pull back, a fast spin, a long brake and a slow creep.
+  normal: { ms: 9000, turns: 8 },
   fast: { ms: 1600, turns: 3 },
 };
 

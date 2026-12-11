@@ -303,3 +303,69 @@
 @media (prefers-reduced-motion: reduce) {
   .snav__ico.is-pop { animation: none; }
 }
+
+/* ---------- Upgrader «Slime» ring (2026-12-11, the new owner: «абсолютно другую крутку, шансы не трогать»):
+   a thick goo band, the chance zone a glowing lime slime centred at the bottom (same --dial-turn frame as before, so the
+   server's roll is untouched), a dark swamp rest, a white blade that rides across the band and a lime comet behind it.
+   The motion itself is UPGRADE_CURVE (src/lib/spinCurve.ts): pull back, throw, brake, creep. ---------- */
+:root:not(#ui):not(#gl):not(#mo):not(#px):not(#sl) {
+  & .uring {
+    --size: min(70vw, 272px);
+    --zone-a: oklch(0.93 0.19 120);
+    --zone-b: oklch(0.78 0.22 140);
+    --rest: oklch(0.24 0.04 160);
+  }
+  & .uring.is-win {
+    --zone-a: oklch(0.96 0.15 115);
+    --zone-b: oklch(0.86 0.22 133);
+  }
+  & .uring.is-lose {
+    --zone-a: oklch(0.45 0.12 300);
+    --zone-b: oklch(0.38 0.14 300);
+  }
+  & .uring__bezel {
+    background:
+      radial-gradient(closest-side, transparent 97%, oklch(0.86 0.21 133 / 0.35) 98%, transparent 100%),
+      radial-gradient(circle at 50% 30%, oklch(0.2 0.04 158), oklch(0.12 0.03 162) 75%);
+    box-shadow: inset 0 0 0 2px oklch(0.86 0.21 133 / 0.18), 0 14px 40px -18px oklch(0.8 0.22 135 / 0.5);
+  }
+  & .uring__arc {
+    width: 94%;
+    height: 94%;
+    -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 75.5%, #000 98.5%, transparent 100%);
+    mask: radial-gradient(closest-side, transparent 74%, #000 75.5%, #000 98.5%, transparent 100%);
+  }
+  & .uring__trail {
+    width: 94%;
+    height: 94%;
+    background: conic-gradient(from -70deg, transparent 0deg, oklch(0.93 0.19 120 / 0.55) 68deg, transparent 70deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 75.5%, #000 98.5%, transparent 100%);
+    mask: radial-gradient(closest-side, transparent 74%, #000 75.5%, #000 98.5%, transparent 100%);
+  }
+  & .uring__ticks {
+    background: repeating-conic-gradient(from -1deg, oklch(0.86 0.21 133 / 0.35) 0 2deg, transparent 2deg 15deg);
+  }
+  /* The blade: a bright white sliver crossing the whole band, slightly past both edges. */
+  & .uring__needle span {
+    top: 0.5%;
+    width: 9px;
+    height: 16%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fff, oklch(0.96 0.08 120));
+    clip-path: none;
+    box-shadow: 0 0 0 2px oklch(0.15 0.03 160), 0 0 14px oklch(0.93 0.19 120 / 0.9);
+  }
+  & .uring.is-lose .uring__needle span {
+    background: oklch(0.8 0.02 300);
+    box-shadow: 0 0 0 2px oklch(0.15 0.03 160);
+  }
+  & .uring__core {
+    width: 66%;
+    height: 66%;
+    border: 2px solid oklch(0.86 0.21 133 / 0.22);
+    background: radial-gradient(circle at 50% 30%, oklch(0.26 0.05 155), oklch(0.13 0.03 162) 80%);
+  }
+  & .uring__pct {
+    color: var(--accent-top);
+  }
+}

@@ -41,15 +41,16 @@ function build(speed: (t: number) => number, n = 600): SpinCurve {
 }
 
 /**
- * Upgrader (2026-11-17, the owner: «вначале чуть побыстрее, дальше быстро, последние 3 секунды медленно останавливался»),
- * 6 s: 0–1.5 s winds up from half speed, 1.5–3 s full speed, 3–6 s a long gradual stop.
+ * Upgrader «Slime» spin (2026-12-11, the new owner's reference video: «другая крутка… когда почти останавливается, ещё
+ * крутит чутка»), 9 s: a small pull back, a quick wind-up, full speed, a long brake down to a crawl, then ~3 s of the
+ * needle still creeping on before it rests. The end position is the server's roll — only the motion changed.
  */
 export const UPGRADE_CURVE = build((t) => {
-  // 2026-11-28 (the owner: «сделай легко крутящий»): a short soft start, a little full speed, a long easy stop.
-  if (t < 0.12) return 0.6 + 0.4 * smooth(t / 0.12);
-  if (t < 0.35) return 1;
-  const u = (t - 0.35) / 0.65;
-  return (1 - u) ** 2;
+  if (t < 0.035) return -0.12 * Math.sin((t / 0.035) * Math.PI); // a little pull back before the throw
+  if (t < 0.13) return smooth((t - 0.035) / 0.095);
+  if (t < 0.3) return 1;
+  if (t < 0.66) return 0.08 + 0.92 * (1 - smooth((t - 0.3) / 0.36)); // the brake
+  return 0.08 * (1 - (t - 0.66) / 0.34) ** 1.4; // the creep
 });
 
 /** Case reel (the owner: «сначала разгон, в середине скорость чуть падает, в конце медленно останавливается»). */

@@ -2203,3 +2203,37 @@
 .abtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .ainput--sm { width: 72px; min-height: 32px; }
 
+/* ---------- Admin «Музыка» ---------- */
+.amusic {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amusic__row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-1);
+}
+
+.amusic__row.is-on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.amusic__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}

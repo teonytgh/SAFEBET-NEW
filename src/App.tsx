@@ -22,7 +22,7 @@ import { catalogQuery, meQuery, queryClient, useCatalog, useMe } from './api/que
 import { TestStrip } from './components/TestStrip';
 import { useLiveUpdates } from './lib/live';
 import { useBlackFriday } from './lib/winter';
-import { WINTER_LOOK_UNTIL, winterThemeOn } from './lib/season';
+import { SNOW_EVENT, WINTER_LOOK_UNTIL, snowOnDevice, winterThemeOn } from './lib/season';
 import { navigate, useRoute, type RouteState } from './lib/router';
 import { bindBackButton, getInitData, takePendingSheet } from './lib/telegram';
 import { useLayout } from './store/layout';
@@ -245,6 +245,22 @@ function Shell() {
     if (bf) root.dataset.bf = '';
     else delete root.dataset.bf;
   }, [catalog.winter, catalog.stage, bf]);
+
+  // Admin «Музыка и снег» (2026-12-11): the track for everybody, «выключить у всех», the snowfall.
+  const musicUrl = catalog.music?.url ?? null;
+  useEffect(() => bgMusic.setTrack(musicUrl), [musicUrl]);
+  const musicOff = catalog.musicOff === true;
+  useEffect(() => bgMusic.hold(musicOff, 'admin'), [musicOff]);
+  const snowAll = catalog.snow !== false;
+  useEffect(() => {
+    const apply = () => {
+      if (snowAll && snowOnDevice()) document.documentElement.dataset.snow = '';
+      else delete document.documentElement.dataset.snow;
+    };
+    apply();
+    window.addEventListener(SNOW_EVENT, apply);
+    return () => window.removeEventListener(SNOW_EVENT, apply);
+  }, [snowAll]);
 
   useEffect(() => {
     window.scrollTo(0, 0);

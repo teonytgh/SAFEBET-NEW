@@ -4,6 +4,15 @@
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
 ## Palette & layout
+- **Batch 2026-12-11 (the new owner's client: «апгрейдер — абсолютно другая крутка, шансы не трогать… как на видео: почти остановился и ещё чуть крутит… режим музыки — любую музыку и отключать у всех… падение снега, чтобы отключать»):**
+  upgrader spin = `UPGRADE_CURVE` in spinCurve.ts, 9 s / 8 turns (`SPIN.normal`): a small pull back, a fast throw, a long brake,
+  then ~3 s of the needle creeping on (≈ 80° in the last 3 s) — still ONE flight to the server's roll; slime ring look at the
+  end of slime.css (thick goo band, lime zone, white blade, lime comet; purple on a loss). Admin «Музыка и снег»
+  (`src/pages/admin/Music.tsx`, ported from BrainrotStorm): `server/music.ts` (setting `music` {tracks, active, off}),
+  uploads to KV via `POST /api/admin/music/upload` (raw body, admin + PIN, ≤ 15 MB, `/api/audio/<key>` with ranges);
+  `catalog.music` / `musicOff` → `bgMusic.setTrack` / `bgMusic.hold(…, 'admin')`. Snow: `server/snow.ts` (setting `snow`
+  {on}, default on, `POST /api/admin/snow`) → `catalog.snow`; `html[data-snow]` (App.tsx) when the admin's switch and the
+  device's Настройки → «Снег» (`brainrotcrash:snow`) are both on — the snowfall no longer depends on the winter look.
 - **CURRENT LOOK «Slime» (2026-12-11, the new owner after the sale: «поменять дизайн — шрифт, расположение, кнопки, палитру — в виде слайма»):** `src/styles/slime.css` (loaded last instead of pixel.css, `:root:not(#ui):not(#gl):not(#mo):not(#px):not(#sl)`): swamp-dark floor (hue ~160), acid-lime accent from the slime BC logo + a toxic violet, Rubik Variable everywhere and Rubik Wet Paint dripping h1s, glossy goo-blob buttons that squash on press, drips under the header, 3D icons hue-rotated green. Bottom bar = `.snav` (BottomNav.tsx): a docked bar, Кейсы · Игры · a raised round lime «Апгрейд» blob · Бонусы · Меню. «Что нового» = `slime-2026-12`. pixel.css / PixelIcon are no longer used.
 - **«Опасная зона» DELETED (2026-12-08, the owner: «удали систему опасной зоны полностью, мы будем вручную через тебя»):**
   no admin section, no `/api/admin/danger*`, `server/danger.ts` gone (`WIPE_PASSWORD` is unused). Resets are done by

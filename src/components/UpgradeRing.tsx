@@ -119,7 +119,7 @@ export const UpgradeRing = forwardRef<UpgradeRingHandle, Props>(function Upgrade
           const ct = flight?.currentTime;
           const t = Math.min(1, (typeof ct === 'number' ? ct : now - started) / ms);
           const a = from + (to - from) * spinAt(t);
-          const speed = Math.min(1, (a - lastA) / Math.max(1, now - lastT) / top);
+          const speed = Math.min(1, Math.abs(a - lastA) / Math.max(1, now - lastT) / top);
           lastA = a;
           lastT = now;
           growl.set(speed);

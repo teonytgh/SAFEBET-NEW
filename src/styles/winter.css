@@ -822,7 +822,7 @@
     border-color: oklch(0.9 0.05 220 / 0.32);
   }
 
-  &[data-season='winter'] .snowfall {
+  &[data-snow] .snowfall {
     display: block;
     position: fixed;
     inset: 0;
@@ -831,7 +831,7 @@
     pointer-events: none;
   }
 
-  &[data-season='winter'] .snowfall i {
+  &[data-snow] .snowfall i {
     position: absolute;
     left: 0;
     right: 0;
@@ -841,28 +841,28 @@
     will-change: transform;
   }
 
-  &[data-season='winter'] .snowfall i:nth-child(1) {
+  &[data-snow] .snowfall i:nth-child(1) {
     background-image: url('/winter/snow-far.svg');
     background-size: 300px 300px;
     opacity: 0.5;
     animation: wt-snow 26s linear infinite;
   }
 
-  &[data-season='winter'] .snowfall i:nth-child(2) {
+  &[data-snow] .snowfall i:nth-child(2) {
     background-image: url('/winter/snow-mid.svg');
     background-size: 360px 360px;
     opacity: 0.6;
     animation: wt-snow-mid 18s linear infinite;
   }
 
-  &[data-season='winter'] .snowfall i:nth-child(3) {
+  &[data-snow] .snowfall i:nth-child(3) {
     background-image: url('/winter/snow-near.svg');
     background-size: 400px 400px;
     opacity: 0.75;
     animation: wt-snow-near 12s linear infinite;
   }
 
-  &[data-season='winter'][data-lite] .snowfall i:nth-child(n + 2) {
+  &[data-snow][data-lite] .snowfall i:nth-child(n + 2) {
     display: none;
   }
 

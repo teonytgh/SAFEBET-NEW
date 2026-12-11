@@ -25,6 +25,10 @@ export interface CatalogResponse {
   topDrop: { brainrotId: string; player: string; playerId: string | null; photo?: string | null; at: number } | null;
   /** Deposit tabs taking new requests (admin «Приём пополнений»). */
   depositOpen?: DepositOpen;
+  /** Admin «Музыка и снег» (2026-12-11). */
+  music?: { url: string; name: string } | null;
+  musicOff?: boolean;
+  snow?: boolean;
   /** A site-wide message from an owner, shown as a banner (null = none). */
   announcement?: Announcement | null;
   /** Each event's end while it runs (cases x2 luck, FUSE, upgrader, Raining Tacos). */

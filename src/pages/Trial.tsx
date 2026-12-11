@@ -156,11 +156,11 @@ export function Trial({ id }: { id: string }) {
 
   // The trial's own creepy loop; the app's background music keeps quiet meanwhile.
   useEffect(() => {
-    bgMusic.hold(true);
+    bgMusic.hold(true, 'trial');
     const loop = sfx.creep();
     return () => {
       loop.stop();
-      bgMusic.hold(false);
+      bgMusic.hold(false, 'trial');
     };
   }, []);
 
