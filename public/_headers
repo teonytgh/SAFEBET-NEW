@@ -20,9 +20,9 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /coin-256.webp
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
-/logo-bc.webp
+/logo-slime.webp
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
-/logo-bc-256.webp
+/logo-slime-256.webp
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /luck-clover.webp
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800

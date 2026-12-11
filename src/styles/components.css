@@ -355,7 +355,7 @@
   flex: none;
   width: auto;
   object-fit: contain;
-  filter: drop-shadow(0 0 6px oklch(0.6 0.2 25 / 0.35)) drop-shadow(0 0 6px oklch(0.6 0.2 260 / 0.35));
+  filter: drop-shadow(0 0 8px oklch(0.8 0.22 135 / 0.4));
 }
 
 .coin {
