@@ -1,0 +1,118 @@
+/* #/crash — the rocket ride. Stage: src/components/CrashStage.tsx (canvas sky + DOM rocket, pad, digits). */
+.cr { display: block; }
+.cr-stage { position: relative; height: clamp(288px, 47svh, 480px); margin: -14px calc(var(--gutter) * -1) 0; overflow: hidden; background: var(--surface-3); border-bottom: 4px solid var(--ink); contain: layout paint; }
+.cr-sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the deck's middle is the picture's exact centre */
+.cr-pad { position: absolute; left: 50%; bottom: 0; width: 1100px; max-width: none; height: auto; transform: translate3d(-50%, 0, 0); will-change: transform; pointer-events: none; }
+.cr-fly { position: absolute; left: 0; top: 0; width: 110px; aspect-ratio: 180 / 210; will-change: transform; pointer-events: none; }
+.cr-rocket { position: absolute; inset: 0; transform-origin: 50% 60%; will-change: transform; }
+.cr-rocket > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cr-port { position: absolute; left: 29%; top: 35.5%; width: 42%; aspect-ratio: 1; overflow: hidden; background: var(--sky-lo); border-radius: 50%; }
+.cr-port .krash { position: absolute; left: -7%; top: 4%; width: 114%; }
+/* the flame under the nozzle */
+.cr-flame { position: absolute; left: 50%; top: 91%; width: 36%; height: 34%; margin-left: -18%; opacity: 0; }
+.cr-stage[data-ph='flying'] .cr-flame { opacity: 1; }
+.cr-flame i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--orange); border: 3px solid var(--ink); border-radius: 30% 30% 50% 50% / 14% 14% 86% 86%; }
+.cr-flame i + i { left: 26%; top: 2%; width: 48%; height: 60%; background: var(--sun-hi); border: 0; }
+
+.cr-title { position: absolute; left: 12px; top: 20px; z-index: 3; font-size: 22px; padding: 0; text-shadow: var(--contour-sm); }
+.cr-round { position: absolute; right: 12px; top: 22px; z-index: 3; display: grid; justify-items: end; gap: 3px; padding: 5px 9px 6px; font: 800 12.5px/1 var(--font-body); font-variant-numeric: tabular-nums; background: var(--bg-glass); border: 2px solid var(--ink); border-radius: 11px; }
+.cr-round small { font-size: 11.5px; font-weight: 700; color: var(--stone-hi); }
+
+.cr-read { position: absolute; left: 0; right: 0; top: 46px; z-index: 3; display: grid; justify-items: center; will-change: transform; pointer-events: none; }
+.cr-read__label { padding: 3px 10px 4px; font: 800 12.5px/1 var(--font-body); color: var(--ink); background: var(--stone-hi); border: 2px solid var(--ink); border-radius: 9px; }
+.cr-num { --c: #fff; display: flex; align-items: baseline; height: 1.16em; font: 400 clamp(54px, 16vw, 84px)/1.16 var(--font-display); color: var(--c); text-shadow: var(--contour); }
+:root[data-layout='pc'] .cr-num { font-size: 88px; }
+.cr-num i { width: 0.8em; text-align: center; font-style: normal; }
+.cr-num i:empty { display: none; }
+.cr-num em { width: 0.34em; text-align: center; font-style: normal; }
+.cr-num small { font-size: 0.56em; margin: 0 0.1em 0 0; }
+.cr-num__s { display: none; }
+.cr-stage[data-ph='betting'] .cr-num__x { display: none; }
+.cr-stage[data-ph='betting'] .cr-num__s { display: inline; margin-left: 0.16em; }
+.cr-stage[data-lv='1'] .cr-num { --c: var(--sky-hi); }
+.cr-stage[data-lv='2'] .cr-num { --c: var(--lime); }
+.cr-stage[data-lv='3'] .cr-num { --c: var(--sun); }
+.cr-stage[data-lv='4'] .cr-num { --c: var(--orange); }
+.cr-stage[data-lv='5'] .cr-num { --c: var(--pink); }
+.cr-stage[data-ph='crashed'] .cr-num { --c: var(--red); animation: cr-slam 0.34s var(--squish); }
+.cr-stage[data-ph='crashed'] .cr-read__label { background: var(--red); }
+.cr-stage[data-lv='2'][data-ph='flying'] .cr-num { animation: cr-lift 0.34s var(--squish); }
+.cr-stage[data-lv='3'][data-ph='flying'] .cr-num { animation: cr-lift2 0.34s var(--squish); }
+.cr-stage[data-lv='4'][data-ph='flying'] .cr-num { animation: cr-lift 0.34s var(--squish); }
+.cr-stage[data-lv='5'][data-ph='flying'] .cr-num { animation: cr-lift2 0.34s var(--squish); }
+@keyframes cr-slam { from { transform: scale(1.35) rotate(-4deg); } }
+@keyframes cr-lift { from { transform: scale(1.28); } }
+@keyframes cr-lift2 { from { transform: scale(1.3); } }
+
+/* launch lamps: red … red, the last one green */
+.cr-lamps { display: flex; gap: 7px; margin-top: 2px; padding: 6px 9px 7px; background: var(--well); border: var(--ol) solid var(--ink); border-radius: 99px; box-shadow: 0 3px 0 var(--ink); }
+.cr-lamps i { width: 17px; height: 17px; background: var(--surface-2); border: 2px solid var(--ink); border-radius: 50%; }
+.cr-stage:is([data-lit='1'], [data-lit='2'], [data-lit='3'], [data-lit='4'], [data-lit='5']) .cr-lamps i:nth-child(1),
+.cr-stage:is([data-lit='2'], [data-lit='3'], [data-lit='4'], [data-lit='5']) .cr-lamps i:nth-child(2) { background: var(--red); box-shadow: inset 0 3px 0 var(--red-hi); }
+.cr-stage:is([data-lit='3'], [data-lit='4'], [data-lit='5']) .cr-lamps i:nth-child(3),
+.cr-stage:is([data-lit='4'], [data-lit='5']) .cr-lamps i:nth-child(4) { background: var(--sun); box-shadow: inset 0 3px 0 var(--sun-hi); }
+.cr-stage[data-lit='5'] .cr-lamps i:nth-child(5) { background: var(--lime); box-shadow: inset 0 3px 0 var(--lime-hi); }
+.cr-stage:not([data-ph='betting']) .cr-lamps { display: none; }
+
+/* the blast */
+.cr-bang { position: absolute; left: -70%; top: -36%; width: 240%; animation: cr-bang 0.42s var(--squish) backwards; }
+.cr-bang img { display: block; width: 100%; height: auto; }
+.cr-bang b { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font: 400 calc(var(--bw, 34px))/1 var(--font-display); color: var(--red); transform: translateY(-54%) rotate(-8deg); text-shadow: 2px 0 #fff, -2px 0 #fff, 0 2px #fff, 0 -2px #fff, 0 0 0 #fff, 3px 4px var(--ink); }
+@keyframes cr-bang { from { opacity: 0; transform: scale(0.2) rotate(-24deg); } }
+.cr-chute { position: absolute; left: 104%; top: 6%; width: 92%; animation: cr-chute 3.2s var(--ease-out) 0.25s backwards; }
+.cr-chute > img { display: block; width: 100%; height: auto; }
+.cr-chute .krash { width: 62%; margin: -6% auto 0; }
+@keyframes cr-chute { from { opacity: 0; transform: translate(-60%, -30%) scale(0.3) rotate(-20deg); } 14% { opacity: 1; } }
+
+.cr-prev { display: flex; align-items: center; gap: 9px; margin: 2px 0 0; font-size: 13.5px; line-height: 1.3; color: var(--text-2); }
+.cr-prev img:not(.coin) { flex: none; width: 38px; height: 38px; object-fit: contain; }
+.cr-prev b { color: #fff; }
+.cr-prev .coin { display: inline-block; vertical-align: -2px; }
+
+.cr-side { display: grid; gap: 16px; margin-top: 14px; }
+.cr-bets { min-width: 0; }
+.cr-bets ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 9px 0 0; padding: 0; list-style: none; }
+/* a boarding ticket: the brainrot's stub, a perforation, who and how it ended */
+.cr-tick { position: relative; display: flex; align-items: center; min-width: 0; min-height: 54px; color: #fff; background: var(--surface-2); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); }
+.cr-tick__art { display: grid; place-items: center; flex: none; align-self: stretch; width: 46px; background: var(--surface-3); border-right: 2px dashed var(--ink); border-radius: 10px 0 0 10px; }
+.cr-tick__art img { width: 40px; height: 40px; object-fit: contain; }
+.cr-tick::before, .cr-tick::after { content: ''; position: absolute; left: 42px; width: 9px; height: 7px; background: var(--ink); }
+.cr-tick::before { top: -1px; border-radius: 0 0 9px 9px; }
+.cr-tick::after { bottom: -1px; border-radius: 9px 9px 0 0; }
+.cr-tick__who { display: grid; gap: 4px; flex: 1; min-width: 0; padding: 5px 4px 5px 9px; }
+.cr-tick__who b { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12.5px; }
+.cr-tick__who b span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-tick__who small { display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 700; color: var(--sun); font-variant-numeric: tabular-nums; }
+.cr-tick em { flex: none; margin-right: 7px; padding: 4px 6px 5px; font: 800 12px/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-2); border-radius: 7px; }
+.cr-tick.is-cashed em { color: var(--ink); background: var(--lime); transform: rotate(-6deg); }
+.cr-tick.is-lost em { color: var(--ink); background: var(--red); transform: rotate(-6deg); }
+.cr-tick.is-me { background: var(--grape-lo); }
+.cr-bets__none { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 0 12px; background: var(--panel-deep); border: var(--ol) dashed var(--grape-lo); border-radius: 18px; }
+.cr-bets__none .krash { flex: none; width: 86px; align-self: flex-end; }
+.cr-bets__none p { margin: 10px 0; font-size: 13.5px; color: var(--text-2); }
+
+/* dock: the stake and the auto cash-out above one giant button */
+.cr-dock .gdock__in { flex-wrap: wrap; }
+.cr-dock__slot { flex: 1 1 0; }
+.gdock__in > .cr-go { flex: 1 0 100%; min-height: 62px; font: 400 20px/1.1 var(--font-display); }
+.cr-auto { display: flex; align-items: center; gap: 7px; flex: none; min-height: 56px; padding: 3px 8px 5px 10px; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.16), 0 3px 0 var(--ink); }
+.cr-auto label { font: 700 12.5px/1 var(--font-body); color: var(--text-2); }
+.cr-auto__x { display: flex; align-items: center; gap: 1px; height: 40px; padding: 0 6px; font: 800 16px/1 var(--font-body); background: var(--well); border: 2px solid var(--ink); border-radius: 11px; }
+.cr-auto__x input { width: 48px; height: 100%; padding: 0; font: 800 16px/1 var(--font-body); font-variant-numeric: tabular-nums; color: #fff; background: none; border: 0; outline: none; }
+.cr-auto.is-off .cr-auto__x { opacity: 0.45; }
+.cr-auto.has-error .cr-auto__x { border-color: var(--red); }
+.cr-auto--set { display: grid; align-content: center; gap: 3px; padding: 4px 16px 6px; text-align: center; }
+.cr-auto--set small { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.cr-auto--set b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.cr-err { flex: 1 0 100%; margin: -2px 0 0; font-size: 13px; font-weight: 700; color: var(--red-hi); text-align: center; }
+.cr-cash { flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+.cr-cash small { font: 800 13px/1 var(--font-body); }
+@media (max-width: 374px) { .cr-auto label { display: none; } .cr-tick__art { width: 40px; } .cr-tick::before, .cr-tick::after { left: 36px; } }
+
+:root[data-layout='pc'] .cr { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr); gap: 22px; align-items: start; }
+:root[data-layout='pc'] .cr-stage { height: clamp(360px, 62vh, 560px); margin: 0; border: var(--ol) solid var(--ink); border-radius: 30px; box-shadow: var(--drop); }
+:root[data-layout='pc'] .gm-hist { margin: 0; padding-inline: 4px; }
+:root[data-layout='pc'] .cr-side { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .cr-stage *, .gm-flag:first-child { animation: none !important; } }
+[data-lite] .cr-num, [data-lite] .cr-chute, [data-lite] .cr-bang, [data-lite] .gm-slip__card { animation: none !important; }
