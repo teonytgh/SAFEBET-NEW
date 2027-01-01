@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import '../styles/goo/upgrader.css';
+import { takeUpgraderStake } from '../lib/upgradeStake';
 import { MutIcon } from '../components/MutMark';
 import { MutationPicker } from '../components/MutationPicker';
 import { BrainrotCard } from '../components/BrainrotCard';
@@ -104,7 +105,7 @@ export function Upgrader() {
   const me = useMe();
   const catalog = useCatalog();
   const upgradeEvent = useEvents(useNow(30_000)).some((e) => e.id === 'upgrade');
-  const [picked, setPicked] = useState<number[]>([]);
+  const [picked, setPicked] = useState<number[]>(takeUpgraderStake);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [fast, setFast] = useState(false);
   const [tab, setTab] = useState<Tab>('mine');
@@ -499,26 +500,29 @@ export function Upgrader() {
         </div>
 
         <div className="upg-desk">
-          <div className="upg-names">
-            <p>
-              <small>{burnt ? 'Сгорело' : 'Ставка'}</small>
-              <b>{shownStake ? (shownStake.items.length > 1 ? countText(shownStake.items.length) : shownStake.items[0]?.name) : 'до 5 брейнротов'}</b>
-            </p>
-            <p>
-              <small>{won && !stake ? 'Твоё!' : 'Цель'}</small>
-              <b>{shownTarget ? shownTarget.name : stake ? 'выбери приз' : 'после ставки'}</b>
-            </p>
-            {wishId && (
-              <button type="button" className={cx('upg-wish', starred && 'is-on')} disabled={busy} aria-pressed={starred} aria-label={starred ? 'Убрать из желаемых' : 'В желаемые'} title={starred ? 'Убрать из желаемых' : 'В желаемые'} onClick={() => toggleWish(wishId)}>
-                <Glyph name="star" size={28} />
-              </button>
-            )}
-          </div>
+          {/* After a win the ticket takes this place: it must fit above the Dock. */}
+          {!(won && !stake) && (
+            <div className="upg-names">
+              <p>
+                <small>{burnt ? 'Сгорело' : 'Ставка'}</small>
+                <b>{shownStake ? (shownStake.items.length > 1 ? countText(shownStake.items.length) : shownStake.items[0]?.name) : 'до 5 брейнротов'}</b>
+              </p>
+              <p>
+                <small>Цель</small>
+                <b>{shownTarget ? shownTarget.name : stake ? 'выбери приз' : 'после ставки'}</b>
+              </p>
+              {wishId && (
+                <button type="button" className={cx('upg-wish', starred && 'is-on')} disabled={busy} aria-pressed={starred} aria-label={starred ? 'Убрать из желаемых' : 'В желаемые'} title={starred ? 'Убрать из желаемых' : 'В желаемые'} onClick={() => toggleWish(wishId)}>
+                  <Glyph name="star" size={28} />
+                </button>
+              )}
+            </div>
+          )}
 
           {won && !stake ? (
             <div className="upg-won" key={won.key} role="status">
               <p>
-                Апгрейд удался! <b>{timesText(won.target.price / won.stake.value)}</b>
+                {won.target.name} твой! <b>{timesText(won.target.price / won.stake.value)}</b>
               </p>
               <ShareWinButton className="upg-won__share" />
             </div>

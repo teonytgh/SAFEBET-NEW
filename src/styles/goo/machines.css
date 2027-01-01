@@ -1,0 +1,148 @@
+/* «Автоматы» (#/machines): the hall of claw machines. */
+.mach { display: grid; gap: 12px; }
+.mach-top { display: flex; align-items: center; gap: 9px; }
+.mach-top h1 { flex: 1; min-width: 0; }
+.mach-wait { display: grid; justify-items: center; gap: 10px; padding: 48px 0; color: var(--text-2); }
+.mach-wait__krash { width: 110px; }
+.mach-hall { display: grid; gap: 14px; min-width: 0; }
+
+/* ---------- the cabinet: every layer shares one 360 × 500 drawing ---------- */
+.mach-cab { position: relative; aspect-ratio: 360 / 500; container-type: inline-size; }
+.mach-cab__layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mach-cab__window { position: absolute; inset: 0; clip-path: inset(22.9% 12.8% 31.6% 12.8% round 4%); }
+.mach-cab__sign { font-family: var(--font-display); }
+.mach-claw__f { transform-origin: 21.7% 27.4%; }
+.mach-stage .mach-cab__heap { animation: mach-fill 0.62s cubic-bezier(0.5, 0, 0.7, 1) backwards; }
+@keyframes mach-fill { 0% { transform: translateY(-48%); } 72% { transform: none; } 84% { transform: translateY(-2.2%); } 100% { transform: none; } }
+
+/* ---------- the shelf ---------- */
+.mach-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.mach-shelf:has(> :nth-child(5)) { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 84px; overflow-x: auto; padding-bottom: 6px; }
+.mach-mini { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; min-width: 0; padding: 20px 7px 8px; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 18px; box-shadow: inset 0 2px 0 var(--surface-3), 0 4px 0 var(--ink); cursor: pointer; transition: transform 0.16s var(--squish); }
+.mach-mini:active { transform: translateY(3px); }
+.mach-mini[aria-pressed='true'] { background: var(--t); box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -4px 0 var(--t-lo), 0 4px 0 var(--ink); transform: translateY(-3px); }
+.mach-mini:disabled { opacity: 0.55; cursor: default; }
+.mach-mini__view { position: relative; display: block; width: 100%; aspect-ratio: 360 / 352; }
+.mach-mini__view .mach-cab { position: absolute; left: 0; top: 0; width: 100%; clip-path: inset(-20% -10% 29.5% -10%); }
+.mach-mini__price { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; padding: 3px 2px; font: 800 13.5px/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--sun); background: var(--panel-deep); border: 2px solid var(--ink); border-radius: 9px; }
+.mach-mini .g-bar { height: 10px; border-width: 2px; }
+.mach-mini[aria-pressed='true'] .g-bar i { background: #fff; }
+
+/* ---------- the stage ---------- */
+.mach-stage { --cab: min(68vw, calc((100dvh - 496px) * 0.72), 300px); position: relative; display: grid; justify-items: center; padding: 44px 0 10px; border: var(--ol) solid var(--ink); border-radius: var(--card-r); box-shadow: var(--drop); background-color: var(--surface-3); isolation: isolate; }
+.mach-stage__floor { position: absolute; left: 0; right: 0; bottom: 0; height: 58px; z-index: -1; background: var(--surface-2); border-top: var(--ol) solid var(--ink); border-radius: 0 0 calc(var(--card-r) - 3px) calc(var(--card-r) - 3px); box-shadow: inset 0 4px 0 var(--surface-3); }
+.mach-stage__cab { width: max(200px, var(--cab)); transform: translateX(-7%); }
+.mach-stage__krash { position: absolute; right: -4px; bottom: 2px; width: clamp(96px, 30vw, 138px); pointer-events: none; }
+.mach-tray { position: absolute; left: 15%; width: 29%; top: 83.5%; height: 8%; display: flex; align-items: center; justify-content: center; }
+.mach-tray__cap { width: 12cqw; flex: none; margin: 0 -2.6cqw; animation: mach-tray 0.34s var(--squish) backwards; }
+@keyframes mach-tray { from { transform: translate(-40%, -60%) rotate(-150deg); opacity: 0; } }
+.mach-sold { position: absolute; left: 15%; right: 15%; top: 40%; display: grid; gap: 4px; padding: 12px 8px 13px; text-align: center; color: var(--ink); background: var(--sun); border: var(--ol) solid var(--ink); border-radius: 14px; box-shadow: inset 0 3px 0 var(--sun-hi), 0 4px 0 var(--ink); transform: rotate(-4deg); }
+.mach-sold b { font: 400 19px/1 var(--font-display); }
+.mach-sold span { font: 700 13px/1.2 var(--font-body); }
+
+.mach-stick { position: absolute; right: 7px; top: 38%; z-index: 1; display: grid; justify-items: center; gap: 1px; margin: 0; padding: 8px 9px 10px; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 16px; box-shadow: inset 0 -4px 0 var(--stone-hi), 0 4px 0 var(--ink); transform: rotate(5deg); }
+.mach-stick span { font: 700 12px/1.1 var(--font-body); }
+.mach-stick b { min-width: 1.6em; text-align: center; font: 400 25px/1 var(--font-display); font-variant-numeric: tabular-nums; animation: g-pop 0.3s var(--squish); }
+
+/* ---------- what is left ---------- */
+.mach-left__n { margin-left: auto; }
+.mach-left__bar { margin-top: -4px; }
+.mach-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.mach-prizes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mach-prize { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 64px; padding: 0 12px 0 0; overflow: hidden; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 16px; box-shadow: inset 0 2px 0 var(--surface-3), 0 3px 0 var(--ink); content-visibility: auto; contain-intrinsic-size: auto 66px; }
+.mach-prize__pic { align-self: stretch; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, var(--t-hi) 0 30%, transparent 31%), var(--t); border-right: var(--ol) solid var(--ink); }
+.mach-prize__pic img:not(.coin) { width: 58px; height: 58px; object-fit: contain; }
+.mach-prize__txt { display: grid; gap: 4px; min-width: 0; padding: 7px 0; }
+.mach-prize__txt b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14.5px; line-height: 1.15; }
+.mach-prize__odds { display: grid; justify-items: end; gap: 2px; font-variant-numeric: tabular-nums; }
+.mach-prize__odds b { font: 400 16px/1 var(--font-display); color: #fff; }
+.mach-prize__odds small { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.mach-prize.is-gone { background: none; box-shadow: none; border-color: var(--surface-3); }
+.mach-prize.is-gone .mach-prize__pic { background: var(--surface-2); border-color: var(--surface-3); }
+.mach-prize.is-gone img:not(.coin), .mach-prize.is-gone .coin { opacity: 0.4; }
+.mach-prize.is-gone b, .mach-prize.is-gone .g-price { color: var(--text-2); }
+.mach-prize.is-gone .mach-prize__odds b { font: 700 13px/1 var(--font-body); }
+
+/* ---------- dock ---------- */
+.mach-dock .gdock__in { gap: 7px; align-items: center; }
+.mach-count { flex: none; width: auto; }
+.mach-count .segmented__opt { min-width: 44px; padding-inline: 6px; font-weight: 800; }
+.mach-dock .btn { min-width: 0; padding-inline: 10px; white-space: nowrap; font-size: 15.5px; }
+.mach-fast[aria-pressed='true'] { background: var(--sun); box-shadow: inset 0 2px 0 var(--sun-hi), inset 0 -4px 0 var(--sun-lo), var(--drop); }
+
+/* ---------- the prize ---------- */
+.mach-win { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; color: var(--text); background: color-mix(in oklab, var(--bg-deep) 93%, transparent); overflow: auto; }
+.mach-win::backdrop { background: none; }
+.mach-win__in { display: grid; align-content: center; justify-items: center; gap: 18px; min-height: 100%; padding: 24px 16px calc(22px + env(safe-area-inset-bottom)); }
+.mach-win__one { position: relative; display: grid; place-items: center; width: min(76vw, 42dvh, 330px); aspect-ratio: 1; margin-top: 54px; }
+.mach-win__rays { position: absolute; inset: 0; border: 4px solid var(--ink); border-radius: 50%; box-shadow: inset 0 6px 0 var(--t-hi), inset 0 -10px 0 var(--t-lo), 0 8px 0 var(--ink); animation: mach-burst 0.5s var(--squish) 0.16s backwards; }
+.mach-win__art { position: relative; display: grid; place-items: center; width: 76%; height: 76%; animation: mach-jump 0.62s var(--squish) 0.2s backwards; }
+.mach-win__art img:not(.coin) { width: 100%; height: 100%; object-fit: contain; }
+.mach-win__half { position: absolute; width: 62%; left: 19%; top: 19%; opacity: 0; animation: mach-half 0.72s cubic-bezier(0.2, 0.7, 0.4, 1) backwards; }
+.mach-win__half.is-top { --to: translate(-58%, -92%) rotate(-64deg); }
+.mach-win__half.is-bottom { --to: translate(62%, 96%) rotate(52deg); }
+.mach-win__krash { position: absolute; top: -63px; right: 2%; width: 110px; animation: g-rise 0.4s var(--squish) 0.5s backwards; z-index: -1; }
+@keyframes mach-burst { from { transform: scale(0.2); opacity: 0; } }
+@keyframes mach-jump { 0% { transform: translateY(30%) scale(0.2); opacity: 0; } 60% { transform: translateY(-12%) scale(1.08); opacity: 1; } 100% { transform: none; } }
+@keyframes mach-half { 0% { transform: scale(0.7); opacity: 1; } 22% { transform: scale(1); opacity: 1; } 70% { opacity: 1; } 100% { transform: var(--to); opacity: 0; } }
+.mach-win__text { display: grid; justify-items: center; gap: 8px; text-align: center; max-width: 360px; }
+.mach-win__text h2 { font-size: clamp(22px, 6.4vw, 30px); line-height: 1.12; text-shadow: var(--contour); overflow-wrap: anywhere; }
+.mach-win__sub { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 9px; margin: 0; color: var(--text-2); font-weight: 700; }
+.mach-win__sub .g-price { font-size: 19px; }
+.mach-win__tier { --t: inherit; color: var(--ink); }
+.mach-win__act { display: grid; gap: 10px; width: min(100%, 380px); }
+.mach-win__many { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; width: min(100%, 440px); margin-top: 72px; }
+.mach-win__cell { grid-column: span 2; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 6px; min-width: 0; padding: 0 0 8px; overflow: hidden; text-align: center; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); }
+.mach-win__many:not(.is-three) .mach-win__cell:nth-child(-n + 2) { grid-column: span 3; }
+.mach-win__pic { display: grid; place-items: center; width: 100%; height: 92px; border-bottom: var(--ol) solid var(--ink); }
+.mach-win__pic img:not(.coin) { width: 86px; height: 86px; object-fit: contain; }
+.mach-win__nm { padding: 0 6px; font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; }
+.mach-win__cell .btn { min-height: 44px; width: calc(100% - 14px); padding-inline: 4px; font-size: 13.5px; }
+.mach-win__note { display: grid; place-items: center; min-height: 44px; padding: 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+.mach-win__cell.is-sold .mach-win__pic { opacity: 0.45; }
+.mach-win__many .mach-win__krash { top: -70px; right: auto; left: 50%; margin-left: -55px; }
+
+@media (max-height: 780px) {
+  .mach-win__in { gap: 13px; padding-block: 14px; }
+  .mach-win__pic { height: 76px; }
+  .mach-win__pic img:not(.coin) { width: 72px; height: 72px; }
+  .mach-win__act { gap: 8px; }
+}
+
+/* ---------- rules ---------- */
+.mach-rules p { margin: 0; text-align: left; }
+.mach-rules__h { font-size: 18px; text-shadow: var(--contour-sm); }
+.mach-steps { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
+.mach-steps li { counter-increment: s; position: relative; padding: 11px 12px 12px 54px; line-height: 1.35; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 16px; }
+.mach-steps li::before { content: counter(s); position: absolute; left: 11px; top: 10px; display: grid; place-items: center; width: 32px; height: 32px; font: 400 16px/1 var(--font-display); color: var(--ink); background: var(--sun); border: var(--ol) solid var(--ink); border-radius: 11px; }
+.mach-code { display: grid; gap: 3px; width: 100%; min-height: 44px; padding: 8px 11px; text-align: left; color: var(--text); background: var(--well); border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; }
+.mach-code span { font: 700 12.5px/1.2 var(--font-body); color: var(--text-2); }
+.mach-code code { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+.mach-past { display: grid; gap: 8px; padding: 11px; }
+.mach-past__ok { color: var(--lime); font-weight: 700; }
+.mach-past__bad { color: var(--red-hi); font-weight: 700; }
+
+/* ---------- PC ---------- */
+:root[data-layout='pc'] .mach-hall { grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); grid-template-areas: 'stage shelf' 'stage side'; grid-template-rows: auto 1fr; align-items: start; gap: 18px 22px; }
+:root[data-layout='pc'] .mach-stage { grid-area: stage; --cab: min(320px, calc((100dvh - 300px) * 0.72)); position: sticky; top: 84px; padding-top: 56px; }
+:root[data-layout='pc'] .mach-stage__krash { width: 150px; right: 4px; }
+:root[data-layout='pc'] .mach-shelf { grid-area: shelf; gap: 12px; }
+:root[data-layout='pc'] .mach-mini { padding: 26px 12px 11px; }
+:root[data-layout='pc'] .mach-mini:hover:not(:disabled) { transform: translateY(-4px); }
+:root[data-layout='pc'] .mach-side { grid-area: side; }
+:root[data-layout='pc'] .mach-prizes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 374px) {
+  .mach-count .segmented__opt { min-width: 40px; padding-inline: 2px; }
+  .mach-dock .btn { font-size: 14px; padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mach-stick b, .mach-stage .mach-cab__heap, .mach-tray__cap, .mach-win__rays, .mach-win__art, .mach-win__krash { animation: none; }
+  .mach-win__half { display: none; }
+}
+[data-lite] .mach-stick b, [data-lite] .mach-stage .mach-cab__heap, [data-lite] .mach-tray__cap, [data-lite] .mach-win__rays, [data-lite] .mach-win__krash { animation: none; }
+[data-lite] .mach-win__half { display: none; }
+@media (max-width: 345px) {
+  .mach-count .segmented__opt { min-width: 34px; font-size: 13px; }
+  .mach-dock .btn { gap: 4px; font-size: 12.5px; padding-inline: 4px; }
+}

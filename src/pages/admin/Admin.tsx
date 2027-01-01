@@ -1,6 +1,7 @@
 import { TestersAdmin } from './TestersAdmin';
 import { MailAdmin } from './MailAdmin';
 import { WinterAdmin } from './WinterAdmin';
+import { MachinesAdmin } from './MachinesAdmin';
 import { Music } from './Music';
 import '../../styles/admin.css';
 import '../../styles/goo/admin.css';
@@ -41,6 +42,7 @@ export const SECTIONS: { id: string; label: string; icon: IconName; owner?: bool
   { id: 'admins', label: 'Админы', icon: 'shield' },
   { id: 'logs', label: 'Журнал', icon: 'quests' },
   { id: 'winter', label: 'Новый год', icon: 'sparkle', owner: true },
+  { id: 'machines', label: 'Автоматы', icon: 'box', owner: true },
   { id: 'economy', label: 'Экономика', icon: 'gauge', owner: true },
   { id: 'sources', label: 'Источники', icon: 'users', owner: true },
   { id: 'announce', label: 'Рассылка', icon: 'bot', owner: true },
@@ -157,6 +159,7 @@ export function Admin({ section }: { section: string | null }) {
         {current === 'admins' && <Admins />}
         {current === 'logs' && <Logs />}
         {current === 'winter' && <WinterAdmin />}
+        {current === 'machines' && <MachinesAdmin />}
         {current === 'music' && <Music />}
         {current === 'economy' && <Economy />}
         {current === 'sources' && <Sources />}
