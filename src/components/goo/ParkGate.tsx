@@ -25,7 +25,7 @@ const along = (p0: [number, number], c: [number, number], p1: [number, number], 
     const u = 1 - t;
     return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]] as const;
   });
-const BULBS = [...along([78, 112], [200, -4], [322, 112], 13), ...along([92, 142], [200, 52], [308, 142], 11)];
+const BULBS = [...along([66, 112], [200, -25], [334, 112], 14), ...along([86, 149], [200, 47], [314, 149], 12)];
 
 /** A ticket booth with a striped body and a pointed tent roof; its left edge sits at x. */
 function Booth({ x, flag, children }: { x: number; flag: string; children?: React.ReactNode }) {
@@ -52,10 +52,10 @@ function Booth({ x, flag, children }: { x: number; flag: string; children?: Reac
 /** The gate itself: arch with bulbs and dripping goo, two booths, the lit stage where the case stands. Still art, no loops. */
 function GateArt() {
   return (
-    <svg className="gate__art" viewBox="0 0 400 290" aria-hidden="true" focusable="false">
+    <svg className="pgate__art" viewBox="0 0 400 290" aria-hidden="true" focusable="false">
       <defs>
-        <path id="gate-line" d="M88 131 Q200 29 312 131" />
-        <clipPath id="gate-disc">
+        <path id="pgate-line" d="M88 131 Q200 21 312 131" />
+        <clipPath id="pgate-disc">
           <circle cx={200} cy={178} r={96} />
         </clipPath>
       </defs>
@@ -71,7 +71,7 @@ function GateArt() {
       </g>
       {/* the lit stage behind the case */}
       <circle cx={200} cy={178} r={96} fill="#ff9a3d" />
-      <g clipPath="url(#gate-disc)" fill="#ffd23f">
+      <g clipPath="url(#pgate-disc)" fill="#ffd23f">
         {Array.from({ length: 10 }, (_, i) => (
           <path key={i} d="M200 186 L181 40 H219 Z" transform={`rotate(${i * 36 + 10} 200 186)`} />
         ))}
@@ -88,15 +88,15 @@ function GateArt() {
         <text x={40} y={182.5} textAnchor="middle" fontFamily="'Rubik Variable', sans-serif" fontWeight={900} fontSize={15} fill={INK}>18+</text>
       </Booth>
       {/* the arch */}
-      <path d="M66 118 Q200 -18 334 118 L314 156 Q200 50 86 156 Z" fill="#7f43d6" {...ln} strokeWidth={5} />
-      <path d="M79 118 Q200 2 321 118 L309 141 Q200 44 91 141 Z" fill="#38216a" stroke="#5d3ea4" strokeWidth={3} />
-      <g className="gate__bulbs">
+      <path d="M60 112 Q200 -36 340 112 L318 158 Q200 52 82 158 Z" fill="#7f43d6" {...ln} strokeWidth={5} />
+      <path d="M76 112 Q200 -14 324 112 L311 141 Q200 42 89 141 Z" fill="#38216a" stroke="#5d3ea4" strokeWidth={3} />
+      <g className="pgate__bulbs">
         {BULBS.map(([x, y], i) => (
           <circle key={i} cx={x} cy={y} r={4.6} fill={i % 2 ? '#fff' : '#ffd23f'} stroke={INK} strokeWidth={2.4} style={{ '--i': i } as CSSProperties} />
         ))}
       </g>
-      <text className="gate__word" fontFamily="'Dela Gothic One', sans-serif" fontSize={35} fill="#a4ee2c" stroke={INK} strokeWidth={8} strokeLinejoin="round" paintOrder="stroke" textAnchor="middle">
-        <textPath href="#gate-line" startOffset="50%" textLength={238} lengthAdjust="spacingAndGlyphs">
+      <text className="pgate__word" fontFamily="'Dela Gothic One', sans-serif" fontSize={31} fill="#a4ee2c" stroke={INK} strokeWidth={7} strokeLinejoin="round" paintOrder="stroke" textAnchor="middle">
+        <textPath href="#pgate-line" startOffset="50%" textLength={222} lengthAdjust="spacingAndGlyphs">
           СЛАЙМ-ПАРК
         </textPath>
       </text>
@@ -105,9 +105,9 @@ function GateArt() {
         d="M134 62 C150 48 172 40 200 40 C230 40 252 48 270 62 C276 67 274 75 267 73 C260 71 258 70 257 77 C256 86 245 86 245 77 C245 66 240 62 232 60 C226 59 224 62 223 66 C222 72 213 72 212 65 C211 58 204 56 196 56 C186 56 182 60 182 68 C182 80 169 80 169 69 C169 62 163 62 158 65 C150 70 148 72 147 78 C146 85 137 84 137 76 C137 70 128 68 134 62 Z"
         fill="#a4ee2c"
         {...ln}
-        transform="translate(0 -16)"
+        transform="translate(0 -32)"
       />
-      <path d="M152 39 C166 31 184 28 202 28" fill="none" stroke="#fff" strokeWidth={4.5} strokeLinecap="round" opacity=".85" />
+      <path d="M152 24 C166 16 184 13 202 13" fill="none" stroke="#fff" strokeWidth={4.5} strokeLinecap="round" opacity=".85" />
       {/* the podium and the ground */}
       <path d="M-420 266 Q200 240 820 266 V330 H-420 Z" fill="#5d3ea4" {...ln} strokeWidth={5} />
       <path d="M-420 276 Q200 250 820 276" fill="none" stroke="#7f5fcc" strokeWidth={5} />
@@ -158,17 +158,17 @@ export function ParkGate({ freeCase }: { freeCase: CaseDef | undefined }) {
   }
 
   return (
-    <section className="gate" aria-label="Слайм-парк">
+    <section className="pgate" aria-label="Слайм-парк">
       <h1 className="visually-hidden">BrainrotCrash — кейсы с брейнротами</h1>
-      <div className="gate__scene">
+      <div className="pgate__scene">
         <GateArt />
         {freeCase && (
-          <a className={cx('gate__case', ready && 'is-ready')} href={routeHref('case', freeCase.id)} data-tour="free-case">
-            <CaseArt kase={freeCase} className="gate__box" />
+          <a className={cx('pgate__case', ready && 'is-ready')} href={routeHref('case', freeCase.id)} data-tour="free-case">
+            <CaseArt kase={freeCase} className="pgate__box" />
             {ready ? (
-              <span className="btn btn--primary gate__cta">Забрать бесплатно</span>
+              <span className="btn btn--primary pgate__cta">Забрать бесплатно</span>
             ) : (
-              <span className="gate__wait">
+              <span className="pgate__wait">
                 <Glyph name="hourglass" size={30} />
                 <span>
                   <small>Бесплатный кейс через</small>
@@ -180,8 +180,8 @@ export function ParkGate({ freeCase }: { freeCase: CaseDef | undefined }) {
             )}
           </a>
         )}
-        <button type="button" className="gate__krash" onClick={tap} aria-label="Крашик машет тебе">
-          <span key={poke} className="gate__krash-in">
+        <button type="button" className="pgate__krash" onClick={tap} aria-label="Крашик машет тебе">
+          <span key={poke} className="pgate__krash-in">
             <Krash pose="stand" mood={mood ?? (ready ? 'win' : 'idle')} hat={hat} />
           </span>
         </button>
@@ -232,7 +232,7 @@ export function Coupon() {
         </button>
         <div className="coupon__row">
           <span className="coupon__time">
-            <small>новый код через</small>
+            <small>смена кода</small>
             <b>
               <Countdown to={promo.endsAt} format={hms} />
             </b>
