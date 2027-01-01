@@ -107,7 +107,7 @@ function GiveawayList() {
               <span className="bill__kind">{GIVEAWAY_KIND_NAMES[g.kind]}</span>
               <b className="bill__title">{g.title}</b>
               <span className="bill__prizes">
-                {g.prizes.slice(0, 4).map((p) => {
+                {g.prizes.slice(0, 3).map((p) => {
                   const b = catalog.byId.get(p.brainrotId);
                   return b ? (
                     <span key={p.place} className={cx('bill__prize', `is-${p.place}`)}>
@@ -116,7 +116,7 @@ function GiveawayList() {
                     </span>
                   ) : null;
                 })}
-                {g.prizes.length > 4 && <span className="bill__more">+{g.prizes.length - 4}</span>}
+                {g.prizes.length > 3 && <span className="bill__more">+{g.prizes.length - 3}</span>}
                 <span className="bill__pool">
                   <small>Призы на</small>
                   <b>

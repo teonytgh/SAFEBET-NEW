@@ -1,5 +1,6 @@
 import { Icon } from './Icon';
 import { copyText } from '../lib/copy';
+import '../styles/goo/announce.css';
 
 const plural = (n: number, one: string, few: string, many: string) =>
   n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
@@ -31,9 +32,9 @@ export function promoAnnouncement(code: string, uses: number, reward: string): s
  */
 export function PromoAnnounce({ text, onClose }: { text: string; onClose: () => void }) {
   return (
-    <div className="promo-announce" role="status">
-      <pre className="promo-announce__text">{text}</pre>
-      <div className="promo-announce__actions">
+    <div className="announce-slip" role="status">
+      <pre className="announce-slip__text">{text}</pre>
+      <div className="announce-slip__actions">
         <button type="button" className="btn btn--primary btn--block" onClick={() => copyText(text, 'Текст скопирован')}>
           <Icon name="copy" size={16} /> Скопировать текст
         </button>

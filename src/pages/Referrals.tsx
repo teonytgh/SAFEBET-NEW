@@ -4,8 +4,12 @@ import { useState, type FormEvent } from 'react';
 import { Avatar } from '../components/Avatar';
 import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
+import { Glyph } from '../components/Glyph';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
+import { Dock } from '../components/goo/Dock';
+import { Scene } from '../components/goo/Scene';
+import { SectionHead } from '../components/goo/SectionHead';
 import { PromoAnnounce, promoAnnouncement, promoRewardText } from '../components/PromoAnnounce';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
@@ -17,9 +21,9 @@ import { round2 } from '../../shared/money';
 import { cx, formatCoins, plural } from '../lib/format';
 import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { haptic, openTelegramLink, share } from '../lib/telegram';
+import { canShareStory, haptic, openTelegramLink, share, shareStory } from '../lib/telegram';
 import { toast } from '../store/toast';
-import { InviteCard } from '../components/HomeHero';
+import '../styles/goo/friends.css';
 
 type Summary = Awaited<ReturnType<typeof referralSummary>>;
 type Friend = Awaited<ReturnType<typeof referralFriends>>[number];
@@ -45,62 +49,62 @@ function copy(text: string, what: string) {
 }
 
 /**
- * «Рефералы» (2026-11-06, the owner's reference): the code and the link, the running week's RevShare («Предварительный
- * доход», with how it is counted), the referral balance, friends, big invites and own promo codes.
+ * «Друзья» (2027-01): the code as a big ticket with the link, the week's RevShare in a jar («Предварительный доход», with how
+ * it is counted) and the referral balance under it, the friends, the big invites as a strongman's tower, own promo codes.
  */
 export function Referrals() {
   const summary = useQuery({ queryKey: SUMMARY_KEY, queryFn: () => api<Summary>('/api/referrals'), staleTime: 15_000 });
   const s = summary.data;
 
   return (
-    <section className="refs" aria-labelledby="refs-title">
-      <a className="back-link" href={routeHref('bonuses')}>
-        <Icon name="chevronRight" size={18} className="back-link__icon" /> Бонусы
-      </a>
-      <h1 id="refs-title" className="page-title">
-        Рефералы
-      </h1>
+    <section className="fr" aria-labelledby="refs-title">
+      <Scene art="friends" krash={{ x: 806, y: 24, w: 124, mood: s && s.invited > 0 ? 'win' : 'idle' }}>
+        <h1 id="refs-title">Друзья</h1>
+        {s && (
+          <span className="fr__nums">
+            <span>
+              <b>{formatCoins(s.invited)}</b>
+              <small>{plural(s.invited, 'друг', 'друга', 'друзей')}</small>
+            </span>
+            <span data-private="balance">
+              <b>{signed(s.earned)}</b>
+              <small>заработано</small>
+            </span>
+          </span>
+        )}
+      </Scene>
       {!s ? (
-        <p className="hint">{summary.isError ? errorMessage(summary.error) : 'Загружаем…'}</p>
+        <p className="fr__say">{summary.isError ? errorMessage(summary.error) : 'Загружаем…'}</p>
       ) : (
         <>
-          <InviteCard onRefs />
           <CodeCard s={s} />
           <Income s={s} />
-          <Balance s={s} />
-          <div className="refs-nums">
-            <div className="refs-num">
-              <strong>{formatCoins(s.invited)}</strong>
-              <span>{plural(s.invited, 'друг', 'друга', 'друзей')}</span>
-            </div>
-            <div className="refs-num" data-private="balance">
-              <strong>
-                {signed(s.earned)} <Coin size={18} />
-              </strong>
-              <span>заработано</span>
-            </div>
-          </div>
-          <p className="refs-nums__more">
-            Переходов по ссылке: {formatCoins(s.clicks)} · пополнили: {formatCoins(s.active)}
-          </p>
-          <section className="refs-section" aria-labelledby="refs-friends-title">
-            <h2 id="refs-friends-title" className="section-title">
-              Друзья
-            </h2>
+          <section aria-labelledby="refs-friends-title" className="fr__part">
+            <SectionHead icon="friends" title="Твоя компания" id="refs-friends-title" />
+            <p className="fr__hint">
+              Переходов по ссылке: {formatCoins(s.clicks)} · пополнили: {formatCoins(s.active)}
+            </p>
             <Friends percent={s.percent} />
           </section>
           <BigInvites s={s} />
-          <details className="refs-more">
+          <details className="fr-press">
             <summary>
-              <Icon name="tag" size={18} />
+              <img src="/goo/rewards/press.svg" alt="" width={108} height={72} loading="lazy" decoding="async" />
               <span>
                 <b>Свой промокод для друзей</b>
                 <small>Монеты или открытие кейса за твой счёт</small>
               </span>
-              <Icon name="chevronDown" size={18} className="refs-more__chev" />
+              <Icon name="chevronDown" size={20} />
             </summary>
-            <Promos />
+            <div className="fr-press__in">
+              <Promos />
+            </div>
           </details>
+          <Dock>
+            <button type="button" className="btn btn--primary btn--lg" onClick={() => share(SHARE_TEXT, s.link)}>
+              <Glyph name="send" size={28} /> Позвать друга
+            </button>
+          </Dock>
         </>
       )}
     </section>
@@ -110,31 +114,45 @@ export function Referrals() {
 function CodeCard({ s }: { s: Summary }) {
   const [partner, setPartner] = useState(false);
   return (
-    <div className="refs-hero" data-tour="refs">
-      <span className="refs-hero__kicker">Твой код</span>
-      <div className="refs-hero__code">
-        <strong>{s.code}</strong>
-        <button type="button" className="icon-btn" aria-label="Скопировать код" onClick={() => copy(s.code, 'Код')}>
+    <div className="fr-code" data-tour="refs">
+      <div className="fr-code__top">
+        <small>Твой код</small>
+        <button type="button" className="fr-code__big" aria-label={`Скопировать код ${s.code}`} onClick={() => copy(s.code, 'Код')}>
+          <b>{s.code}</b>
+          <Icon name="copy" size={22} />
+        </button>
+        <span className="fr-code__gives">
+          <span>
+            <b>+{PARTNER_DEPOSIT_PERCENT}%</b> другу к каждому пополнению звёздами с твоим кодом
+          </span>
+          <span>
+            <b>{s.percent}%</b> тебе от его проигрышей каждую неделю
+          </span>
+        </span>
+      </div>
+      <div className="fr-code__stub">
+        <button type="button" className="fr-code__link" onClick={() => copy(s.link, 'Ссылка')} aria-label="Скопировать ссылку">
+          <code>{s.link.replace('https://', '')}</code>
           <Icon name="copy" size={18} />
         </button>
+        {canShareStory() && (
+          <button
+            type="button"
+            className="btn btn--sm"
+            data-tone="pink"
+            onClick={() => {
+              if (shareStory(s.storyPhoto, SHARE_TEXT, s.link)) haptic('success');
+              else share(SHARE_TEXT, s.link);
+            }}
+          >
+            <Glyph name="sparkle" size={22} /> В историю
+          </button>
+        )}
       </div>
-      <p className="refs-hero__rules">
-        Друг получает <b>+{PARTNER_DEPOSIT_PERCENT}%</b> к каждому пополнению звёздами с твоим кодом. Ты получаешь <b>{s.percent}%</b> от его проигрышей каждую
-        неделю.
-      </p>
-      <div className="refs-hero__link">
-        <code>{s.link.replace('https://', '')}</code>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => copy(s.link, 'Ссылка')}>
-          <Icon name="copy" size={16} /> Копировать
-        </button>
-      </div>
-      <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => share(SHARE_TEXT, s.link)}>
-        <Icon name="send" size={18} /> Отправить ссылку друзьям
+      <button type="button" className="fr-code__partner" onClick={() => setPartner(true)}>
+        Как стать партнёром? <Icon name="chevronRight" size={16} />
       </button>
-      <button type="button" className="refs-hero__partner" onClick={() => setPartner(true)}>
-        Как стать партнёром? <Icon name="chevronRight" size={14} />
-      </button>
-      <Sheet open={partner} onClose={() => setPartner(false)} title="Как стать партнёром?" className="refs-sheet">
+      <Sheet open={partner} onClose={() => setPartner(false)} title="Как стать партнёром?" className="fr-sheet">
         <p>Ведёшь YouTube, TikTok, Twitch или Telegram-канал? Стань медиа-партнёром BrainrotCrash:</p>
         <ul>
           <li>
@@ -162,19 +180,22 @@ function Income({ s }: { s: Summary }) {
   const [help, setHelp] = useState(false);
   const p = s.pending;
   return (
-    <div className={cx('refs-income', p.amount < 0 && 'is-minus')}>
-      <div className="refs-income__head">
-        <span>Предварительный доход</span>
-        <button type="button" className="refs-q" aria-label="Как считается доход" onClick={() => setHelp(true)}>
-          ?
-        </button>
+    <div className={cx('fr-jar', p.amount < 0 && 'is-minus')}>
+      <img className="fr-jar__art" src="/goo/rewards/jar.svg" alt="" width={130} height={150} loading="lazy" decoding="async" />
+      <div className="fr-jar__copy">
+        <span className="fr-jar__head">
+          Предварительный доход
+          <button type="button" className="fr-q" aria-label="Как считается доход" onClick={() => setHelp(true)}>
+            ?
+          </button>
+        </span>
+        <strong className="fr-jar__sum" data-private="balance">
+          {signed(p.amount)} <Coin size={26} />
+        </strong>
+        <small>{creditText(p.at)}</small>
       </div>
-      <strong className="refs-income__value" data-private="balance">
-        {signed(p.amount)} <Coin size={24} />
-      </strong>
-      <small className="refs-income__when">{creditText(p.at)}</small>
       {s.weeks.length > 0 && (
-        <ul className="refs-weeks" aria-label="Прошлые недели" data-private="balance">
+        <ul className="fr-jar__weeks" aria-label="Прошлые недели" data-private="balance">
           {s.weeks.map((w) => (
             <li key={w.at} className={cx(w.amount < 0 && 'is-minus')}>
               <span>{shortDay.format(w.at)}</span>
@@ -183,7 +204,8 @@ function Income({ s }: { s: Summary }) {
           ))}
         </ul>
       )}
-      <Sheet open={help} onClose={() => setHelp(false)} title="Как считается доход" className="refs-sheet">
+      <Balance s={s} />
+      <Sheet open={help} onClose={() => setHelp(false)} title="Как считается доход" className="fr-sheet">
         <p>
           Каждую неделю ты получаешь <b>{s.percent}%</b> от того, сколько проиграли приглашённые тобой друзья: сколько они потратили на кейсы и батлы
           минус стоимость того, что им выпало.
@@ -196,7 +218,7 @@ function Income({ s }: { s: Summary }) {
         <p>
           Каждую пятницу в 17:00 МСК доход за неделю переходит на реферальный баланс. Оттуда его можно перевести на основной баланс в любой момент.
         </p>
-        <p className="refs-sheet__small">Демо-игры и бесплатные кейсы не считаются. Переведённые монеты перед выводом отыгрываются, как любой бонус.</p>
+        <p className="fr-sheet__small">Демо-игры и бесплатные кейсы не считаются. Переведённые монеты перед выводом отыгрываются, как любой бонус.</p>
         <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => setHelp(false)}>
           Понятно
         </button>
@@ -226,17 +248,17 @@ function Balance({ s }: { s: Summary }) {
   const note =
     s.balance < 0 ? 'Минус погасится доходом следующих недель' : s.movable <= 0 ? 'Пока пусто — доход приходит по пятницам' : 'Можно перевести в любой момент';
   return (
-    <div className={cx('refs-balance', s.balance < 0 && 'is-minus')} data-private="balance">
-      <div className="refs-balance__copy">
-        <span>Реферальный баланс</span>
-        <strong>
+    <div className={cx('fr-balance', s.balance < 0 && 'is-minus')} data-private="balance">
+      <span>
+        <small>Реферальный баланс</small>
+        <b>
           {s.balance < 0 ? signed(s.balance) : formatCoins(s.balance)} <Coin size={20} />
-        </strong>
-        <small>{note}</small>
-      </div>
-      <button type="button" className="btn btn--green" disabled={busy || s.movable <= 0} onClick={() => void transfer()}>
+        </b>
+      </span>
+      <button type="button" className={cx('btn btn--sm', s.movable > 0 && 'btn--primary')} disabled={busy || s.movable <= 0} onClick={() => void transfer()}>
         Перевести на баланс
       </button>
+      <small>{note}</small>
     </div>
   );
 }
@@ -249,47 +271,45 @@ function BigInvites({ s }: { s: Summary }) {
   const races = useQuery({ queryKey: ['giveaways'], queryFn: () => api<{ active: GiveawayCard[]; finished: GiveawayCard[] }>('/api/giveaways'), staleTime: 30_000 });
   const running = (races.data?.active ?? []).filter((g) => g.kind === 'referral_race');
   return (
-    <section className="refs-big" aria-labelledby="refs-big-title">
-      <div className="refs-big__head">
-        <h2 id="refs-big-title" className="section-title">
-          Крупные приглашения
-        </h2>
+    <section className="fr-tower" aria-labelledby="refs-big-title">
+      <div className="fr-tower__head">
+        <h2 id="refs-big-title">Крупные приглашения</h2>
         {s.milestones > 0 && (
-          <span className="refs-big__earned">
-            +{formatCoins(s.milestones)} <Coin size={13} />
+          <span className="g-tag" data-tone="lime">
+            +{formatCoins(s.milestones)} <Coin size={15} />
           </span>
         )}
+        <p>
+          Друг пополнил на {formatCoins(REF_MILESTONES[0].from)} — тебе +{formatCoins(REF_MILESTONES[0].reward)} B, на {formatCoins(REF_MILESTONES[1].from)} — ещё +{formatCoins(REF_MILESTONES[1].reward)} B, и так дальше. Это сверх дохода с
+          проигрышей друзей.
+        </p>
       </div>
-      <p className="refs-big__text">
-        Друг пополнил на {formatCoins(REF_MILESTONES[0].from)} — тебе +{formatCoins(REF_MILESTONES[0].reward)} B, на {formatCoins(REF_MILESTONES[1].from)} — ещё +
-        {formatCoins(REF_MILESTONES[1].reward)} B, и так дальше. Это сверх дохода с проигрышей друзей.
-      </p>
-      <ol className="refs-big__ladder">
-        {REF_MILESTONES.map((m) => (
-          <li key={m.step} className="refs-big__step">
-            <span>
-              +{formatCoins(m.reward)} <Coin size={16} />
-            </span>
-            <b>{formatCoins(m.from)} B</b>
-            <small>пополнил друг</small>
-          </li>
-        ))}
-      </ol>
-      <p className="refs-big__rule">
-        <Icon name="info" size={14} />
-        <span>
-          Каждый порог — один раз за друга. Считаются пополнения минус выводы, и друг должен сыграть в кейсах и батлах на
-          сумму в {REF_MILESTONE_TURNOVER} раза больше порога — так бонус не накрутить.
+      <div className="fr-tower__game">
+        <span className="fr-tower__pole" aria-hidden="true">
+          <Glyph name="bell" size={58} />
         </span>
+        <ol reversed>
+          {[...REF_MILESTONES].reverse().map((m) => (
+            <li key={m.step}>
+              <b>
+                +{formatCoins(m.reward)} <Coin size={19} />
+              </b>
+              <small>друг пополнил {formatCoins(m.from)} B</small>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p className="fr-tower__rule">
+        Каждый порог — один раз за друга. Считаются пополнения минус выводы, и друг должен сыграть в кейсах и батлах на сумму в {REF_MILESTONE_TURNOVER} раза больше порога — так бонус не накрутить.
       </p>
       {running.map((g) => (
-        <a key={g.id} className="refs-big__race" href={routeHref('giveaways', String(g.id))}>
-          <Icon name="trophy" size={18} />
+        <a key={g.id} className="fr-tower__race" href={routeHref('giveaways', String(g.id))}>
+          <Glyph name="trophy" size={36} />
           <span>
             <b>{g.title}</b>
             <small>Гонка приглашений идёт — приводи друзей и забирай призы</small>
           </span>
-          <Icon name="chevronRight" size={16} />
+          <Icon name="chevronRight" size={18} />
         </a>
       ))}
     </section>
@@ -305,14 +325,12 @@ function weekLine(w: NonNullable<Friend['week']>) {
 
 function Friends({ percent }: { percent: number }) {
   const list = useQuery({ queryKey: ['referrals', 'friends'], queryFn: () => api<Friend[]>('/api/referrals/friends'), staleTime: 30_000 });
-  if (list.isPending) return <p className="hint">Загружаем…</p>;
-  if (list.isError) return <p className="hint">{errorMessage(list.error)}</p>;
+  if (list.isPending) return <p className="fr__say">Загружаем…</p>;
+  if (list.isError) return <p className="fr__say">{errorMessage(list.error)}</p>;
   if (!list.data?.length)
     return (
-      <div className="refs-empty">
-        <span className="refs-empty__icon" aria-hidden="true">
-          <Icon name="users" size={26} />
-        </span>
+      <div className="fr-empty">
+        <img src="/goo/rewards/show-referral.svg" alt="" width={120} height={113} decoding="async" />
         <b>Друзей пока нет</b>
         <p>
           Отправь ссылку — друг получит реферальный кейс (и ты тоже, если он у тебя ещё не был: один на аккаунт), а ты — {percent}% от его проигрышей каждую
@@ -321,19 +339,19 @@ function Friends({ percent }: { percent: number }) {
       </div>
     );
   return (
-    <ul className="refs-friends">
+    <ul className="fr-list">
       {list.data.map((f, i) => (
-        <li key={i} className="refs-friend">
-          <Avatar user={{ name: f.name, photoUrl: f.photo, username: f.name.startsWith('@') ? f.name.slice(1) : null }} size={42} />
-          <span className="refs-friend__who">
+        <li key={i} className="fr-pal">
+          <Avatar user={{ name: f.name, photoUrl: f.photo, username: f.name.startsWith('@') ? f.name.slice(1) : null }} size={48} />
+          <span className="fr-pal__who">
             <b>{f.name}</b>
             <small>
               с {f.since ? day.format(f.since) : '—'} · пополнил {formatCoins(f.deposits)}
             </small>
-            {f.week && <small className={cx('refs-friend__week', f.week.amount > 0 && 'is-plus', f.week.amount < 0 && 'is-minus')}>{weekLine(f.week)}</small>}
+            {f.week && <small className={cx('fr-pal__week', f.week.amount > 0 && 'is-plus', f.week.amount < 0 && 'is-minus')}>{weekLine(f.week)}</small>}
             {f.nextMilestone && (
-              <span className="refs-friend__goal" title="До следующего бонуса за крупное приглашение">
-                <span className="refs-friend__bar">
+              <span className="fr-pal__goal" title="До следующего бонуса за крупное приглашение">
+                <span className="fr-pal__bar">
                   <i style={{ transform: `scaleX(${Math.min(1, f.net / f.nextMilestone.from, f.played / f.nextMilestone.turnover)})` }} />
                 </span>
                 <small>
@@ -344,7 +362,7 @@ function Friends({ percent }: { percent: number }) {
               </span>
             )}
           </span>
-          <span className={cx('refs-friend__brought', f.brought > 0 && 'is-plus', f.brought < 0 && 'is-minus')} data-private="balance">
+          <span className={cx('fr-pal__brought', f.brought > 0 && 'is-plus', f.brought < 0 && 'is-minus')} data-private="balance">
             {signed(f.brought)}
             <small>принёс</small>
           </span>
@@ -409,22 +427,22 @@ function Promos() {
   return (
     <>
       {twink.data?.twink ? (
-        <div className="twink-block" role="alert">
-          <span className="twink-block__icon" aria-hidden>⊘</span>
-          <p className="twink-block__title">Создание промокодов заблокировано</p>
-          <p className="twink-block__text">{twink.data.message}</p>
+        <div className="fr-block" role="alert">
+          <span className="fr-block__icon" aria-hidden>⊘</span>
+          <p className="fr-block__title">Создание промокодов заблокировано</p>
+          <p className="fr-block__text">{twink.data.message}</p>
           <button type="button" className="btn btn--ghost" onClick={() => navigate('rules')}>
             Открыть Правила
           </button>
-          <p className="twink-block__hint">Считаешь, что это ошибка, — напиши в поддержку</p>
+          <p className="fr-block__hint">Считаешь, что это ошибка, — напиши в поддержку</p>
         </div>
       ) : (
-      <form className="refs-promo" onSubmit={create}>
-        <p className="refs-promo__title">Свой промокод для друзей</p>
-        <p className="refs-promo__text">Оплачиваешь из своего баланса сразу, доступно после первого пополнения. Кто активирует и ещё ни к кому не привязан — станет твоим рефералом.</p>
-        <div className="segmented" role="radiogroup" aria-label="Награда">
+      <form className="fr-form" onSubmit={create}>
+        <p className="fr-form__title">Свой промокод для друзей</p>
+        <p className="fr-form__text">Оплачиваешь из своего баланса сразу, доступно после первого пополнения. Кто активирует и ещё ни к кому не привязан — станет твоим рефералом.</p>
+        <div className="fr-seg" role="radiogroup" aria-label="Награда">
           {(['coins', 'case'] as const).map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={type === t} className={cx('segmented__opt', type === t && 'is-on')} onClick={() => setType(t)}>
+            <button key={t} type="button" role="radio" aria-checked={type === t} className={cx('fr-seg__opt', type === t && 'is-on')} onClick={() => setType(t)}>
               {t === 'coins' ? 'Монеты' : 'Открытие кейса'}
             </button>
           ))}
@@ -440,9 +458,9 @@ function Promos() {
         ) : (
           <div className="field">
             <span className="field__label">Кейс</span>
-            <div className="refs-promo__cases" role="radiogroup" aria-label="Кейс">
+            <div className="fr-form__cases" role="radiogroup" aria-label="Кейс">
               {paid.map((c) => (
-                <button key={c.id} type="button" role="radio" aria-checked={caseId === c.id} className={cx('refs-promo__case', caseId === c.id && 'is-on')} onClick={() => setCaseId(c.id)}>
+                <button key={c.id} type="button" role="radio" aria-checked={caseId === c.id} className={cx('fr-form__case', caseId === c.id && 'is-on')} onClick={() => setCaseId(c.id)}>
                   <CaseArt kase={c} lazy />
                   <span>{c.name}</span>
                   <small>{formatCoins(c.price)} B</small>
@@ -451,7 +469,7 @@ function Promos() {
             </div>
           </div>
         )}
-        <div className="refs-promo__row">
+        <div className="fr-form__row">
           <label className="field">
             <span className="field__label">Активаций</span>
             <span className="field__control">
@@ -459,7 +477,7 @@ function Promos() {
             </span>
           </label>
         </div>
-        <p className="refs-promo__cost">
+        <p className="fr-form__cost">
           Спишется: <b>{formatCoins(cost)} B</b> · своих монет {formatCoins(own)}
           {me.user.demoBalance > 0 && ' (демо-монеты на промокоды не идут)'}
         </p>
@@ -470,13 +488,13 @@ function Promos() {
       )}
       {made && <PromoAnnounce text={made} onClose={() => setMade(null)} />}
       {!!list.data?.length && (
-        <ul className="refs-mypromos">
+        <ul className="fr-codes">
           {list.data.map((p) => (
-            <li key={p.id} className="refs-mypromo">
-              <button type="button" className="refs-mypromo__code" onClick={() => copy(p.code, 'Промокод')}>
+            <li key={p.id} className="fr-codes__row">
+              <button type="button" className="fr-codes__code" onClick={() => copy(p.code, 'Промокод')}>
                 {p.code} <Icon name="copy" size={14} />
               </button>
-              <span className="refs-mypromo__what">
+              <span className="fr-codes__what">
                 {p.type === 'coins' ? `${formatCoins(p.amount)} B` : `кейс «${catalog.caseById.get(p.caseId ?? '')?.name ?? p.caseId}»`} · {p.uses}/{p.maxUses}
               </span>
               <button type="button" className="icon-btn icon-btn--ghost" aria-label={`Удалить ${p.code}`} onClick={() => void remove(p)} disabled={removing !== null}>

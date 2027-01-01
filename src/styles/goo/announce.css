@@ -1,0 +1,5 @@
+/* A freshly printed slip: the ready-to-post text of a new promo code (admin and «Друзья»). */
+.announce-slip { position: relative; display: grid; gap: 12px; margin: 14px 0; padding: 16px 14px 14px; color: var(--ink); background: #fff7e0; border: var(--ol) solid var(--ink); border-top-style: dashed; border-radius: 4px 4px 16px 16px; box-shadow: var(--drop); }
+.announce-slip__text { margin: 0; font: 600 14px/1.5 var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.announce-slip__actions { display: flex; gap: 8px; }
+.announce-slip__actions .btn--block { flex: 1; }

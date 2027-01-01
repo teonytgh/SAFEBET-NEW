@@ -1,7 +1,7 @@
 /* «Розыгрыши» — circus bills on a wall; a show's own page: a spotlit hero, a podium of prizes, the board, the checklist. */
 .shows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .shows__wait { height: 260px; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 22px; }
-.shows__bills { display: grid; gap: 24px; }
+.shows__bills { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 
 .bill { position: relative; display: block; color: var(--ink); text-decoration: none; transition: transform 0.18s var(--squish); }
 .bill:active { transform: translateY(4px); transition-duration: 0s; }
