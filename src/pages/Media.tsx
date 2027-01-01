@@ -17,6 +17,7 @@ import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { share } from '../lib/telegram';
 import { toast } from '../store/toast';
+import '../styles/goo/media.css';
 
 type Report = Awaited<ReturnType<typeof mediaReport>>;
 type Tab = 'overview' | 'league' | 'channels' | 'promo' | 'gifts' | 'audience';
@@ -40,7 +41,7 @@ export function Media() {
   const [tab, setTab] = useState<Tab>('overview');
   const r = report.data;
   return (
-    <section className="media" aria-labelledby="media-title">
+    <section className="media gmedia" aria-labelledby="media-title">
       <a className="back-link" href={routeHref('profile')}>
         <Icon name="chevronRight" size={18} className="back-link__icon" /> Профиль
       </a>
@@ -570,7 +571,7 @@ function Wallet({ r }: { r: Report }) {
         +{mc.perFriend} MC за каждого друга, который пришёл по твоей ссылке или коду и пополнил баланс.
       </p>
       <div className="mpiggy">
-        <span className="mpiggy__icon" aria-hidden="true">🐷</span>
+        <img className="mpiggy__icon" src="/goo/i/pig.svg" alt="" width={44} height={44} />
         <span>
           <b>Копилка: {formatCoins(mc.piggy.mc)} MC</b>
           <small>

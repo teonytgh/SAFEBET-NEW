@@ -19,12 +19,14 @@ import { ensureSchema } from './autoMigrate';
 import { payPlayedMilestones, settleRevShare } from './referrals';
 import { q } from './db';
 import { rotateFloatingPrices } from './floatingPrice';
+import { tellLimits } from './limits';
 import { skyTick } from './sky';
 import { settleSquid } from './squid';
 import { checkCryptoOrders } from './crypto';
 import { mediaChannelsTick } from './mediaChannels';
 import { payMediaLossShare } from './mediaCoins';
 import { swapGaramaForCash, unmutateCases } from './caseSwap';
+import { machinesTick } from './machines';
 
 /** Netlify stops a scheduled function after 30 s; bot messages get whatever time is left up to this. */
 const NOTIFY_UNTIL_MS = 20_000;
@@ -66,6 +68,8 @@ export async function runTick() {
     }
     return done.map((h) => `${h.id} ${h.before}%→${h.after}%`);
   });
+  // Limited cases: numbers the per-case throttle held back reach the open apps.
+  await job('limits', () => tellLimits());
   const expiredTrades = await job('trades', () => expireOverdue());
   const withdrawals = await job('withdrawals', () => advanceWithdrawals());
   const soloBattles = await job('battles', () => resolveStaleBattles());
@@ -73,6 +77,8 @@ export async function runTick() {
   const mines = await job('mines', () => closeIdleMines());
   const chests = await job('chests', () => closeIdleChests());
   const buttons = await job('button', () => closeIdleButtons());
+  // «Автоматы»: pools whose prices moved are closed, empty machines get new capsules.
+  const machines = await job('machines', () => machinesTick());
   // «Новогодний сезон»: Black Friday windows, the Friday race, friends' flakes, the advent and raffle draws.
   const winter = await job('winter', () => winterTick());
   const giveaways = await job('giveaways', () => settleDueGiveaways());
@@ -122,5 +128,5 @@ export async function runTick() {
   // «Почта»: gift notices of list letters the request itself didn't get to (sent in quiet hours too: the admin sent them).
   const mail = await job('mail', () => sendMailNotices(25, started + NOTIFY_UNTIL_MS));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { winter, chests, mirror, prodCopy, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
+  return { winter, chests, mirror, prodCopy, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, machines, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
 }

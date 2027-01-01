@@ -3,6 +3,7 @@ import { ensureSchema } from './autoMigrate';
 import { healCases } from './caseHealth';
 import { ms, num, q, tx, type Queryable } from './db';
 import { bad, notFound } from './errors';
+import { limitLeftSql } from './limits';
 import { bool, int, str, type Body } from './validate';
 
 /**
@@ -16,6 +17,10 @@ import { bool, int, str, type Body } from './validate';
  * save are skipped (and counted). Everything runs as a few set-based statements straight from the stored JSON. Then the
  * healer runs, as after any admin save: a case that no longer fits today's prices is completed at once instead of
  * refusing to open until the next tick (it only adds, and skips hand-set chances).
+ *
+ * Limited cases (2027-01): a config keeps the limit itself (`limit_total`), never how many are left: loading it with the same
+ * total leaves the run where it is, another total moves `left` by the difference (server/limits.ts) — a load never refills
+ * a sold-out case. Configs saved before limits existed don't touch them.
  */
 
 const MAX_CONFIGS = 60;
@@ -24,7 +29,7 @@ const MAX_AUTO = 10;
 /** The whole current state as one JSON value (SQL), for INSERT … SELECT. */
 const SNAPSHOT_SQL = `json_build_object(
   'cases', (SELECT coalesce(json_agg(row_to_json(c) ORDER BY c.sort, c.id), '[]'::json)
-    FROM (SELECT id, name, price, image, kind, status, sort, mystery, bonus, section_id, ticket_price FROM cases) c),
+    FROM (SELECT id, name, price, image, kind, status, sort, mystery, bonus, section_id, ticket_price, limit_total FROM cases) c),
   'items', (SELECT coalesce(json_agg(row_to_json(i) ORDER BY i.case_id, i.brainrot_id), '[]'::json)
     FROM (SELECT case_id, brainrot_id, weight, fixed_chance FROM case_items) i),
   'sections', (SELECT coalesce(json_agg(row_to_json(s) ORDER BY s.sort, s.id), '[]'::json)
@@ -140,6 +145,13 @@ export async function loadCaseConfig(admin: Viewer, idParam: string, body: Body)
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price, image = EXCLUDED.image, kind = EXCLUDED.kind,
          status = EXCLUDED.status, sort = EXCLUDED.sort, mystery = EXCLUDED.mystery, bonus = EXCLUDED.bonus,
          section_id = EXCLUDED.section_id, ticket_price = EXCLUDED.ticket_price`,
+      [id],
+    );
+    // Limits (a case the config brought back starts full; `limit_told` NULL = the tick tells the open apps).
+    await c.query(
+      `UPDATE cases SET limit_total = (x.v->>'limit_total')::int, limit_left = ${limitLeftSql(`(x.v->>'limit_total')::int`)}, limit_told = NULL, limit_told_at = NULL
+       FROM case_configs cc, jsonb_array_elements(cc.data->'cases') AS x(v)
+       WHERE cc.id = $1 AND x.v ? 'limit_total' AND cases.id = x.v->>'id' AND cases.limit_total IS DISTINCT FROM (x.v->>'limit_total')::int`,
       [id],
     );
     // Cases made after the save: kept as they are, or (box unticked) hidden — never deleted.

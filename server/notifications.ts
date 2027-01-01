@@ -334,8 +334,8 @@ export function sendNotices<R extends { id: string }>(claim: (limit: number) => 
 
 /** A win worth telling about: real (not demo), at least this much and at least ×2 the stake. */
 export const FRIEND_WIN_MIN = 300;
-const GAME_WORDS: Record<string, string> = { case: 'в кейсе', battle: 'в батле', upgrade: 'в апгрейдере', crash: 'в краше', mines: 'в минах', dice: 'в дайсах', fuse: 'в FUSE' };
-const GAME_OPEN: Record<string, string> = { upgrade: 'upgrader', crash: 'crash', mines: 'mines', dice: 'dice', fuse: 'fuse', battle: 'battles' };
+const GAME_WORDS: Record<string, string> = { case: 'в кейсе', battle: 'в батле', upgrade: 'в апгрейдере', crash: 'в краше', mines: 'в минах', dice: 'в дайсах', fuse: 'в FUSE', machine: 'в автомате' };
+const GAME_OPEN: Record<string, string> = { upgrade: 'upgrader', crash: 'crash', mines: 'mines', dice: 'dice', fuse: 'fuse', battle: 'battles', machine: 'machines' };
 
 type FriendWinRow = { id: string; friend: string; hide: boolean; brainrot: string | null; value: string; game: string };
 

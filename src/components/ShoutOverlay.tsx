@@ -5,6 +5,7 @@ import { SHOUT_FRESH_MS, SHOUT_SHOW_MS, type Shout } from '../../shared/shout';
 import { cx } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
+import '../styles/goo/gates.css';
 
 const KEY = 'brainrotcrash:shout-seen';
 
@@ -68,16 +69,16 @@ export function ShoutOverlay() {
 
   if (!shown) return null;
   return (
-    <div className={cx('shout', `shout--${shown.color}`, leaving && 'is-leaving')} role="alert" onClick={() => setLeaving(true)}>
-      <span className="shout__ring">
-        {shown.authorPhoto ? <img src={shown.authorPhoto} alt="" className="shout__ava" /> : <span className="shout__ava shout__ava--text">{initials(shown.authorName)}</span>}
+    <div className={cx('yell', `yell--${shown.color}`, leaving && 'is-leaving')} role="alert" onClick={() => setLeaving(true)}>
+      <span className="yell__ring">
+        {shown.authorPhoto ? <img src={shown.authorPhoto} alt="" className="yell__ava" /> : <span className="yell__ava yell__ava--text">{initials(shown.authorName)}</span>}
       </span>
-      <span className="shout__body">
-        <span className="shout__who">
+      <span className="yell__body">
+        <span className="yell__who">
           <b>{shown.authorName}</b>
-          <span className="shout__tag">анонс</span>
+          <span className="yell__tag">анонс</span>
         </span>
-        <span className="shout__text">{shown.text}</span>
+        <span className="yell__text">{shown.text}</span>
       </span>
     </div>
   );

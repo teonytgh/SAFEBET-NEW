@@ -46,6 +46,11 @@ export interface UserRow {
   ach_title?: string | null;
   /** Настройки → «Скрыть свою статистику». */
   hide_stats?: boolean;
+  /** The day streak (2027-01, server/streak.ts): MSK days in a row, the best run, the last counted day, the worn frame. */
+  streak_days?: number;
+  streak_best?: number;
+  streak_last?: string | null;
+  frame?: string | null;
 }
 
 async function insertUser(db: Queryable, id: number, fields: { username?: string | null; first?: string; last?: string | null; photo?: string | null }, update: boolean) {

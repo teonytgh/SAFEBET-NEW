@@ -366,7 +366,7 @@ function Promos() {
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
   const [made, setMade] = useState<string | null>(null);
-  const paid = catalog.cases.filter((c) => c.kind === 'paid');
+  const paid = catalog.cases.filter((c) => c.kind === 'paid' && !c.limit);
   const usesN = Math.max(0, Math.floor(Number(uses) || 0));
   const unit = type === 'coins' ? Math.floor(Number(amount) || 0) : (catalog.caseById.get(caseId ?? '')?.price ?? 0);
   const cost = round2(unit * usesN);

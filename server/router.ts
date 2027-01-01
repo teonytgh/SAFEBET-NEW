@@ -43,6 +43,7 @@ import * as games from './games';
 import { adminRitual, getTrial, moveTrial, offerRitual, openTrialChest, ritualView, setRitual } from './ritual';
 import { broadcast, liveTicket, markViewer, publicOnline } from './live';
 import { buildMe } from './me';
+import { wearFrame } from './streak';
 import { recentDrops } from './liveDrops';
 import { publicProfile, searchPlayers } from './players';
 import * as battles from './battles';
@@ -54,6 +55,7 @@ import * as withdrawals from './withdrawals';
 import { serveAudio, serveUpload } from './storage';
 import * as music from './music';
 import * as snow from './snow';
+import * as machines from './machines';
 import type { Body } from './validate';
 import * as sky from './sky';
 import * as squid from './squid';
@@ -74,7 +76,8 @@ interface Route {
 }
 
 const routes: Route[] = [
-  { method: 'GET', path: '/api/me', access: 'user', handler: ({ v }) => buildMe(v) },
+  { method: 'GET', path: '/api/me', access: 'user', handler: ({ v }) => buildMe(v, { visit: true }) },
+  { method: 'POST', path: '/api/frame', access: 'user', withMe: true, handler: ({ v, body }) => wearFrame(v, body) },
   { method: 'GET', path: '/api/pin', access: 'user', handler: ({ v, req }) => pinStatus(v, req.headers.get('x-pin'), clientIp(req)) },
   { method: 'POST', path: '/api/pin/device', access: 'user', handler: ({ v, req }) => deviceToken(v, req.headers.get('x-pin'), clientIp(req)) },
   { method: 'POST', path: '/api/pin/recover', access: 'user', handler: ({ v, body }) => recoverPin(v, body) },
@@ -102,7 +105,7 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, mailAll, prod, gamesLive, winterView, bgMusic, bgMusicOff, snowIsOn] = await Promise.all([
+        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, mailAll, prod, gamesLive, winterView, bgMusic, bgMusicOff, snowIsOn, machineList] = await Promise.all([
           getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), mail.latestLetterToAll(),
           stage.isTestStage() ? stage.prodLive() : Promise.resolve(null),
           stage.liveGames(),
@@ -110,6 +113,7 @@ const routes: Route[] = [
           music.activeMusic(),
           music.musicOff(),
           snow.snowOn(),
+          machines.machineCards(),
         ]);
         const topDrop = (prod?.topDrop as typeof ownTop | undefined) ?? ownTop;
         // Mutated copies go in short form (~1 800 rows → a few KB); the app expands them (shared/mutations.ts).
@@ -149,6 +153,8 @@ const routes: Route[] = [
           winter: winterView,
           // Games in early access that are open on production (setting `games_live`); the test server opens them all.
           gamesLive: stage.isTestStage() ? [...stage.EARLY_GAMES] : gamesLive,
+          // «Автоматы» (2027-01): the running claw machines in short form.
+          machines: machineList,
         };
       }),
   },
@@ -196,6 +202,12 @@ const routes: Route[] = [
     return stage.setTester(Number(user.id), body.on !== false);
   } },
   { method: 'GET', path: '/api/online', access: 'user', handler: () => publicOnline() },
+  { method: 'GET', path: '/api/machines', access: 'user', handler: () => machines.machinesState() },
+  { method: 'GET', path: '/api/machines/pools/:id', access: 'user', handler: ({ v, params }) => machines.machineProof(v, params.id!) },
+  { method: 'POST', path: '/api/machines/pull', access: 'user', withMe: true, handler: ({ v, body }) => machines.pullMachine(v, body) },
+  { method: 'GET', path: '/api/admin/machines', access: 'admin', handler: ({ v }) => machines.adminMachines(v) },
+  { method: 'POST', path: '/api/admin/machines/:id', access: 'admin', handler: ({ v, params, body }) => machines.setMachine(v, params.id!, body) },
+  { method: 'POST', path: '/api/admin/machines/:id/refill', access: 'admin', handler: ({ v, params }) => machines.refillMachine(v, params.id!) },
   { method: 'POST', path: '/api/case/open', access: 'user', withMe: true, handler: ({ v, body }) => games.openCase(v, body) },
   { method: 'GET', path: '/api/case/opened/:requestId', access: 'user', withMe: true, handler: ({ v, params }) => games.openedCase(v, params.requestId!) },
   { method: 'POST', path: '/api/crash/start', access: 'user', withMe: true, handler: ({ v, body }) => startCrash(v, body) },
