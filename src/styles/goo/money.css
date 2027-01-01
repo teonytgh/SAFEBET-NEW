@@ -24,9 +24,9 @@
 .way:active { transform: translateY(3px); transition-duration: 0s; }
 .way.is-on { color: var(--ink); background: var(--t); box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -5px 0 var(--t-lo), var(--drop); }
 /* --- the stall --- */
-.stall { position: relative; padding-top: 24px; }
-.stall__awning { position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 30px; background: url('/goo/prof/awning.svg') center top / 64px 30px repeat-x; border: var(--ol) solid var(--ink); border-bottom: 0; border-radius: 13px 13px 0 0; }
-.stall__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0 6px; padding: 17px 8px 13px; background: var(--well); border: var(--ol) solid var(--ink); border-top: 0; border-radius: 0 0 18px 18px; box-shadow: inset 0 -7px 0 var(--orange-lo); padding-bottom: 20px; }
+.cashst { position: relative; padding-top: 24px; }
+.cashst__awning { position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 30px; background: url('/goo/prof/awning.svg') center top / 64px 30px repeat-x; border: var(--ol) solid var(--ink); border-bottom: 0; border-radius: 13px 13px 0 0; }
+.cashst__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0 6px; padding: 17px 8px 13px; background: var(--well); border: var(--ol) solid var(--ink); border-top: 0; border-radius: 0 0 18px 18px; box-shadow: inset 0 -7px 0 var(--orange-lo); padding-bottom: 20px; }
 .pack { position: relative; display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 3px 0 0; color: #fff; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 15px; box-shadow: 0 3px 0 var(--ink); overflow: visible; cursor: pointer; transition: transform 0.16s var(--squish); }
 .pack > img { width: 76px; max-width: 92%; height: 66px; object-fit: contain; }
 .pack__coins { display: inline-flex; align-items: center; gap: 3px; font: 400 15px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
@@ -164,5 +164,5 @@ button.mchip.is-on b { color: var(--ink); }
 .tclock { display: inline-flex; align-items: center; gap: 7px; font: 400 30px/1.1 var(--font-display); font-variant-numeric: tabular-nums; text-shadow: var(--contour); }
 @media (prefers-reduced-motion: reduce) { .ride__cart { animation: none; transition: none; } button.tray__slot { animation: none; } }
 [data-lite] .ride__cart, [data-lite] button.tray__slot { animation: none; transition: none; }
-@media (max-width: 345px) { .stall__grid { gap: 6px; padding-inline: 5px; } .pack__coins { font-size: 13px; } .way b { font-size: 13.5px; } }
+@media (max-width: 345px) { .cashst__grid { gap: 6px; padding-inline: 5px; } .pack__coins { font-size: 13px; } .way b { font-size: 13.5px; } }
 .wsum > span { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; }

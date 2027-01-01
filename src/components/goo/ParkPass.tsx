@@ -57,7 +57,7 @@ export function ParkPass({
   isPrivate,
   children,
 }: {
-  user: { photoUrl: string | null; name: string; username?: string | null };
+  user: { photoUrl: string | null; name: string; username?: string | null; frame?: string | null };
   name: string;
   publicId?: string;
   tone: string;
@@ -79,8 +79,8 @@ export function ParkPass({
           <span className="ppass__corner">{corner}</span>
         </div>
         <div className="ppass__body">
-          <div className="ppass__photo">
-            <Avatar user={user} size={88} />
+          <div className={cx('ppass__photo', user.frame && 'has-frame')}>
+            <Avatar user={user} size={user.frame ? 74 : 88} />
             {onPhoto && (
               <button type="button" className="ppass__pen" aria-label="Выбрать рамку аватара" onClick={onPhoto}>
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

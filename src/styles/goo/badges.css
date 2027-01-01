@@ -21,16 +21,16 @@
 .mbadge--tiktok { background: var(--mint-hi); }
 .mbadge--telegram { background: var(--sky-hi); }
 
-.pcode { display: grid; gap: 9px; min-width: 0; }
+.pcode { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; min-width: 0; }
 .pcode .pf__box input { font-weight: 800; letter-spacing: 0.05em; }
 .pcode .pf__box input::placeholder { letter-spacing: 0; }
 .pcode--inline { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .pcode--inline .btn { min-height: 52px; padding-inline: 15px; }
 .pcode--inline .pf__hint { grid-column: 1 / -1; }
-.coupon { position: relative; display: grid; gap: 11px; margin-top: 4px; padding: 15px 17px 18px; color: var(--ink); background: radial-gradient(circle at 0 92px, transparent 0 11px, var(--sun) 11.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 92px, transparent 0 11px, var(--sun) 11.5px) right / 51% 100% no-repeat; border-radius: 20px; }
-.coupon__prizes { display: flex; align-items: end; justify-content: center; gap: 14px; height: 66px; padding-bottom: 11px; margin: 0 -3px; border-bottom: 3px dashed var(--ink); box-sizing: content-box; }
-.coupon__prizes img:nth-child(2) { margin-bottom: 3px; }
-.coupon__prizes img:last-child { transform: rotate(8deg); }
-.coupon__text { margin: 0; font: 700 14.5px/1.35 var(--font-body); text-align: center; color: var(--ink); }
-.coupon .pf__hint.is-bad { padding: 7px 10px; color: var(--ink); background: var(--red); border: 2px solid var(--ink); border-radius: 11px; }
+.pcpn { position: relative; display: grid; gap: 11px; margin-top: 4px; padding: 15px 17px 18px; color: var(--ink); background: radial-gradient(circle at 0 92px, transparent 0 11px, var(--sun) 11.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 92px, transparent 0 11px, var(--sun) 11.5px) right / 51% 100% no-repeat; border-radius: 20px; }
+.pcpn__prizes { display: flex; align-items: end; justify-content: center; gap: 14px; height: 66px; padding-bottom: 11px; margin: 0 -3px; border-bottom: 3px dashed var(--ink); box-sizing: content-box; }
+.pcpn__prizes img:nth-child(2) { margin-bottom: 3px; }
+.pcpn__prizes img:last-child { transform: rotate(8deg); }
+.pcpn__text { margin: 0; font: 700 14.5px/1.35 var(--font-body); text-align: center; color: var(--ink); }
+.pcpn .pf__hint.is-bad { padding: 7px 10px; color: var(--ink); background: var(--red); border: 2px solid var(--ink); border-radius: 11px; }
 @media (max-width: 350px) { .pcode--inline { grid-template-columns: minmax(0, 1fr); } }

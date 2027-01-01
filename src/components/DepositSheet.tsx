@@ -183,9 +183,9 @@ interface PackView {
 /** The stall: bags of coins under an awning, the price tag below each. */
 function Stall({ packs, label }: { packs: PackView[]; label: string }) {
   return (
-    <div className="stall" role="group" aria-label={label}>
-      <i className="stall__awning" aria-hidden="true" />
-      <div className="stall__grid">
+    <div className="cashst" role="group" aria-label={label}>
+      <i className="cashst__awning" aria-hidden="true" />
+      <div className="cashst__grid">
         {packs.map((p, i) => (
           <button key={p.key} type="button" className={cx('pack', p.on && 'is-on')} aria-pressed={p.on} onClick={p.pick}>
             <img src={`/goo/prof/bag-${Math.min(6, i + 1)}.svg`} width={82} height={71} alt="" />
