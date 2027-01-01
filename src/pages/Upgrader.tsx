@@ -385,7 +385,7 @@ export function Upgrader() {
       if (!b || seen.has(b.id) || blockReason(b)) continue;
       seen.add(b.id);
       const x = b.price / stakeValue;
-      out.push({ b, x: x < 10 ? x.toFixed(1).replace(/\.0$/, '') : String(Math.round(x)) });
+      out.push({ b, x: x < 10 ? x.toFixed(1).replace(/\.0$/, '').replace('.', ',') : String(Math.round(x)) });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -404,7 +404,7 @@ export function Upgrader() {
 
   // The wheel's box is drawn in units of a 390-wide scene; a short window (Telegram's) gets a smaller scene, fixed when the page
   // opens so the keyboard of the search field doesn't resize it.
-  const [unitCap] = useState(() => Math.max(0.8, Math.min(1.16, (window.innerHeight - 236) / 490)).toFixed(3));
+  const [unitCap] = useState(() => Math.max(0.8, Math.min(1.16, (window.innerHeight - (pc ? 388 : 236)) / (pc ? 476 : 490))).toFixed(3));
   const burnt = !stake && !!result && !result.win;
   const shownTarget = result && !stake ? result.target : target;
   const shownStake = stake ?? (burnt ? result.stake : null);

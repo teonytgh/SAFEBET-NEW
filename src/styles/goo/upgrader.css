@@ -135,11 +135,11 @@
 .upg-slide input::-moz-range-thumb { width: 25px; height: 25px; background: var(--red); border: var(--ol) solid var(--ink); border-radius: 50%; }
 .upg-slide.is-off { opacity: 0.55; }
 /* after a win the counter turns into a prize ticket */
-.upg-won { position: relative; display: grid; justify-items: center; align-content: center; gap: 12px; min-height: 168px; padding: 16px; text-align: center; color: var(--ink); background: radial-gradient(circle at 0 50%, var(--surface-1) 11px, var(--ink) 11.5px 14px, transparent 14.5px), radial-gradient(circle at 100% 50%, var(--surface-1) 11px, var(--ink) 11.5px 14px, transparent 14.5px), var(--sun); border: var(--ol) solid var(--ink); border-radius: 18px; box-shadow: inset 0 3px 0 var(--sun-hi), inset 0 -5px 0 var(--sun-lo), var(--drop); animation: g-pop 0.42s 0.25s var(--squish) backwards; }
-.upg-won p { margin: 0; font: 400 19px/1.2 var(--font-display); }
-.upg-won p b { font-weight: 400; display: block; font-size: 30px; color: var(--lime); text-shadow: var(--contour); margin-top: 5px; }
-.upg-won__share { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; }
-.upg-won__share .btn { flex: none; width: auto; min-height: 44px; font-size: 14.5px; }
+.upg-won { position: relative; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; min-height: 92px; padding: 10px 18px 14px 20px; color: var(--ink); background: radial-gradient(circle at 0 50%, var(--surface-1) 11px, var(--ink) 11.5px 14px, transparent 14.5px), radial-gradient(circle at 100% 50%, var(--surface-1) 11px, var(--ink) 11.5px 14px, transparent 14.5px), var(--sun); border: var(--ol) solid var(--ink); border-radius: 18px; box-shadow: inset 0 3px 0 var(--sun-hi), inset 0 -5px 0 var(--sun-lo), var(--drop); animation: g-pop 0.42s 0.25s var(--squish) backwards; }
+.upg-won p { margin: 0; font: 400 14px/1.2 var(--font-display); white-space: nowrap; }
+.upg-won p b { font-weight: 400; display: block; font-size: 27px; color: var(--lime); text-shadow: var(--contour); margin-top: 5px; }
+.upg-won__share { display: flex; flex: 1 1 124px; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; }
+.upg-won__share .btn { flex: none; width: auto; min-height: 44px; padding-inline: 11px; font-size: 14px; }
 
 /* ---- the main button */
 .upg-act { display: flex; align-items: stretch; gap: 8px; flex: 1; min-width: 0; }
@@ -173,7 +173,6 @@
 :root[data-layout='pc'] .upg-act { order: -1; }
 :root[data-layout='pc'] .upg-desk .upg-names { order: -2; }
 :root[data-layout='pc'] .upg-fast { order: 2; }
-:root[data-layout='pc'] .upg-won { min-height: 120px; }
 
 @media (prefers-reduced-motion: reduce) { .upg *, .upg *::before, .upg *::after { animation: none !important; } .uw__splash { display: none; } }
 [data-lite] .upg * { animation: none; }

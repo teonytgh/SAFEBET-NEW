@@ -56,8 +56,8 @@ const R = 'M286 186 H320 Q348 186 348 214 V282';
 {
   const [w, h, cx, cy] = [390, 476, 195, 246];
   let b = '';
-  for (let i = 0; i < 14; i++) { const a = i * (360 / 14) + 6; const [x1, y1] = at(cx, cy, 236, a); const [x2, y2] = at(cx, cy, 236, a + 180 / 14); b += `<path d="M${cx} ${cy} L${x1} ${y1} L${x2} ${y2} Z" fill="#5a3aa6" opacity=".34"/>`; }
-  b += `<circle cx="${cx}" cy="${cy}" r="166" fill="#6a48bd" opacity=".3"/>`;
+  for (let i = 0; i < 14; i++) { const a = i * (360 / 14) + 6; const [x1, y1] = at(cx, cy, 193, a); const [x2, y2] = at(cx, cy, 193, a + 180 / 14); b += `<path d="M${cx} ${cy} L${x1} ${y1} A193 193 0 0 1 ${x2} ${y2} Z" fill="#5a3aa6" opacity=".34"/>`; }
+  b += `<circle cx="${cx}" cy="${cy}" r="162" fill="#6a48bd" opacity=".3"/>`;
   // stars and confetti of the park night
   const star = (x, y, s, c) => `<path d="M${x} ${y - s} L${x + s * 0.28} ${y - s * 0.28} L${x + s} ${y} L${x + s * 0.28} ${y + s * 0.28} L${x} ${y + s} L${x - s * 0.28} ${y + s * 0.28} L${x - s} ${y} L${x - s * 0.28} ${y - s * 0.28} Z" fill="${c}"/>`;
   b += star(22, 128, 8, C.sunHi) + star(368, 142, 9, C.sunHi) + star(16, 262, 5, C.pinkHi) + star(376, 322, 5, C.pinkHi) + star(54, 150, 4, '#fff') + star(338, 120, 4, '#fff');
