@@ -49,6 +49,7 @@
 /* ---- quests · bonuses · streak */
 .qstrip { display: flex; gap: 9px; }
 .qstrip > * { flex: 1 1 0; min-width: 0; }
+.qstrip > .streak-chip { flex: 0 0 52px; min-width: 52px; }
 .qstrip__tab { display: flex; align-items: center; gap: 6px; min-height: 58px; padding: 4px 8px 8px 13px; color: var(--ink); text-decoration: none; background: var(--t); border: var(--ol) solid var(--ink); border-radius: 30px 18px 18px 30px; box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -5px 0 var(--t-lo), var(--drop); transition: transform 0.16s var(--squish); }
 .qstrip__tab:active { transform: translateY(4px); box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -3px 0 var(--t-lo); transition-duration: 0s; }
 .qstrip__tab > img { flex: none; margin: -10px 0 -2px -2px; }
