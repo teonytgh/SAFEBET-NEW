@@ -43,7 +43,9 @@ export function CaseCard({ kase, tone = 'grape', tour }: { kase: CaseDef; tone?:
         </span>
       )}
       <span className="ccard__info">
-        <span className="ccard__name">{kase.name}</span>
+        <span className="ccard__name">
+          <span>{kase.name}</span>
+        </span>
         <CaseMeta kase={kase} byId={byId} />
         {limit && !gone && (
           <span className="ccard__limit">
@@ -56,7 +58,7 @@ export function CaseCard({ kase, tone = 'grape', tour }: { kase: CaseDef; tone?:
             </span>
           </span>
         )}
-        <span className={cx('ccard__price', tickets && 'ccard__price--tickets')}>
+        <span className={cx('ccard__price', tickets && 'ccard__price--tickets', history && 'is-moving')}>
           {tickets ? <Ticket size={21} /> : <Coin size={20} />}
           <b>{formatCoins(tickets ? (kase.ticketPrice ?? 0) : kase.price)}</b>
           {tickets && <small>{plural(kase.ticketPrice ?? 0, 'тикет', 'тикета', 'тикетов')}</small>}

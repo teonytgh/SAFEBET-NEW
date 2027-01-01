@@ -109,12 +109,16 @@
 /* ---- PC */
 :root[data-layout='pc'] .home2 { gap: 20px; }
 :root[data-layout='pc'] .home2__top { grid-template-columns: minmax(0, 1.16fr) minmax(360px, 1fr); align-items: center; gap: 22px; }
-:root[data-layout='pc'] .pgate { margin-right: 0; border-radius: 0 0 30px 0; }
+:root[data-layout='pc'] .home2__top { overflow-x: clip; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); }
+:root[data-layout='pc'] .pgate { margin-right: 0; overflow: visible; }
+:root[data-layout='pc'] .home2__side { position: relative; align-self: end; padding-bottom: 92px; }
+:root[data-layout='pc'] .cabin { flex-basis: 84px; }
+:root[data-layout='pc'] .cabin__name { font-size: 13px; }
 :root[data-layout='pc'] .home2__side { gap: 20px; }
 :root[data-layout='pc'] .posters > .poster { flex: 1 1 320px; }
 :root[data-layout='pc'] .cabin__window { height: 88px; }
 :root[data-layout='pc'] .live { grid-template-columns: 190px minmax(0, 1fr); }
-:root[data-layout='pc'] .stalls__rows { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px 0; }
+:root[data-layout='pc'] .stalls__rows { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-flow: dense; gap: 20px 0; }
 :root[data-layout='pc'] .stall { grid-column: span var(--n); }
 :root[data-layout='pc'] .stall__grid { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px 12px; }
 

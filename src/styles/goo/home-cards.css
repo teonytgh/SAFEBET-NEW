@@ -17,18 +17,22 @@
 .ccard__plate::before { content: ''; position: absolute; inset: 0 0 auto; height: 104px; background: radial-gradient(circle at 50% 62%, rgb(255 255 255 / 0.42) 0 26%, transparent 27%), repeating-conic-gradient(from 5deg at 50% 62%, rgb(255 255 255 / 0.2) 0 11.25deg, transparent 11.25deg 22.5deg), var(--t); box-shadow: inset 0 4px 0 var(--t-hi), 0 var(--ol) 0 var(--ink); }
 .ccard__stage { position: relative; display: block; height: 98px; margin: 0 7px; }
 .ccard__art { position: absolute; left: 0; right: 0; bottom: 0; height: calc(100% + var(--pop) - 6px); aspect-ratio: auto; transition: transform 0.24s var(--squish); }
-.ccard__info { position: relative; display: grid; gap: 7px; flex: 1; align-content: space-between; padding: 0 10px 11px; margin-top: -3px; }
-.ccard__name { justify-self: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: calc(100% + 8px); margin: 0 -4px; padding: 5px 11px 6px; font: 400 14.5px/1.14 var(--font-display); text-align: center; overflow-wrap: anywhere; color: #fff; background: var(--surface-3); border: var(--ol) solid var(--ink); border-radius: 12px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2), 0 3px 0 var(--ink); transform: rotate(-1.4deg); }
+.ccard__info { position: relative; display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 0; padding: 0 10px 11px; margin-top: -3px; }
+/* the clamp sits on the inner span: with padding on the same box a third line would peek out */
+.ccard__name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; }
+.ccard__name { align-self: center; max-width: calc(100% + 8px); margin: 0 -4px; padding: 5px 11px 6px; font: 400 14.5px/1.14 var(--font-display); text-align: center; color: #fff; background: var(--surface-3); border: var(--ol) solid var(--ink); border-radius: 12px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2), 0 3px 0 var(--ink); transform: rotate(-1.4deg); }
 .ccard:nth-child(even) .ccard__name { transform: rotate(1.2deg); }
 .ccard.is-long .ccard__name { font-size: 13px; }
-.ccard__meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 26px; font: 700 13px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.ccard__meta { display: flex; align-items: center; justify-content: space-between; gap: 0 6px; flex-wrap: wrap; height: 26px; overflow: hidden; font: 700 13px/26px var(--font-body); font-variant-numeric: tabular-nums; }
 .ccard__top { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
 .ccard__top img { flex: none; width: 24px; height: 24px; object-fit: contain; }
 .ccard__count { flex: none; color: var(--text-3); font-weight: 600; font-size: 12.5px; }
 /* the price tag: a sun-coloured label with a punched hole */
-.ccard__price { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 1px 10px 5px 20px; color: var(--ink); background: var(--sun); border: var(--ol) solid var(--ink); border-radius: 22px 13px 13px 22px; box-shadow: inset 0 3px 0 var(--sun-hi), inset 0 -5px 0 var(--sun-lo), 0 3px 0 var(--ink); white-space: nowrap; }
+.ccard__price { position: relative; margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 1px 10px 5px 23px; color: var(--ink); background: var(--sun); border: var(--ol) solid var(--ink); border-radius: 22px 13px 13px 22px; box-shadow: inset 0 3px 0 var(--sun-hi), inset 0 -5px 0 var(--sun-lo), 0 3px 0 var(--ink); white-space: nowrap; }
 .ccard__price::before { content: ''; position: absolute; left: 8px; top: 50%; width: 11px; height: 11px; margin-top: -7px; background: var(--surface-1); border: 2px solid var(--ink); border-radius: 50%; }
 .ccard__price b { font: 400 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ccard__price.is-moving { gap: 4px; padding-right: 6px; }
+.ccard__price.is-moving b { font-size: 16px; }
 .ccard__price small { font: 700 12px/1 var(--font-body); }
 .ccard__price--tickets { background: var(--pink); box-shadow: inset 0 3px 0 var(--pink-hi), inset 0 -5px 0 var(--pink-lo), 0 3px 0 var(--ink); }
 /* corner stickers */
@@ -52,11 +56,12 @@
 @media (hover: hover) { .ccard:hover .ccard__art { transform: translateY(-5px) scale(1.05); } }
 
 /* a lone card (or the first of an odd shelf on a phone) lies on its side and takes the whole row */
-.ccard.is-wide, :root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd) { display: grid; grid-template-columns: 47% minmax(0, 1fr); grid-column: 1 / -1; }
-:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd) .ccard__plate::before { inset: 0 auto 0 0; width: 46%; height: auto; box-shadow: inset 0 4px 0 var(--t-hi), var(--ol) 0 0 var(--ink); }
-:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd) .ccard__stage { height: auto; min-height: 132px; margin: 0 2px 9px 7px; }
-:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd) .ccard__info { align-content: center; gap: 9px; margin: 0; padding: 13px 12px 13px 14px; }
-:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd) .ccard__name { font-size: 17px; margin-left: -24px; }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) { display: grid; grid-template-columns: 47% minmax(0, 1fr); grid-column: 1 / -1; }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__plate::before { inset: 0 auto 0 0; width: 46%; height: auto; box-shadow: inset 0 4px 0 var(--t-hi), var(--ol) 0 0 var(--ink); }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__stage { height: auto; min-height: 132px; margin: 0 2px 9px 7px; }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__info { justify-content: center; gap: 9px; margin: 0; padding: 13px 12px 13px 14px; }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__name { font-size: 17px; margin-left: -24px; }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__price { margin-top: 0; }
 
 /* ---- PriceChart / PriceTrend (also on the case page) */
 .price-chart { display: block; overflow: visible; animation: none; opacity: 1; }
