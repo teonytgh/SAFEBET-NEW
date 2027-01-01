@@ -68,7 +68,7 @@ export function ConsentScreen() {
         <Krash pose="stand" mood={ready ? 'win' : adult || agree ? 'wow' : 'idle'} hat={hat} />
       </div>
       <div className="lobby__board">
-      <h1>Добро пожаловать в <span className="lobby__nw">Слайм-парк</span></h1>
+      <h1>Добро пожаловать в BrainrotCrash</h1>
       <p>
         Кейсы, апгрейды и игры на брейнротах — только для взрослых. Монеты и брейнроты здесь для развлечения, это не способ заработать.
       </p>
@@ -87,9 +87,9 @@ export function ConsentScreen() {
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
           <span className="oath__box" aria-hidden="true" />
           <span>
-            Принимаю{' '}
+            Я принимаю{' '}
             <button type="button" className="link-btn" onClick={() => setDoc(TERMS)}>
-              Соглашение
+              Пользовательское соглашение
             </button>{' '}
             и{' '}
             <button type="button" className="link-btn" onClick={() => setDoc(PRIVACY)}>
