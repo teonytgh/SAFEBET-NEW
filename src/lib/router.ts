@@ -11,7 +11,7 @@ export const ROUTES = [
   'crash',
   'mines',
   'button',
-  'bottle',
+  'bottle', 'machines',
   'ritual',
   'trial',
   'fuse',

@@ -1,3 +1,4 @@
+@layer legacy {
 /* «Ритуал» (2026-11-09). Only transform/opacity animate, and only for a moment (no endless decoration loops). */
 .ritual { display: flex; flex-direction: column; gap: 12px; padding-bottom: calc(var(--nav-h, 0px) + 16px); }
 .ritual__head h1 { margin: 0 0 4px; font: 900 26px/1.1 var(--font-display); }
@@ -188,3 +189,5 @@
 .tplayer__arrow { border-left-color: var(--trial-candle-ink); }
 .tstick { background: radial-gradient(circle, oklch(0 0 0 / 0.2), oklch(0 0 0 / 0.45)); border-color: var(--trial-blood); }
 .tstick__knob { border-color: var(--trial-blood-bright); }
+
+}

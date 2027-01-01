@@ -1,13 +1,13 @@
 <!doctype html>
 <!--
-  Look (2026-11-27 rework): one design for everybody — tokens in src/styles/tokens.css, every component in
-  src/styles/ui.css. No skins, seasons or palettes any more.
+  Look (2027-01 «Goo Park»): tokens and shared controls in src/styles/goo/*; everything older sits in one cascade layer
+  (src/styles/legacy.css).
 -->
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#0f1a2b" />
+    <meta name="theme-color" content="#2b1652" />
     <title>BrainrotCrash — кейсы, апгрейдер и краш с брейнротами</title>
     <meta name="description" content="BrainrotCrash (@braincrashbot) — мини-приложение в Telegram: кейсы с брейнротами из Steal a Brainrot, апгрейдер, краш, батлы и бесплатный кейс. 18+." />
     <meta name="keywords" content="BrainrotCrash, Brainrot Crash, braincrashbot, брейнрот краш, кейсы брейнроты, Steal a Brainrot" />
@@ -23,7 +23,7 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" as="image" href="/coin.webp" type="image/webp" />
-    <link rel="preload" as="image" href="/logo-slime.webp" type="image/webp" />
+    <link rel="preload" as="image" href="/goo/bg-phone.webp" type="image/webp" media="(max-aspect-ratio: 4/5)" />
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
       // «Облегчённые эффекты»: the player's choice, else on for a weak device (≤ 4 cores or ≤ 3 GB of memory).

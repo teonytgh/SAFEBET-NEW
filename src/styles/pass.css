@@ -1,3 +1,4 @@
+@layer legacy {
 /* «Батл пасс» (iteration 37): a hero with the level and XP, the BPlus offer, two reward tracks across the levels. */
 
 .pass-page {
@@ -348,4 +349,6 @@
   .pass-cell.is-ready {
     animation: none;
   }
+}
+
 }

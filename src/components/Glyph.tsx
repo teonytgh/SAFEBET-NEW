@@ -52,15 +52,18 @@ const ICONS = {
 
 export type GlyphName = keyof typeof ICONS;
 
-/**
- * 3D icons (2026-11-17; back on 2026-11-27, the owner: «прошлые иконки 3d были лучше»): Microsoft Fluent Emoji 3D (MIT),
- * recoloured to our sky-blue ramp, 128 px WebP in public/icons3d. `flat` keeps the Phosphor line icon (small controls).
- */
-const HAS_3D = new Set<GlyphName>(Object.keys(ICONS).filter((k) => k !== 'chevron') as GlyphName[]);
+/** «Goo Park» names without a Phosphor twin (always drawn). */
+export type GooIcon = GlyphName | 'claw' | 'limit' | 'snow' | 'plus' | 'sell' | 'mask' | 'world' | 'gear' | 'key' | 'lock' | 'search' | 'hourglass' | 'clock' | 'stopwatch'
+  | 'calendar' | 'gem' | 'target' | 'megaphone' | 'music' | 'sound' | 'info' | 'palette' | 'bag' | 'store' | 'skull' | 'bell' | 'pig' | 'coinpay' | 'eye' | 'leaf' | 'log' | 'swap' | 'cash' | 'phone' | 'recycle' | 'wine';
 
-export function Glyph({ name, size = 24, className, flat }: { name: GlyphName; size?: number; className?: string; flat?: boolean }) {
-  if (!flat && HAS_3D.has(name))
-    return <img className={className ? `glyph glyph--3d ${className}` : 'glyph glyph--3d'} src={`/icons3d/${name}.webp`} width={size} height={size} alt="" aria-hidden="true" decoding="async" draggable={false} />;
-  const I = ICONS[name];
-  return <I className={className ? `glyph ${className}` : 'glyph'} size={size} weight={flat || name === 'chevron' ? 'bold' : 'duotone'} aria-hidden="true" focusable="false" />;
+/**
+ * Icons (2027-01, the owner: «выбери мультяшный 5»): the cartoon outlined set in public/goo/i/<name>.svg — Streamline «Plump»
+ * (CC BY 4.0) recoloured plus our own drawings, scripts/goo/icons.mjs. Only the thin chevron stays a line icon.
+ */
+export function Glyph({ name, size = 24, className }: { name: GooIcon; size?: number; className?: string; flat?: boolean }) {
+  if (name === 'chevron') {
+    const I = ICONS.chevron;
+    return <I className={className ? `glyph ${className}` : 'glyph'} size={size} weight="bold" aria-hidden="true" focusable="false" />;
+  }
+  return <img className={className ? `glyph glyph--goo ${className}` : 'glyph glyph--goo'} src={`/goo/i/${name}.svg`} width={size} height={size} style={{ width: size, height: size, flex: 'none' }} alt="" aria-hidden="true" decoding="async" draggable={false} />;
 }

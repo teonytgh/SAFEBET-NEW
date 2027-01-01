@@ -1,0 +1,77 @@
+/* Header, bottom bar, menu, dock. */
+.topbar { position: sticky; top: 0; z-index: 40; height: auto; background: var(--bg-glass); border: 0; box-shadow: none; backdrop-filter: none; padding-top: env(safe-area-inset-top); }
+.topbar::before { content: none; }
+/* lime goo runs out from under the header */
+.topbar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; bottom: auto; height: 20px; margin-top: -4px; width: auto; background: url('/goo/drip.svg') left top / auto 24px repeat-x; transform: none; opacity: 1; animation: none; pointer-events: none; mask: none; border: 0; }
+.topbar__inner { display: flex; align-items: center; gap: 8px; min-height: var(--head-h); max-width: none; padding: 6px 12px 8px; margin: 0; background: none; border: 0; }
+.topbar__space { flex: 1; }
+.glogo { display: flex; align-items: center; gap: 6px; text-decoration: none; color: #fff; }
+.glogo .krash { width: 44px; height: auto; flex: none; margin: -4px 0; }
+.glogo__word { display: grid; font: 400 14px/0.98 var(--font-display); text-shadow: var(--contour-sm); letter-spacing: 0.01em; }
+.glogo__word b { font-weight: 400; color: var(--lime); font-size: 18.5px; }
+.gcash { display: flex; align-items: center; flex: none; height: 44px; padding: 0; color: #fff; background: var(--well); border: var(--ol) solid var(--ink); border-radius: 15px; box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.28), 0 3px 0 var(--ink); cursor: pointer; transition: transform 0.16s var(--squish); }
+.gcash:active { transform: translateY(3px); transition-duration: 0s; }
+.gcash__sum { display: flex; align-items: center; gap: 6px; padding: 0 9px 0 9px; font: 800 16px/1 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gcash__plus { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; align-self: stretch; min-width: 38px; padding: 0 8px 3px; margin: -2.5px -2.5px -2.5px 0; font: 800 14px/1 var(--font-body); color: var(--ink); background: var(--sun); border: var(--ol) solid var(--ink); border-radius: 0 15px 15px 0; box-shadow: inset 0 3px 0 var(--sun-hi), inset 0 -4px 0 var(--sun-lo); }
+.gcash.is-demo .gcash__sum { color: var(--mint); }
+.gsnow { display: flex; align-items: center; gap: 3px; flex: none; height: 44px; padding: 0 8px 0 5px; font: 800 14px/1 var(--font-body); color: var(--sky-hi); text-decoration: none; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 15px; }
+.wallet-switch { flex: none; }
+@media (max-width: 399px) { .gsnow { display: none; } .gcash__cta { display: none; } }
+@media (max-width: 350px) { .glogo__word { display: none; } }
+.topbar__notice { display: block; padding: 7px 14px; font-size: 13px; font-weight: 700; text-align: center; color: var(--ink); background: var(--sun); }
+
+/* bottom bar: Кейсы · Игры · (Крашик = Апгрейд) · Бонусы · Профиль */
+.gnavbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid; grid-template-columns: 1fr 1fr 86px 1fr 1fr; align-items: end; height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom); background: var(--surface-1); border-top: var(--ol) solid var(--ink); border-radius: 26px 26px 0 0; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.15), 0 -3px 0 rgb(28 13 49 / 0.4); }
+.gnavbar__tab { position: relative; display: grid; justify-items: center; align-content: end; gap: 3px; height: var(--nav-h); padding: 0 0 9px; font: 700 12px/1 var(--font-body); color: var(--text-3); text-decoration: none; background: none; border: 0; -webkit-tap-highlight-color: transparent; }
+.gnavbar__ico { position: relative; display: grid; place-items: center; width: 52px; height: 39px; border: 2.5px solid transparent; border-radius: 14px; transition: transform 0.24s var(--squish); }
+.gnavbar__ico img { display: block; }
+.gnavbar__tab[aria-current='page'] { color: #fff; }
+.gnavbar__tab[aria-current='page'] .gnavbar__ico { background: var(--grape-lo); border-color: var(--ink); box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.28); transform: translateY(-5px) scale(1.08); }
+.gnavbar__tab:active .gnavbar__ico { transform: scale(0.9); transition-duration: 0s; }
+.gnavbar__dot { position: absolute; right: -1px; top: -5px; min-width: 19px; height: 19px; display: grid; place-items: center; padding: 0 4px; font: 800 11px/1 var(--font-body); color: var(--ink); background: var(--red); border: 2px solid var(--ink); border-radius: 99px; }
+.gnavbar__core { position: relative; display: grid; justify-items: center; align-content: end; height: var(--nav-h); padding-bottom: 9px; font: 800 12.5px/1 var(--font-body); color: var(--lime); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.gnavbar__bowl { position: absolute; left: 50%; bottom: 25px; width: 76px; height: 68px; margin-left: -38px; background: var(--grape); border: var(--ol) solid var(--ink); border-radius: 50% 50% 46% 46%; box-shadow: inset 0 4px 0 var(--grape-hi), inset 0 -6px 0 var(--grape-lo), 0 4px 0 var(--ink); transition: transform 0.24s var(--squish); }
+.gnavbar__bowl .krash { position: absolute; left: 7px; bottom: 5px; width: 57px; }
+.gnavbar__core:active .gnavbar__bowl { transform: translateY(4px) scale(0.96); transition-duration: 0s; }
+.gnavbar__core[aria-current='page'] { color: #fff; }
+
+/* <Dock>: a page's main action, always in the thumb's reach right above the bar */
+.gdock { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--hud-h, 0px) + env(safe-area-inset-bottom)); z-index: 30; padding: 22px 12px 11px; background: linear-gradient(180deg, transparent, var(--bg-deep) 46%); pointer-events: none; }
+.gdock__in { display: flex; align-items: stretch; gap: 8px; max-width: 560px; margin: 0 auto; pointer-events: auto; }
+.gdock__in > .btn { flex: 1; }
+:root[data-layout='pc'] .gdock { left: 300px; bottom: 0; padding-bottom: 18px; }
+
+/* menu = the park's map */
+.sheet--drawer { margin: 0 0 0 auto; }
+.sheet--drawer .sheet__panel { height: 100dvh; max-height: none; width: min(400px, 94vw); margin-left: auto; border: var(--ol) solid var(--ink); border-right: 0; border-radius: 28px 0 0 28px; background: var(--bg); transform: none; animation: none; }
+.sheet--drawer[open] .sheet__panel { animation: g-drawer 0.34s var(--ease-out); }
+@keyframes g-drawer { from { transform: translateX(60%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet--drawer[open] .sheet__panel { animation: none; } }
+.gmenu { display: grid; gap: 16px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.gmenu__me { display: flex; align-items: center; gap: 10px; padding: 11px; }
+.gmenu__me a { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; color: #fff; text-decoration: none; }
+.gmenu__me b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15.5px; }
+.gmenu__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.gmenu__tile { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 92px; padding: 8px 4px 10px; font: 800 13px/1.1 var(--font-body); text-align: center; color: var(--ink); text-decoration: none; background: var(--t); border: var(--ol) solid var(--ink); border-radius: 19px; box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -5px 0 var(--t-lo), var(--drop); cursor: pointer; transition: transform 0.16s var(--squish); }
+.gmenu__tile--wide { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; font-size: 16px; }
+.gmenu__tile:active { transform: translateY(4px); box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -3px 0 var(--t-lo); transition-duration: 0s; }
+.gmenu__tile[aria-current='page'] { outline: 3px solid #fff; outline-offset: -6px; }
+.gmenu__rows { display: grid; padding: 3px 0; overflow: hidden; }
+.gmenu__row { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 52px; padding: 5px 13px; font: 700 15px/1.15 var(--font-body); text-align: left; color: #fff; text-decoration: none; background: none; border: 0; cursor: pointer; }
+.gmenu__row + .gmenu__row { border-top: 2px solid rgb(28 13 49 / 0.55); }
+.gmenu__row:active { background: var(--surface-2); }
+.gmenu__row small { display: block; font-weight: 500; font-size: 12.5px; color: var(--text-3); }
+.gmenu__row > .g-tag { margin-left: auto; }
+.gmenu__row > svg { margin-left: auto; color: var(--text-3); flex: none; }
+.gmenu__row > .g-tag + svg { margin-left: 0; }
+.gmenu__foot { text-align: center; font-size: 12px; color: var(--text-3); margin: 0; }
+
+/* PC */
+.shell { min-width: 0; }
+:root[data-layout='pc'] .shell { display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: 26px; max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+:root[data-layout='pc'] .sidebar { position: sticky; top: calc(var(--head-h) + 20px); align-self: start; display: block; width: auto; max-height: calc(100dvh - var(--head-h) - 26px); overflow-y: auto; padding: 8px 6px 20px; margin: 0; background: none; border: 0; box-shadow: none; scrollbar-width: none; }
+:root[data-layout='pc'] .page { max-width: none; padding: 26px 0 calc(var(--dock-h) + 40px); }
+:root[data-layout='pc'] .topbar__inner { max-width: 1320px; margin: 0 auto; padding: 8px 20px; }
+.sidebar .gmenu__me { flex-wrap: wrap; }
+.sidebar .gmenu__me .btn { width: 100%; }
+.sidebar .gmenu__tile { min-height: 78px; font-size: 12px; }

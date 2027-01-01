@@ -54,6 +54,8 @@ export interface CaseDef {
   /** A floating price («Биткоин»): the prices it moves between every 5–10 minutes, and its last ones (oldest first). */
   priceCycle: number[] | null;
   priceHistory: number[] | null;
+  /** A limited run (2027-01): `left` of `total` openings remain for everybody; null / absent = unlimited. */
+  limit?: { total: number; left: number } | null;
   /** weight = drop probability, derived from current prices. */
   items: CaseItem[];
 }

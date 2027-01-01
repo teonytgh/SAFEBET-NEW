@@ -1,3 +1,4 @@
+@layer legacy {
 /*
  * «Игра Кальмара» (iteration 35): the show's night palette — the guards' pink, the tracksuit teal and the ○ △ □ of
  * the masks — over the app's own surfaces. Only transform/opacity animate; runners glide with a short transition.
@@ -912,4 +913,6 @@
   font: 800 12px/1 var(--font-display);
   white-space: nowrap;
   color: var(--text-2);
+}
+
 }

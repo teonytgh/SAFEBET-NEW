@@ -1,41 +1,44 @@
 import { Avatar } from './Avatar';
 import { Coin } from './Coin';
-import { Icon } from './Icon';
-import { Glyph, type GlyphName } from './Glyph';
+import { Glyph, type GooIcon } from './Glyph';
 import { MediaBadge } from './MediaBadge';
 import { Sheet } from './Sheet';
 import { useCatalog, useMe } from '../api/queries';
 import { DemoIcon } from './DemoTag';
-import { cx, formatCoins } from '../lib/format';
+import { formatCoins } from '../lib/format';
 import { routeHref, useRoute, type RouteName } from '../lib/router';
 import { openTelegramLink } from '../lib/telegram';
 import { SUPPORT_URL } from '../../shared/links';
 import { closeMenu, openSheet, useUi } from '../store/ui';
+
+export type Tone = 'lime' | 'sun' | 'orange' | 'pink' | 'red' | 'sky' | 'mint' | 'grape' | 'stone';
 
 /**
  * Menu (2026-11-27 rework, the owner: «понятная навигация»): one drawer in three plain sections — Игры (a row per game
  * with one line on what it is), Награды (tiles with a live counter) and Аккаунт. The PC shows the same content as a
  * sidebar. Phones open it from the header's menu button.
  */
-export const GAMES: { route: RouteName; label: string; hint: string }[] = [
-  { route: 'upgrader', label: 'Апгрейд', hint: 'Подними брейнрота в цене' },
-  { route: 'crash', label: 'Краш', hint: 'Забери до взрыва ракеты' },
-  { route: 'mines', label: 'Мины', hint: 'Открывай клетки, обходи мины' },
-  { route: 'battle', label: 'Батлы', hint: 'Кейс против игрока или бота' },
-  { route: 'dice', label: 'Дайсы', hint: 'Угадай цвет — ×2 или ×3' },
-  { route: 'button', label: 'Кнопка', hint: 'Жми и поднимай множитель' },
-  { route: 'bottle', label: 'Бутылочка', hint: 'Крути — куда укажет' },
-  { route: 'fuse', label: 'Winter Fuse', hint: 'Сплавь трёх в одного' },
+export const GAMES: { route: RouteName; label: string; hint: string; tone: Tone }[] = [
+  { route: 'upgrader', label: 'Апгрейд', hint: 'Подними брейнрота в цене', tone: 'lime' },
+  { route: 'crash', label: 'Краш', hint: 'Забери до взрыва ракеты', tone: 'stone' },
+  { route: 'machines', label: 'Автоматы', hint: 'Тяни капсулу — видно, что осталось', tone: 'orange' },
+  { route: 'mines', label: 'Мины', hint: 'Открывай клетки, обходи мины', tone: 'grape' },
+  { route: 'battle', label: 'Батлы', hint: 'Кейс против игрока или бота', tone: 'red' },
+  { route: 'dice', label: 'Дайсы', hint: 'Угадай цвет — ×2 или ×3', tone: 'sun' },
+  { route: 'button', label: 'Кнопка', hint: 'Жми и поднимай множитель', tone: 'pink' },
+  { route: 'bottle', label: 'Бутылочка', hint: 'Крути — куда укажет', tone: 'mint' },
+  { route: 'fuse', label: 'Winter Fuse', hint: 'Сплавь трёх в одного', tone: 'sky' },
 ];
 /** Early-access games (none since «Сундуки Сэмми» left the app, 2026-11-28). */
 export const EARLY = new Set<RouteName>([]);
 
-export const ITEM_GLYPH: Partial<Record<RouteName, GlyphName>> = {
+export const ITEM_GLYPH: Partial<Record<RouteName, GooIcon>> = {
   home: 'cases',
   games: 'more',
   upgrader: 'upgrade',
   crash: 'crash',
   mines: 'mines',
+  machines: 'claw',
   button: 'button',
   bottle: 'bottle',
   fuse: 'fuse',
@@ -89,6 +92,7 @@ export function Sidebar() {
   );
 }
 
+/** The park's map: who you are, every attraction as a painted tile, rewards, then plain rows. */
 function MenuContent() {
   const { user, mail } = useMe();
   const walletShown = user.walletMode === 'demo' ? user.demoBalance : Math.max(0, Math.round((user.balance - user.demoBalance) * 100) / 100);
@@ -97,133 +101,85 @@ function MenuContent() {
   const games = useGames();
   const mailCount = Math.max(mail?.unread ?? 0, mail?.gifts ?? 0);
   const here = (r: RouteName) => (route.name === r ? 'page' : undefined);
-
-  const row = (r: RouteName, label: string, hint?: string, badge?: string) => (
-    <a key={r} href={routeHref(r)} className="mrow" data-g={r} aria-current={here(r)} onClick={closeMenu}>
-      <span className="mrow__ico">
-        <Glyph name={ITEM_GLYPH[r] ?? 'home'} size={22} />
-      </span>
-      <span className="mrow__text">
-        <b>{label}</b>
+  const go = (r: RouteName, icon: GooIcon, label: string, hint?: string, badge?: string | number) => (
+    <a key={r} href={routeHref(r)} className="gmenu__row" aria-current={here(r)} onClick={closeMenu}>
+      <Glyph name={icon} size={32} />
+      <span>
+        {label}
         {hint && <small>{hint}</small>}
       </span>
-      {badge && <span className="mrow__badge">{badge}</span>}
-      <Glyph name="chevron" size={16} flat className="mrow__go" />
+      {badge ? <span className="g-tag" data-tone="red">{badge}</span> : null}
+      <Glyph name="chevron" size={15} />
     </a>
   );
-
-  const tile = (r: RouteName, label: string, count?: number | string) => (
-    <a key={r} href={routeHref(r)} className="mtile" aria-current={here(r)} onClick={closeMenu}>
-      <Glyph name={ITEM_GLYPH[r] ?? 'bonus'} size={30} />
+  const act = (icon: GooIcon, label: string, onClick: () => void) => (
+    <button key={label} type="button" className="gmenu__row" onClick={onClick}>
+      <Glyph name={icon} size={32} />
       <span>{label}</span>
-      {count ? <i className="mtile__count">{count}</i> : null}
-    </a>
+      <Glyph name="chevron" size={15} />
+    </button>
   );
 
   return (
-    <div className="menu">
-      <div className="menu__me">
-        <a className="menu__who" href={routeHref('profile')} onClick={closeMenu}>
-          <Avatar user={user} size={48} />
-          <span className="menu__name">
+    <div className="gmenu">
+      <div className="g-card gmenu__me">
+        <a href={routeHref('profile')} onClick={closeMenu}>
+          <Avatar user={user} size={50} />
+          <span className="g-grow">
             <b>{user.username ? `@${user.username}` : user.name}</b>
-            <span className={cx('menu__coins', user.walletMode === 'demo' && 'is-demo')} data-private="balance">
-              <Coin size={16} />
+            <span className="g-price" data-private="balance">
+              <Coin size={18} />
               {formatCoins(walletShown)}
-              {user.walletMode === 'demo' && <DemoIcon size={12} />}
+              {user.walletMode === 'demo' && <DemoIcon size={13} />}
             </span>
             {user.media && <MediaBadge platform={user.media} />}
           </span>
         </a>
-        <button type="button" className="menu__add" aria-label="Пополнить баланс" data-private="money" onClick={() => { closeMenu(); openSheet('deposit'); }}>
-          <Icon name="plus" size={20} />
+        <button type="button" className="btn btn--sm" data-tone="sun" data-private="money" onClick={() => { closeMenu(); openSheet('deposit'); }}>
+          Пополнить
         </button>
       </div>
 
-      {(sky && sky.endsAt > Date.now()) || squid ? (
-        <div className="menu__live">
-          {sky && sky.endsAt > Date.now() && row('sky', 'Небо Meowl', 'Ивент идёт — лови монеты', 'live')}
-          {squid && row('squid', 'Игра Кальмара', 'Ивент идёт — заходи', 'live')}
+      {((sky && sky.endsAt > Date.now()) || squid) && (
+        <div className="g-card gmenu__rows">
+          {sky && sky.endsAt > Date.now() && go('sky', 'world', 'Небо Meowl', 'Ивент идёт — лови монеты', 'live')}
+          {squid && go('squid', 'mask', 'Игра Кальмара', 'Ивент идёт — заходи', 'live')}
         </div>
-      ) : null}
+      )}
 
-      <p className="menu__label">Игровые режимы</p>
-      <nav className="gmodes" aria-label="Игровые режимы">
-        <a href={routeHref('home')} className="gmode" data-g="home" aria-current={here('home')} onClick={closeMenu}>
-          <Glyph name="cases" size={40} />
-          <b>Кейсы</b>
-          <small>Открывай и выбивай</small>
+      <nav className="gmenu__grid" aria-label="Игровые режимы">
+        <a href={routeHref('home')} className="gmenu__tile gmenu__tile--wide" data-tone="sky" aria-current={here('home')} onClick={closeMenu}>
+          <Glyph name="cases" size={46} />
+          Кейсы
         </a>
         {games.map((g) => (
-          <a key={g.route} href={routeHref(g.route)} className="gmode" data-g={g.route} aria-current={here(g.route)} onClick={closeMenu}>
-            <Glyph name={ITEM_GLYPH[g.route] ?? 'dice'} size={40} />
-            <b>{g.label}</b>
-            <small>{g.hint}</small>
+          <a key={g.route} href={routeHref(g.route)} className="gmenu__tile" data-tone={g.tone} aria-current={here(g.route)} onClick={closeMenu}>
+            <Glyph name={ITEM_GLYPH[g.route] ?? 'dice'} size={46} />
+            {g.label}
           </a>
         ))}
       </nav>
 
-      <a href={routeHref('winter')} className="menu__bonus menu__winter" aria-current={here('winter')} onClick={closeMenu}>
-        <img src="/winter/snow.webp" alt="" width={36} height={36} />
-        <span>
-          <b>Новый год</b>
-          <small>Снежинки, адвент-календарь, Зимняя лавка, Чёрная пятница</small>
-        </span>
-        <Glyph name="chevron" size={18} flat />
-      </a>
-
-      <a href={routeHref('bonuses')} className="menu__bonus" aria-current={here('bonuses')} onClick={closeMenu}>
-        <Glyph name="bonus" size={36} />
-        <span>
-          <b>Бонусы!</b>
-          <small>Бесплатный кейс, кэшбэк, кейсы за ник и друзей</small>
-        </span>
-        <Glyph name="chevron" size={18} flat />
-      </a>
-
-      <nav className="menu__tiles" aria-label="Награды">
-        {tile('quests', 'Задания')}
-        {tile('giveaways', 'Конкурсы')}
-        {tile('pass', 'Батл пасс')}
-        {tile('referrals', 'Рефералы')}
-        {tile('mail', 'Почта', mailCount || undefined)}
+      <nav className="g-card gmenu__rows" aria-label="Награды">
+        {go('bonuses', 'bonus', 'Бонусы', 'Бесплатный кейс, кэшбэк, коды')}
+        {go('quests', 'quests', 'Задания', 'Тикеты на бесплатные кейсы')}
+        {go('pass', 'pass', 'Батл пасс')}
+        {go('winter', 'snow', 'Новый год', 'Снежинки, календарь, лавка')}
+        {go('giveaways', 'trophy', 'Розыгрыши')}
+        {go('leaders', 'crown', 'Лидеры недели')}
+        {go('referrals', 'friends', 'Друзья')}
+        {go('mail', 'mail', 'Почта', undefined, mailCount)}
       </nav>
 
-      <div className="menu__chips">
-        <a href={routeHref('profile')} className="menu__chip" onClick={closeMenu}>
-          <Glyph name="wallet" size={18} flat /> Инвентарь
-        </a>
-        <button type="button" className="menu__chip" onClick={() => { closeMenu(); openSheet('fair'); }}>
-          <Glyph name="shield" size={18} flat /> Честная игра
-        </button>
-        <a href={routeHref('faq')} className="menu__chip" onClick={closeMenu}>
-          <Glyph name="faq" size={18} flat /> FAQ
-        </a>
-        <button type="button" className="menu__chip" onClick={() => { closeMenu(); openSheet('settings'); }}>
-          <Glyph name="sliders" size={18} flat /> Настройки
-        </button>
-        <button type="button" className="menu__chip" onClick={() => openTelegramLink(SUPPORT_URL)}>
-          <Glyph name="support" size={18} flat /> Поддержка
-        </button>
+      <div className="g-card gmenu__rows">
+        {act('gear', 'Настройки', () => { closeMenu(); openSheet('settings'); })}
+        {act('shield', 'Честная игра', () => { closeMenu(); openSheet('fair'); })}
+        {go('faq', 'faq', 'Вопросы и правила')}
+        {act('support', 'Поддержка', () => openTelegramLink(SUPPORT_URL))}
+        {user.media && go('media', 'media', 'Медиа-панель')}
+        {user.isAdmin && go('admin', 'shield', 'Админ-панель')}
       </div>
-
-      {(user.media || user.isAdmin) && (
-        <nav className="menu__list menu__list--flat" aria-label="Панели">
-          {user.media && (
-            <a href={routeHref('media')} className="mrow mrow--flat mrow--staff" aria-current={here('media')} onClick={closeMenu}>
-              <span className="mrow__ico"><Glyph name="media" size={22} /></span>
-              <span className="mrow__text"><b>Медиа-панель</b></span>
-            </a>
-          )}
-          {user.isAdmin && (
-            <a href={routeHref('admin')} className="mrow mrow--flat mrow--staff" aria-current={here('admin')} onClick={closeMenu}>
-              <span className="mrow__ico"><Glyph name="shield" size={22} /></span>
-              <span className="mrow__text"><b>Админ-панель</b></span>
-            </a>
-          )}
-        </nav>
-      )}
-      <p className="menu__foot">BrainrotCrash · 18+</p>
+      <p className="gmenu__foot">BrainrotCrash · 18+</p>
     </div>
   );
 }

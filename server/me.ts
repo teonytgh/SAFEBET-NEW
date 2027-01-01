@@ -55,6 +55,10 @@ interface MeRow {
   keys: { case_id: string; count: number; demo?: number }[];
   consolations: number[];
   mail: { unread: number; gifts: number } | null;
+  /** Days in a row in the app (MSK), 2027-01; cosmetic only — it opens avatar frames (shared/frames.ts). */
+  streak?: { days: number; best: number } | null;
+  /** The worn avatar frame's id (shared/frames.ts). */
+  frame?: string | null;
   settings: SettingsRow;
   rev: number;
 }

@@ -1,3 +1,4 @@
+@layer legacy {
 .admin-nav {
   display: flex;
   gap: 6px;
@@ -2236,4 +2237,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: 700;
+}
+
 }

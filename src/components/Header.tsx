@@ -1,5 +1,6 @@
 import { Avatar } from './Avatar';
 import { Coin } from './Coin';
+import { Glyph } from './Glyph';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { DemoIcon } from './DemoTag';
@@ -23,10 +24,7 @@ export function Header() {
   return (
     <header className="topbar">
       <div className="topbar__inner">
-        {/* 2026-11-27 rework: the menu button on the left on every phone (the PC has the sidebar). */}
-        <button type="button" className="icon-btn topbar__menu" aria-label="Открыть меню" onClick={openMenu}>
-          <Icon name="menu" />
-        </button>
+        {/* 2027-01 «Goo Park»: logo · ❄ · the money (tap = deposit) · the park's map on the right, where the thumb is. */}
         <a href="#/" className="topbar__logo" aria-label="BrainrotCrash — на главную">
           <Logo />
         </a>
@@ -34,28 +32,33 @@ export function Header() {
         <SnowChip snow={user.snow} />
         <button
           type="button"
-          className={cx('balance-chip', !user.deposited && 'balance-chip--cta', demoMode && 'balance-chip--demo')}
+          className={cx('gcash', demoMode && 'is-demo')}
           data-tour="balance"
           data-private="balance"
           aria-label={`${demoMode ? 'Демо-баланс' : 'Баланс'} ${formatCoins(shown)} монет. Пополнить`}
           onClick={() => openSheet('deposit')}
         >
-          <Coin size={18} />
-          <span key={shown} className="balance-chip__value">
-            {formatCompactCoins(shown >= 1000 ? Math.floor(shown) : shown)}
+          <span className="gcash__sum">
+            <Coin size={21} />
+            <span key={shown}>{formatCompactCoins(shown >= 1000 ? Math.floor(shown) : shown)}</span>
           </span>
-          <span className="balance-chip__plus">
-            <Icon name="plus" size={14} />
-            {/* Until the first deposit the «+» says what it does and glows a little (the owner: «заметнее с первого запуска»). */}
-            {!user.deposited && <span className="balance-chip__cta">Пополнить</span>}
+          <span className="gcash__plus">
+            <Icon name="plus" size={17} />
+            {/* Until the first deposit the «+» says what it does. */}
+            {!user.deposited && <span className="gcash__cta">Пополнить</span>}
           </span>
         </button>
         {(user.demoBalance > 0 || demoMode) && <WalletSwitch demo={demoMode} />}
         {mode === 'pc' && <FullscreenButton />}
         {mode === 'pc' && (
           <a href={routeHref('profile')} className="topbar__me" aria-label="Профиль и инвентарь">
-            <Avatar user={user} size={34} />
+            <Avatar user={user} size={38} />
           </a>
+        )}
+        {mode !== 'pc' && (
+          <button type="button" className="icon-btn topbar__menu" aria-label="Открыть меню" onClick={openMenu}>
+            <Icon name="menu" />
+          </button>
         )}
       </div>
       {maintenance.enabled && (
@@ -78,9 +81,9 @@ function SnowChip({ snow }: { snow: number }) {
   const w = catalog.winter;
   if (!w || !(seasonOn(w) || (catalog.stage === 'test' && Date.now() < w.end))) return null;
   return (
-    <a href={routeHref('winter')} className="snow-chip" aria-label={`Снежинки: ${formatCoins(snow)}. Новый год`}>
-      <img src="/winter/snow.webp" alt="" width={18} height={18} />
-      <span key={snow} className="snow-chip__value">{formatCompactCoins(snow)}</span>
+    <a href={routeHref('winter')} className="gsnow" aria-label={`Снежинки: ${formatCoins(snow)}. Новый год`}>
+      <Glyph name="snow" size={24} />
+      <span key={snow}>{formatCompactCoins(snow)}</span>
     </a>
   );
 }

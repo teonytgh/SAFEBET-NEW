@@ -6,7 +6,7 @@ import { sfx } from '../lib/sound';
  * «Что нового» (2026-11-05, the owner: «при входе в мини-апп о новой обнове — добавили мутации … приятной игры»): shown
  * once per device for each NEWS_ID, a little after the app opens. A new update = a new NEWS_ID and new lines.
  */
-const NEWS_ID = 'slime-2026-12';
+const NEWS_ID = 'goo-2027-01';
 const KEY = 'brainrotcrash:news-seen';
 
 const seen = () => {

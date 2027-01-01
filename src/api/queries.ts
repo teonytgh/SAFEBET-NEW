@@ -11,6 +11,7 @@ import type { RitualView } from '../../shared/ritual';
 import { unpackBrainrots, type PackedMutants } from '../../shared/mutations';
 import { ApiError, api } from './client';
 import { liveSocketOpen } from '../lib/socketState';
+import type { MachineCard } from '../../shared/machines';
 import type { WinterCatalog } from '../lib/winter';
 
 export type { Me };
@@ -53,6 +54,8 @@ export interface CatalogResponse {
   winter?: WinterCatalog;
   /** Early-access games open here (server/stage.ts EARLY_GAMES). */
   gamesLive?: string[];
+  /** «Автоматы» (2027-01): the running machines in short form (the page itself reads GET /api/machines). */
+  machines?: MachineCard[];
   liveMedia?: { platform: 'youtube' | 'twitch' | 'tiktok'; channel: string; url: string; title: string | null; avatar: string | null }[];
 }
 

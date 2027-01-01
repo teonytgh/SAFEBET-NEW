@@ -1,3 +1,4 @@
+@layer legacy {
 /* «Рождественская обнова» countdown (XmasCountdown.tsx). The art is 2172 × 724; the boxes' centres are at 24.4 / 37.06 /
    49.72 / 62.38 % across and 71.8 % down, so the numbers ride on percentages and the card's own height (container units). */
 .xmas-cd {
@@ -42,4 +43,6 @@
   color: #fff;
   font: 800 max(10px, 1.9cqw)/1 var(--font-body, system-ui);
   pointer-events: none;
+}
+
 }

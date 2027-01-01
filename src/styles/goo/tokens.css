@@ -1,0 +1,86 @@
+@import '@fontsource-variable/rubik';
+@import '@fontsource/dela-gothic-one/cyrillic-400.css';
+@import '@fontsource/dela-gothic-one/latin-400.css';
+
+/* ============================================================================================================
+   «Goo Park» (2027-01, the owner: «мультяшный 5… полностью кастомный дизайн, не копирка первого краша»): a night amusement park
+   run by Крашик, our slime. Cartoon stickers: one ink outline on everything, flat fills, a hard drop under what you can press,
+   a white gloss blob, chunky Dela Gothic titles with an ink contour. Lime = press me, sun = money, grape = the floor.
+   Everything here is un-layered and beats src/styles/legacy.css. Use these tokens, never raw colours, in page files.
+   ============================================================================================================ */
+:root {
+  /* fills: <name> = base, -hi = gloss/top, -lo = lip/shade */
+  --ink: #1c0d31;
+  --lime: #a4ee2c; --lime-hi: #ddff8c; --lime-lo: #68bd17;
+  --sun: #ffd23f; --sun-hi: #fff0a3; --sun-lo: #ee9f1b;
+  --orange: #ff9a3d; --orange-hi: #ffcf91; --orange-lo: #dd6716;
+  --pink: #ff7fb6; --pink-hi: #ffc2dd; --pink-lo: #dc4587;
+  --red: #ff5f63; --red-hi: #ffaba6; --red-lo: #cc2f42;
+  --sky: #5cc8ff; --sky-hi: #b9ebff; --sky-lo: #2a8fd8;
+  --mint: #4fe3b0; --mint-hi: #b0ffdf; --mint-lo: #1ba67a;
+  --grape: #b57bff; --grape-hi: #dfc4ff; --grape-lo: #7f43d6;
+  --stone: #c9bfe0; --stone-hi: #f0eaff; --stone-lo: #8e80b4;
+
+  /* floor */
+  --bg: #241244; --bg-deep: #1a0b35; --bg-glass: #2b1652;
+  --well: #26134b;
+  --surface-1: #38216a; --surface-2: #492e85; --surface-3: #5d3ea4;
+  --panel-deep: #2c1857;
+  --line: #1c0d31; --line-strong: #1c0d31;
+  --scrim: rgb(16 6 32 / 0.72);
+  --text: #ffffff; --text-2: #dccff7; --text-3: #b7a4e2;
+  --ink-on-bright: #1c0d31;
+
+  /* shared names the older structure reads */
+  --accent: var(--lime); --accent-top: var(--lime-hi); --accent-strong: var(--lime-lo); --accent-ink: var(--ink); --on-accent: var(--ink);
+  --accent-soft: rgb(164 238 44 / 0.16); --accent-line: var(--ink); --accent-glow: transparent; --accent-lip: var(--lime-lo);
+  --green: #7ee85a; --green-strong: var(--lime-lo); --green-soft: rgb(126 232 90 / 0.18); --green-line: var(--ink); --green-glow: transparent;
+  --blue: var(--sky); --blue-strong: var(--sky-lo); --blue-soft: rgb(92 200 255 / 0.18); --blue-line: var(--ink); --blue-glow: transparent;
+  --red-strong: var(--red-lo); --red-soft: rgb(255 95 99 / 0.2); --red-line: var(--ink); --red-glow: transparent;
+  --gold: var(--sun); --gold-deep: var(--sun-lo); --gold-soft: rgb(255 210 63 / 0.18); --gold-line: var(--ink);
+  --goo: var(--grape); --goo-top: var(--grape-hi); --goo-lip: var(--grape-lo);
+  --demo: var(--mint); --demo-soft: rgb(79 227 176 / 0.18); --demo-line: var(--ink);
+  --ticket: var(--sun); --ticket-top: var(--sun-hi); --ticket-deep: var(--ink); --ticket-ink: var(--ink);
+  --tier-common: #c9bfe0; --tier-rare: #5cc8ff; --tier-epic: #b57bff; --tier-legendary: #ffb02e; --tier-mythic: #ff5f63; --tier-god: #a4ee2c; --tier-secret: #ff7fb6;
+  --scene-a: transparent; --scene-b: transparent;
+  --glass-fill: var(--surface-1); --glass-fill-strong: var(--surface-1); --glass-edge: var(--ink);
+  --nv-card: var(--surface-1); --nv-grad: var(--lime);
+  --overlay-bg: var(--bg-deep); --reel-bg: var(--well);
+  --tg-color: #2b1652;
+
+  /* shape */
+  --ol: 2.5px;                       /* the ink outline */
+  --drop: 0 4px 0 var(--ink);        /* the hard drop of a card or a button */
+  --r-xs: 10px; --r-sm: 13px; --r-md: 17px; --r-lg: 22px; --r-pill: 999px;
+  --card-r: 22px; --ctl-r: 17px;
+  --gutter: 14px;
+  --nav-h: 74px;
+  --dock-h: 0px;                     /* set by <Dock> while it shows */
+  --head-h: 60px;
+
+  /* type & motion */
+  --font-display: 'Dela Gothic One', 'Rubik Variable', system-ui, sans-serif;
+  --font-body: 'Rubik Variable', system-ui, sans-serif;
+  --font-slime: var(--font-display);
+  --squish: cubic-bezier(0.34, 1.7, 0.5, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* an ink contour for big display text on any background */
+  --contour: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1.5px 1.5px var(--ink), -1.5px 1.5px var(--ink), 1.5px -1.5px var(--ink), -1.5px -1.5px var(--ink), 0 4px var(--ink);
+  --contour-sm: 1.5px 0 var(--ink), -1.5px 0 var(--ink), 0 1.5px var(--ink), 0 -1.5px var(--ink), 1px 1px var(--ink), -1px 1px var(--ink), 1px -1px var(--ink), -1px -1px var(--ink), 0 3px var(--ink);
+}
+/* the colour a tier paints its plate with */
+.tier-common { --t: #a99cc9; --t-hi: #d8cff0; --t-lo: #6f6196; }
+.tier-rare { --t: #3fa9f0; --t-hi: #a5e0ff; --t-lo: #1f6fbe; }
+.tier-epic { --t: #9a5bf2; --t-hi: #d6b6ff; --t-lo: #6a2fc4; }
+.tier-legendary { --t: #ffad2b; --t-hi: #ffe08a; --t-lo: #d6720f; }
+.tier-secret { --t: #ff5d9e; --t-hi: #ffb9d6; --t-lo: #c32468; }
+/* the tone of a tile, card or button: data-tone="lime|sun|orange|pink|red|sky|mint|grape|stone" */
+[data-tone='lime'] { --t: var(--lime); --t-hi: var(--lime-hi); --t-lo: var(--lime-lo); }
+[data-tone='sun'] { --t: var(--sun); --t-hi: var(--sun-hi); --t-lo: var(--sun-lo); }
+[data-tone='orange'] { --t: var(--orange); --t-hi: var(--orange-hi); --t-lo: var(--orange-lo); }
+[data-tone='pink'] { --t: var(--pink); --t-hi: var(--pink-hi); --t-lo: var(--pink-lo); }
+[data-tone='red'] { --t: var(--red); --t-hi: var(--red-hi); --t-lo: var(--red-lo); }
+[data-tone='sky'] { --t: var(--sky); --t-hi: var(--sky-hi); --t-lo: var(--sky-lo); }
+[data-tone='mint'] { --t: var(--mint); --t-hi: var(--mint-hi); --t-lo: var(--mint-lo); }
+[data-tone='grape'] { --t: var(--grape); --t-hi: var(--grape-hi); --t-lo: var(--grape-lo); }
+[data-tone='stone'] { --t: var(--stone); --t-hi: var(--stone-hi); --t-lo: var(--stone-lo); }

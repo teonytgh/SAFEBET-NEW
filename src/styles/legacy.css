@@ -1,0 +1,27 @@
+/* Every look before «Goo Park» (2027-01), in one low cascade layer: any un-layered rule of src/styles/goo/* beats it whatever its
+   selector weight. Structure of pages not rebuilt yet still comes from here. Never add new rules to these files. */
+@layer legacy;
+@import './tokens.css' layer(legacy);
+@import './base.css' layer(legacy);
+@import './components.css' layer(legacy);
+@import './pages.css' layer(legacy);
+@import './cases.css' layer(legacy);
+@import './fuse.css' layer(legacy);
+@import './tacos.css' layer(legacy);
+@import './road.css' layer(legacy);
+@import './mines.css' layer(legacy);
+@import './events.css' layer(legacy);
+@import './giveaways.css' layer(legacy);
+@import './growth.css' layer(legacy);
+@import './meowl.css' layer(legacy);
+@import './streamer.css' layer(legacy);
+@import './desktop.css' layer(legacy);
+@import './mutations.css' layer(legacy);
+@import './home2.css' layer(legacy);
+@import './mail.css' layer(legacy);
+@import './ui-blocks.css' layer(legacy);
+@import './ui.css' layer(legacy);
+@import './glass.css' layer(legacy);
+@import './winter.css' layer(legacy);
+@import './motion3.css' layer(legacy);
+@import './slime.css' layer(legacy);
