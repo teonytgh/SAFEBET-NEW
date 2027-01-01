@@ -1170,6 +1170,7 @@ const ACTION: Record<string, string> = {
   title_revoke: 'отобрал титул',
   case_create: 'создал кейс',
   case_update: 'изменил кейс',
+  case_limit: 'изменил лимит кейса',
   case_delete: 'удалил кейс',
   withdraw_done: 'выполнил вывод',
   withdraw_reject: 'отклонил вывод',
@@ -1199,6 +1200,8 @@ function summary(details: unknown): string {
   const parts = ['amount', 'count', 'code', 'name', 'id', 'price', 'platform', 'reason', 'rate']
     .filter((k) => d[k] !== undefined && d[k] !== null && d[k] !== '')
     .map((k) => String(d[k]));
+  // A case's limit: «осталось 40 из 100 (было 3 из 60)».
+  if ('left' in d && 'total' in d) parts.push(d.total === null ? 'без лимита' : `осталось ${d.left} из ${d.total}`, ...(d.was ? [`было ${d.was}`] : []));
   return parts.join(' · ');
 }
 
