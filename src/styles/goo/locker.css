@@ -47,3 +47,4 @@ span.niche { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .niche__tick { animation: none; } .niche__art img { transition: none; } }
 [data-lite] .niche__tick { animation: none; }
 .locker__void { margin: 0; padding: 26px 14px; font-size: 14px; text-align: center; color: var(--text-2); }
+.locker > .locker__in:last-child { margin-bottom: 15px; }

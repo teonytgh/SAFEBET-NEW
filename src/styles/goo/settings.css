@@ -77,3 +77,6 @@
 .fcheck input { width: 72px; flex: none; }
 .fpast { display: grid; gap: 8px; }
 .froll { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+/* .g-tag resets --t to grape, so the tone is said again here */
+.srow .g-tag[data-tone='red'] { --t: var(--red); }
+.fhead .g-tag[data-tone='lime'] { --t: var(--lime); }

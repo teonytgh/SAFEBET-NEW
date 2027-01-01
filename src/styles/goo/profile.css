@@ -97,6 +97,6 @@ button.prf-row { cursor: pointer; }
 :root[data-layout='pc'] .prf__col--main { grid-area: 1 / 2 / 3 / 3; }
 :root[data-layout='pc'] .prf__col--side { grid-area: 2 / 1 / 4 / 2; }
 :root[data-layout='pc'] .prf__col--log { grid-area: 3 / 2; }
-:root[data-layout='pc'] .prf-brag { grid-template-columns: 260px minmax(0, 1fr); }
+:root[data-layout='pc'] .prf-brag { grid-template-columns: 250px minmax(0, 1fr); gap: 20px; }
 :root[data-layout='pc'] .sticks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .prf-filters[hidden] { display: none; }

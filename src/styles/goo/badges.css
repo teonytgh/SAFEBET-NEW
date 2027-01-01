@@ -33,3 +33,4 @@
 .coupon__prizes img:last-child { transform: rotate(8deg); }
 .coupon__text { margin: 0; font: 700 14.5px/1.35 var(--font-body); text-align: center; color: var(--ink); }
 .coupon .pf__hint.is-bad { padding: 7px 10px; color: var(--ink); background: var(--red); border: 2px solid var(--ink); border-radius: 11px; }
+@media (max-width: 350px) { .pcode--inline { grid-template-columns: minmax(0, 1fr); } }

@@ -1,4 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../api/client';
 import { useCatalog, useMe } from '../api/queries';
+import type { WinterState } from '../../shared/winter';
 import { FIRST_DEPOSIT_MAX, FIRST_DEPOSIT_MIN, FIRST_DEPOSIT_PERCENT, firstDepositBonus } from '../../shared/firstDeposit';
 import { useBlackFriday } from '../lib/winter';
 import { Glyph } from './Glyph';
@@ -115,7 +118,9 @@ function FirstDepositBanner() {
 /** Black Friday is on: the percent comes on the first deposit of the Friday. */
 function FridayBanner() {
   const { friday } = useDepositExtras();
-  if (!friday || friday.depositPercent <= 0) return null;
+  // Once per Friday: whoever has had it today isn't promised it again (the same query as the «Новый год» page).
+  const w = useQuery({ queryKey: ['winter'], queryFn: () => api<WinterState>('/api/winter'), staleTime: 15_000, enabled: !!friday });
+  if (!friday || friday.depositPercent <= 0 || !w.data || w.data.bf.depositUsed) return null;
   return (
     <div className="fdep fdep--friday" role="note">
       <span className="fdep__burst" aria-hidden="true">

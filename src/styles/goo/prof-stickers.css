@@ -1,7 +1,7 @@
 /* The stat stickers and the instant photo of the best drop. */
 .sticks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 6px; align-content: center; min-width: 0; }
 .stick { display: grid; justify-items: center; gap: 3px; min-width: 0; }
-.stick__cut { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; width: 86px; height: 86px; color: var(--ink); transform: rotate(var(--tilt, 0deg)); }
+.stick__cut { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; width: min(86px, 100%); aspect-ratio: 1; color: var(--ink); transform: rotate(var(--tilt, 0deg)); }
 .stick__cut svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stick__cut img { position: relative; width: 29px; height: 29px; }
 .stick b { position: relative; font: 400 17px/1 var(--font-display); font-variant-numeric: tabular-nums; }
