@@ -1,0 +1,18 @@
+/* The newcomer's trail: a green strip of the park's map with three stops on one path, the current stop's sign under it. */
+.trail { position: relative; padding: 12px 12px 14px; background: radial-gradient(rgb(28 13 49 / 0.1) 22%, transparent 24%) 0 0 / 13px 13px, #57b91c; border: var(--ol) solid var(--ink); border-radius: 22px; box-shadow: inset 0 3px 0 var(--lime-hi), var(--drop); }
+.trail__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.trail__head h2 { font-size: 18px; line-height: 1.15; text-shadow: var(--contour-sm); }
+.trail__map { display: grid; grid-template-columns: repeat(3, 1fr); height: 92px; margin: 4px auto 0; padding: 0; max-width: 420px; list-style: none; background: url('/goo/rewards/trail.svg') center / 100% 100% no-repeat; }
+.trail__stop { position: relative; display: grid; place-items: center; }
+.trail__stop:nth-child(1) { transform: translate(-16px, 4px); }
+.trail__stop:nth-child(2) { transform: translateY(-4px); }
+.trail__stop:nth-child(3) { transform: translate(14px, 2px); }
+.trail__flag { position: relative; display: grid; place-items: center; width: 54px; height: 54px; background: var(--stone); border: var(--ol) solid var(--ink); border-radius: 50%; box-shadow: inset 0 3px 0 #fff, inset 0 -5px 0 var(--stone-lo), 0 3px 0 var(--ink); }
+.trail__stop.is-now .trail__flag { width: 62px; height: 62px; background: var(--sun); box-shadow: inset 0 3px 0 var(--sun-hi), inset 0 -5px 0 var(--sun-lo), 0 3px 0 var(--ink); }
+.trail__stop.is-done .trail__flag { background: var(--lime); box-shadow: inset 0 3px 0 var(--lime-hi), inset 0 -5px 0 var(--lime-lo), 0 3px 0 var(--ink); }
+.trail__flag i { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; width: 24px; height: 24px; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 50%; }
+.trail__now { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 11px; color: var(--ink); background: #fff7e0; border: var(--ol) solid var(--ink); border-radius: 15px; }
+.trail__now::before { content: ''; position: absolute; top: -10px; left: calc(16.6% + var(--at) * 33.3% - 9px); width: 15px; height: 15px; background: inherit; border: solid var(--ink); border-width: 2.5px 0 0 2.5px; transform: rotate(45deg); }
+.trail__now > span { flex: 1; min-width: 0; }
+.trail__now b { display: block; font-size: 15px; line-height: 1.2; }
+.trail__now small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.3; color: #53406f; }
