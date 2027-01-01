@@ -145,8 +145,6 @@
 @media (prefers-reduced-motion: reduce) { .lobby__hop, .lobby__scene > .krash, .yell, .callup, .snapc, .snapc__list li { animation: none; } }
 [data-lite] :is(.lobby__hop, .lobby__scene > .krash, .yell, .callup, .snapc, .snapc__list li) { animation: none; }
 
-/* 360 px phones: a five-digit balance pushed the header's menu button 11 px past the edge (belongs to shell.css) */
-@media (max-width: 380px) { .topbar__inner { gap: 6px; padding-left: 8px; padding-right: 8px; } .glogo { gap: 4px; } .glogo .krash { width: 38px; } .glogo__word { font-size: 12.5px; } .glogo__word b { font-size: 16.5px; } }
 .lobby__nw { white-space: nowrap; }
 :root[data-layout='pc'] .lobby { justify-content: center; gap: 20px; }
 :root[data-layout='pc'] :is(.lobby__scene, .lobby__act) { margin-top: 0; }

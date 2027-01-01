@@ -16,7 +16,9 @@
 .gcash.is-demo .gcash__sum { color: var(--mint); }
 .gsnow { display: flex; align-items: center; gap: 3px; flex: none; height: 44px; padding: 0 8px 0 5px; font: 800 14px/1 var(--font-body); color: var(--sky-hi); text-decoration: none; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 15px; }
 .wallet-switch { flex: none; }
-@media (max-width: 399px) { .gsnow { display: none; } .gcash__cta { display: none; } }
+@media (max-width: 429px) { .gsnow { display: none; } }
+@media (max-width: 519px) { .gcash__cta { display: none; } }
+@media (max-width: 380px) { .topbar__inner { gap: 6px; padding-left: 8px; padding-right: 8px; } .glogo { gap: 4px; } .glogo .krash { width: 38px; } .glogo__word { font-size: 12.5px; } .glogo__word b { font-size: 16.5px; } }
 @media (max-width: 350px) { .glogo__word { display: none; } }
 .topbar__notice { display: block; padding: 7px 14px; font-size: 13px; font-weight: 700; text-align: center; color: var(--ink); background: var(--sun); }
 
