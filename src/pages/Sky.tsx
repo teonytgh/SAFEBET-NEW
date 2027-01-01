@@ -2,6 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
+import { Glyph } from '../components/Glyph';
+import { Dock } from '../components/goo/Dock';
+import { GameHead } from '../components/goo/G2Bits';
+import '../styles/goo/sky.css';
 import { ApiError, api, errorMessage } from '../api/client';
 import { queryClient, useCatalog, useMe, type Me } from '../api/queries';
 import { SKY_COIN_VALUE, SKY_EGG_VALUE, SKY_FIGHT_MS, SKY_HIT, SKY_HP, skyFight, type SkyRun } from '../../shared/sky';
@@ -100,81 +104,88 @@ function SkyLobby({ run, state, busy, onTakeOff }: { run: SkyRun | null; state: 
   }, []);
   const mine = state?.me;
   return (
-    <div className="sky-page">
-      <section className={cx('sky-hero', !run && 'is-closed')}>
-        <div className="sky-hero__sky" aria-hidden="true">
-          <span className="sky-hero__cloud sky-hero__cloud--a" />
-          <span className="sky-hero__cloud sky-hero__cloud--b" />
-          <img className="sky-hero__meowl" src="/sky/meowl-broom.webp" alt="" />
-        </div>
-        <div className="sky-hero__body">
-          <p className="sky-hero__kicker">{run ? <span className="sky-live">LIVE</span> : 'Ивент'}</p>
-          <h1 className="sky-hero__title">Небо Meowl</h1>
-          {run ? (
-            <p className="sky-hero__time">
-              <Icon name="clock" size={16} /> ещё {clock(run.endsAt - now)}
-            </p>
-          ) : (
-            <p className="sky-hero__text">Сейчас небо закрыто. Полёт запускает админ — следи за новостями в канале и в боте.</p>
+    <section className="g2-game sky-page" aria-labelledby="sky-title">
+      <GameHead
+        id="sky-title"
+        title="Небо Meowl"
+        how="Как летать"
+        steps={[
+          { icon: 'world', title: 'Веди пальцем', text: 'Джойстик появляется там, где коснулся экрана. На ПК — WASD, стрелки или зажатая мышь.' },
+          { icon: 'cash', title: 'Собирай монеты', text: 'Они общие: кто первый долетел, тот и забрал. Фонд полёта один на всех, кончился — монеты больше не платят.' },
+          { icon: 'battle', title: 'Бой каждые 3 минуты', text: `${SKY_FIGHT_MS / 1000} секунд все против всех: ${SKY_HP} HP, удар мечом снимает ${SKY_HIT}. Сбили — ждёшь конца боя, монеты не теряются.` },
+          { icon: 'star', title: 'Лови яйца', text: 'На карте их почти не найти, но админ может уронить яйцо рядом с игроками. Стрелка покажет путь.' },
+        ]}
+        note={run?.needDeposit ? 'Летают игроки с пополнением.' : undefined}
+      >
+        {run && <span className="sky-live">в эфире</span>}
+      </GameHead>
+
+      <div className={cx('sky-hero', !run && 'is-closed')}>
+        <svg className="sky-hero__back" viewBox="0 0 362 230" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+          <rect width="362" height="230" fill="#5cc8ff" />
+          <path d="M0 0 H362 V60 Q180 110 0 60 Z" fill="#2a8fd8" />
+          <circle cx="300" cy="50" r="27" fill="#ffd23f" stroke="#1c0d31" strokeWidth="5" />
+          <g fill="#fff" stroke="#1c0d31" strokeWidth="5" strokeLinejoin="round">
+            <path d="M-20 196 Q-10 158 30 166 Q44 138 78 152 Q108 140 118 170 Q150 168 150 198 Q150 240 60 240 H-20 Z" />
+            <path d="M212 210 Q214 176 246 180 Q262 148 298 164 Q330 152 342 180 Q380 180 378 214 L378 244 H220 Z" />
+            <path d="M18 62 q4 -16 20 -12 q10 -14 24 -2 q16 -2 16 13 q-2 9 -14 9 H30 q-12 0 -12 -8 Z" />
+          </g>
+          <path d="M-10 212 Q40 190 90 206 M230 218 Q290 196 352 212" stroke="#cfd9f2" strokeWidth="7" strokeLinecap="round" fill="none" />
+        </svg>
+        <img className="sky-hero__meowl" src="/sky/meowl-broom.webp" alt="" />
+        <p className="sky-hero__plate">{run ? <>Полёт идёт ещё <b>{clock(run.endsAt - now)}</b></> : <b>Небо пока закрыто</b>}</p>
+      </div>
+
+      <div className="g2-side">
+        {!run && <p className="sky-note">Полёт запускает админ. Следи за новостями в канале и в боте: дверь открывается для всех сразу.</p>}
+        <div className="sky-facts">
+          <div className="sky-fact" data-tone="sun">
+            <Coin size={34} />
+            <b>{String(SKY_COIN_VALUE).replace('.', ',')}</b>
+            <span>за монету</span>
+          </div>
+          <div className="sky-fact" data-tone="pink">
+            <img src="/sky/egg.webp" alt="" />
+            <b>{SKY_EGG_VALUE}</b>
+            <span>за редкое яйцо</span>
+          </div>
+          {run && (
+            <div className="sky-fact" data-tone="lime">
+              <Glyph name="bag" size={36} />
+              <b>{formatCoins(run.max)}</b>
+              <span>потолок на игрока</span>
+            </div>
+          )}
+          {run?.pool != null && (
+            <div className="sky-fact" data-tone="grape">
+              <Glyph name="cash" size={36} />
+              <b>{formatCoins(state?.poolLeft ?? run.pool)}</b>
+              <span>осталось в фонде</span>
+            </div>
           )}
         </div>
-      </section>
-
-      <div className="sky-facts">
-        <div className="sky-fact">
-          <Coin size={22} />
-          <b>{String(SKY_COIN_VALUE).replace('.', ',')} B</b>
-          <span>за монету</span>
-        </div>
-        <div className="sky-fact">
-          <span className="sky-fact__cap">{run ? formatCoins(run.max) : '—'} B</span>
-          <span>максимум на игрока</span>
-        </div>
-        {run?.pool != null && (
-          <div className="sky-fact">
-            <span className="sky-fact__cap">{state?.poolLeft != null ? formatCoins(state.poolLeft) : formatCoins(run.pool)} B</span>
-            <span>осталось в фонде на всех</span>
-          </div>
+        {run && mine && (
+          <p className="sky-note">
+            В этом полёте ты собрал {formatCoins(mine.coins)} из {formatCoins(run.max)} B{mine.eggs ? ` и яйца на ${formatCoins(mine.eggs)} B` : ''}.
+          </p>
         )}
-        <div className="sky-fact sky-fact--egg">
-          <img src="/sky/egg.webp" alt="" />
-          <b>{SKY_EGG_VALUE} B</b>
-          <span>яйцо — почти не найти</span>
-        </div>
+        {run && state?.block && <p className="sky-note is-block">{state.block}</p>}
       </div>
 
-      <div className="panel sky-rules">
-        <h2 className="panel__title">Как играть</h2>
-        <ul>
-          <li>Лети на Meowl над бесконечной картой: на телефоне — джойстик там, где коснулся экрана, на ПК — WASD, стрелки или зажатая мышь.</li>
-          <li>Монеты разбросаны по одной и общие: кто первый долетел — тот и забрал. Фонд полёта один на всех — кончился, и монеты больше не платят.</li>
-          <li>Каждые 3 минуты — бой на 30 секунд: все против всех, 100 HP, удар мечом снимает {SKY_HIT}. Сбили — падаешь до конца боя. Монеты в бою не теряются.</li>
-          <li>Яйцо на карте найти почти нереально, а админ может уронить яйцо рядом с игроками — успей подобрать первым.</li>
-          <li>Все игроки летают в одном небе — их Meowl видно с именами, а на радаре — ближайшие монеты и яйца.</li>
-          {run?.needDeposit && <li>Летают игроки с пополнением.</li>}
-        </ul>
-      </div>
-
-      {run && mine && (
-        <p className="sky-mine">
-          В этом полёте ты собрал {formatCoins(mine.coins)} из {formatCoins(run.max)} B{mine.eggs ? ` и яйца на ${formatCoins(mine.eggs)} B` : ''}.
-        </p>
-      )}
-
-      {run &&
-        (state?.block ? (
-          <div className="sky-block">
-            <p>{state.block}</p>
-            <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
-              <Icon name="plus" size={18} /> Пополнить
+      {run && (
+        <Dock>
+          {state?.block ? (
+            <button type="button" className="btn btn--gold btn--lg" onClick={() => openSheet('deposit')}>
+              <Glyph name="plus" size={24} /> Пополнить
             </button>
-          </div>
-        ) : (
-          <button type="button" className="btn btn--primary btn--lg btn--block sky-takeoff" disabled={busy || !state} onClick={onTakeOff}>
-            🪽 {mine ? 'Продолжить полёт' : 'Взлететь'}
-          </button>
-        ))}
-    </div>
+          ) : (
+            <button type="button" className="btn btn--primary btn--lg" disabled={busy || !state} onClick={onTakeOff}>
+              {mine ? 'Продолжить полёт' : 'Взлететь'}
+            </button>
+          )}
+        </Dock>
+      )}
+    </section>
   );
 }
 
@@ -299,7 +310,7 @@ function SkyFlight({ join, onExit }: { join: JoinView; onExit: () => void }) {
         fightNow(f.on);
         sfx.horn();
         haptic(f.on ? 'error' : 'success');
-        setFightBanner({ id: Date.now(), text: f.on ? `⚔️ БОЙ! ${SKY_FIGHT_MS / 1000} секунд — все против всех` : 'Бой окончен — все снова в небе' });
+        setFightBanner({ id: Date.now(), text: f.on ? `БОЙ! ${SKY_FIGHT_MS / 1000} секунд — все против всех` : 'Бой окончен — все снова в небе' });
       },
       swing: (id) => {
         if (id === meId) return;
@@ -466,13 +477,13 @@ function SkyFlight({ join, onExit }: { join: JoinView; onExit: () => void }) {
           <Icon name="close" size={20} />
         </button>
         <span className={cx('sky-hud__chip', left < 60_000 && 'is-hot')}>
-          <Icon name="clock" size={15} /> {clock(left)}
+          <Glyph name="clock" size={20} /> {clock(left)}
         </span>
         <span className="sky-hud__chip" title={connected ? 'В небе' : 'Связь с небом восстанавливается'}>
-          <Icon name="users" size={15} /> {connected ? online : '…'}
+          <Glyph name="friends" size={20} /> {connected ? online : '…'}
         </span>
         <span className={cx('sky-hud__chip sky-hud__fight', fightOn && 'is-on')} title="Бой на мечах каждые 3 минуты">
-          ⚔️ {fightOn ? `бой ${clock(fight.until - (now + skew))}` : `бой через ${clock(fight.next - (now + skew))}`}
+          <Glyph name="battle" size={20} /> {fightOn ? `бой ${clock(fight.until - (now + skew))}` : `бой через ${clock(fight.next - (now + skew))}`}
         </span>
       </div>
       {fightOn && (
@@ -500,7 +511,7 @@ function SkyFlight({ join, onExit }: { join: JoinView; onExit: () => void }) {
           <b>
             {formatCoins(coins)} / {formatCoins(run.max)} B
           </b>
-          {eggs > 0 && <span className="sky-loot__eggs">+ 🥚 {formatCoins(eggs)} B</span>}
+          {eggs > 0 && <span className="sky-loot__eggs">+ <img src="/sky/egg.webp" alt="яйца" /> {formatCoins(eggs)} B</span>}
         </span>
         {pool !== null && <span className="sky-loot__pool">фонд на всех: {formatCoins(pool)} B</span>}
         <span className="sky-loot__bar">

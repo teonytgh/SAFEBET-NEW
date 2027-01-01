@@ -9,17 +9,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, errorMessage } from '../api/client';
 import { act, setMe, useCatalog, useMe } from '../api/queries';
 import { Coin } from '../components/Coin';
-import { Icon } from '../components/Icon';
+import { Glyph } from '../components/Glyph';
+import { Dock } from '../components/goo/Dock';
+import { GameHead } from '../components/goo/G2Bits';
+import { Krash } from '../components/goo/Krash';
 import { InventoryPicker } from '../components/InventoryPicker';
 import { Sheet } from '../components/Sheet';
 import { RITUAL_MAX_MULT, type RitualView } from '../../shared/ritual';
-import { cx, formatCoins, formatCountdown } from '../lib/format';
+import { cx, formatCoins, formatCountdown, plural } from '../lib/format';
 import { navigate } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { Countdown, useReached } from '../lib/useNow';
 import { toast } from '../store/toast';
 import '../styles/ritual.css';
+import '../styles/goo/ritual.css';
 
 type OfferResult = { accepted: false; fails: number } | { accepted: true; done: boolean; slots?: number; luckUntil?: number | null; trialId: number | null };
 
@@ -106,7 +110,7 @@ export function Ritual() {
   ) : (
     <>
       Круг пуст
-      <b>{cfg.slots} игрока</b>
+      <b>нужно {cfg.slots}</b>
     </>
   );
 
@@ -117,15 +121,23 @@ export function Ritual() {
   };
 
   return (
-    <div className="page ritual">
-      <header className="ritual__head">
-        <h1>Ритуал</h1>
-        <p>
-          Мультиплеер. {cfg.slots} игрока кладут в круг одного и того же <b>секретного брейнрота</b>. Когда круг закрыт, брейнроты сгорают, а вы попадаете в{' '}
-          <b>Испытание</b>: каждый лутает по цене своего брейнрота — окуп до <b>x{RITUAL_MAX_MULT}</b>.
-          {cfg.luckMin > 0 && <> Всем игрокам — x2 удача в кейсах на {cfg.luckMin} мин.</>}
-        </p>
-      </header>
+    <section className="g2-game rit" aria-labelledby="rit-title">
+      <GameHead
+        id="rit-title"
+        title="Ритуал"
+        how="Как провести ритуал"
+        steps={[
+          { icon: 'search', title: 'Разгадай секрет', text: 'Подсказки ведут к одному брейнроту. Подходит любая его мутация.' },
+          { icon: 'mask', title: 'Положи его в круг', text: 'Не тот — круг отвергнет, а всем откроется больше подсказок. Пока круг не закрыт, брейнрот у тебя.' },
+          { icon: 'friends', title: 'Соберите круг', text: `Нужно ${cfg.slots} ${plural(cfg.slots, 'разный игрок', 'разных игрока', 'разных игроков')} за ${cfg.windowMin} мин. Зови друзей с таким же брейнротом.` },
+          { icon: 'chest', title: 'Испытание', text: `Круг закрылся — брейнроты сгорают, а вы бежите к сундукам. Каждый лутает по цене своего брейнрота, до x${RITUAL_MAX_MULT}.` },
+        ]}
+        note={cfg.luckMin > 0 ? <>После ритуала у всех игроков x2 удача в кейсах на {cfg.luckMin} мин.</> : undefined}
+      />
+      <div className="rit-main">
+      <p className="rit-lead">
+        Один <b>секретный брейнрот</b>, {cfg.slots} {plural(cfg.slots, 'игрок', 'игрока', 'игроков')}, один круг. Закроете его вместе — откроется <b>Испытание</b> с лутом.
+      </p>
 
       <section className={cx('rcircle', sleeping && 'is-sleeping', slots.length > 0 && 'is-live')} key={shake} data-shake={shake > 0 || undefined}>
         <svg className="rcircle__runes" viewBox="0 0 200 200" aria-hidden="true">
@@ -154,19 +166,18 @@ export function Ritual() {
             </div>
           );
         })}
-        <div className="rcircle__core">{status}</div>
+        <div className="rcircle__core">
+          <Krash pose="face" mood={sleeping ? 'sleep' : slots.length ? 'wow' : 'sly'} />
+          {status}
+        </div>
       </section>
+      </div>
 
-      <button type="button" className="btn btn--primary btn--block ritual__go" disabled={busy || sleeping || mine || !r.enabled || !!me.user.frozen} onClick={() => setPicker(true)}>
-        {sleeping ? 'Круг набирается сил' : mine ? 'Ты в круге — ждём остальных' : !r.enabled ? 'Круг закрыт' : 'Положить брейнрота в круг'}
-      </button>
-      <button type="button" className="btn btn--ghost btn--block" onClick={() => setDrops(true)}>
-        Что может выпасть
-      </button>
+      <div className="g2-side">
 
       <section className="rcard">
         <h2>
-          <Icon name="sparkle" size={16} /> Подсказки к секрету
+          <Glyph name="search" size={26} /> Подсказки к секрету
         </h2>
         <ul className="rhints">
           {r.hints.map((h) => (
@@ -182,7 +193,7 @@ export function Ritual() {
       {r.last && (
         <section className="rcard rlast">
           <h2>
-            <Icon name="trophy" size={16} /> Последний ритуал
+            <Glyph name="trophy" size={26} /> Последний ритуал
           </h2>
           <div className="rlast__row">
             {catalog.byId.get(r.last.brainrotId) && <img src={catalog.byId.get(r.last.brainrotId)!.image} alt="" />}
@@ -195,19 +206,16 @@ export function Ritual() {
         </section>
       )}
 
-      <section className="rcard">
-        <h2>
-          <Icon name="help" size={16} /> Как провести ритуал
-        </h2>
-        <ol className="rsteps">
-          <li>Читай подсказки — они про секретного брейнрота (подходит любая его мутация).</li>
-          <li>«Положить брейнрота в круг» и выбери его. Не тот — круг отвергнет, а всем откроется больше подсказок. Пока круг не закрыт, брейнрот у тебя.</li>
-          <li>
-            Нужно {cfg.slots} разных игрока за {cfg.windowMin} мин — зови друзей с таким же брейнротом.
-          </li>
-          <li>Круг закрылся — брейнроты сгорают, вы в Испытании: бегите к сундукам и смотрите, что выпало (до x{RITUAL_MAX_MULT} от своего брейнрота).</li>
-        </ol>
-      </section>
+      <button type="button" className="btn btn--block" onClick={() => setDrops(true)}>
+        <Glyph name="chest" size={26} /> Что может выпасть
+      </button>
+      </div>
+
+      <Dock>
+        <button type="button" className="btn btn--primary btn--lg" disabled={busy || sleeping || mine || !r.enabled || !!me.user.frozen} onClick={() => setPicker(true)}>
+          {sleeping ? 'Круг набирается сил' : mine ? 'Ты в круге — ждём остальных' : !r.enabled ? 'Круг закрыт' : me.user.frozen ? 'Аккаунт заморожен' : 'Положить в круг'}
+        </button>
+      </Dock>
 
       <InventoryPicker open={picker} onClose={() => setPicker(false)} onPick={(item) => void offer(item.id)} />
 
@@ -228,6 +236,6 @@ export function Ritual() {
           </div>
         </div>
       </Sheet>
-    </div>
+    </section>
   );
 }

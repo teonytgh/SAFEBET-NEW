@@ -12,6 +12,7 @@ import { cx } from '../../lib/format';
 import { sfx } from '../../lib/sound';
 import { haptic } from '../../lib/telegram';
 import '../../styles/ritual.css';
+import '../../styles/goo/ritual.css';
 
 function seen(key: string): number {
   try {

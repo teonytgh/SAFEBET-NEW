@@ -1,0 +1,63 @@
+/* «Игра Кальмара» in the «Goo Park» language: panels, HUD and buttons (the scenes stay in src/styles/squid.css, legacy layer). */
+.squid-page { gap: 14px; }
+.squid-hero { min-height: 188px; background: var(--pink); border: 3px solid var(--ink); border-radius: 24px; box-shadow: inset 0 4px 0 var(--pink-hi), inset 0 -7px 0 var(--pink-lo), var(--drop); overflow: visible; }
+.squid-hero::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 4deg at 22% 46%, rgb(255 255 255 / 0.17) 0 10deg, transparent 10deg 20deg); border-radius: 20px; }
+.squid-hero::after { content: none; }
+.squid-hero__watcher { filter: none; }
+.squid-hero__kicker { display: none; }
+.squid-hero__title { font: 400 clamp(23px, 6.8vw, 32px)/1.08 var(--font-display); text-transform: none; letter-spacing: 0; color: #fff; text-shadow: var(--contour); }
+.squid-hero__text { font: 700 15px/1.35 var(--font-body); color: var(--ink); }
+.squid-page .panel, .squid-block { background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.14), var(--drop); }
+.squid-page .panel__title { font: 400 18px/1.2 var(--font-display); text-transform: none; }
+.squid-page .panel p { font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.squid-stages { gap: 13px; }
+.squid-stage-card { --t: var(--lime); --t-hi: var(--lime-hi); --t-lo: var(--lime-lo); padding: 12px 15px 17px; color: var(--ink); background: var(--t); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -5px 0 var(--t-lo), var(--drop); }
+.squid-stage-card.is-night { --t: var(--red); --t-hi: var(--red-hi); --t-lo: var(--red-lo); background: var(--t); }
+.squid-stage-card.is-cookie { --t: var(--sun); --t-hi: var(--sun-hi); --t-lo: var(--sun-lo); background: var(--t); }
+.squid-stage-card.is-bridge { --t: var(--sky); --t-hi: var(--sky-hi); --t-lo: var(--sky-lo); background: var(--t); }
+.squid-stage-card.is-light { background: var(--t); }
+.squid-stage-card b { font: 400 17px/1.2 var(--font-display); color: var(--ink); text-transform: none; }
+.squid-stage-card p { font: 600 14.5px/1.4 var(--font-body); color: var(--ink); }
+.squid-prizes li { min-height: 50px; font-size: 15px; background: var(--surface-2); border: 2px solid var(--ink); border-radius: 15px; }
+.squid-prizes li.is-first { background: var(--surface-3); box-shadow: none; }
+.squid-prizes li b { color: var(--sun); }
+.squid-prizes__place { color: var(--ink); background: var(--sun); border: 2px solid var(--ink); }
+.squid-block p { font-size: 15px; }
+.squid-block small { font-size: 13.5px; color: var(--text-2); }
+
+.squid-top { padding: 9px 12px 11px; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.18), 0 3px 0 var(--ink); backdrop-filter: none; }
+.squid-top { gap: 8px; }
+.squid-top__title { white-space: normal; overflow: visible; font: 400 clamp(13.5px, 4vw, 17px)/1.15 var(--font-display); text-transform: none; }
+.squid-top__time { white-space: nowrap; font: 800 16px/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--sun); }
+.squid-top__time.is-hot { color: var(--red-hi); }
+.squid-top__alive { font: 800 14.5px/1 var(--font-body); }
+.squid-note { font: 700 15px/1.35 var(--font-body); color: #fff; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 15px; }
+.squid-note.is-out { color: var(--ink); background: var(--red); }
+.squid-hint, .squid-wait { font-size: 14.5px; line-height: 1.4; color: var(--text-2); }
+.squid-feed li { font-size: 13.5px; color: var(--text-2); }
+.squid-lobby__count b { font: 400 46px/1 var(--font-display); color: var(--sun); text-shadow: var(--contour); }
+.squid-chip { font: 700 14px/1 var(--font-body); background: var(--surface-2); border: 2px solid var(--ink); border-radius: 11px; }
+.squid-chip.is-me { color: var(--ink); background: var(--lime); }
+.squid-break { background: var(--surface-1); border: 3px solid var(--ink); border-radius: 24px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.16), var(--drop); }
+.squid-break h2 { font: 400 25px/1.1 var(--font-display); }
+.squid-break__go { font-family: var(--font-display); font-weight: 400; color: var(--sun); text-shadow: var(--contour); }
+.squid-light__sign { font: 400 21px/1.1 var(--font-display); color: var(--ink); background: var(--lime); border: 3px solid var(--ink); border-radius: 17px; box-shadow: inset 0 3px 0 var(--lime-hi), inset 0 -5px 0 var(--lime-lo), 0 3px 0 var(--ink); text-shadow: none; }
+.squid-light__sign small { font: 700 13.5px/1.2 var(--font-body); color: var(--ink); opacity: 1; }
+.squid-light.is-red .squid-light__sign { color: var(--ink); background: var(--red); box-shadow: inset 0 3px 0 var(--red-hi), inset 0 -5px 0 var(--red-lo), 0 3px 0 var(--ink); }
+.squid-field, .squid-night__canvas, .squid-cookie__canvas { border: 3px solid var(--ink); border-radius: 22px; box-shadow: var(--drop); }
+.squid-run { min-height: 76px; font: 400 21px/1 var(--font-display); text-transform: none; color: var(--ink); background: var(--lime); border: 3px solid var(--ink); border-radius: 22px; box-shadow: inset 0 4px 0 var(--lime-hi), inset 0 -7px 0 var(--lime-lo), var(--drop); }
+.squid-run.is-on { transform: translateY(4px); box-shadow: inset 0 4px 0 var(--lime-hi), inset 0 -4px 0 var(--lime-lo); }
+.squid-light.is-red .squid-run.is-on { background: var(--red); box-shadow: inset 0 4px 0 var(--red-hi), inset 0 -4px 0 var(--red-lo); }
+.squid-progress { height: 16px; background: var(--well); border: 2px solid var(--ink); }
+.squid-progress span { background: var(--lime); box-shadow: inset 0 3px 0 var(--lime-hi); }
+.squid-hit { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 400 17px/1 var(--font-display); color: var(--ink); background: var(--red); border: 3px solid var(--ink); box-shadow: inset 0 4px 0 var(--red-hi), inset 0 -7px 0 var(--red-lo), var(--drop); }
+.squid-stick { background: rgb(28 13 49 / 0.62); border: 4px solid #b193ee; }
+.squid-stick__knob { background: var(--lime); border: 3px solid var(--ink); box-shadow: inset 0 4px 0 var(--lime-hi), inset 0 -6px 0 var(--lime-lo); }
+.squid-done { background: var(--surface-1); border: 3px solid var(--ink); border-radius: 24px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.16), var(--drop); }
+.squid-done h2 { font: 400 23px/1.15 var(--font-display); }
+.squid-done__places li { font-size: 15px; background: var(--surface-2); border: 2px solid var(--ink); border-radius: 14px; }
+.squid-done__places li.is-me { color: var(--ink); background: var(--lime); }
+.squid-lobby { background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.14), var(--drop); }
+/* The field gives way to the button, the bars and the events row. */
+.squid-field { height: clamp(210px, calc(100svh - var(--head-h, 60px) - var(--nav-h) - var(--hud-h, 0px) - 288px), 520px); aspect-ratio: auto; }
+@media (max-width: 560px) { .squid-stages { grid-template-columns: 1fr; } }
