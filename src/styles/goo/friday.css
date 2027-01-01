@@ -12,7 +12,7 @@
 .fri__gives b { display: grid; place-items: center; height: 34px; font: 400 23px/1 var(--font-display); color: #fff; text-shadow: none; }
 .fri__gives img { width: 44px; height: 40px; object-fit: contain; }
 .fri__gives span { font-size: 12.5px; line-height: 1.25; color: var(--text-2); }
-.fri__gives .coin { vertical-align: -2px; }
+.fri__gives .coin { display: inline-block; vertical-align: -2px; }
 .fri__gives em { display: block; font-style: normal; font-weight: 700; color: var(--lime); }
 .fri__go { display: flex; gap: 8px; margin-top: 8px; }
 .fri__go .btn { flex: 1 1 auto; padding-inline: 10px; }

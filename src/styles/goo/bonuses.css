@@ -92,15 +92,15 @@
 .bon-signs { position: relative; display: grid; gap: 9px; padding: 8px 0 26px; }
 .bon-signs::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 17px; margin-left: -9px; background: linear-gradient(90deg, #eeb071 0 30%, #c9813f 30% 66%, #8c4f22 66%); border: var(--ol) solid var(--ink); border-radius: 9px 9px 0 0; }
 .bon-signs::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 120px; height: 27px; margin-left: -60px; background: #6fc81b; border: var(--ol) solid var(--ink); border-bottom: 0; border-radius: 60px 60px 0 0 / 27px 27px 0 0; box-shadow: inset 0 4px 0 var(--lime); }
-.sign { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; width: calc(100% - 22px); min-height: 70px; padding: 6px 46px 10px 14px; color: var(--ink); text-decoration: none; transition: transform 0.16s var(--squish); }
+.sign { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; width: calc(100% - 22px); min-height: 74px; padding: 5px 46px 15px 14px; color: var(--ink); text-decoration: none; transition: transform 0.16s var(--squish); }
 .sign::before { content: ''; position: absolute; z-index: -1; inset: 0; border-style: solid; border-width: 0 44px 0 24px; border-image: var(--plank) 0 52 0 28 fill stretch; }
 .sign:active { transform: scale(0.97) translateY(2px); transition-duration: 0s; }
-.sign:nth-child(even) { margin-left: 22px; padding: 6px 14px 10px 46px; }
+.sign:nth-child(even) { margin-left: 22px; padding: 5px 14px 15px 46px; }
 .sign:nth-child(even)::before { transform: scaleX(-1); }
-.sign__ico { margin: -12px 0 -2px; }
+.sign__ico { flex: none; box-sizing: border-box; width: 52px; height: 52px; margin: -12px 0 -4px; padding: 7px; background: #fff7e0; border: var(--ol) solid var(--ink); border-radius: 50%; box-shadow: inset 0 -4px 0 #e6d3a8; }
 .sign__what { flex: 1; min-width: 0; }
 .sign__what b { display: block; font: 400 17px/1.1 var(--font-display); }
-.sign__what small { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; line-height: 1.2; }
+.sign__what small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.2; }
 .sign__count { position: absolute; right: 30px; top: -5px; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; font: 800 14px/1 var(--font-body); color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 99px; }
 .sign:nth-child(even) .sign__count { right: 4px; }
 
@@ -115,6 +115,6 @@
 :root[data-layout='pc'] .bon-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; align-items: end; }
 :root[data-layout='pc'] .bon-signs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 30px; padding-bottom: 0; }
 :root[data-layout='pc'] .bon-signs::before, :root[data-layout='pc'] .bon-signs::after { content: none; }
-:root[data-layout='pc'] .sign, :root[data-layout='pc'] .sign:nth-child(even) { width: 100%; margin: 0; padding: 6px 46px 10px 14px; }
+:root[data-layout='pc'] .sign, :root[data-layout='pc'] .sign:nth-child(even) { width: 100%; margin: 0; padding: 5px 46px 15px 14px; }
 :root[data-layout='pc'] .sign:nth-child(even)::before { transform: none; }
 :root[data-layout='pc'] .sign:nth-child(even) .sign__count { right: 30px; }

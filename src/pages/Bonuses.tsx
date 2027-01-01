@@ -163,7 +163,7 @@ export function Bonuses() {
         <Sign href={routeHref('pass')} tone="orange" icon="pass" title="Батл пасс" text="30 уровней наград за игру" />
         <Sign href={routeHref('mail')} tone="pink" icon="mail" title="Почта" text={gifts > 0 ? 'Тебя ждёт подарок' : unread > 0 ? 'Новые письма' : 'Письма и подарки'} count={Math.max(unread, gifts)} />
         <Sign href={routeHref('giveaways')} tone="red" icon="trophy" title="Розыгрыши" text={running > 0 ? `Идёт сейчас: ${running}` : 'Гонки и призы'} />
-        <Sign href={routeHref('referrals')} tone="sky" icon="friends" title="Друзья" text={`${REF_REVSHARE_PERCENT}% с игры друзей каждую неделю`} />
+        <Sign href={routeHref('referrals')} tone="sky" icon="friends" title="Друзья" text={`${REF_REVSHARE_PERCENT}% с игры друзей`} />
         {winter && <Sign href={routeHref('winter')} tone="grape" icon="snow" title="Новый год" text={`Календарь и лавка · ${formatCoins(Math.floor(me.user.snow))} ❄`} />}
         <Sign href={routeHref('leaders')} tone="sun" icon="crown" title="Лидеры недели" text="Кто сыграл больше всех" />
       </nav>
@@ -183,7 +183,7 @@ export function Bonuses() {
           </a>
         ) : gifts > 0 ? (
           <a className="btn btn--primary btn--lg" href={routeHref('mail')}>
-            <Glyph name="mail" size={28} /> Забрать подарок
+            <Glyph name="bonus" size={28} /> Забрать подарок
           </a>
         ) : referralKeys > 0 ? (
           <a className="btn btn--primary btn--lg" href={routeHref('case', 'referral')}>
@@ -216,7 +216,7 @@ function Claim({ icon, tone, title, text, cta = 'Забрать', href, scroll, 
   const body = (
     <>
       <span className="bon-now__ico" data-tone={tone}>
-        <Glyph name={icon} size={38} />
+        {icon === 'mail' ? <img src="/goo/rewards/letter.svg" alt="" width={46} height={38} decoding="async" /> : <Glyph name={icon} size={38} />}
       </span>
       <span className="bon-now__what">
         <b>{title}</b>
@@ -380,7 +380,7 @@ function PiggyBank({ data, rank }: { data: Summary['cashback'] | undefined; rank
 function Sign({ href, tone, icon, title, text, count = 0 }: { href: string; tone: Tone; icon: GooIcon; title: string; text: string; count?: number }) {
   return (
     <a className="sign" href={href} style={{ ['--plank' as string]: `url(/goo/rewards/plank-${tone}.svg)` }}>
-      <Glyph name={icon} size={50} className="sign__ico" />
+      {icon === 'mail' ? <img className="sign__ico" src="/goo/rewards/letter.svg" alt="" width={52} height={52} decoding="async" /> : <Glyph name={icon} size={52} className="sign__ico" />}
       <span className="sign__what">
         <b>{title}</b>
         <small>{text}</small>

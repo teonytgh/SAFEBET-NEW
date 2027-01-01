@@ -15,14 +15,14 @@ save('hero-bonuses', 1000, 240, [
   bush(690, 206, 0.9, 'mint'), lolly(300, 208, 60, 26, 'mint'), bush(250, 210, 1, 'lime'),
   ground(200, '#8bd92a', '#5fae15'),
   // behind the big box
-  gift(752, 210, 62, 56, 'sky', 'sun', -5), gift(964, 212, 68, 74, 'mint', 'pink', 5),
-  // the lid flew off
-  G('translate(770 112) rotate(-24)', R(-56, -14, 112, 28, 6, 'pink', 5) + Rn(-53, -11, 106, 8, 3, C.pink[1]) + Rn(-12, -12, 24, 24, 0, C.sun[0]) + L('M-12 -13v26M12 -13v26', INK, 3.5) + P('M0 -14C-40 -52 -48 -10 0 -14C40 -52 48 -10 0 -14Z', 'sun', 5) + O(0, -18, 7, 'sun', 4)),
+  gift(768, 212, 58, 48, 'sky', 'sun', -5), gift(966, 214, 60, 48, 'mint', 'pink', 5),
+  // the lid flew off to the right
+  G('translate(952 92) rotate(28)', R(-56, -14, 112, 28, 6, 'pink', 5) + Rn(-53, -11, 106, 8, 3, C.pink[1]) + Rn(-12, -12, 24, 24, 0, C.sun[0]) + L('M-12 -13v26M12 -13v26', INK, 3.5) + P('M0 -14C-40 -52 -48 -10 0 -14C40 -52 48 -10 0 -14Z', 'sun', 5) + O(0, -18, 7, 'sun', 4)),
   // the giant box
   P('M794 134H932L926 220H800Z', 'pink', 5) + S('M797.500 190L796 218.500H930L931 190Z', C.pink[2]) + Rn(849, 136, 28, 82, 0, C.sun[0]) + Rn(849, 190, 28, 28, 0, C.sun[2]) + L('M849 136V219M877 136V219', INK, 4) + S('M801 139h12l3 46h-13z', C.pink[1]) + P('M784 122H942V140H784Z', 'pink', 5) + S('M788 125h150v5H788z', C.pink[1]) + Rn(849, 124.500, 28, 13, 0, C.sun[1]) + L('M849 124v14M877 124v14', INK, 4),
   // in front
   gift(828, 226, 50, 38, 'lime', 'grape', 3), gift(908, 228, 58, 34, 'orange', 'sky', -3), coin(776, 218, 12), coin(868, 224, 10), coin(954, 222, 13), coin(726, 222, 9),
-  spark(740, 150, 10, '#fff0a3'), spark(972, 110, 12, '#fff0a3'), spark(946, 84, 7, '#fff'), star(722, 90, 11, 'sun', 4, 12), star(966, 32, 10, 'pink', 4, -10),
+  spark(776, 116, 10, '#fff0a3'), 
 ].join(''));
 
 // ---------------------------------------------------------------- pieces
@@ -60,12 +60,10 @@ save('machine-top', 360, 84, [
 save('machine-tickets', 220, 64, G('translate(0 0)', ticketS(52, 22, 84, 'sun', 6) + ticketS(118, 30, 84, 'pink', -3) + ticketS(176, 26, 84, 'lime', 8)));
 
 /** three stops of the start path */
-const stop = (x, y, col) => O(x, y, 20, col, 5);
 save('trail', 360, 92, [
   L('M40 62C90 14 130 88 180 52S270 20 320 54', INK, 16), L('M40 62C90 14 130 88 180 52S270 20 320 54', '#c9813f', 9), L('M40 62C90 14 130 88 180 52S270 20 320 54', '#ffe1b0', 3.5, ' stroke-dasharray="2 13"'),
-  bush(108, 84, 0.42, 'mint') + bush(246, 80, 0.38, 'lime') + star(104, 16, 8, 'sun', 3.5) + star(262, 78, 0.1, 'sun', 0),
+  bush(108, 84, 0.42, 'mint') + bush(246, 80, 0.38, 'lime'),
 ].join(''));
-void stop;
 
 /** «Друзья» card art on the bonus page … signs' pictures come from the icon set. */
 
