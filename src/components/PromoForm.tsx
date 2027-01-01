@@ -6,6 +6,7 @@ import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { toast } from '../store/toast';
 import { openSheet } from '../store/ui';
+import '../styles/goo/badges.css';
 
 type PromoResult =
   | { type: 'bonus'; percent: number }
@@ -61,10 +62,12 @@ export function PromoForm({ onDone, inline, cta = 'Активировать', pl
   }
 
   return (
-    <form className={cx('promo-form', inline && 'promo-form--inline')} onSubmit={submit} noValidate>
-      <span className={cx('field__control', error && 'has-error')}>
+    <form className={cx('promo-form pcode', inline && 'promo-form--inline pcode--inline')} onSubmit={submit} noValidate>
+      <span className={cx('pf__box', error && 'is-bad')}>
         <input
           autoComplete="off"
+          autoCapitalize="characters"
+          enterKeyHint="done"
           spellCheck={false}
           placeholder={placeholder}
           aria-label="Промокод"
@@ -81,7 +84,7 @@ export function PromoForm({ onDone, inline, cta = 'Активировать', pl
         {cta}
       </button>
       {error && (
-        <span id="promo-error" className="field__error promo-form__error">
+        <span id="promo-error" className="pf__hint is-bad">
           {error}
         </span>
       )}

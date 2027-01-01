@@ -1,0 +1,11 @@
+/* A rank's colours (class rk-<tier>) and its rosette badge. */
+.rk-common { --t: #c9bfe0; --t-hi: #f0eaff; --t-lo: #8e80b4; }
+.rk-rare { --t: var(--sky); --t-hi: var(--sky-hi); --t-lo: var(--sky-lo); }
+.rk-epic { --t: var(--grape); --t-hi: var(--grape-hi); --t-lo: var(--grape-lo); }
+.rk-legendary { --t: #ffb02e; --t-hi: var(--sun-hi); --t-lo: #d6720f; }
+.rk-mythic { --t: var(--red); --t-hi: var(--red-hi); --t-lo: var(--red-lo); }
+.rk-god { --t: var(--lime); --t-hi: var(--lime-hi); --t-lo: var(--lime-lo); }
+.rk-secret { --t: var(--pink); --t-hi: var(--pink-hi); --t-lo: var(--pink-lo); }
+.rkb { position: relative; flex: none; display: inline-grid; place-items: center; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.rkb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rkb img { position: relative; width: 62%; height: 62%; object-fit: contain; }

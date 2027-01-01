@@ -1,0 +1,82 @@
+/* Sheets of «me and my money» (class psheet): Крашик peeks over the upper edge, the body scrolls between the head and a foot
+   that carries the main button, and everything stays above the on-screen keyboard (--kb, useKeyboardRoom). */
+.sheet.psheet .sheet__panel { position: relative; max-width: 560px; max-height: calc(100dvh - 78px - env(safe-area-inset-top)); margin-bottom: var(--kb, 0px); padding-bottom: 0; }
+.sheet.psheet .sheet__panel::before { content: ''; position: absolute; right: 74px; bottom: calc(100% - 4px); width: 92px; height: 80.5px; background: url('/goo/prof/peek.svg') center bottom / contain no-repeat; pointer-events: none; }
+[data-season='winter'] .sheet.psheet .sheet__panel::before { background-image: url('/goo/prof/peek-hat.svg'); }
+.sheet.psheet--sly .sheet__panel::before { background-image: url('/goo/prof/peek-sly.svg'); }
+[data-season='winter'] .sheet.psheet--sly .sheet__panel::before { background-image: url('/goo/prof/peek-sly-hat.svg'); }
+.sheet.psheet--win .sheet__panel::before { background-image: url('/goo/prof/peek-win.svg'); }
+[data-season='winter'] .sheet.psheet--win .sheet__panel::before { background-image: url('/goo/prof/peek-win-hat.svg'); }
+.sheet.psheet .sheet__head { flex: none; align-items: center; min-height: 56px; padding: 11px 12px 9px 18px; }
+.sheet.psheet .sheet__title { font-size: 21px; line-height: 1.12; letter-spacing: 0; }
+.sheet.psheet .sheet__body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0; min-height: 0; padding: 0; overflow: hidden; }
+:root[data-layout='pc'] .sheet.psheet { align-items: center; }
+:root[data-layout='pc'] .sheet.psheet .sheet__panel { max-height: min(820px, calc(100dvh - 110px)); margin-top: 60px; overflow: visible; }
+:root[data-layout='pc'] .sheet.psheet .pane__foot { border-radius: 0 0 25px 25px; }
+/* the keyboard is up, or a very low window: no mascot, the sheet takes the whole height left */
+[data-kb] .sheet.psheet .sheet__panel { max-height: calc(100dvh - 10px - var(--kb, 0px) - env(safe-area-inset-top)); }
+[data-kb] .sheet.psheet .sheet__panel::before { content: none; }
+@media (max-height: 560px) {
+  .sheet.psheet .sheet__panel { max-height: calc(100dvh - 8px); }
+  .sheet.psheet .sheet__panel::before { content: none; }
+  .sheet.psheet .sheet__head { min-height: 48px; padding-top: 6px; padding-bottom: 4px; }
+}
+
+.pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; }
+.pane__scroll { flex: 1 1 auto; display: grid; align-content: start; gap: 15px; min-height: 0; padding: 4px 16px 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; grid-template-columns: minmax(0, 1fr); }
+.pane__scroll::-webkit-scrollbar { display: none; }
+.pane__foot { flex: none; display: grid; gap: 8px; padding: 11px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--panel-deep); border-top: var(--ol) solid var(--ink); box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.07); }
+[data-kb] .pane__foot { padding-bottom: 10px; }
+.pane__err { display: flex; align-items: center; gap: 7px; margin: 0; padding: 8px 11px; font: 700 13.5px/1.3 var(--font-body); color: var(--ink); background: var(--red); border: 2px solid var(--ink); border-radius: 12px; }
+.pane__note { margin: 0; font-size: 13px; line-height: 1.35; text-align: center; color: var(--text-2); }
+
+/* a short line with «?» */
+.helpl { min-width: 0; }
+.helpl__q { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 3px 0; text-align: left; font: 600 13.5px/1.3 var(--font-body); color: var(--text-2); background: none; border: 0; cursor: pointer; }
+.helpl__text { flex: 1; min-width: 0; }
+.helpl__q i { flex: none; display: grid; place-items: center; width: 27px; height: 27px; font: 800 15px/1 var(--font-body); color: var(--ink); background: var(--sky); border: 2px solid var(--ink); border-radius: 50%; box-shadow: inset 0 2px 0 var(--sky-hi), 0 2px 0 var(--ink); }
+.helpl__q:active i { transform: translateY(2px); }
+.helpl__more { margin-top: 5px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; color: var(--text-2); background: var(--well); border: 2px solid var(--ink); border-radius: 13px; }
+.helpl__more p { margin: 0; }
+.helpl__more p + p { margin-top: 6px; }
+
+/* steps of a flow: a little rail */
+.flow { position: relative; display: flex; justify-content: space-between; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.flow::before { content: ''; position: absolute; left: 16%; right: 16%; top: 14px; height: 5px; background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 13px); }
+.flow li { position: relative; flex: 1; display: grid; justify-items: center; gap: 4px; font: 700 12.5px/1.15 var(--font-body); text-align: center; color: var(--text-3); }
+.flow b { display: grid; place-items: center; width: 32px; height: 32px; font: 800 15px/1 var(--font-body); color: #fff; background: var(--surface-3); border: var(--ol) solid var(--ink); border-radius: 50%; }
+.flow .is-now { color: #fff; }
+.flow .is-now b { color: var(--ink); background: var(--sun); box-shadow: inset 0 3px 0 var(--sun-hi), 0 3px 0 var(--ink); transform: scale(1.1); }
+.flow .is-done { color: var(--lime); }
+.flow .is-done b { color: var(--ink); background: var(--lime); }
+
+/* a text field: the label, the well, what the server says about it */
+.pf { display: grid; gap: 6px; min-width: 0; }
+.pf__label { font: 800 14px/1.2 var(--font-body); color: #fff; }
+.pf__label small { font: 500 12.5px/1 var(--font-body); color: var(--text-3); }
+.pf__box { display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 0 12px; background: var(--well); border: var(--ol) solid var(--ink); border-radius: 16px; box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.28); }
+.pf__box:focus-within { box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.28), 0 0 0 3px var(--lime); }
+.pf__box.is-bad { box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.28), 0 0 0 3px var(--red); }
+.pf__box.is-good { box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.28), 0 0 0 3px var(--lime-lo); }
+.pf__box input { flex: 1; width: 100%; min-width: 0; height: 47px; padding: 0; font: 700 17px/1 var(--font-body); color: #fff; background: none; border: 0; outline: none; box-shadow: none; appearance: none; }
+.pf__box input::placeholder { font-weight: 500; color: var(--text-3); }
+.pf__side { flex: none; display: inline-flex; align-items: center; gap: 5px; font: 800 17px/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-3); }
+.pf__side.is-on { color: var(--sun); }
+.pf__hint { font-size: 13px; line-height: 1.35; color: var(--text-2); }
+.pf__hint.is-bad { font-weight: 700; color: var(--red-hi); }
+.pf__hint.is-good { font-weight: 700; color: var(--lime); }
+.pf__sticker { flex: none; padding: 5px 9px; font: 800 14px/1 var(--font-body); color: var(--ink); background: var(--lime); border: 2px solid var(--ink); border-radius: 10px; transform: rotate(-4deg); animation: g-pop 0.32s var(--squish); }
+.pf__sticker.is-wait { color: #fff; background: var(--surface-3); transform: none; }
+.pf__sticker.is-bad { background: var(--red); }
+
+/* a state that fills the sheet: waiting, done, closed */
+.pstate { display: grid; justify-items: center; gap: 9px; padding: 12px 4px 4px; text-align: center; }
+.pstate__art { position: relative; display: grid; place-items: end center; width: 100%; height: 176px; overflow: hidden; border: var(--ol) solid var(--ink); border-radius: 22px; }
+.pstate__art > .krash { width: 142px; margin-bottom: 6px; }
+.pstate__art > img { align-self: center; }
+.pstate__title { margin: 4px 0 0; font: 400 21px/1.16 var(--font-display); color: #fff; text-shadow: var(--contour-sm); }
+.pstate__sum { display: flex; align-items: center; gap: 8px; margin: 0; font: 400 34px/1.1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--sun); text-shadow: var(--contour); }
+.pstate__text { margin: 0; max-width: 36ch; font-size: 14.5px; line-height: 1.45; color: var(--text-2); }
+@media (max-height: 560px) { .pstate__art { height: 120px; } .pstate__art > .krash { width: 96px; } }
+@media (prefers-reduced-motion: reduce) { .pf__sticker { animation: none; } }
+[data-lite] .pf__sticker { animation: none; }

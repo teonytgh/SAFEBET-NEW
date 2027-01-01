@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon } from './Icon';
+import { Glyph } from './Glyph';
 import type { Me } from '../api/queries';
 import { share } from '../lib/telegram';
+import '../styles/goo/badges.css';
 
 type Title = Me['user']['titles'][number];
 
@@ -17,7 +18,7 @@ function rarity(t: Pick<Title, 'holders' | 'percent'>) {
 
 export function TitleIcon({ title, size = 30 }: { title: Pick<Title, 'icon' | 'color' | 'name'>; size?: number }) {
   return (
-    <span className="title-icon" style={{ '--glow': title.color, width: size, height: size } as CSSProperties}>
+    <span className="ttl" style={{ '--glow': title.color, width: size, height: size } as CSSProperties}>
       <img src={title.icon} alt="" />
     </span>
   );
@@ -27,7 +28,7 @@ const CARD_W = 340;
 const GAP = 12;
 
 /**
- * Small glowing icons next to the name; a tap opens the title's card right under its icon (an arrow points at it):
+ * Small sticker icons next to the name; a tap opens the title's card right under its icon (an arrow points at it):
  * the picture, name, description, when it was received, how rare it is, «Поделиться». A tap elsewhere, Escape or a
  * scroll closes it.
  */
@@ -53,7 +54,7 @@ export function TitleBadges({ titles, owner }: { titles: Title[]; owner: string 
     if (!open) return;
     const close = () => setOpen(null);
     const outside = (e: PointerEvent) => {
-      if (!card.current?.contains(e.target as Node) && !(e.target as Element).closest?.('.title-btn')) close();
+      if (!card.current?.contains(e.target as Node) && !(e.target as Element).closest?.('.ttl-btn')) close();
     };
     const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
     document.addEventListener('pointerdown', outside, true);
@@ -72,12 +73,12 @@ export function TitleBadges({ titles, owner }: { titles: Title[]; owner: string 
   const t = open?.title;
   return (
     <>
-      <span className="title-row">
+      <span className="ttl-row">
         {titles.map((x) => (
           <button
             key={x.id}
             type="button"
-            className="title-btn"
+            className="ttl-btn"
             aria-label={`Титул «${x.name}»`}
             aria-expanded={t?.id === x.id}
             onClick={(e) =>
@@ -88,7 +89,7 @@ export function TitleBadges({ titles, owner }: { titles: Title[]; owner: string 
               )
             }
           >
-            <TitleIcon title={x} />
+            <TitleIcon title={x} size={34} />
           </button>
         ))}
       </span>
@@ -98,16 +99,16 @@ export function TitleBadges({ titles, owner }: { titles: Title[]; owner: string 
         createPortal(
         <div
           ref={card}
-          className="title-pop"
+          className="ttl-pop"
           role="dialog"
           aria-label={`Титул «${t.name}»`}
           style={{ left: pos.left, top: pos.top, width: Math.min(CARD_W, document.documentElement.clientWidth - 24), '--glow': t.color, '--arrow': `${pos.arrow}px` } as CSSProperties}
         >
           <TitleIcon title={t} size={84} />
-          <div className="title-pop__body">
-            <p className="title-pop__name">{t.name}</p>
-            {t.description && <p className="title-pop__text">{t.description}</p>}
-            <dl className="title-pop__meta">
+          <div className="ttl-pop__body">
+            <p className="ttl-pop__name">{t.name}</p>
+            {t.description && <p className="ttl-pop__text">{t.description}</p>}
+            <dl className="ttl-pop__meta">
               <div>
                 <dt>Получен</dt>
                 <dd>{date.format(t.grantedAt)}</dd>
@@ -117,8 +118,8 @@ export function TitleBadges({ titles, owner }: { titles: Title[]; owner: string 
                 <dd>{rarity(t)}</dd>
               </div>
             </dl>
-            <button type="button" className="btn btn--ghost btn--sm title-pop__share" onClick={() => share(`${owner} получил титул «${t.name}» в BrainrotCrash!`)}>
-              <Icon name="send" size={16} /> Поделиться
+            <button type="button" className="btn btn--sm" onClick={() => share(`${owner} получил титул «${t.name}» в BrainrotCrash!`)}>
+              <Glyph name="send" size={20} /> Поделиться
             </button>
           </div>
         </div>,
