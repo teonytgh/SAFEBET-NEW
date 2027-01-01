@@ -193,7 +193,7 @@ export function Pass() {
       ) : !s.plus ? (
         <Dock>
           <button type="button" className="btn btn--gold btn--lg" disabled={busy !== null || waiting !== null} onClick={() => void buy()}>
-            <Glyph name="crown" size={28} /> {waiting !== null ? 'Ждём оплату…' : `Купить BPlus за ${s.plusStars} ⭐`}
+            <Glyph name="crown" size={28} /> {waiting !== null ? 'Ждём оплату…' : <>Купить BPlus за {s.plusStars} <Glyph name="star" size={24} /><span className="visually-hidden">звёзд</span></>}
           </button>
         </Dock>
       ) : (
