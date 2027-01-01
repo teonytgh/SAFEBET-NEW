@@ -1,38 +1,44 @@
-import { caseScene } from '../lib/caseScene';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import type { Brainrot } from '../../shared/types';
-import { BrainrotCard } from '../components/BrainrotCard';
-import { CaseArt } from '../components/CaseArt';
-import { CaseOpening, type CaseWin, type OpenMode } from '../components/CaseOpening';
-import { Coin } from '../components/Coin';
-import { Ticket } from '../components/Ticket';
-import { FreeGate, freeGateReady, onlyShareLeft, refreshFreeGate, useFreeGate, useFreeShare } from '../components/FreeGate';
-import { Icon } from '../components/Icon';
-import { ApiError, api, errorMessage } from '../api/client';
-import { act, catalogQuery, queryClient, refreshCatalog, setMe, useCatalog, useMe, type Me } from '../api/queries';
-import { FREE_CASE_COOLDOWN_MS } from '../../shared/types';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import '../styles/goo/case.css';
 import { NICK_CASE_COOLDOWN_MS, NICK_TAG } from '../../shared/bonuses';
 import { OPEN_COUNTS } from '../../shared/cases';
 import { round2 } from '../../shared/money';
-import { cx, formatCoins, formatCountdown, plural } from '../lib/format';
-import { routeHref } from '../lib/router';
-import { bfActive } from '../lib/winter';
-import { sfx } from '../lib/sound';
-import { tierOf } from '../lib/tier';
-import { luckIcon } from '../lib/luck';
+import { FREE_CASE_COOLDOWN_MS, type Brainrot, type CaseDef } from '../../shared/types';
+import { ApiError, api, errorMessage } from '../api/client';
+import { act, catalogQuery, queryClient, refreshCatalog, setMe, useCatalog, useMe, type Me } from '../api/queries';
+import { CaseMachine, useCaseShow, type OpenMode } from '../components/CaseOpening';
+import { Coin } from '../components/Coin';
+import { DemoTag } from '../components/DemoTag';
+import { EmptyState } from '../components/EmptyState';
+import { FreeGate, freeGateReady, onlyShareLeft, refreshFreeGate, useChannelStep, useFreeGate, useFreeShare } from '../components/FreeGate';
+import { Glyph } from '../components/Glyph';
+import { Icon } from '../components/Icon';
 import { PriceChart, PriceTrend } from '../components/PriceChart';
+import { Ticket } from '../components/Ticket';
+import { CaseStage } from '../components/goo/CaseStage';
+import { Dock } from '../components/goo/Dock';
+import type { KrashMood } from '../components/goo/Krash';
+import { SectionHead } from '../components/goo/SectionHead';
+import { caseScene } from '../lib/caseScene';
+import { copyText } from '../lib/copy';
+import { cx, formatCoins, formatCountdown } from '../lib/format';
+import { routeHref } from '../lib/router';
+import { luckIcon } from '../lib/luck';
+import { sfx } from '../lib/sound';
+import { TIER_LABEL, tierOf } from '../lib/tier';
 import { Countdown, useReached } from '../lib/useNow';
+import { bfActive } from '../lib/winter';
+import { useLayout } from '../store/layout';
 import { toast } from '../store/toast';
 import { openSheet } from '../store/ui';
-import { copyText } from '../lib/copy';
-import { DemoTag } from '../components/DemoTag';
 
 const MODE_KEY = 'brainrotcrash:caseMode';
-const MODES: { value: OpenMode; label: string }[] = [
-  { value: 'slow', label: 'Медленно' },
-  { value: 'fast', label: 'Быстро' },
-  { value: 'skip', label: 'Пропустить' },
-];
+/** The speed button goes round these three. */
+const MODES: Record<OpenMode, { label: string; icon: string; next: OpenMode }> = {
+  slow: { label: 'Обычно', icon: 'clock', next: 'fast' },
+  fast: { label: 'Быстро', icon: 'bolt', next: 'skip' },
+  skip: { label: 'Сразу', icon: 'skip', next: 'slow' },
+};
 
 /** How many paid cases one press opens. */
 const COUNT_KEY = 'brainrotcrash:caseCount';
@@ -55,14 +61,12 @@ function readCount(): number {
   }
 }
 
-interface Opening {
-  wins: CaseWin[];
-  /** Paid with demo coins or a demo key: the drops are «ДЕМО». */
-  demo: boolean;
-  /** How many cases this press opened: «Крутить ещё» opens as many. */
-  count: number;
-  me: Me;
-  key: number;
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Preference just won't persist.
+  }
 }
 
 type CaseDrop = { brainrotId: string; itemId: number | null; coins: number; demo?: boolean };
@@ -89,34 +93,74 @@ async function findOpening(requestId: string): Promise<{ result: CaseDrop & { dr
   return null;
 }
 
-/** Seconds one prize takes to pass by in the strip. */
-const STRIP_SECONDS_PER_CARD = 2.2;
+const Img = ({ name, size }: { name: string; size: number }) => <img src={`/goo/i/${name}.svg`} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
 
-/**
- * The prizes of the case running past without a stop, like a showcase (2026-11-16, the owner: «просто крутился без
- * остановки, как журнал листался»). Two copies in a row slide left by one copy's width and start over — one CSS
- * animation of transform, so it costs nothing per frame; still with reduced motion.
- */
-function PrizeCarousel({ prizes }: { prizes: { brainrot: Brainrot }[] }) {
-  const n = prizes.length;
-  const list = useMemo(() => (n ? [...prizes, ...prizes] : []), [prizes, n]);
+/** What is inside, dearest first: the top prize on a big plate, the rest around and below it. */
+function Prizes({ prizes, mystery }: { prizes: Brainrot[]; mystery: boolean }) {
   return (
-    <div className="case-strip case-strip--run" aria-hidden="true">
-      <div className="case-strip__track" style={{ '--run': `${Math.max(8, n * STRIP_SECONDS_PER_CARD)}s` } as CSSProperties}>
-        {list.map((p, k) => (
-          <span key={k} className={cx('case-strip__item', `tier-${tierOf(p.brainrot.price)}`)}>
-            <img src={p.brainrot.image} alt="" loading="lazy" />
-            <i className="case-strip__name">{p.brainrot.name}</i>
-          </span>
-        ))}
+    <section className="cprizes" aria-labelledby="case-prizes">
+      <SectionHead icon="chest" title="Что внутри" count={prizes.length} id="case-prizes" />
+      {mystery && <p className="hint">Мистери: дроп скрыт до остановки</p>}
+      <ul className="cprizes__grid">
+        {prizes.map((b, i) => {
+          const tier = tierOf(b.price);
+          return (
+            <li key={b.id} className={cx('cprize', `tier-${tier}`, i === 0 && 'is-top')}>
+              {i === 0 && (
+                <span className="cprize__crown">
+                  <Glyph name="crown" size={44} />
+                </span>
+              )}
+              <span className="cprize__art">
+                <img src={b.image} alt="" loading="lazy" decoding="async" draggable={false} />
+              </span>
+              <b className="cprize__name">{b.name}</b>
+              <span className="cprize__price">
+                <Coin size={i === 0 ? 18 : 14} /> {formatCoins(b.price)}
+              </span>
+              <span className="visually-hidden">{TIER_LABEL[tier]}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** A floating price («Биткоин»): its last moves on a little exchange screen and the prices it goes between. */
+function PriceScreen({ kase }: { kase: CaseDef }) {
+  return (
+    <div className="cticker" role="note">
+      <div className="cticker__screen">
+        {kase.priceHistory && kase.priceHistory.length > 1 && <PriceChart prices={kase.priceHistory} className="cticker__chart" />}
+        <span className="cticker__now">
+          <Coin size={18} /> <b>{formatCoins(kase.price)}</b>
+          {kase.priceHistory && <PriceTrend prices={kase.priceHistory} />}
+        </span>
       </div>
+      <div className="cticker__row">
+        {[...kase.priceCycle!]
+          .sort((a, b) => b - a)
+          .map((p) => (
+            <span key={p} className="g-tag" data-tone={p === kase.price ? 'lime' : undefined}>
+              {formatCoins(p)}
+            </span>
+          ))}
+      </div>
+      <p className="hint">Цена меняется каждые 5–10 минут. Шансы считаются от текущей цены, в среднем кейс отдаёт меньше, чем стоит.</p>
     </div>
   );
 }
 
 export function CasePage({ id }: { id: string }) {
+  // Another case = another machine: a flight, a result or a sold stamp never moves over to it.
+  return <CaseScreen key={id} id={id} />;
+}
+
+function CaseScreen({ id }: { id: string }) {
   const me = useMe();
   const catalog = useCatalog();
+  const pc = useLayout().mode === 'pc';
   // No page-wide clock (it re-rendered the page and its 128-card reel every second): the cool-downs flip once, at their
   // moment (useReached), and the countdowns tick inside <Countdown> only.
   const freeCooled = useReached(me.user.freeCaseAt ? me.user.freeCaseAt + FREE_CASE_COOLDOWN_MS : 0);
@@ -124,20 +168,16 @@ export function CasePage({ id }: { id: string }) {
   const luckOn = !useReached(me.luck?.until ?? 0);
   const [mode, setMode] = useState<OpenMode>(readMode);
   const [count, setCount] = useState(readCount);
-  const [opening, setOpening] = useState<Opening | null>(null);
-  const [stripHost, setStripHost] = useState<HTMLDivElement | null>(null);
-  // The v3 look only (its «витрина» strip); one case at a time; «Пропустить» goes straight to the result anyway.
-  // Every opening plays in its own window again (2026-11-28, the owner: «открывается норм, а не в листе дропов»).
-  const inlineSpin = false as boolean;
-  useEffect(() => {
-    if (inlineSpin && stripHost) stripHost.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [inlineSpin, stripHost]);
   const [busy, setBusy] = useState(false);
+  const [hop, setHop] = useState(0);
+  const machine = useRef<HTMLDivElement>(null);
   const kase = catalog.caseById.get(id);
+  const show = useCaseShow(kase);
   const freeReady = kase?.kind === 'free' && freeCooled;
   const gate = useFreeGate(freeReady);
   const shareLeft = freeReady && onlyShareLeft(gate.data);
   const freeShare = useFreeShare(shareLeft);
+  const channel = useChannelStep(gate.data);
 
   const pool = useMemo(() => {
     if (!kase) return [];
@@ -146,16 +186,19 @@ export function CasePage({ id }: { id: string }) {
       return brainrot ? [{ brainrot, weight: i.weight }] : [];
     });
   }, [kase, catalog.byId]);
-  const prizes = [...pool].sort((a, b) => b.brainrot.price - a.brainrot.price);
+  const prizes = useMemo(() => pool.map((p) => p.brainrot).sort((a, b) => b.price - a.price), [pool]);
 
   if (!kase) {
     return (
-      <section className="soon">
-        <h1 className="page-title page-title--center">Кейс не найден</h1>
-        <a className="btn btn--ghost" href="#/">
-          На главную
-        </a>
-      </section>
+      <EmptyState
+        title="Кейс не найден"
+        text="Его убрали или ссылка старая."
+        action={
+          <a className="btn btn--primary" href="#/">
+            Все кейсы
+          </a>
+        }
+      />
     );
   }
 
@@ -183,10 +226,15 @@ export function CasePage({ id }: { id: string }) {
   const gated = free && !cooling && !freeGateReady(gate.data);
   // Only the share left: the big button shares and opens in one tap.
   const shareAndOpen = gated && shareLeft;
+  const limit = kase.limit ?? null;
+  const soldOut = !!limit && limit.left <= 0;
+  const spinning = show.phase === 'spin';
+  const done = show.phase === 'result';
+  const won = show.opening?.wins ?? [];
 
-  // "Крутить ещё" calls this with the result card still on screen. The server takes one payment for all `times`.
+  // «Ещё раз» calls this with the result still in the window. The server takes one payment for all `times`.
   async function open(useKey: boolean, times = 1) {
-    if (busy || !kase) return;
+    if (busy || spinning || !kase || show.justDone()) return;
     setBusy(true);
     // One id per press: a retry never opens twice, and an answer lost on the way can be looked up.
     const requestId = newRequestId();
@@ -221,17 +269,35 @@ export function CasePage({ id }: { id: string }) {
       }
       const wins = got.map((d) => ({ won: byId.get(d.brainrotId)!, itemId: d.itemId }));
       sfx.open();
-      setOpening({ wins, demo: r.result.demo === true, count: wins.length, me: r.me, key: Date.now() });
-      // The next free opening asks for a new share.
+      setHop((h) => h + 1);
+      show.start({ wins, demo: r.result.demo === true, count: wins.length, me: r.me, key: Date.now() }, mode);
+      bringIntoView();
+      // The next free opening asks for a new share; a limited case has fewer left.
       if (kase.kind === 'free' && !useKey) void refreshFreeGate();
+      if (kase.limit) void refreshCatalog();
     } catch (e) {
       sfx.error();
       toast(errorMessage(e), 'error');
       if (e instanceof ApiError && (e.code === 'need_channel' || e.code === 'need_share')) void refreshFreeGate();
-      if (e instanceof ApiError && e.code === 'price_changed') void refreshCatalog();
+      if (e instanceof ApiError && (e.code === 'price_changed' || kase.limit)) void refreshCatalog();
     } finally {
       setBusy(false);
     }
+  }
+
+  /** The window and its panel have to be on screen, above the dock: the prizes below may have been scrolled to. */
+  function bringIntoView() {
+    requestAnimationFrame(() => {
+      const el = machine.current?.querySelector('.cmach');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const css = getComputedStyle(document.documentElement);
+      const px = (name: string) => Number.parseFloat(css.getPropertyValue(name)) || 0;
+      const top = px('--head-h') + 18;
+      const bottom = window.innerHeight - (pc ? 20 : px('--nav-h') + px('--dock-h') + px('--hud-h'));
+      const by = r.bottom > bottom ? Math.min(r.bottom - bottom, Math.max(0, r.top - top)) : r.top < top ? r.top - top : 0;
+      if (by) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
   }
 
   // «Поделиться и открыть»: the case opens as soon as the share counts.
@@ -241,232 +307,294 @@ export function CasePage({ id }: { id: string }) {
 
   function chooseCount(c: number) {
     setCount(c);
-    try {
-      localStorage.setItem(COUNT_KEY, String(c));
-    } catch {
-      // Preference just won't persist.
-    }
+    show.close();
+    remember(COUNT_KEY, String(c));
   }
 
-  function chooseMode(m: OpenMode) {
+  function nextMode() {
+    const m = MODES[mode].next;
     setMode(m);
-    try {
-      localStorage.setItem(MODE_KEY, m);
-    } catch {
-      // Preference just won't persist.
-    }
+    remember(MODE_KEY, m);
   }
 
-  const label = ticketPrice
-    ? `Открыть за ${formatCoins(ticketPrice)}`
-    : costless
-    ? cooling
-      ? (
+  const again = done && !costless && won.length === n;
+  const coin = <Coin size={20} />;
+
+  // ---- the dock's big buttons: one thing to do in every state
+  const payLabel: ReactNode = again ? (
+    <>
+      <span>Ещё раз за</span> {coin} {formatCoins(total)}
+    </>
+  ) : n > 1 ? (
+    <>
+      <span>Открыть</span> ×{n} <span>за</span> {coin} {formatCoins(total)}
+    </>
+  ) : (
+    <>
+      <span>Открыть за</span> {coin} {formatCoins(kase.price)}
+    </>
+  );
+
+  let main: ReactNode = null;
+  if (spinning) {
+    main = (
+      <button key="skip" type="button" className="btn btn--lg cdock__main" onClick={show.skip}>
+        <Img name="skip" size={26} /> <span>Пропустить</span>
+      </button>
+    );
+  } else if (soldOut) {
+    main = (
+      <button key="sold" type="button" className="btn btn--lg cdock__main" disabled>
+        Разобрали
+      </button>
+    );
+  } else if (winterCase) {
+    main = keys === 0 && (
+      <a key="winter" className="btn btn--primary btn--lg cdock__main" href={routeHref('winter')}>
+        <Glyph name="key" size={26} /> <span>Взять ключ в лавке</span>
+      </a>
+    );
+  } else if (blackClosed) {
+    main = (
+      <button key="black" type="button" className="btn btn--lg cdock__main" disabled>
+        Только в Чёрную пятницу
+      </button>
+    );
+  } else if (referral) {
+    main = keys === 0 && (
+      <a key="ref" className="btn btn--primary btn--lg cdock__main" href={routeHref('referrals')}>
+        <Glyph name="friends" size={28} /> <span>Пригласить друга</span>
+      </a>
+    );
+  } else if (ticketShort > 0) {
+    main = keys === 0 && (
+      <a key="tickets" className="btn btn--gold btn--lg cdock__main is-two" href={routeHref('quests')}>
+        <span className="cdock__line">
+          <span>Не хватает</span> <Ticket size={20} /> {formatCoins(ticketShort)}
+        </span>
+        <small>Тикеты дают за задания</small>
+      </a>
+    );
+  } else if (short) {
+    main = (
+      <button key="short" type="button" className="btn btn--gold btn--lg cdock__main is-two" onClick={() => openSheet('deposit')}>
+        <span className="cdock__line">
+          <span>Не хватает</span> {coin} {formatCoins(missing)}
+        </span>
+        <small>{me.user.demoBalance > 0 && me.user.balance >= total ? 'Демо-монеты и свои не складываются' : 'Пополнить баланс'}</small>
+      </button>
+    );
+  } else if (gated && !shareAndOpen) {
+    // The next condition of the free case, done by the same big button.
+    main = gate.isError && !gate.data ? (
+      <button key="gate-retry" type="button" className="btn btn--lg cdock__main" onClick={() => void gate.refetch()}>
+        Повторить проверку
+      </button>
+    ) : (
+      <button key="gate" type="button" className="btn btn--primary btn--lg cdock__main" onClick={channel.act} disabled={frozen || !channel.next || channel.checking} data-tour="free-open">
+        {channel.next === 'check' ? (
+          <span>Проверить подписку</span>
+        ) : channel.next ? (
           <>
-            Через <Countdown to={readyAt} format={formatCountdown} />
+            <Glyph name="megaphone" size={28} /> <span>Подписаться на канал</span>
           </>
-        )
-      : 'Открыть бесплатно'
-    : n > 1
-      ? `Открыть ${n} ${plural(n, 'кейс', 'кейса', 'кейсов')} за ${formatCoins(total)}`
-      : `Открыть за ${formatCoins(kase.price)}`;
-  // «Крутить ещё» after the result: a single paid opening spends a gift first, several open as many again.
-  const againKey = !!opening && opening.count === 1 && keys > 0;
-  const againCount = opening && !againKey ? opening.count : 1;
-  const againTotal = againKey ? 0 : round2(kase.price * againCount);
-  const againShort = costless || againKey ? 0 : round2(againTotal - spendable);
+        ) : (
+          <span>Открыть бесплатно</span>
+        )}
+      </button>
+    );
+  } else {
+    main = (
+      <button
+        key={again ? 'again' : 'open'}
+        type="button"
+        className={cx('btn btn--lg cdock__main', keys > 0 && !cooling ? 'btn--ghost' : 'btn--primary', again && 'g-pop')}
+        onClick={() => void (shareAndOpen ? shareThenOpen() : open(false, n))}
+        disabled={busy || cooling || frozen || freeShare.sharing}
+        aria-busy={busy}
+        data-tour={free ? 'free-open' : undefined}
+      >
+        {shareAndOpen ? (
+          <>
+            <Img name="share" size={26} /> <span>{freeShare.sharing ? 'Отправляем…' : 'Поделиться и открыть'}</span>
+          </>
+        ) : cooling ? (
+          <>
+            <Glyph name="clock" size={26} /> <span>Через</span> <Countdown to={readyAt} format={formatCountdown} />
+          </>
+        ) : busy ? (
+          'Открываем…'
+        ) : ticketPrice ? (
+          <>
+            <span>{done ? 'Ещё раз за' : 'Открыть за'}</span> <Ticket size={20} /> {formatCoins(ticketPrice)}
+          </>
+        ) : costless ? (
+          'Открыть бесплатно'
+        ) : (
+          payLabel
+        )}
+      </button>
+    );
+  }
+
+  const gift = !spinning && keys > 0 && (
+    <button key="gift" type="button" className="btn btn--lg cdock__main cdock__gift" data-tone="pink" onClick={() => void open(true)} disabled={busy || frozen}>
+      <Glyph name={winterCase ? 'key' : 'bonus'} size={28} />
+      <span>{referral ? 'За друзей' : winterCase ? 'Открыть ключом' : 'Подарок'}</span> ×{keys}
+      {(me.demoKeys?.[kase.id] ?? 0) > 0 && <DemoTag className="cdock__demo" />}
+    </button>
+  );
+
+  const speed = (
+    <button type="button" className={cx('cspeed', `is-${mode}`, !costless && 'cspeed--wide')} onClick={nextMode} disabled={spinning} aria-label={`Скорость открытия: ${MODES[mode].label}. Нажми, чтобы сменить`}>
+      <Img name={MODES[mode].icon} size={24} />
+      <span>{MODES[mode].label}</span>
+    </button>
+  );
+
+  const controls = (
+    <div className={cx('cdock', costless && 'is-row')}>
+      {costless ? (
+        speed
+      ) : (
+        <div className="cdock__row">
+          <div className="ccount" role="radiogroup" aria-label="Сколько кейсов открыть за раз">
+            {OPEN_COUNTS.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={count === c} className={cx('ccount__opt', count === c && 'is-on')} onClick={() => chooseCount(c)} disabled={spinning || busy}>
+                x{c}
+              </button>
+            ))}
+          </div>
+          {speed}
+        </div>
+      )}
+      <div className="cdock__go">
+        {gift}
+        {main}
+      </div>
+    </div>
+  );
+
+  const top = won.reduce((m, w) => Math.max(m, w.won.price), 0);
+  const mood: KrashMood = spinning ? 'idle' : done ? (top > kase.price ? 'win' : 'idle') : cooling || soldOut || blackClosed ? 'sleep' : 'idle';
+
+  const note: ReactNode = frozen
+    ? 'Аккаунт заморожен — открывать кейсы нельзя'
+    : free
+      ? 'Бесплатный кейс — раз в 12 часов'
+      : nick
+        ? 'Кейс за ник — раз в 12 часов'
+        : winterCase
+          ? 'Ключи — в Зимней лавке, в календаре и за серию входов'
+          : referral
+            ? 'Один раз на аккаунт: за друга по твоей ссылке или за вход по ссылке друга'
+            : ticketPrice
+              ? 'Открывается за тикеты из заданий'
+              : n > 1
+                ? 'У каждого кейса свой дроп'
+                : 'Листай призы пальцем';
 
   const scene = caseScene(kase, catalog.sections.find((x) => x.id === kase.sectionId)?.title);
+  const tag = ticketPrice ? (
+    <>
+      <Ticket size={20} /> {formatCoins(ticketPrice)}
+    </>
+  ) : winterCase || referral ? (
+    <>
+      <Glyph name="key" size={22} /> <small>ключ</small>
+    </>
+  ) : costless ? (
+    <small>даром</small>
+  ) : (
+    <>
+      <Coin size={18} /> {formatCoins(kase.price)}
+    </>
+  );
+
   return (
-    <section className="case-page" aria-labelledby="case-title" data-scene={scene}>
-      <a className="back-link" href={routeHref('home')}>
-        <Icon name="chevronRight" size={18} className="back-link__icon" /> Назад
-      </a>
-      <h1 id="case-title" className="page-title page-title--center">
-        {kase.name}
-      </h1>
-
-      {me.luck && luckOn && !costless && (
-        <p className="luck-pill">
-          <img src={luckIcon(me.luck.x)} alt="" /> x{me.luck.x} удача · ещё <Countdown to={me.luck.until} format={formatCountdown} />
-        </p>
-      )}
-      <div className="case-hero">
-        {kase.badge && <span className={cx('case-hero__badge', `case-hero__badge--${kase.badge}`)}>{kase.badge === 'new' ? 'Новый кейс' : 'Редизайн'}</span>}
-        <CaseArt kase={kase} />
-      </div>
-      {kase.priceCycle && (
-        <div className="float-price" role="note">
-          {kase.priceHistory && kase.priceHistory.length > 1 && <PriceChart prices={kase.priceHistory} className="float-price__chart" />}
-          <p className="float-price__now">
-            Сейчас <Coin size={16} /> <b>{formatCoins(kase.price)}</b>
-            {kase.priceHistory && <PriceTrend prices={kase.priceHistory} />}
+    <section className={cx('cpage', pc && 'is-pc')} aria-labelledby="case-title" data-scene={scene}>
+      <div className="cbooth" ref={machine}>
+        <a className="cbooth__back" href={routeHref('home')} aria-label="Назад ко всем кейсам">
+          <Icon name="chevronLeft" size={24} />
+        </a>
+        <CaseStage kase={kase} title={kase.name} tag={tag} mood={mood} watching={spinning} hop={hop}>
+          {kase.badge && <span className={cx('cstage__badge', `is-${kase.badge}`)}>{kase.badge === 'new' ? 'Новый' : 'Новый вид'}</span>}
+          {soldOut && <span className="cstamp cstage__sold">Разобрали</span>}
+        </CaseStage>
+        {limit && (
+          <div className="climit" role="note">
+            <Glyph name="limit" size={40} />
+            <span className="climit__text">
+              {soldOut ? (
+                <b>Разобрали</b>
+              ) : (
+                <>
+                  <span>Осталось</span> <b>{formatCoins(limit.left)}</b>
+                </>
+              )}{' '}
+              <span>из</span> {formatCoins(limit.total)}
+            </span>
+            <span className="g-bar">
+              <i style={{ '--f': Math.max(0, Math.min(1, limit.left / Math.max(1, limit.total))) } as React.CSSProperties} />
+            </span>
+          </div>
+        )}
+        {me.luck && luckOn && !costless && (
+          <p className="cluck">
+            <img src={luckIcon(me.luck.x)} alt="" width={30} height={30} /> <b>x{me.luck.x}</b> <span>удача · ещё</span> <Countdown to={me.luck.until} format={formatCountdown} />
           </p>
-          <p className="float-price__text">
-            Цена меняется каждые 5–10 минут: {[...kase.priceCycle].sort((a, b) => b - a).map(formatCoins).join(' / ')} B. Шансы считаются от текущей цены, в среднем
-            кейс отдаёт меньше, чем стоит.
-          </p>
-        </div>
-      )}
-
-      <div className="case-bay">
-      {/* A single opening spins right here, in the strip's place, with the same frame (2026-11-17, the owner). */}
-      {inlineSpin ? <div className="case-strip case-strip--spin" ref={setStripHost} /> : <PrizeCarousel key={kase.id} prizes={prizes} />}
-
-      {!costless && (
-        <div className="segmented segmented--count" role="radiogroup" aria-label="Сколько кейсов открыть за раз">
-          {OPEN_COUNTS.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={count === c} className={cx('segmented__opt', count === c && 'is-on')} onClick={() => chooseCount(c)}>
-              x{c}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="segmented" role="radiogroup" aria-label="Скорость открытия">
-        {MODES.map((m) => (
-          <button key={m.value} type="button" role="radio" aria-checked={mode === m.value} className={cx('segmented__opt', mode === m.value && 'is-on')} onClick={() => chooseMode(m.value)}>
-            {m.value === 'slow' && <Icon name="clock" size={16} />}
-            {m.value === 'fast' && <Icon name="bolt" size={16} />}
-            {m.value === 'skip' && <Icon name="arrowRight" size={16} />}
-            {m.label}
-          </button>
-        ))}
-      </div>
-
-      {keys > 0 && (
-        <button type="button" className="btn btn--gift btn--lg btn--block case-page__gift" onClick={() => void open(true)} disabled={busy || frozen}>
-          <Icon name="gift" size={20} /> {referral ? `Открыть · за друзей ×${keys}` : `Открыть бесплатно · подарок ×${keys}`}
-          {(me.demoKeys?.[kase.id] ?? 0) > 0 && <DemoTag className="case-page__key-demo" />}
-        </button>
-      )}
-      {nick && !cooling && (
-        <div className="nick-gate">
-          <button type="button" className="btn btn--green btn--block nick-gate__copy" onClick={() => copyText(` ${NICK_TAG}`, `«${NICK_TAG}» скопирован`)}>
-            <Icon name="copy" size={16} /> Скопировать {NICK_TAG}
-          </button>
-          <ol className="nick-gate__steps">
-            <li>Telegram → Настройки → Изменить профиль</li>
-            <li>
-              Допиши тег в конец имени: «{me.user.name.replace(new RegExp(`\\s*${NICK_TAG}$`, 'i'), '') || 'Игрок'} <b>{NICK_TAG}</b>»
-            </li>
-            <li>Вернись и открой кейс — проверяем имя при каждом открытии</li>
-          </ol>
-        </div>
-      )}
-      {free && !cooling && gate.data && <FreeGate gate={gate.data} share={freeShare} />}
-      {free && !cooling && gate.isError && !gate.data && (
-        <p className="hint" role="alert">
-          Не удалось проверить условия бесплатного кейса.{' '}
-          <button type="button" className="link-btn" onClick={() => void gate.refetch()}>
-            Повторить
-          </button>
-        </p>
-      )}
-      {winterCase && keys === 0 ? (
-        <a className="btn btn--primary btn--lg btn--block" href={routeHref('winter')}>
-          ❄ Купить ключ в Зимней лавке
-        </a>
-      ) : winterCase ? null : blackClosed ? (
-        <button type="button" className="btn btn--lg btn--block" disabled>
-          🖤 Только в Чёрную пятницу
-        </button>
-      ) : referral && keys === 0 ? (
-        <a className="btn btn--primary btn--lg btn--block" href={routeHref('referrals')}>
-          <Icon name="users" size={20} /> Пригласить друга
-        </a>
-      ) : referral ? null : ticketShort > 0 && keys === 0 ? (
-        <a className="btn btn--primary btn--lg btn--block case-page__short" href={routeHref('quests')}>
-          <span>
-            Не хватает {formatCoins(ticketShort)} <Ticket size={18} />
-          </span>
-          <small>Выполняй задания — за них дают тикеты</small>
-        </a>
-      ) : ticketShort > 0 ? null : short ? (
-        <button type="button" className="btn btn--primary btn--lg btn--block case-page__short" onClick={() => openSheet('deposit')}>
-          <span>
-            Не хватает {formatCoins(missing)} <Coin size={18} />
-          </span>
-          <small>
-            {me.user.demoBalance > 0 && me.user.balance >= total
-              ? 'Демо-монеты и свои не складываются'
-              : `Пополнить${n > 1 ? ` · ${n} ${plural(n, 'кейс', 'кейса', 'кейсов')} за ${formatCoins(total)}` : ''}`}
-          </small>
-        </button>
-      ) : (
-        <button
-          type="button"
-          className={cx('btn btn--lg btn--block case-page__open', keys > 0 ? 'btn--ghost' : 'btn--primary')}
-          onClick={() => void (shareAndOpen ? shareThenOpen() : open(false, n))}
-          disabled={busy || cooling || frozen || (gated && !shareAndOpen) || freeShare.sharing}
-          data-tour={free ? 'free-open' : undefined}
-        >
-          {shareAndOpen ? (
-            <>
-              <Icon name="send" size={18} /> {freeShare.sharing ? 'Отправляем…' : 'Поделиться и открыть'}
-            </>
-          ) : (
-            <>
-              {label} {ticketPrice ? <Ticket size={18} /> : !costless && <Coin size={18} />}
-            </>
-          )}
-        </button>
-      )}
-      <p className="hint">
-        {frozen
-          ? 'Аккаунт заморожен — открывать кейсы нельзя'
-          : free
-            ? shareAndOpen
-              ? 'Отправь BrainrotCrash в любой чат — и кейс сразу откроется'
-              : gated && !cooling
-              ? 'Выполни условия выше — и кейс твой'
-              : 'Бесплатный кейс можно открывать раз в 12 часов'
-            : nick
-              ? 'Кейс за ник открывается раз в 12 часов'
-              : winterCase
-                ? 'Ключи — в Зимней лавке за снежинки, в календаре и за серию входов'
-              : referral
-                ? 'Один раз на аккаунт: когда приходишь по ссылке друга или когда к тебе приходит первый друг'
-                : ticketPrice
-                  ? `Открывается только за тикеты из заданий · у тебя ${formatCoins(me.user.tickets)}`
-                : n > 1
-                  ? `${pool.length} предметов внутри · у каждого из ${n} кейсов свой дроп`
-                  : `${pool.length} предметов внутри`}
-        {kase.mystery && ' · мистери: дроп скрыт до остановки'}
-      </p>
-      </div>
-
-      <h2 className="section-title case-page__prizes">Возможные призы</h2>
-      <div className="grid">
-        {prizes.map((p) => (
-          <BrainrotCard key={p.brainrot.id} brainrot={p.brainrot} />
-        ))}
-      </div>
-
-      {opening && (
-        <CaseOpening
-          key={opening.key}
-          scene={scene}
+        )}
+        <CaseMachine
           kase={kase}
           pool={pool}
-          wins={opening.wins}
-          demo={opening.demo}
-          me={opening.me}
-          mode={mode}
-          again={frozen ? 'none' : againKey ? 'spin' : costless ? 'none' : againShort > 0 ? 'deposit' : 'spin'}
-          againPrice={againTotal}
-          againCount={againCount}
-          againShort={againShort}
-          againBusy={busy}
-          onClose={() => setOpening(null)}
-          inlineHost={inlineSpin ? stripHost : null}
-          onAgain={() => void open(againKey, againCount)}
-          onDeposit={() => {
-            setOpening(null);
-            openSheet('deposit');
-          }}
+          prizes={prizes}
+          show={show}
+          count={n}
+          idle={
+            <div className="cmach__idle">
+              <p className="cmach__say">
+                <span>{note}</span>
+              </p>
+              <button type="button" className="cmach__fair" onClick={() => openSheet('fair')}>
+                <Glyph name="shield" size={24} /> <span>Честно</span>
+              </button>
+            </div>
+          }
         />
-      )}
+        {pc ? controls : <Dock className="cdock-wrap">{controls}</Dock>}
+      </div>
+
+      <div className="cside">
+        {free && !cooling && gate.data && <FreeGate gate={gate.data} channel={channel} share={freeShare} />}
+        {free && !cooling && gate.isError && !gate.data && (
+          <p className="hint" role="alert">
+            Не удалось проверить условия бесплатного кейса.{' '}
+            <button type="button" className="link-btn" onClick={() => void gate.refetch()}>
+              Повторить
+            </button>
+          </p>
+        )}
+        {nick && !cooling && (
+          <div className="cnick">
+            <div className="cnick__badge">
+              <span>Меня зовут</span>
+              <p>
+                {me.user.name.replace(new RegExp(`\\s*${NICK_TAG}$`, 'i'), '') || 'Игрок'} <b>{NICK_TAG}</b>
+              </p>
+            </div>
+            <ol className="cnick__steps">
+              <li>Скопируй тег</li>
+              <li>Telegram → Настройки → Изменить профиль: допиши его в конец имени</li>
+              <li>Вернись и открой кейс</li>
+            </ol>
+            <button type="button" className="btn btn--block" data-tone="sky" onClick={() => copyText(` ${NICK_TAG}`, `«${NICK_TAG}» скопирован`)}>
+              <Icon name="copy" size={18} /> <span>Скопировать</span> {NICK_TAG}
+            </button>
+          </div>
+        )}
+        {kase.priceCycle && <PriceScreen kase={kase} />}
+        <Prizes prizes={prizes} mystery={kase.mystery} />
+      </div>
     </section>
   );
 }

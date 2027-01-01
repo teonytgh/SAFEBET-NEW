@@ -24,6 +24,8 @@ interface Options {
   instant?: boolean;
   /** Only one of several simultaneous reels should click. */
   ticks?: boolean;
+  /** How the marker answers a card that passes it (WAAPI keyframes; the last one is its rest position). */
+  kick?: Keyframe[];
   onLanded: () => void;
 }
 
@@ -41,13 +43,15 @@ function reelX(t: number, end: number) {
  * the reel's glow and a card's shadow a dozen times a second for nothing anyone can see. */
 const TEASE_BELOW = 0.45;
 
+const NUDGE: Keyframe[] = [{ transform: 'translateX(-50%) scaleY(1.12)' }, { transform: 'translateX(-50%) scaleY(1)' }];
+
 /**
  * Drives a case reel frame by frame (not a CSS transition, so it knows its speed): lands card `winIndex`
  * somewhere under the marker, clicks once per card with a pitch that follows the speed, lights up the
  * card under the marker and gives a haptic tick per card near the end. Only `transform` moves per frame (no
  * blur or other filters), so it stays smooth on weak phones.
  */
-export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 1.2, winIndex, step, durationMs, running, instant, ticks = true, onLanded }: Options) {
+export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 1.2, winIndex, step, durationMs, running, instant, ticks = true, kick = NUDGE, onLanded }: Options) {
   const landed = useRef(onLanded);
   landed.current = onLanded;
   // Where in the card the reel stops: a little off-centre, but inside the v3 frame (it was up to ±36 px).
@@ -84,7 +88,7 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
         if (tier && slow) stage?.current?.style.setProperty('--tease', `var(--tier-${tier})`);
         if (sound && center !== -1) {
           if (ticks) sfx.reelTick(speed);
-          marker?.current?.animate([{ transform: 'translateX(-50%) scaleY(1.12)' }, { transform: 'translateX(-50%) scaleY(1)' }], { duration: 140 });
+          marker?.current?.animate(kick, { duration: 150 });
           if (ticks && speed < 0.45) haptic('tick');
         }
         center = index;
@@ -149,5 +153,5 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
       cancelAnimationFrame(frame);
       anims.forEach((a) => a.cancel());
     };
-  }, [running, instant, viewport, track, stage, marker, lens, lensScale, winIndex, step, durationMs, ticks]);
+  }, [running, instant, viewport, track, stage, marker, lens, lensScale, winIndex, step, durationMs, ticks, kick]);
 }
