@@ -660,6 +660,7 @@ export function Cases() {
                     <span className="acat-row__price">{c.kind === 'free' ? 'Бесплатно' : c.kind === 'tickets' ? `${formatCoins(c.ticketPrice ?? 0)} тикетов` : c.kind === 'bonus' ? (c.bonus === 'nick' ? 'За ник' : 'Реферальный') : `${formatCoins(c.price)} B`}</span>
                     {h?.manual && <span className="pill pill--gold">ручные шансы</span>}
                     {h && !h.ok && !h.manual && <span className="pill pill--red">не сходится</span>}
+                    {c.limit && <span className={cx('pill', c.limit.left ? 'pill--blue' : 'pill--red')}>{c.limit.left ? `осталось ${formatCoins(c.limit.left)} из ${formatCoins(c.limit.total)}` : 'разобрали'}</span>}
                     {c.status !== 'active' && <span className="pill">Скрыт</span>}
                   </span>
                 </button>
@@ -896,6 +897,13 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
   // A floating price: the prices the case moves between every 5–10 minutes (empty = a fixed price).
   const [floating, setFloating] = useState(!!current?.priceCycle);
   const [cycle, setCycle] = useState((current?.priceCycle ?? []).join(' / '));
+  // «Лимит»: how many openings there are for everybody (empty = no limit); «Пополнить» puts the full number back on save.
+  const [limit, setLimit] = useState(String(current?.limit?.total ?? ''));
+  const [refill, setRefill] = useState(false);
+  const limitNow = Number(limit) || null;
+  // What the players will see after saving (the same rule as on the server: what was opened stays counted).
+  const was = current?.limit ?? null;
+  const leftNext = !limitNow ? null : refill || !was ? limitNow : Math.max(0, Math.min(limitNow, was.left + limitNow - was.total));
   const cyclePrices = cycle
     .split(/[\s/;]+/)
     .map((x) => Number(x.replace(',', '.')))
@@ -993,6 +1001,8 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
       items: priced.map((i, k) => ({ brainrotId: i.brainrotId, chance: fixedNow[k] })),
       status,
       mystery,
+      limit: limitNow,
+      refill: refill && !!limitNow,
     };
     if (!free) {
       body.price = p;
@@ -1075,6 +1085,27 @@ function CaseForm({ current, sections, onDone }: { current: AdminCase | null; se
           </span>
         </Field>
       )}
+      <div className="afield">
+        <label className="afield__label" htmlFor="case-limit">
+          Лимит открытий на всех
+        </label>
+        <span className="ainput">
+          <img src="/goo/i/limit.svg" alt="" width={20} height={20} />
+          <input id="case-limit" inputMode="numeric" value={limit} placeholder="Без лимита" aria-describedby="case-limit-hint" onChange={(e) => setLimit(e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 6))} />
+          {was && limitNow && was.left < was.total && (
+            <button type="button" className="btn btn--ghost btn--sm" aria-pressed={refill} onClick={() => setRefill((v) => !v)}>
+              <Icon name="reset" size={14} /> {refill ? 'Не пополнять' : 'Пополнить'}
+            </button>
+          )}
+        </span>
+        <span className="afield__hint" id="case-limit-hint">
+          {limitNow
+            ? `${was ? `Сейчас осталось ${formatCoins(was.left)} из ${formatCoins(was.total)}. ` : ''}После сохранения игроки увидят: осталось ${formatCoins(leftNext!)} из ${formatCoins(limitNow)}. Число настоящее: кончатся — кейс останется на сайте с «Разобрали». В батлы такой кейс не ставится.`
+            : was
+              ? 'После сохранения лимита не будет: кейс открывают сколько угодно.'
+              : 'Пусто — открывают сколько угодно. Число — столько открытий на всех игроков, остаток виден на кейсе.'}
+        </span>
+      </div>
       <Segmented
         label={current?.badge ? `Ленточка (сейчас «${current.badge === 'new' ? 'Новый' : 'Редизайн'}»)` : 'Ленточка на карточке'}
         value={badge}

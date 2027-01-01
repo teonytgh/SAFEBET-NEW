@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { api } from '../api/client';
 import { queryClient } from '../api/queries';
-import { meIsHeld } from '../api/queries';
+import { meIsHeld, patchCaseLimits } from '../api/queries';
 import { receiveDrops, setLiveSocketOpen, type LiveDrop } from './liveDrops';
 
 /**
@@ -93,8 +93,10 @@ export function useLiveUpdates(enabled: boolean) {
       socket.onmessage = (ev) => {
         if (typeof ev.data !== 'string' || ev.data === 'pong') return;
         try {
-          const msg = JSON.parse(ev.data) as { type?: string; topics?: string[]; drops?: LiveDrop[] };
+          const msg = JSON.parse(ev.data) as { type?: string; topics?: string[]; drops?: LiveDrop[]; limits?: Record<string, number> };
           if (msg.type === 'drops') return receiveDrops(msg.drops ?? []);
+          // Limited cases: the new «осталось N» itself.
+          if (msg.type === 'limits') return patchCaseLimits(msg.limits ?? {});
           if (msg.type !== 'refresh') return;
           for (const t of msg.topics ?? []) {
             const key = TOPIC_KEYS[t];

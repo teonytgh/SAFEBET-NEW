@@ -49,7 +49,7 @@ const tracks = (starRate: number): Record<PassTrack, (PassReward | null)[]> => (
 /** The paid cases a BPlus opening can be (shared/pass.ts#passCaseFor picks one by value). */
 async function passCases(c: Queryable) {
   const { rows } = await c.query<{ id: string; name: string; image: string; price: string; kind: string; status: string; bonus: string | null; price_cycle: string[] | null }>(
-    `SELECT id, name, image, price, kind, status, bonus, price_cycle FROM cases WHERE kind = 'paid' AND status = 'active' AND bonus IS NULL AND price > 0`,
+    `SELECT id, name, image, price, kind, status, bonus, price_cycle FROM cases WHERE kind = 'paid' AND status = 'active' AND bonus IS NULL AND price > 0 AND limit_total IS NULL`,
   );
   return rows.map((r) => ({ ...r, price: num(r.price), priceCycle: r.price_cycle?.length ? r.price_cycle.map(num) : null }));
 }
