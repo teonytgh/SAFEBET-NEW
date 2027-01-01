@@ -1,0 +1,405 @@
+Шансы кейсов (прод, 2026-12-08)
+
+=== Базы — 14 B (возврат 91.8%, окуп 12.5%) ===
+  Lucky Base                                       12 B   47.000%
+  Aquatic Base                                     12 B   30.000%
+  Valentines Base                                  10 B   6.000%
+  Octo Base                                        19 B   6.000%
+  Taco Base                                         9 B   4.498%
+  GingerBread Base                                 22 B   3.000%
+  Pot Of Gold Base                                 22 B   2.000%
+  Rose Base                                        24 B   1.500%
+  Bunny Basket Base                                39 B   0.001%
+  Tralalero Base                                   52 B   0.001%
+
+=== Бомж — 19 B (возврат 93.0%, окуп 19.0%) ===
+  Ketupat Kepat                                    15 B   52.457%
+  Los Tangcitos                                    19 B   28.540%
+  Nuclearo Dinossauro                              20 B   10.000%
+  Tictac Sahur                                     23 B   4.000%
+  Los Planitos                                     25 B   2.500%
+  Orcaledon                                        30 B   1.500%
+  La Jolly Grande                                  38 B   1.000%
+  Cupid Wings                                      49 B   0.001%
+  Pizza and Ranch                                  71 B   0.001%
+  Divine Capitano Moby                            285 B   0.001%
+
+=== Скибиди — 19 B (возврат 12.8%, окуп 2.0%) ===
+  1 монета                                          1 B   97.997%
+  Los Planitos                                     25 B   2.000%
+  Skibidi Toilet                                15300 B   0.001%
+  Candy Skibidi Toilet                          35649 B   0.001%
+  Yin Yang Skibidi Toilet                       44064 B   0.001%
+
+=== Гирсы — 21.56 B (возврат 88.0%, окуп 46.0%) ===
+  Rainbow Slap                                     22 B   39.000%
+  Candy Slap                                       16 B   32.399%
+  Cursed Slap                                      11 B   21.599%
+  Phantom Slap                                     39 B   3.500%
+  Crystal Slap                                     41 B   2.500%
+  Eclipse Slap                                     43 B   1.000%
+  Crystal Hammer                                  114 B   0.001%
+  Rainbow Hammer                                  433 B   0.001%
+
+=== Меовл — 29 B (возврат 10.6%, окуп 2.0%) ===
+  1 монета                                          1 B   97.997%
+  Witch Broom                                      45 B   2.000%
+  Meowl                                         18999 B   0.001%
+  Candy Meowl                                   44268 B   0.001%
+  Yin Yang Meowl                                54717 B   0.001%
+
+=== Порк — 29 B (возврат 9.9%, окуп 2.0%) ===
+  1 монета                                          1 B   97.997%
+  Swaggy Bros                                      45 B   2.000%
+  John Pork                                     16100 B   0.001%
+  Candy John Pork                               37513 B   0.001%
+  Yin Yang John Pork                            46368 B   0.001%
+
+=== Слон — 39 B (возврат 13.0%, окуп 3.0%) ===
+  1 монета                                          1 B   96.997%
+  La Secret Combinasion                            50 B   3.000%
+  Strawberry Elephant                           41600 B   0.001%
+  Candy Strawberry Elephant                     96928 B   0.001%
+  Yin Yang Strawberry Elephant                 119808 B   0.001%
+
+=== Чилл — 45 B (возврат 93.0%, окуп 19.0%) ===
+  Divine Esok Sekolah                              36 B   57.437%
+  La Summer Grande                                 45 B   23.560%
+  Phantom Ketupat Kepat                          48.6 B   10.000%
+  Divine Ketchuru and Musturu                      54 B   4.000%
+  Rainbow Los Planitos                             61 B   2.500%
+  Gold Los Sweethreats                          74.37 B   1.500%
+  Divine Orcaledon                                 90 B   1.000%
+  Candy La Secret Combinasion                     117 B   0.001%
+  Divine Garama and Madundung                     180 B   0.001%
+  Radioactive Los Sekolahs                        673 B   0.001%
+
+=== Школьный — 49 B (возврат 93.0%, окуп 40.6%) ===
+  Wave Rider                                       39 B   59.447%
+  La Secret Combinasion                            50 B   21.550%
+  Swag Soda                                        53 B   10.000%
+  Tralaledon                                       59 B   4.000%
+  W or L                                           67 B   2.500%
+  Los Spaghettis                                   85 B   1.500%
+  Jolly Jolly Sahur                                99 B   1.000%
+  Globa Stepa                                  143.45 B   0.001%
+  Diamond Spooky and Pumpky                       196 B   0.001%
+  Candy Dug Dug Dug                               734 B   0.001%
+
+=== Мутантный — 59 B (возврат 93.0%, окуп 19.0%) ===
+  Witch Broom                                      45 B   45.457%
+  Bloodrot Money Money Puggy                    57.86 B   35.540%
+  Lava Ventoliero Pavlino                       63.51 B   10.000%
+  Bloodrot Los Tictacs                          71.01 B   4.000%
+  Crystal Tictac Sahur                          80.27 B   2.500%
+  Galaxy La Romantic Grande                      97.3 B   1.500%
+  Bloodrot La Summer Grande                       118 B   1.000%
+  Diamond Fragrama and Chocrama                   153 B   0.001%
+  Galaxy Fragola La La La                         236 B   0.001%
+  Candy Rosey and Teddy                           885 B   0.001%
+
+=== Старт Колор — 72 B (возврат 93.0%, окуп 19.0%) ===
+  Money Money Reindeer                             55 B   53.327%
+  Rainbow Ventoliero Pavlino                    70.76 B   27.670%
+  Noo my examine                                   85 B   10.000%
+  Los hotspotsitos                                 95 B   4.000%
+  La Taco Combinasion                             101 B   2.500%
+  Bloodrot Cash or Card                           118 B   1.500%
+  Radioactive La Secret Combinasion               144 B   1.000%
+  Cyber Garama and Madundung                      187 B   0.001%
+  Rainbow Fragrama and Chocrama                   288 B   0.001%
+  Rainbow Venuspino                              1086 B   0.001%
+
+=== Хеллоуинский — 88 B (возврат 90.7%, окуп 31.5%) ===
+  Bupin Bani                                       75 B   41.098%
+  Queen Bee                                        62 B   27.398%
+  Capitano Moby                                    95 B   25.000%
+  Crystal Hammer                                  114 B   3.000%
+  Festive 67                                      129 B   2.500%
+  Jacko Jackat                                    155 B   1.000%
+  Los Amigos                                    191.9 B   0.001%
+  La Breakfast Combinasion                        249 B   0.001%
+  Rosey and Teddy                                 380 B   0.001%
+  Hydra Bunny                                    1549 B   0.001%
+
+=== Лёгкий — 89 B (возврат 93.0%, окуп 19.0%) ===
+  Phantom Money Money Puggy                     71.28 B   55.227%
+  Crystal Los Planitos                          87.25 B   25.770%
+  Lava La Anniversary Grande                    96.36 B   10.000%
+  Rainbow La Anniversary Grande                   107 B   4.000%
+  Lava Money Money Reindeer                       120 B   2.500%
+  Bloodrot Eviledon                               147 B   1.500%
+  Phantom Money Money Reindeer                    178 B   1.000%
+  Candy Jolly Jolly Sahur                         231 B   0.001%
+  Candy Smore Serat                               356 B   0.001%
+  Divine Venuspino                               1335 B   0.001%
+
+=== Мистери — 99 B (возврат 93.0%, окуп 13.9%) ===
+  Money Money Bros                                 85 B   71.480%
+  Caylusaurus                                      97 B   14.624%
+  Lazy Ducky                                      109 B   7.312%
+  Cyber La Jolly Grande                           118 B   2.925%
+  Cerberus                                        145 B   1.828%
+  Cloverat Clapat                                 145 B   1.097%
+  Candy Popuru and Fizzuru                        198 B   0.731%
+  Lava Fragrama and Chocrama                      258 B   0.001%
+  Bloodrot Spooky and Pumpky                      397 B   0.001%
+  Eclipse Rosey and Teddy                        1482 B   0.001%
+
+=== Рандом — 135 B (возврат 93.0%, окуп 19.0%) ===
+  Divine Gold Gold Gold                           108 B   54.627%
+  Bloodrot La Secret Combinasion                  132 B   26.370%
+  Rainbow Garama and Madundung                    146 B   10.000%
+  Phantom La Secret Combinasion                   162 B   4.000%
+  Rainbow Bupin Bani                              183 B   2.500%
+  Phantom Stekini Fatini                          224 B   1.500%
+  Galaxy Caylusaurus                              270 B   1.000%
+  Gold Rico Dinero                                351 B   0.001%
+  Crystal Jacko Jackat                            541 B   0.001%
+  Diamond Hydra Bunny                            2014 B   0.001%
+
+=== Летний — 138.14 B (возврат 88.0%, окуп 10.5%) ===
+  Fragrama and Chocrama                           118 B   36.000%
+  La Fuse Machine                                 105 B   33.498%
+  Festive 67                                      129 B   20.000%
+  Cangurato Gelato                                143 B   4.500%
+  Gym Bros                                        160 B   2.500%
+  Guest 666                                     188.1 B   1.500%
+  Los Sekolahs                                  233.7 B   1.000%
+  La Breakfast Combinasion                        249 B   1.000%
+  Duggy Bros                                      315 B   0.001%
+  Lava Sammyni Cakini                            1750 B   0.001%
+
+=== Весенний — 149 B (возврат 83.8%, окуп 12.0%) ===
+  Cooki and Milki                                 125 B   60.000%
+  Yetimatic                                       100 B   27.996%
+  Los Admins                                   173.85 B   10.000%
+  Rubiko and Kubiko                               220 B   2.000%
+  Rico Dinero                                  316.35 B   0.001%
+  Venuspino                                       445 B   0.001%
+  Bumbatron                                       573 B   0.001%
+  Hydra Bunny                                    1549 B   0.001%
+
+=== Новогодний — 159 B (возврат 90.1%, окуп 4.0%) ===
+  La Craft Machine                                139 B   84.854%
+  Smore Serat                                     153 B   11.146%
+  Sammyni Trackini                                193 B   2.105%
+  Los Chillis                                     199 B   0.842%
+  Rubrikiko                                    204.25 B   0.526%
+  Crystal Bupin Bani                              262 B   0.316%
+  Examen Bros                                  320.15 B   0.210%
+  Yin Yang Globa Stepa                            413 B   0.000%
+  Cyber Rubrikiko                                 635 B   0.000%
+  Fishino Clownino                            2163.15 B   0.000%
+
+=== Мёдовый — 169 B (возврат 85.6%, окуп 4.0%) ===
+  Spooky and Pumpky                               151 B   57.600%
+  Festive 67                                      129 B   38.400%
+  Quackini Snackini                               178 B   2.051%
+  Los Amigos                                    191.9 B   0.923%
+  Sammyni Spookyni                                230 B   0.615%
+  Duggy Bros                                      315 B   0.205%
+  Los Hackers                                  363.85 B   0.205%
+  Capitano Americano                              512 B   0.000%
+  Pancake and Syrup                               939 B   0.000%
+  La Supreme Combinasion                         2000 B   0.000%
+
+=== Пацанский — 179 B (возврат 86.5%, окуп 4.0%) ===
+  Gold Festive 67                                 143 B   69.000%
+  Crystal La Secret Combinasion                   175 B   27.000%
+  Cyber Queen Bee                                 193 B   2.105%
+  Cyber La Food Combinasion                       215 B   0.842%
+  Rainbow Jolly Jolly Sahur                       242 B   0.526%
+  Cyber Los hotspotsitos                          295 B   0.316%
+  Galaxy Festive 67                               359 B   0.210%
+  Divine Jacko Jackat                             465 B   0.000%
+  Yin Yang La Breakfast Combinasion               717 B   0.000%
+  Radioactive Pancake and Syrup                  2704 B   0.000%
+
+=== Чёрный кейс — 199 B (возврат 51.3%, окуп 4.0%) ===
+  Garama and Madundung                             60 B   44.000%
+  Yetimatic                                       100 B   30.000%
+  Spooky and Pumpky                               151 B   22.000%
+  Los Sekolahs                                  233.7 B   2.823%
+  La Casa Boo                                     500 B   1.176%
+  Hydra Bunny                                    1549 B   0.000%
+
+=== Кровавый — 209 B (возврат 86.2%, окуп 4.0%) ===
+  Galaxy Garama and Madundung                     167 B   70.550%
+  Fortunu and Cashuru                             204 B   25.450%
+  Gold Fortunu and Cashuru                        226 B   2.105%
+  Diamond Sammyni Trackini                        251 B   0.842%
+  Dug Dug Dug                                     315 B   0.526%
+  Foxini Lanternini                               330 B   0.316%
+  Phantom Festive 67                              418 B   0.210%
+  Ketupat Bros                                    539 B   0.000%
+  Lava Rosey and Teddy                            832 B   0.000%
+  Kalika Bros                                    2899 B   0.000%
+
+=== Ракетный — 249 B (возврат 86.5%, окуп 4.0%) ===
+  Yin Yang Stekini Fatini                         199 B   69.440%
+  Gold Rubiko and Kubiko                          244 B   26.560%
+  Eclipse La Food Combinasion                     269 B   2.105%
+  Diamond Sammyni Spookyni                        299 B   0.842%
+  Phantom Burguro and Fryuro                      335 B   0.526%
+  Diamond Rico Dinero                             411 B   0.316%
+  Cyber Gym Bros                                  498 B   0.210%
+  Galaxy Los Sekolahs                             650 B   0.000%
+  Cyber Examen Bros                               996 B   0.000%
+  Galaxy Hydra Dragon Cannelloni                 3736 B   0.000%
+
+=== Лунный — 369 B (возврат 91.5%, окуп 4.0%) ===
+  Skelly and Coffy                                330 B   87.238%
+  Candy Jacko Jackat                              361 B   8.762%
+  Cursed Cangurato Gelato                         399 B   2.104%
+  Yin Yang Smore Serat                            441 B   0.842%
+  Rainbow Fortunu and Cashuru                     498 B   0.526%
+  Phantom Guest 666                               609 B   0.316%
+  Candy Rico Dinero                               737 B   0.210%
+  Divine Examen Bros                              960 B   0.000%
+  Radioactive Capitano Americano                 1475 B   0.000%
+  Dragon Gingerini                               5200 B   0.000%
+
+=== Пасхальный — 449 B (возврат 90.5%, окуп 4.0%) ===
+  Rosey and Teddy                                 380 B   60.295%
+  Rainbow Hammer                                  433 B   35.705%
+  La Casa Boo                                     500 B   2.153%
+  Los Secret Combinasionas                        525 B   0.615%
+  Bumbatron                                       573 B   0.615%
+  Grabatron                                       784 B   0.308%
+  Sammyni Cakini                                  799 B   0.308%
+  Scarino Clownino                                850 B   0.000%
+  Tirilikalika Tirilikalako                      1349 B   0.000%
+  Arco Dragon                                    9999 B   0.000%
+
+=== Драгон — 499 B (возврат 86.5%, окуп 4.0%) ===
+  Galaxy Globa Stepa                              399 B   69.550%
+  Phantom Spooky and Pumpky                       489 B   26.450%
+  Cursed Sammyni Trackini                         538 B   2.105%
+  Gold Ketupat Bros                               598 B   0.842%
+  Crystal Sammyni Trackini                        674 B   0.526%
+  Bloodrot Dug Dug Dug                            828 B   0.316%
+  Bunny and Eggy                                  999 B   0.210%
+  Jelly Moby                                     1299 B   0.000%
+  Gold Ginger Gerat                              1997 B   0.000%
+  Love Love Bear                                 6999 B   0.000%
+
+=== Кристальный — 599 B (возврат 86.5%, окуп 4.0%) ===
+  Divine Gym Bros                                 480 B   70.050%
+  Radioactive Fortunu and Cashuru                 588 B   25.950%
+  Phantom Los Chillis                             645 B   2.105%
+  Radioactive La Breakfast Combinasion            717 B   0.842%
+  Phantom La Breakfast Combinasion                807 B   0.526%
+  Divine Skelly and Coffy                         990 B   0.316%
+  Candy Capitano Americano                       1193 B   0.210%
+  Cyber La Casa Boo                              1555 B   0.000%
+  Divine Sammyni Cakini                          2397 B   0.000%
+  Dragon Skeletonini                             8011 B   0.000%
+
+=== Мажор — 649 B (возврат 86.4%, окуп 4.0%) ===
+  Phantom Gym Bros                                518 B   68.760%
+  Cyber Fortunu and Cashuru                       634 B   27.240%
+  Lava Examen Bros                                701 B   2.105%
+  Rainbow Examen Bros                             781 B   0.842%
+  Galaxy Duggy Bros                               876 B   0.526%
+  Phantom Foxini Lanternini                      1069 B   0.316%
+  Diamond Bunny and Eggy                         1299 B   0.210%
+  Diamond Jelly Moby                             1689 B   0.000%
+  Diamond Kraken                                 2600 B   0.000%
+  Radioactive Phoenix                            9792 B   0.000%
+
+=== Тропический — 799 B (возврат 89.2%, окуп 4.0%) ===
+  Gold Bumbatron                                  636 B   52.278%
+  Grabatron                                       784 B   43.722%
+  Bloodrot Rico Dinero                            832 B   2.666%
+  Pancake and Syrup                               939 B   0.444%
+  Dragon Cannelloni                              1000 B   0.444%
+  Tirilikalika Tirilikalako                      1349 B   0.222%
+  Hydra Bunny                                    1549 B   0.222%
+  Digi Narwhal                                   1899 B   0.000%
+  Cola Cat                                       2443 B   0.000%
+  Gold Plant Bros                               14327 B   0.000%
+
+=== Зевс — 888 B (возврат 86.3%, окуп 4.0%) ===
+  Crystal Fortunu and Cashuru                     712 B   71.420%
+  Gold Grabatron                                  870 B   24.580%
+  Bloodmoon Hammer                                999 B   2.105%
+  Spooketti Tualetti                             1000 B   0.842%
+  Puppetmaster                                   1250 B   0.526%
+  Cursed Los Secret Combinasionas                1465 B   0.316%
+  Moby Bros                                      1699 B   0.210%
+  Radioactive Sammyni Cakini                     2301 B   0.000%
+  Bloodrot Tirilikalika Tirilikalako             3548 B   0.000%
+  Eclipse Phoenix                               13260 B   0.000%
+
+=== Колоред — 1239 B (возврат 88.9%, окуп 9.5%) ===
+  Divine Foxini Lanternini                        990 B   64.637%
+  Rainbow La Casa Boo                            1220 B   25.860%
+  Candy Bumbatron                                1335 B   5.000%
+  Gold Hydra Dragon Cannelloni                   1492 B   2.000%
+  Cyber Ketupat Bros                             1676 B   1.250%
+  Eclipse Los Secret Combinasionas               2048 B   0.750%
+  Cyber Sammyni Cakini                           2485 B   0.500%
+  Gold Kalika Bros                               3218 B   0.001%
+  Dragon Aquanini                                4999 B   0.001%
+  Candy Los Dragons                             18638 B   0.001%
+
+=== Олигарх — 1499 B (возврат 88.8%, окуп 9.5%) ===
+  Cyber Rosey and Teddy                          1182 B   61.197%
+  Yin Yang Capitano Americano                    1475 B   29.300%
+  Phantom La Casa Boo                            1620 B   5.000%
+  Crystal Capitano Americano                     1787 B   2.000%
+  Crystal Bumbatron                              2000 B   1.250%
+  Bloodrot Pancake and Syrup                     2470 B   0.750%
+  Divine Bunny and Eggy                          2997 B   0.500%
+  Divine Jelly Moby                              3897 B   0.001%
+  Divine Kraken                                  6000 B   0.001%
+  Cyber Orchidox                                22392 B   0.001%
+
+=== Королевский — 1799 B (возврат 88.2%, окуп 9.5%) ===
+  Hydra Dragon Cannelloni                        1344 B   55.897%
+  Ginger Gerat                                   1799 B   34.600%
+  Kraken                                         2000 B   5.000%
+  Galaxy Grabatron                               2180 B   2.000%
+  Rainbow Bunny and Eggy                         2438 B   1.250%
+  Crystal Scarino Clownino                       2967 B   0.750%
+  Phoenix                                        3400 B   0.500%
+  Griffin                                        4499 B   0.001%
+  Orchidox                                       7200 B   0.001%
+  Rainbow Elefanto Frigo                        27111 B   0.001%
+
+=== Шейх — 2999 B (возврат 88.9%, окуп 9.5%) ===
+  Gold Fishino Clownino                          2401 B   64.887%
+  Lava Hydra Dragon Cannelloni                   2943 B   25.610%
+  Phantom Dragon Cannelloni                      3240 B   5.000%
+  Yin Yang Puppetmaster                          3600 B   2.000%
+  Phantom Puppetmaster                           4050 B   1.250%
+  Antonio                                        5040 B   0.750%
+  Divine La Supreme Combinasion                  6000 B   0.500%
+  Eclipse Kraken                                 7800 B   0.001%
+  Candy Dragon Gingerini                        12116 B   0.001%
+  Crystal Plant Bros                            45045 B   0.001%
+
+=== Барон — 4999 B (возврат 88.9%, окуп 9.5%) ===
+  Divine Hydra Dragon Cannelloni                 4032 B   66.407%
+  Radioactive Moby Bros                          4893 B   24.090%
+  Divine Ginger Gerat                            5397 B   5.000%
+  Galaxy Fishino Clownino                        6014 B   2.000%
+  Candy Kalika Bros                              6755 B   1.250%
+  Rainbow Phoenix                                8296 B   0.750%
+  Crystal Kalika Bros                           10118 B   0.500%
+  Diamond Arco Dragon                           12999 B   0.001%
+  Galaxy Orchidox                               20016 B   0.001%
+  Rainbow Polaroidini                           75350 B   0.001%
+
+=== Императорский — 9999 B (возврат 88.6%, окуп 9.5%) ===
+  Los Dragons                                    7999 B   66.977%
+  Yin Yang Phoenix                               9792 B   23.520%
+  Elefanto Frigo                                11111 B   5.000%
+  Plant Bros                                    12907 B   2.000%
+  Divine Griffin                                13497 B   1.250%
+  John Pork                                     16100 B   0.750%
+  Meowl                                         18999 B   0.500%
+  Phantom Dragon Skeletonini                    25956 B   0.001%
+  Strawberry Elephant                           41600 B   0.001%
+  Crystal Strawberry Elephant                  145184 B   0.001%

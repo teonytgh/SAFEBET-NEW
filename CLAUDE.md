@@ -3,6 +3,19 @@
 **Everything goes to the TEST server first** (`npm run deploy:test`) — catalog/data changes too. Production only on the
 owner's explicit «на прод» (2026-11-16: the BrainrotGo brainrots went straight to prod — he said never again).
 
+**Release flow (2027-01-01, the owner: «все обновы делать в тесте… потом когда скажу — полностью перенести на прод»):** work
+on the dev branch `ccr-5d85e3d1-0hsjz5` → `npm run deploy:test` → he checks it in the test bot. Only on his word push the
+same code to the production branch `ccr-dd80fddd-jvf4d9` (Workers Builds deploys it). Never deploy production otherwise.
+- The test server was made a copy of production on 2027-01-01 (`copyProdOnce` in server/stage.ts, once per `stamp` in
+  worker/test.ts; game settings in `server/prodSettings.json`; players never copied, maintenance left out). A new copy = refresh
+  that JSON and change the stamp; it replaces the test server's cases (saved first in «Конфиги кейсов»).
+- worker/test.ts keeps the earlier owners (7263901569, 8621306718) as owners on the TEST server only; production's owner is
+  8837300727.
+- Cases and settings changed in the test ADMIN are data, not code: pushing code does not move them. Cases go with the test admin's
+  «Перенести кейсы и шансы на прод» (it replaces production's cases, a config copy is saved first); settings are set again on
+  production by hand.
+- «Трейлер обновы» (admin launches the winter trailer) was built on the old dev branch and never released: commit 2597e5c.
+
 ## Palette & layout
 - **Batch 2026-12-11 (the new owner's client: «апгрейдер — абсолютно другая крутка, шансы не трогать… как на видео: почти остановился и ещё чуть крутит… режим музыки — любую музыку и отключать у всех… падение снега, чтобы отключать»):**
   upgrader spin = `UPGRADE_CURVE` in spinCurve.ts, 9 s / 8 turns (`SPIN.normal`): a small pull back, a fast throw, a long brake,
