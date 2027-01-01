@@ -222,3 +222,9 @@
   .cstage__chest, .cstage__krash, .cmach__body, .cmach__bulbs, .cmach__do, .cmach__say, .cdrop, .cdrop *, .cdrops__row { animation: none !important; }
 }
 [data-lite] :is(.cstage__chest, .cstage__krash, .cmach__body, .cmach__bulbs, .cmach__do, .cmach__say, .cdrop, .cdrop *, .cdrops__row) { animation: none !important; }
+
+@media (max-width: 380px) {
+  .cdock.is-row .cdock__main { padding-inline: 6px; gap: 5px; font-size: 16px; }
+  .cnick .btn { padding-inline: 8px; gap: 6px; font-size: 14.5px; }
+}
+.cside, .cnick { min-width: 0; grid-template-columns: minmax(0, 1fr); }
