@@ -3,6 +3,7 @@ import { BrainrotCard } from './BrainrotCard';
 import { EmptyState } from './EmptyState';
 import { useCatalog, type Me } from '../api/queries';
 import { cx } from '../lib/format';
+import '../styles/goo/inv-grid.css';
 
 export type InventoryItem = Me['inventory'][number];
 
@@ -63,7 +64,7 @@ export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, 
   return (
     <>
       {sortable && (
-        <div className="inv-sort" role="radiogroup" aria-label="Сортировка">
+        <div className="invs" role="radiogroup" aria-label="Сортировка">
           {SORTS.map((s) => (
             <button
               key={s.value}
@@ -96,7 +97,7 @@ export function InventoryGrid({ items, selectedUid, selected, disabled, onPick, 
               selected={selectedUid === item.id || at >= 0}
               disabled={disabled || onWithdrawal}
               muted={onWithdrawal}
-              meta={onWithdrawal ? 'На выводе' : meta?.(item)}
+              meta={onWithdrawal ? <span className="inv-tape">На выводе</span> : meta?.(item)}
               badge={at >= 0 ? at + 1 : undefined}
               demo={item.demo}
               onClick={() => onPick(item)}

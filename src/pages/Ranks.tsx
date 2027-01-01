@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Coin } from '../components/Coin';
-import { Icon } from '../components/Icon';
+import { Glyph } from '../components/Glyph';
+import { Krash } from '../components/goo/Krash';
+import { HelpLine } from '../components/goo/SheetPane';
+import { useHat } from '../components/goo/hat';
 import { RankBadge } from '../components/RankBadge';
 import { api, errorMessage } from '../api/client';
 import { act, setMe, useCatalog } from '../api/queries';
@@ -11,6 +14,7 @@ import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { toast } from '../store/toast';
+import '../styles/goo/ranks.css';
 
 interface RankState {
   rank: number;
@@ -23,6 +27,7 @@ interface RankState {
 /** «Брейнрот-ранги»: the VIP club — the rank from everything deposited, its cashback and a one-time gift per rank. */
 export function Ranks() {
   const catalog = useCatalog();
+  const hat = useHat();
   const state = useQuery({ queryKey: ['ranks'], queryFn: () => api<RankState>('/api/ranks'), staleTime: 15_000 });
   const [busy, setBusy] = useState<number | null>(null);
   const s = state.data;
@@ -50,87 +55,100 @@ export function Ranks() {
     }
   }
 
+  const ready = s?.gifts.filter((g) => g.ready) ?? [];
+
   return (
-    <section className="ranks" aria-labelledby="ranks-title">
+    <section className="rks" aria-labelledby="ranks-title">
       <h1 id="ranks-title" className="page-title">
         Брейнрот-ранги
       </h1>
-      <div className={cx('rank-hero', `rank-hero--${rank.tier}`)}>
-        <RankBadge rank={rank} size={92} />
-        <div className="rank-hero__body">
+      <div className={cx('rks-hero', `rk-${rank.tier}`)}>
+        <i className="rks-hero__rays g-rays" aria-hidden="true" />
+        <RankBadge rank={rank} size={112} />
+        <div className="rks-hero__who">
           <small>Твой ранг</small>
-          <b className="rank-hero__name">{rank.name}</b>
-          <span className="rank-hero__perk">
+          <b>{rank.name}</b>
+          <span>
             Кэшбэк <b>{rank.cashback}%</b> по пятницам
           </span>
         </div>
-      </div>
-      {s && (
-        <div className="rank-progress">
-          <div className="rank-progress__row">
-            <span>
-              Пополнено <b>{formatCoins(s.deposited)}</b> <Coin size={12} />
+        {s && (
+          <div className="rks-hero__way">
+            <span className="g-bar" aria-hidden="true">
+              <i style={{ '--f': share } as React.CSSProperties} />
             </span>
-            {next ? (
-              <span>
-                до «{next.name}» ещё <b>{formatCoins(toNext)}</b> B
-              </span>
-            ) : (
-              <span>высший ранг</span>
-            )}
+            <p>
+              <span>Пополнено {formatCoins(s.deposited)} B</span>
+              <span>{next ? `до «${next.name}» ещё ${formatCoins(toNext)} B` : 'высший ранг'}</span>
+            </p>
           </div>
-          <span className="rank-progress__bar" aria-hidden="true">
-            <i style={{ transform: `scaleX(${share})` }} />
-          </span>
-        </div>
-      )}
+        )}
+      </div>
+      {ready.map((g) => (
+        <button key={g.level} type="button" className="btn btn--primary btn--lg btn--block" disabled={busy !== null} onClick={() => void claim(g.level)}>
+          <Glyph name="bonus" size={26} /> {busy === g.level ? 'Открываем…' : `Забрать подарок «${RANKS[g.level]!.name}»`}
+        </button>
+      ))}
 
-      <h2 className="section-title">Все ранги</h2>
-      <ol className="rank-list">
-        {RANKS.map((r) => {
-          const gift = s?.gifts.find((g) => g.level === r.level);
-          const reached = (s?.rank ?? 0) >= r.level;
-          return (
-            <li key={r.level} className={cx('rank-row', `rank-row--${r.tier}`, reached && 'is-reached', r.level === rank.level && 'is-current')}>
-              <RankBadge rank={r} size={44} />
-              <div className="rank-row__body">
-                <b>{r.name}</b>
-                <small>{r.from ? `от ${formatCoins(r.from)} B пополнений` : 'с первого дня'}</small>
-                <span className="rank-row__perks">
-                  <span>кэшбэк {r.cashback}%</span>
+      <div className="tower">
+        <img className="tower__bell" src="/goo/prof/bell.svg" width={120} height={84} alt="" decoding="async" />
+        <ol className="tower__list">
+          {[...RANKS].reverse().map((r) => {
+            const gift = s?.gifts.find((g) => g.level === r.level);
+            const reached = (s?.rank ?? 0) >= r.level;
+            const fill = reached ? 1 : r.level === rank.level + 1 ? share : 0;
+            return (
+              <li key={r.level} className={cx('tstep', `rk-${r.tier}`, reached && 'is-reached', r.level === rank.level && 'is-now')} style={{ '--f': fill } as React.CSSProperties} aria-current={r.level === rank.level ? 'true' : undefined}>
+                <RankBadge rank={r} size={64} />
+                <div className="tstep__plate">
+                  <span className="tstep__name">
+                    <b>{r.name}</b>
+                    <small>{r.from ? `от ${formatCoins(r.from)} B пополнений` : 'с первого дня'}</small>
+                  </span>
+                  <span className="tstep__perk">
+                    <b>{r.cashback}%</b>
+                    <small>кэшбэк</small>
+                  </span>
                   {r.gift > 0 && (
-                    <span>
-                      подарок {formatCoins(r.gift)} <Coin size={10} />
+                    <span className={cx('tstep__gift', gift?.taken && 'is-taken', gift?.ready && 'is-ready')}>
+                      <Glyph name="bonus" size={22} />
+                      <span>
+                        {gift?.taken ? (
+                          'Подарок получен'
+                        ) : (
+                          <>
+                            Подарок {formatCoins(r.gift)} <Coin size={14} />
+                          </>
+                        )}
+                      </span>
+                      {!gift?.taken && !gift?.ready && gift && reached && s && <small>сыграй ещё {formatCoins(Math.max(0, gift.needPlayed - s.played))} B</small>}
+                      {gift?.ready && <small>ждёт тебя</small>}
                     </span>
                   )}
-                </span>
-              </div>
-              <div className="rank-row__side">
-                {gift?.taken ? (
-                  <span className="quest__got">
-                    <Icon name="check" size={14} /> Получен
-                  </span>
-                ) : gift?.ready ? (
-                  <button type="button" className="btn btn--primary btn--sm" disabled={busy !== null} onClick={() => void claim(r.level)}>
-                    {busy === r.level ? '…' : 'Подарок'}
-                  </button>
-                ) : gift && reached && s ? (
-                  <span className="rank-row__need">сыграй ещё {formatCoins(Math.max(0, gift.needPlayed - s.played))} B</span>
-                ) : reached ? (
-                  <Icon name="check" size={18} />
-                ) : (
-                  <Icon name="lock" size={16} />
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="hint hint--left">
-        Ранг растёт от суммы всех пополнений (звёзды и брейнроты) и никогда не падает. Кэшбэк — это доля недельного проигрыша в кейсах и
-        батлах, его забирают по пятницам в <a href={routeHref('bonuses')}>«Бонусах»</a>. Подарок ранга — брейнрот, он открывается, когда
-        сыграешь в кейсах и батлах на сумму в {RANK_GIFT_TURNOVER} раза больше порога ранга. Крупные ранги админы видят в очереди выводов.
-      </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="tower__foot" aria-hidden="true">
+          <Krash pose="stand" mood={rank.level >= 3 ? 'win' : 'sly'} hat={hat} />
+          <img src="/goo/prof/mallet.svg" width={84} height={96} alt="" />
+        </div>
+      </div>
+      <HelpLine
+        more={
+          <>
+            <p>Ранг растёт от суммы всех пополнений (звёзды и брейнроты) и никогда не падает.</p>
+            <p>
+              Кэшбэк — это доля недельного проигрыша в кейсах и батлах, его забирают по пятницам в <a href={routeHref('bonuses')}>«Бонусах»</a>.
+            </p>
+            <p>Подарок ранга — брейнрот, он открывается, когда сыграешь в кейсах и батлах на сумму в {RANK_GIFT_TURNOVER} раза больше порога ранга.</p>
+            <p>Крупные ранги админы видят в очереди выводов.</p>
+          </>
+        }
+      >
+        Как растёт ранг и открываются подарки
+      </HelpLine>
     </section>
   );
 }

@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { useDebounced } from '../lib/useDebounced';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { BrainrotThumb } from './BrainrotCard';
 import { Coin } from './Coin';
+import { Glyph } from './Glyph';
 import { Icon } from './Icon';
+import { PromoField, usePromoCheck } from './goo/PromoField';
+import { FlowSteps, SheetPane } from './goo/SheetPane';
 import { api, errorMessage } from '../api/client';
 import { queryClient, useCatalog, useMe } from '../api/queries';
 import type { ItemDepositView } from '../../server/itemDeposits';
@@ -15,9 +17,10 @@ import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
-import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
-import { DepositWagerNote } from './Wager';
+import { DepositGifts, DepositWagerNote } from './Wager';
+import { BotNick, Scene, TradeClock } from './WithdrawSheet';
+import '../styles/goo/money.css';
 
 const MAX_ITEMS = MAX_DEPOSIT_ITEMS;
 // The old remembered nick (no longer used) is wiped once.
@@ -42,11 +45,10 @@ function storage(key: string, value?: string): string {
 
 
 /**
- * «Брейнроты» and «Гирсы» tabs of the deposit sheet: pick up to 5, send them by trade, get coins once an admin
- * accepts. An open request shows on either tab; a tab the admins closed takes no new ones.
+ * The deposit by trade (brainrots and gears in one request): pick up to 5, send them by trade, get coins once an admin
+ * accepts. An open request takes the whole pane; a section the admins closed takes no new ones.
  */
-export function BrainrotDeposit({ section, onClose }: { section: DepositSection; onClose: () => void }) {
-  const catalog = useCatalog();
+export function BrainrotDeposit({ top, onClose }: { top: ReactNode; onClose: () => void }) {
   // Polls only while the request is open (waiting for a bot or for the trade).
   const current = useQuery({
     queryKey: ['itemDeposit'],
@@ -75,7 +77,14 @@ export function BrainrotDeposit({ section, onClose }: { section: DepositSection;
     }
   }, [dep?.status, dep?.id, seen]);
 
-  if (current.isPending) return <p className="hint">Загружаем…</p>;
+  if (current.isPending) {
+    return (
+      <SheetPane>
+        {top}
+        <p className="pane__note">Загружаем…</p>
+      </SheetPane>
+    );
+  }
   if (dep && OPEN.has(dep.status)) return <DepositStatus dep={dep} />;
   // Finished requests are shown once (even if the admin acted while the app was closed).
   if (dep && dep.status !== 'cancelled' && seen !== String(dep.id) && Date.now() - dep.createdAt < 24 * 3600_000) {
@@ -93,18 +102,7 @@ export function BrainrotDeposit({ section, onClose }: { section: DepositSection;
       />
     );
   }
-  if (catalog.depositOpen?.[section] === false) {
-    return (
-      <div className="deposit-state">
-        <span className="deposit-state__icon deposit-state__icon--wait">
-          <Icon name="clock" size={34} />
-        </span>
-        <p className="deposit-state__title">Пополнение {DEPOSIT_SECTION_OF[section]} закрыто</p>
-        <p className="deposit-state__text">Админы скоро откроют его снова. А пока можно пополнить звёздами.</p>
-      </div>
-    );
-  }
-  return <DepositForm key={again ? 'again' : 'new'} initial={again} section={section} />;
+  return <DepositForm key={again ? 'again' : 'new'} initial={again} top={top} />;
 }
 
 // ---------- Form: pick → details ----------
@@ -112,8 +110,12 @@ export function BrainrotDeposit({ section, onClose }: { section: DepositSection;
 /** One entry of the admin-managed deposit list (price = coins credited per piece) and its tab. */
 type DepositOffer = Brainrot & { section?: DepositSection };
 
-function DepositForm({ initial, section }: { initial: ItemDepositView['items'] | null; section: DepositSection }) {
+function DepositForm({ initial, top }: { initial: ItemDepositView['items'] | null; top: ReactNode }) {
   const me = useMe();
+  const catalog = useCatalog();
+  const [section, setSection] = useState<DepositSection>('brainrots');
+  const closed = catalog.depositOpen?.[section] === false;
+  const [range, setRange] = useState(false);
   // Which brainrots are accepted, and at what price, is decided by the admins (Админка → Пополнения → Список).
   const offers = useQuery({ queryKey: ['depositCatalog'], queryFn: () => api<DepositOffer[]>('/api/item-deposits/catalog'), staleTime: 60_000 });
   const byId = useMemo(() => new Map((offers.data ?? []).map((o) => [o.id, o])), [offers.data]);
@@ -172,20 +174,9 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
       return { ...all, [id]: [...cur, mod] };
     });
   }
-  const typed = promo.trim().replace(/\s+/g, ' ').toLowerCase();
-  const autoOk = typed !== '' && typed === me.promo.code.toLowerCase() && me.promo.bonus?.status !== 'used';
   // Any other code may be a media partner's (+20 % on brainrot deposits too): the server checks it as you type.
-  const asked = useDebounced(typed, 400);
-  const partner = useQuery({
-    queryKey: ['deposit-promo', 'brainrots', asked],
-    queryFn: () => api<{ kind: 'auto' | 'partner' | 'code'; percent: number; partnerName: string | null }>(`/api/deposit-promo?via=brainrots&code=${encodeURIComponent(asked)}`),
-    enabled: asked.length >= 2 && typed !== me.promo.code.toLowerCase(),
-    staleTime: 60_000,
-    retry: false,
-  });
-  const partnerOk = !autoOk && asked === typed && (partner.data?.kind === 'partner' || partner.data?.kind === 'code') ? partner.data : null;
-  const partnerError = !autoOk && typed.length >= 2 && asked === typed && partner.isError ? errorMessage(partner.error) : null;
-  const percent = autoOk ? me.promo.percent : (partnerOk?.percent ?? 0);
+  const check = usePromoCheck('brainrots', promo);
+  const { percent } = check;
   const bonus = percent ? round2((value * percent) / 100) : 0;
 
   const list = useMemo(() => {
@@ -216,7 +207,7 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
     setError(null);
     try {
       await api('/api/item-deposits', {
-        body: { items: lines.map((l) => ({ brainrotId: l.b.id, count: l.count, mods: l.chosen.map((m) => m.id), mutation: l.mut ?? undefined })), robloxNick: nick, promo: typed ? promo : undefined },
+        body: { items: lines.map((l) => ({ brainrotId: l.b.id, count: l.count, mods: l.chosen.map((m) => m.id), mutation: l.mut ?? undefined })), robloxNick: nick, promo: check.typed ? promo : undefined },
       });
       sfx.coin();
       await queryClient.invalidateQueries({ queryKey: ['itemDeposit'] });
@@ -228,218 +219,304 @@ function DepositForm({ initial, section }: { initial: ItemDepositView['items'] |
     }
   }
 
+  const flow = (at: number) => <FlowSteps steps={['Выбери', 'Проверь', 'Отдай трейдом']} at={at} />;
+
   if (step === 'details' && lines.length) {
     return (
-      <form className="form bdep" onSubmit={submit} noValidate>
-        <button type="button" className="bdep__back" onClick={() => setStep('pick')}>
-          <Icon name="chevronRight" size={16} className="back-link__icon" /> Изменить выбор
-        </button>
-        <ul className="bdep__lines">
+      <SheetPane
+        onSubmit={submit}
+        foot={
+          <>
+            {error && (
+              <p className="pane__err" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="rcpt" aria-live="polite">
+              <span>
+                Всего получишь
+                {bonus > 0 && (
+                  <small>
+                    {formatCoins(value)} + {formatCoins(bonus)} код
+                  </small>
+                )}
+              </span>
+              <b>
+                {formatCoins(round2(value + bonus))} <Coin size={22} />
+              </b>
+            </div>
+            <div className="g-row">
+              <button type="button" className="icon-btn wback" aria-label="Изменить выбор" onClick={() => setStep('pick')}>
+                <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                  <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <button type="submit" className="btn btn--primary btn--lg g-grow" disabled={busy || !!me.user.frozen}>
+                {me.user.frozen ? 'Аккаунт заморожен' : busy ? 'Создаём заявку…' : 'Создать заявку'}
+              </button>
+            </div>
+          </>
+        }
+      >
+        {flow(1)}
+        <ul className="dlines">
           {lines.map(({ k, b, count, total, chosen, mut, price }) => (
-            <li key={k} className="bdep__line">
-              <BrainrotThumb brainrot={b} size={46} />
-              <span className="bdep__line-name">
-                {b.name}
-                {count > 1 && <b> ×{count}</b>}
-                {chosen.length > 0 && (
-                  <span className="bdep__line-mods">
-                    {chosen.map((m) => (
-                      <i key={m.id} className={cx('mod-chip', `mod-chip--${depositModGroup(m.percent)}`)}>
-                        {m.name}
-                      </i>
-                    ))}
-                  </span>
-                )}
-              </span>
-              <span className="bdep__line-price">
-                <Coin size={14} /> {formatCoins(round2(price * count))}
-              </span>
-              <button type="button" className="bdep__remove" aria-label={`Убрать ${b.name}`} onClick={() => setCounts((c) => ({ ...c, [b.id]: 0 }))}>
-                <Icon name="close" size={14} />
-              </button>
-              <button type="button" className={cx('bdep__mut-toggle', mut && 'is-set')} aria-expanded={mutOpen === k} onClick={() => setMutOpen((o) => (o === k ? null : k))}>
-                {mut ? (
-                  <>
-                    <img src={`/mutations/${mut}.webp`} alt="" width={18} height={18} /> {MUTATIONS.find((m) => m.id === mut)?.label} ×{DEPOSIT_MUTATION_MULT[mut]}
-                  </>
-                ) : (
-                  <>
-                    <Icon name="sparkle" size={14} /> Указать мутацию
-                  </>
-                )}
-              </button>
-              {total > 1 && (
-                <button type="button" className="bdep__split" onClick={() => { sfx.tap(); setSplit((a) => ({ ...a, [b.id]: !a[b.id] })); setMutOpen(null); }}>
-                  {split[b.id] ? 'объединить' : 'разделить'}
+            <li key={k} className="dline">
+              <div className="dline__main">
+                <BrainrotThumb brainrot={b} size={56} />
+                <span className="dline__name">
+                  {b.name}
+                  {count > 1 && <em> ×{count}</em>}
+                </span>
+                <b className="dline__price">
+                  {formatCoins(round2(price * count))} <Coin size={16} />
+                </b>
+                <button type="button" className="dline__x" aria-label={`Убрать ${b.name}`} onClick={() => setCounts((c) => ({ ...c, [b.id]: 0 }))}>
+                  <Icon name="close" size={16} />
                 </button>
+              </div>
+              {chosen.length > 0 && (
+                <span className="dline__mods">
+                  {chosen.map((m) => (
+                    <i key={m.id} className={cx('mchip', `is-${depositModGroup(m.percent)}`)}>
+                      {m.name}
+                    </i>
+                  ))}
+                </span>
               )}
+              <div className="dline__acts">
+                <button type="button" className={cx('chip chip--sm', mut && 'is-active')} aria-expanded={mutOpen === k} onClick={() => setMutOpen((o) => (o === k ? null : k))}>
+                  {mut ? (
+                    <>
+                      <img src={`/mutations/${mut}.webp`} alt="" width={20} height={20} /> {MUTATIONS.find((m) => m.id === mut)?.label} ×{DEPOSIT_MUTATION_MULT[mut]}
+                    </>
+                  ) : (
+                    'Указать мутацию'
+                  )}
+                </button>
+                {(modsQ.data?.length ?? 0) > 0 && (
+                  <button type="button" className={cx('chip chip--sm', chosen.length > 0 && 'is-active')} aria-expanded={modsOpen === b.id} onClick={() => setModsOpen((o) => (o === b.id ? null : b.id))}>
+                    {chosen.length ? `Бафы: ${chosen.length}` : 'Есть бафы?'}
+                  </button>
+                )}
+                {total > 1 && (
+                  <button
+                    type="button"
+                    className="chip chip--sm"
+                    onClick={() => {
+                      sfx.tap();
+                      setSplit((a) => ({ ...a, [b.id]: !a[b.id] }));
+                      setMutOpen(null);
+                    }}
+                  >
+                    {split[b.id] ? 'объединить' : 'разделить'}
+                  </button>
+                )}
+              </div>
               {mutOpen === k && (
-                <div className="mut-grid" role="radiogroup" aria-label="Мутация">
-                  <button type="button" role="radio" aria-checked={!mut} className={cx('mut-tile mut-tile--none', !mut && 'is-on')} onClick={() => { setMuts((a) => { const n = { ...a }; delete n[k]; return n; }); setMutOpen(null); }}>
+                <div className="muts" role="radiogroup" aria-label="Мутация">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={!mut}
+                    className={cx('mut is-none', !mut && 'is-on')}
+                    onClick={() => {
+                      setMuts((a) => {
+                        const n = { ...a };
+                        delete n[k];
+                        return n;
+                      });
+                      setMutOpen(null);
+                    }}
+                  >
                     без мутации
                   </button>
                   {MUTATIONS.map((m) => (
-                    <button key={m.id} type="button" role="radio" aria-checked={mut === m.id} className={cx('mut-tile', mut === m.id && 'is-on')} onClick={() => { sfx.tap(); setMuts((a) => ({ ...a, [k]: m.id })); setMutOpen(null); }}>
-                      <img src={`/mutations/${m.id}.webp`} alt="" width={28} height={28} />
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={mut === m.id}
+                      className={cx('mut', mut === m.id && 'is-on')}
+                      onClick={() => {
+                        sfx.tap();
+                        setMuts((a) => ({ ...a, [k]: m.id }));
+                        setMutOpen(null);
+                      }}
+                    >
+                      <img src={`/mutations/${m.id}.webp`} alt="" width={30} height={30} />
                       <span>{m.label}</span>
                       <b>×{DEPOSIT_MUTATION_MULT[m.id]}</b>
                     </button>
                   ))}
-                  <p className="mod-picker__note">Цена брейнрота × множитель мутации. Админ проверит мутацию на трейде — если её нет, заявку отклонят.</p>
+                  <p className="muts__note">Цена брейнрота × множитель мутации. Админ проверит мутацию на трейде — если её нет, заявку отклонят.</p>
                 </div>
               )}
-              {(modsQ.data?.length ?? 0) > 0 && (
-                <button type="button" className={cx('bdep__mods-toggle', modsOpen === b.id && 'is-open')} aria-expanded={modsOpen === b.id} onClick={() => setModsOpen((o) => (o === b.id ? null : b.id))}>
-                  {chosen.length ? `Бафы: ${chosen.length}` : 'Есть бафы?'}
-                  <Icon name="chevronRight" size={14} />
-                </button>
-              )}
               {modsOpen === b.id && (
-                <div className="mod-picker">
+                <div className="mods">
                   {DEPOSIT_MOD_GROUPS.map((g) => {
                     const items = (modsQ.data ?? []).filter((m) => depositModGroup(m.percent) === g.id);
                     if (!items.length) return null;
                     return (
-                      <section key={g.id} className={cx('mod-group', `mod-group--${g.id}`)}>
+                      <section key={g.id}>
                         <h4>
                           {g.label} <small>{g.hint}</small>
                         </h4>
-                        <div className="mod-group__chips">
-                          {items.map((m) => (
-                            <button key={m.id} type="button" className={cx('mod-chip', `mod-chip--${g.id}`, chosen.some((c) => c.id === m.id) && 'is-on')} aria-pressed={chosen.some((c) => c.id === m.id)} onClick={() => toggleMod(b.id, m.id)}>
-                              {m.name} <b>{m.percent > 0 ? '+' : ''}{m.percent}%</b>
-                            </button>
-                          ))}
+                        <div>
+                          {items.map((m) => {
+                            const on = chosen.some((c) => c.id === m.id);
+                            return (
+                              <button key={m.id} type="button" className={cx('mchip', `is-${g.id}`, on && 'is-on')} aria-pressed={on} onClick={() => toggleMod(b.id, m.id)}>
+                                {m.name}{' '}
+                                <b>
+                                  {m.percent > 0 ? '+' : ''}
+                                  {m.percent}%
+                                </b>
+                              </button>
+                            );
+                          })}
                         </div>
                       </section>
                     );
                   })}
-                  <p className="mod-picker__note">Несколько бафов складываются. Админ проверит их на трейде — если бафа нет, заявку отклонят.</p>
+                  <p className="muts__note">Несколько бафов складываются. Админ проверит их на трейде — если бафа нет, заявку отклонят.</p>
                 </div>
               )}
             </li>
           ))}
         </ul>
-        <div className="bdep__total">
-          <span>Всего получишь</span>
-          <strong>
-            <Coin size={22} /> {formatCoins(round2(value + bonus))}
-          </strong>
-        </div>
-        {bonus > 0 && (
-          <div className="promo-note promo-note--on" role="status">
-            <Icon name="check" size={18} />
-            <span>
-              {partnerOk && partnerOk.kind !== 'code' ? `Код партнёра${partnerOk.partnerName ? ` ${partnerOk.partnerName}` : ''}` : 'Промокод'} +{percent}% — бонус <b>{formatCoins(bonus)}</b> B
-            </span>
-          </div>
-        )}
-        <p className="bdep__warn">
-          <Icon name="bolt" size={16} /> Максимум {MAX_ITEMS} брейнротов за одно пополнение.
-        </p>
-        <label className="field">
-          <span className="field__label">Твой ник в Roblox</span>
-          <span className={cx('field__control', error?.includes('Ник') && 'has-error')}>
-            <input autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="Nickname" value={nick} maxLength={20} onChange={(e) => setNick(e.target.value.trim())} />
+        <label className="pf">
+          <span className="pf__label">Твой ник в Roblox</span>
+          <span className={cx('pf__box', error?.includes('Ник') && 'is-bad')}>
+            <Glyph name="profile" size={26} />
+            <input
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              placeholder="Nickname"
+              value={nick}
+              maxLength={20}
+              data-private="account"
+              onChange={(e) => {
+                setNick(e.target.value.trim());
+                setError(null);
+              }}
+            />
           </span>
         </label>
-        <label className="field">
-          <span className="field__label">
-            Промокод <span className="field__optional">(необязательно)</span>
-          </span>
-          <span className="field__control">
-            <Icon name="tag" size={18} />
-            <input autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Промокод или код партнёра" value={promo} maxLength={64} onChange={(e) => setPromo(e.target.value)} />
-          </span>
-          {partnerError && <span className="field__error">{partnerError}</span>}
-        </label>
-        {error && (
-          <p className="field__error field__error--block" role="alert">
-            {error}
-          </p>
-        )}
+        <PromoField via="brainrots" value={promo} onChange={setPromo} check={check} />
+        <DepositGifts />
         <DepositWagerNote rules={me.withdrawRules} />
-        <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen}>
-          {busy ? 'Создаём заявку…' : 'Создать заявку'}
-        </button>
-      </form>
+      </SheetPane>
     );
   }
 
+  const slots = lines.length || pieces ? picked.flatMap(([id, n]) => Array.from({ length: n }, () => id)) : [];
+
   return (
-    <div className="bdep">
-      {pieces > 0 && (
-        <button type="button" className="bdep__bar" onClick={() => setStep('details')}>
-          <span>
-            Выбрано: <b>{pieces}</b>/{MAX_ITEMS} · <Coin size={14} /> {formatCoins(value)}
-          </span>
-          <span>
-            Продолжить <Icon name="chevronRight" size={18} />
-          </span>
-        </button>
-      )}
-      <div className="bdep__intro">
-        <p className="bdep__title">Пополнение {DEPOSIT_SECTION_OF[section]}</p>
-        <p className="bdep__text">Выбери одного или сразу несколько — отдашь их одним трейдом в Roblox, стоимость зачислится монетами после приёма.</p>
-      </div>
-      <label className="search">
-        <Icon name="sparkle" size={18} />
-        <input type="search" placeholder="Поиск…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label={`Поиск: ${DEPOSIT_SECTION_LABEL[section]}`} />
-      </label>
-      <div className="bdep__filters">
-        <span className="field__control bdep__price">
-          <input inputMode="decimal" placeholder="Цена от" value={min} onChange={(e) => setMin(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Цена от" />
-        </span>
-        <span className="field__control bdep__price">
-          <input inputMode="decimal" placeholder="до" value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Цена до" />
-        </span>
-        <button type="button" className="chip is-active bdep__sort" onClick={() => setSort((s) => (s === 'desc' ? 'asc' : s === 'asc' ? 'name' : 'desc'))}>
-          {sort === 'desc' ? 'Дороже ↓' : sort === 'asc' ? 'Дешевле ↑' : 'По имени'}
-        </button>
-      </div>
-      <div className="bdep__grid">
-        {list.map((b) => {
-          const n = counts[b.id] ?? 0;
-          return (
-            <div key={b.id} className={cx('bdep__card', `tier-${tierOf(b.price)}`, n > 0 && 'is-on')}>
-              <button type="button" className="bdep__pick" onClick={() => add(b.id, 1)} aria-label={`Добавить ${b.name}`}>
-                <img src={b.image} alt="" loading="lazy" decoding="async" />
-                <span className="bdep__name">{b.name}</span>
-                <span className="bdep__price-tag">
-                  <Coin size={13} /> {formatCoins(b.price)}
-                </span>
-              </button>
-              {n > 0 ? (
-                <>
-                  <span className="bdep__count">{n}</span>
-                  <button type="button" className="bdep__minus" aria-label={`Убрать одного ${b.name}`} onClick={() => add(b.id, -1)}>
-                    −
-                  </button>
-                </>
+    <SheetPane
+      foot={
+        <div className="tray">
+          <div className="tray__slots" role="group" aria-label={`Выбрано ${pieces} из ${MAX_ITEMS}`}>
+            {Array.from({ length: MAX_ITEMS }, (_, i) => {
+              const id = slots[i];
+              const b = id ? byId.get(id) : undefined;
+              return b ? (
+                <button key={i} type="button" className={cx('tray__slot', `tier-${tierOf(b.price)}`)} aria-label={`Убрать ${b.name}`} onClick={() => add(b.id, -1)}>
+                  <img src={b.image} alt="" />
+                </button>
               ) : (
-                <span className="bdep__ring" aria-hidden="true" />
-              )}
-            </div>
-          );
-        })}
+                <i key={i} className="tray__slot" aria-hidden="true" />
+              );
+            })}
+          </div>
+          <button type="button" className="btn btn--primary btn--lg" disabled={!pieces} onClick={() => setStep('details')}>
+            {pieces ? (
+              <>
+                Дальше · {formatCoins(value)} <Coin size={18} />
+              </>
+            ) : (
+              'Выбери до 5'
+            )}
+          </button>
+        </div>
+      }
+    >
+      {top}
+      {flow(0)}
+      <div className="segmented" role="group" aria-label="Что отдаёшь">
+        {(['brainrots', 'gears'] as const).map((s) => (
+          <button key={s} type="button" className={cx('segmented__opt', section === s && 'is-active')} aria-pressed={section === s} onClick={() => setSection(s)}>
+            {DEPOSIT_SECTION_LABEL[s]}
+          </button>
+        ))}
       </div>
-      {offers.isPending ? (
-        <p className="hint">Загружаем список…</p>
+      {closed ? (
+        <div className="pstate">
+          <img src="/goo/prof/closed.svg" width={130} height={104} alt="" />
+          <p className="pstate__title">Пополнение {DEPOSIT_SECTION_OF[section]} закрыто</p>
+          <p className="pstate__text">Админы скоро откроют его снова. А пока можно пополнить звёздами.</p>
+        </div>
       ) : (
-        !list.length && (
-          <p className="hint">
-            {!inTab ? `В «${DEPOSIT_SECTION_LABEL[section]}» пока ничего нет` : 'Ничего не нашли'}
-          </p>
-        )
+        <>
+          <div className="dfind">
+            <label className="pf__box">
+              <Glyph name="search" size={24} />
+              <input type="search" placeholder="Поиск…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label={`Поиск: ${DEPOSIT_SECTION_LABEL[section]}`} />
+            </label>
+            <button type="button" className="chip" onClick={() => setSort((s) => (s === 'desc' ? 'asc' : s === 'asc' ? 'name' : 'desc'))}>
+              {sort === 'desc' ? 'Дороже ↓' : sort === 'asc' ? 'Дешевле ↑' : 'По имени'}
+            </button>
+            <button type="button" className={cx('icon-btn', (range || min || max) && 'is-on')} aria-label="Цена от и до" aria-expanded={range} onClick={() => setRange((v) => !v)}>
+              <Glyph name="sliders" size={24} />
+            </button>
+            {range && (
+              <>
+                <span className="pf__box">
+                  <input inputMode="decimal" placeholder="Цена от" value={min} onChange={(e) => setMin(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Цена от" />
+                </span>
+                <span className="pf__box">
+                  <input inputMode="decimal" placeholder="до" value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Цена до" />
+                </span>
+              </>
+            )}
+          </div>
+          <div className="dgrid">
+            {list.map((b) => {
+              const n = counts[b.id] ?? 0;
+              return (
+                <div key={b.id} className={cx('dcard', `tier-${tierOf(b.price)}`, n > 0 && 'is-on')}>
+                  <button type="button" className="dcard__pick" onClick={() => add(b.id, 1)} aria-label={`Добавить ${b.name}`}>
+                    <span className="dcard__art">
+                      <img src={b.image} alt="" loading="lazy" decoding="async" />
+                    </span>
+                    <span className="dcard__name">{b.name}</span>
+                    <span className="dcard__price">
+                      {formatCoins(b.price)} <Coin size={14} />
+                    </span>
+                  </button>
+                  {n > 0 && (
+                    <>
+                      <span className="dcard__n">{n}</span>
+                      <button type="button" className="dcard__minus" aria-label={`Убрать одного ${b.name}`} onClick={() => add(b.id, -1)}>
+                        −
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {offers.isPending ? <p className="pane__note">Загружаем список…</p> : !list.length && <p className="pane__note">{!inTab ? `В «${DEPOSIT_SECTION_LABEL[section]}» пока ничего нет` : 'Ничего не нашли'}</p>}
+        </>
       )}
-    </div>
+    </SheetPane>
   );
 }
 
 // ---------- Live request ----------
 
 function DepositStatus({ dep }: { dep: ItemDepositView }) {
-  const now = useNow(500);
   const [busy, setBusy] = useState(false);
 
   async function cancel() {
@@ -455,95 +532,73 @@ function DepositStatus({ dep }: { dep: ItemDepositView }) {
     }
   }
 
-  if (dep.status === 'trading' && dep.botNick) {
-    const left = Math.max(0, (dep.deadline ?? 0) - now);
-    const mm = String(Math.floor(left / 60000)).padStart(2, '0');
-    const ss = String(Math.floor((left % 60000) / 1000)).padStart(2, '0');
-    return (
-      <div className="bdep-live bdep-live--trade">
-        <span className="bdep-live__badge">Заявка #{dep.id} · твоя очередь</span>
-        <p className="bdep-live__label">Отправь трейд на ник</p>
-        <p className="bdep-live__nick">{dep.botNick}</p>
-        <button
-          type="button"
-          className="btn btn--primary btn--block"
-          onClick={() => {
-            void navigator.clipboard?.writeText(dep.botNick!).then(
-              () => toast('Ник скопирован', 'success'),
-              () => toast(dep.botNick!),
-            );
-            haptic('tap');
-          }}
-        >
-          <Icon name="copy" size={18} /> Скопировать ник
-        </button>
-        <p className={cx('bdep-live__timer', left < 60_000 && 'is-hot')} aria-live="polite">
-          {mm}:{ss}
+  const trade = dep.status === 'trading' && !!dep.botNick;
+  return (
+    <SheetPane
+      foot={
+        trade ? undefined : (
+          <button type="button" className="btn btn--ghost btn--block" onClick={cancel} disabled={busy}>
+            Отменить заявку
+          </button>
+        )
+      }
+    >
+      <FlowSteps steps={['Заявка', 'Трейд', 'Монеты']} at={trade ? 1 : 0} />
+      <div className="pstate" role="status">
+        <Scene tone={trade ? 'pink' : 'sky'} mood={trade ? 'win' : 'wow'} />
+        <p className="pstate__title">{trade ? 'Твоя очередь! Отправь трейд на ник' : 'Подбираем для тебя бота…'}</p>
+        {trade && (
+          <>
+            <BotNick nick={dep.botNick!} />
+            <TradeClock until={dep.deadline ?? 0} />
+          </>
+        )}
+        <p className="pstate__text">
+          {trade
+            ? 'Отправь трейд в Roblox на этот ник, чтобы передать брейнротов. Как только админ примет трейд — монеты придут на баланс.'
+            : 'Как только бот будет готов, здесь появится ник для трейда и таймер на 5 минут. Бот тоже напишет в Telegram — окно можно закрыть.'}
         </p>
-        <p className="bdep-live__text">Отправь трейд в Roblox на этот ник, чтобы передать брейнротов. Как только админ примет трейд — монеты придут на баланс.</p>
-        <DepositItems dep={dep} />
       </div>
-    );
-  }
-
-  return (
-    <div className="bdep-live">
-      <span className="bdep-live__badge">Заявка #{dep.id}</span>
-      <span className="bdep-live__spinner" aria-hidden="true" />
-      <p className="bdep-live__title">Подбираем для вас бота…</p>
-      <p className="bdep-live__text">Как только бот будет готов, здесь появится ник для трейда и таймер на 5 минут. Бот тоже напишет в Telegram — окно можно закрыть.</p>
-      <DepositItems dep={dep} />
-      <button type="button" className="btn btn--ghost btn--block" onClick={cancel} disabled={busy}>
-        Отменить заявку
-      </button>
-    </div>
-  );
-}
-
-function DepositItems({ dep }: { dep: ItemDepositView }) {
-  return (
-    <div className="bdep-live__items">
-      <span>
-        {dep.items.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name)).join(', ')}
-      </span>
-      <strong>
-        <Coin size={16} /> {formatCoins(dep.total)}
-      </strong>
-    </div>
+      <div className="rcpt">
+        <span>
+          Заявка #{dep.id}
+          <small>{dep.items.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name)).join(', ')}</small>
+        </span>
+        <b>
+          {formatCoins(dep.total)} <Coin size={20} />
+        </b>
+      </div>
+    </SheetPane>
   );
 }
 
 function DepositResult({ dep, onDone, onRetry }: { dep: ItemDepositView; onDone: () => void; onRetry: () => void }) {
-  if (dep.status === 'credited') {
-    return (
-      <div className="deposit-state deposit-state--done">
-        <span className="deposit-state__icon deposit-state__icon--done" aria-hidden="true">
-          <Icon name="check" size={38} />
-        </span>
-        <p className="deposit-state__title">Пополнение зачислено</p>
-        <p className="deposit-state__amount">
-          +{formatCoins(dep.credited ?? dep.total)} <Coin size={26} />
-        </p>
-        <p className="deposit-state__text">Заявка #{dep.id} · брейнроты приняты</p>
-        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={onDone} autoFocus>
-          Отлично
-        </button>
-      </div>
-    );
-  }
+  const ok = dep.status === 'credited';
   const expired = dep.status === 'expired';
   return (
-    <div className="deposit-state">
-      <span className="deposit-state__icon deposit-state__icon--wait" aria-hidden="true">
-        <Icon name={expired ? 'clock' : 'close'} size={34} />
-      </span>
-      <p className="deposit-state__title">{expired ? 'Время вышло' : 'Заявка отклонена'}</p>
-      <p className="deposit-state__text">
-        {expired ? 'Трейд не пришёл за 5 минут. Попробуй ещё раз — выбор брейнротов сохранится.' : 'Админ отклонил заявку. Если это ошибка — напиши боту /paysupport.'}
-      </p>
-      <button type="button" className="btn btn--primary btn--lg btn--block" onClick={expired ? onRetry : onDone}>
-        {expired ? 'Попробовать ещё раз' : 'Понятно'}
-      </button>
-    </div>
+    <SheetPane
+      foot={
+        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={expired ? onRetry : onDone} autoFocus>
+          {ok ? 'Отлично' : expired ? 'Попробовать ещё раз' : 'Понятно'}
+        </button>
+      }
+    >
+      <div className="pstate">
+        <Scene tone={ok ? 'lime' : expired ? 'orange' : 'red'} mood={ok ? 'win' : 'sad'} />
+        <p className="pstate__title">{ok ? 'Пополнение зачислено' : expired ? 'Время вышло' : 'Заявка отклонена'}</p>
+        {ok && (
+          <p className="pstate__sum">
+            +{formatCoins(dep.credited ?? dep.total)} <Coin size={32} />
+          </p>
+        )}
+        <p className="pstate__text">
+          {ok
+            ? `Заявка #${dep.id} · брейнроты приняты`
+            : expired
+              ? 'Трейд не пришёл за 5 минут. Попробуй ещё раз — выбор брейнротов сохранится.'
+              : 'Админ отклонил заявку. Если это ошибка — напиши боту /paysupport.'}
+        </p>
+      </div>
+    </SheetPane>
   );
 }

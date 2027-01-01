@@ -1,0 +1,29 @@
+/* <ParkPass>: a paper badge hanging on a lanyard; the band takes the rank's colour (--t…). */
+.ppass { position: relative; padding-top: 42px; color: var(--ink); }
+.ppass__strap { position: absolute; left: 50%; top: -18px; z-index: 2; width: 106px; height: auto; margin-left: -53px; overflow: visible; pointer-events: none; }
+.ppass__card { position: relative; background: #f4efff; border: var(--ol) solid var(--ink); border-radius: 24px; box-shadow: inset 0 -6px 0 var(--stone), var(--drop); overflow: hidden; }
+.ppass__band { position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 8px 6px 15px; background: var(--t); border-bottom: var(--ol) solid var(--ink); box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -4px 0 var(--t-lo); }
+.ppass__title { max-width: calc(50% - 30px); font: 400 13.5px/1.08 var(--font-display); color: var(--ink); }
+.ppass__slot { position: absolute; left: 50%; top: 11px; width: 42px; height: 13px; margin-left: -21px; background: var(--ink); border-radius: 9px; box-shadow: inset 0 -3px 0 #47336f; }
+.ppass__corner { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.ppass__body { position: relative; display: flex; align-items: center; gap: 13px; padding: 13px 13px 17px; background: repeating-radial-gradient(circle at 108% -20%, transparent 0 11px, rgb(181 123 255 / 0.16) 11px 13.5px); }
+.ppass__photo { position: relative; flex: none; align-self: flex-start; }
+.ppass__photo .avatar { display: grid; place-items: center; box-sizing: border-box; border: 3.5px solid var(--ink); box-shadow: 0 0 0 4px var(--t), 0 0 0 6.5px var(--ink); margin: 7px; }
+.ppass__photo .avatar--initial { font-family: var(--font-display); font-weight: 400; }
+/* a worn frame takes the place of the ring */
+.ppass__photo.has-frame { padding: 15px 13px 15px 15px; }
+.ppass__photo.has-frame .avatar { margin: 0; box-shadow: none; }
+.ppass__pen { position: absolute; right: -5px; bottom: -4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; cursor: pointer; }
+.ppass__pen::before { content: ''; position: absolute; inset: 4px; background: var(--grape); border: var(--ol) solid var(--ink); border-radius: 50%; box-shadow: inset 0 2px 0 var(--grape-hi), 0 3px 0 var(--ink); }
+.ppass__pen svg { position: relative; }
+.ppass__pen:active { transform: translateY(2px) scale(0.95); }
+.ppass__who { flex: 1; display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.ppass__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; font: 400 20px/1.16 var(--font-display); color: var(--ink); overflow-wrap: anywhere; }
+.ppass__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ppass__badges:empty { display: none; }
+.ppass__sub { font: 600 13.5px/1.3 var(--font-body); color: #5b4787; }
+.ppass__id { display: grid; gap: 4px; min-height: 44px; padding: 3px 0; align-content: center; color: var(--ink); text-align: left; background: none; border: 0; cursor: pointer; }
+.ppass__bars { width: 148px; max-width: 100%; height: 20px; fill: var(--ink); }
+.ppass__id span { display: inline-flex; align-items: center; gap: 5px; font: 800 13px/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.ppass__id:active { transform: translateY(2px); }
+@media (max-width: 350px) { .ppass__body { gap: 9px; padding: 11px 10px 15px; } .ppass__name { font-size: 17px; } .ppass__bars { width: 118px; } }

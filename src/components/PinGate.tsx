@@ -1,16 +1,24 @@
-import '../styles/goo/pin.css';
-import { Icon } from './Icon';
 import { useEffect, useState } from 'react';
 import { api, ApiError, errorMessage, pinStore, usePin } from '../api/client';
-import { BrandMark } from './Logo';
+import { Krash, type KrashMood } from './goo/Krash';
+import { useHat } from './goo/hat';
+import { Glyph } from './Glyph';
 import { haptic } from '../lib/telegram';
 import { navigate } from '../lib/router';
 import { meQuery, queryClient } from '../api/queries';
+import { cx } from '../lib/format';
 import { toast } from '../store/toast';
 import { PIN_HINT_MAX, PIN_MAX_IPS, PIN_WORD_MAX } from '../../shared/pin';
+import '../styles/goo/pin.css';
 
 interface PinStatus { required: boolean; set: boolean; unlocked: boolean; hasWord: boolean; hint: string | null; lockedUntil: number | null }
 interface Tokens { token: string; device: string | null }
+
+/** Крашик on guard looks over the vault's door. */
+function Guard({ mood }: { mood: KrashMood }) {
+  const hat = useHat();
+  return <Krash pose="peek" mood={mood} hat={hat} className="vault__guard" />;
+}
 
 /** «Не спрашивать на этом устройстве 30 дней»: the device unlock lives in this device's storage only. */
 const DEVICE_KEY = 'brainrotcrash:pin-device';
@@ -89,7 +97,7 @@ export function PinGate({ needed, children }: { needed: boolean; children: React
         {needed && <PinSettingsCard />}
       </>
     );
-  if (!status) return <div className="pin-gate" />;
+  if (!status) return <div className="vault" aria-busy="true" />;
 
   function unlock(res: Tokens) {
     haptic('success');
@@ -166,8 +174,8 @@ export function PinGate({ needed, children }: { needed: boolean; children: React
 
   if (pending)
     return (
-      <div className="pin-gate" role="dialog" aria-label="Ключевое слово">
-        <BrandMark />
+      <div className="vault" role="dialog" aria-label="Ключевое слово">
+        <Guard mood="idle" />
         <WordForm
           title="Ключевое слово"
           intro="Если забудешь PIN, это слово вернёт доступ. Подсказку увидишь, когда нажмёшь «Забыл PIN». Можно пропустить."
@@ -175,15 +183,15 @@ export function PinGate({ needed, children }: { needed: boolean; children: React
           onSave={(w, h) => void finishSetup(w, h)}
           onSkip={() => void finishSetup('', '')}
         />
-        <p className="pin-gate__msg" role="alert">{msg}</p>
+        <p className="vault__msg" role="alert">{msg}</p>
       </div>
     );
 
   if (forgot)
     return (
-      <div className="pin-gate" role="dialog" aria-label="Забыл PIN">
-        <BrandMark />
-        <h1 className="pin-gate__title">Забыл PIN</h1>
+      <div className="vault" role="dialog" aria-label="Забыл PIN">
+        <Guard mood="sad" />
+        <h1 className="vault__title">Забыл PIN</h1>
         {status.hasWord ? (
           <RecoverForm
             hint={status.hint}
@@ -206,9 +214,9 @@ export function PinGate({ needed, children }: { needed: boolean; children: React
             }}
           />
         ) : (
-          <p className="pin-gate__hint">Ключевое слово не задано. Попроси владельца сбросить PIN в твоей карточке игрока.</p>
+          <p className="vault__hint">Ключевое слово не задано. Попроси владельца сбросить PIN в твоей карточке игрока.</p>
         )}
-        <p className="pin-gate__msg" role="alert">{msg}</p>
+        <p className="vault__msg" role="alert">{msg}</p>
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => (setForgot(false), setMsg(null))}>
           Ввести PIN
         </button>
@@ -218,34 +226,40 @@ export function PinGate({ needed, children }: { needed: boolean; children: React
   const setting = !status.set;
   const title = setting ? (first === null ? 'Придумай PIN-код' : 'Повтори PIN-код') : 'Введи PIN-код';
   return (
-    <div className="pin-gate" role="dialog" aria-label={title}>
-      <BrandMark />
-      <h1 className="pin-gate__title">{title}</h1>
-      <p className="pin-gate__hint">
+    <div className="vault" role="dialog" aria-label={title}>
+      <Guard mood={msg ? 'sad' : digits.length ? 'wow' : 'sly'} />
+      <h1 className="vault__title">{title}</h1>
+      <p className="vault__hint">
         {setting ? 'PIN защищает админку и медиа-панель. 3 неверные попытки — роль снимается.' : 'После 3 неверных попыток роль снимается.'}
       </p>
-      <div className="pin-gate__dots" aria-hidden>
+      <div className="vault__dots" aria-hidden>
         {[0, 1, 2, 3].map((i) => (
           <span key={i} className={i < digits.length ? 'on' : ''} />
         ))}
       </div>
-      <p className="pin-gate__msg" role="alert">{msg}</p>
-      <div className="pin-gate__pad">
+      <p className="vault__msg" role="alert">{msg}</p>
+      <div className="vault__pad">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '<'].map((k, i) =>
           k ? (
-            <button key={i} type="button" className="pin-gate__key" onClick={() => press(k)} aria-label={k === '<' ? 'Стереть' : k}>
-              {k === '<' ? '⌫' : k}
+            <button key={i} type="button" className={cx('vault__key', k === '<' && 'is-back')} onClick={() => press(k)} aria-label={k === '<' ? 'Стереть' : k}>
+              {k === '<' ? (
+                <svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true">
+                  <path d="M10 3 H27 V21 H10 L2 12 Z M14 8 L22 16 M22 8 L14 16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                k
+              )}
             </button>
           ) : (
             <span key={i} />
           ),
         )}
       </div>
-      <label className="pin-gate__remember">
+      <label className="vault__remember">
         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         Не спрашивать на этом устройстве 30 дней
       </label>
-      <div className="pin-gate__row">
+      <div className="vault__row">
         {!setting && (
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => (setForgot(true), setMsg(null))}>
             Забыл PIN
@@ -262,17 +276,17 @@ function WordForm({ title, intro, busy, onSave, onSkip }: { title: string; intro
   const [hint, setHint] = useState('');
   return (
     <form
-      className="pin-form"
+      className="vform"
       onSubmit={(e) => {
         e.preventDefault();
         if (word.trim()) onSave(word, hint);
       }}
     >
-      <h1 className="pin-gate__title">{title}</h1>
-      <p className="pin-gate__hint">{intro}</p>
-      <input className="input" value={word} maxLength={PIN_WORD_MAX} onChange={(e) => setWord(e.target.value)} placeholder="Ключевое слово, например «мамаптичка»" autoComplete="off" />
-      <input className="input" value={hint} maxLength={PIN_HINT_MAX} onChange={(e) => setHint(e.target.value)} placeholder="Подсказка, например «летает и поёт»" autoComplete="off" />
-      <div className="pin-gate__row">
+      <h1 className="vault__title">{title}</h1>
+      <p className="vault__hint">{intro}</p>
+      <input className="input vault__input" value={word} maxLength={PIN_WORD_MAX} onChange={(e) => setWord(e.target.value)} placeholder="Ключевое слово, например «мамаптичка»" autoComplete="off" />
+      <input className="input vault__input" value={hint} maxLength={PIN_HINT_MAX} onChange={(e) => setHint(e.target.value)} placeholder="Подсказка, например «летает и поёт»" autoComplete="off" />
+      <div className="vault__row">
         <button type="submit" className="btn btn--primary btn--sm" disabled={busy || !word.trim()}>
           Сохранить
         </button>
@@ -290,15 +304,15 @@ function RecoverForm({ hint, busy, onSubmit }: { hint: string | null; busy: bool
   const [word, setWord] = useState('');
   return (
     <form
-      className="pin-form"
+      className="vform"
       onSubmit={(e) => {
         e.preventDefault();
         if (word.trim()) onSubmit(word);
       }}
     >
-      <p className="pin-gate__hint">Введи ключевое слово — PIN сбросится и ты задашь новый. Ошибка считается как неверный PIN.</p>
-      <input className="input" value={word} onChange={(e) => setWord(e.target.value)} placeholder={hint ? `Подсказка: ${hint}` : 'Ключевое слово'} autoComplete="off" />
-      {hint && <p className="pin-gate__hint">💡 {hint}</p>}
+      <p className="vault__hint">Введи ключевое слово — PIN сбросится и ты задашь новый. Ошибка считается как неверный PIN.</p>
+      <input className="input vault__input" value={word} onChange={(e) => setWord(e.target.value)} placeholder={hint ? `Подсказка: ${hint}` : 'Ключевое слово'} autoComplete="off" />
+      {hint && <p className="vault__hint">Подсказка: {hint}</p>}
       <button type="submit" className="btn btn--primary btn--sm" disabled={busy || !word.trim()}>
         Восстановить доступ
       </button>
@@ -334,15 +348,13 @@ function PinSettingsCard() {
   const saveIps = (ips: string[]) => run(() => api<{ ips: string[] }>('/api/pin/ips', { body: { ips } }), (r) => s && setS({ ...s, ips: r.ips }));
 
   return (
-    <section className="pin-card">
-      <button type="button" className="pin-card__head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <img src="/goo/i/lock.svg" alt="" width={24} height={24} />
-        <span>Настройки PIN-кода</span>
-        <Icon name={open ? 'chevronUp' : 'chevronDown'} size={18} />
+    <section className="vset">
+      <button type="button" className="vset__head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <Glyph name="lock" size={28} /> Настройки PIN-кода <Glyph name="chevron" size={18} />
       </button>
       {open && (
-        <div className="pin-card__body">
-          <label className="pin-gate__remember">
+        <div className="vset__body">
+          <label className="vault__remember">
             <input
               type="checkbox"
               checked={device}
@@ -368,13 +380,13 @@ function PinSettingsCard() {
           </label>
 
           <h3>Разрешённые IP</h3>
-          <p className="pin-gate__hint">С этих адресов PIN не спрашивается. Домашний IP часто меняется — добавляй только постоянный.</p>
+          <p className="vault__hint">С этих адресов PIN не спрашивается. Домашний IP часто меняется — добавляй только постоянный.</p>
           {!s ? (
-            <p className="pin-gate__hint">Загрузка…</p>
+            <p className="vault__hint">Загрузка…</p>
           ) : (
             <>
               {s.ips.map((x) => (
-                <div key={x} className="pin-card__ip">
+                <div key={x} className="vset__ip">
                   <code>{x}</code>
                   <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => void saveIps(s.ips.filter((y) => y !== x))}>
                     Убрать
@@ -389,13 +401,13 @@ function PinSettingsCard() {
                     </button>
                   )}
                   <form
-                    className="pin-card__ip"
+                    className="vset__ip"
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (ip.trim()) void saveIps([...s.ips, ip.trim()]).then(() => setIp(''));
                     }}
                   >
-                    <input className="input" value={ip} onChange={(e) => setIp(e.target.value)} placeholder="IP-адрес" inputMode="decimal" />
+                    <input className="input vault__input" value={ip} onChange={(e) => setIp(e.target.value)} placeholder="IP-адрес" inputMode="decimal" />
                     <button type="submit" className="btn btn--ghost btn--sm" disabled={busy || !ip.trim()}>
                       Добавить
                     </button>
@@ -423,8 +435,8 @@ function PinSettingsCard() {
                 />
               ) : (
                 <>
-                  <p className="pin-gate__hint">{s.hasWord ? `Задано${s.hint ? ` · подсказка: ${s.hint}` : ''}` : 'Не задано — без него забытый PIN сбросит только владелец.'}</p>
-                  <div className="pin-gate__row">
+                  <p className="vault__hint">{s.hasWord ? `Задано${s.hint ? ` · подсказка: ${s.hint}` : ''}` : 'Не задано — без него забытый PIN сбросит только владелец.'}</p>
+                  <div className="vault__row">
                     <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditWord(true)}>
                       {s.hasWord ? 'Изменить' : 'Задать'}
                     </button>

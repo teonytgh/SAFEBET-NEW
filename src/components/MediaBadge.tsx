@@ -1,5 +1,6 @@
 import type { MediaPlatform } from '../../shared/types';
 import { cx } from '../lib/format';
+import '../styles/goo/badges.css';
 
 const LABEL: Record<MediaPlatform, string> = { tiktok: 'TikTok', youtube: 'YouTube', twitch: 'Twitch', telegram: 'Telegram' };
 
@@ -43,8 +44,8 @@ export function MediaBadge({ platform, className }: { platform: string; classNam
   const p = platform as MediaPlatform;
   if (!LABEL[p]) return null;
   return (
-    <span className={cx('media-badge', `media-badge--${p}`, className)} title={`Партнёр ${LABEL[p]}`}>
-      <PlatformLogo platform={p} />
+    <span className={cx('mbadge', `mbadge--${p}`, className)} title={`Партнёр ${LABEL[p]}`}>
+      <PlatformLogo platform={p} size={18} />
       Партнёр
     </span>
   );
