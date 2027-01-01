@@ -39,6 +39,8 @@
 
 /* <Dock>: a page's main action, always in the thumb's reach right above the bar */
 .gdock { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--hud-h, 0px) + env(safe-area-inset-bottom)); z-index: 30; padding: 22px 12px 11px; background: linear-gradient(180deg, transparent, var(--bg-deep) 46%); pointer-events: none; }
+/* the events row sits between the dock and the bar: the dock's floor reaches down behind it */
+.gdock::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: var(--hud-h, 0px); background: var(--bg-deep); z-index: -1; }
 .gdock__in { display: flex; align-items: stretch; gap: 8px; max-width: 560px; margin: 0 auto; pointer-events: auto; }
 .gdock__in > .btn { flex: 1; }
 :root[data-layout='pc'] .gdock { left: 300px; bottom: 0; padding-bottom: 18px; }

@@ -16,6 +16,22 @@ same code to the production branch `ccr-dd80fddd-jvf4d9` (Workers Builds deploys
   production by hand.
 - «Трейлер обновы» (admin launches the winter trailer) was built on the old dev branch and never released: commit 2597e5c.
 
+## CURRENT LOOK «Goo Park» (2027-01, TEST only until the owner says «на прод»)
+The owner: «выбери мультяшный 5… полностью кастомный дизайн, не копирка первого… кнопки в удобных местах… удиви». **Binding guide: `docs/GOO.md`.** In short:
+- A night amusement park run by Крашик the slime (`src/components/goo/Krash.tsx`, SVG, poses stand/peek/drape/face, moods). Stickers: one ink outline, flat fills, hard drops, Dela Gothic titles + Rubik.
+  Tokens/controls/shell in `src/styles/goo/{tokens,base,controls,shell}.css`, a CSS file per page there. EVERY older stylesheet sits in one cascade layer (`src/styles/legacy.css`, `@layer legacy`): un-layered rules win
+  whatever the selector. All the older look notes below are history.
+- Icons: `Glyph` → `public/goo/i/*.svg` (Streamline Plump, CC BY 4.0 — credited in the footer and «Правила»; generator `scripts/goo/icons.mjs`), coin `public/goo/coin.svg`, backdrop `scripts/goo/scene.mjs`.
+- Bottom bar: Кейсы · Игры · Крашик = Апгрейд · Бонусы · Профиль; the menu button is top right; a page's main action is in `<Dock>` (fixed above the bar, sets `--dock-h`).
+- Крашик, win sounds and confetti celebrate ONLY a real plus (drop worth more than it cost) — keep it so.
+- «Автоматы» (`#/machines`, `shared/machines.ts`, `server/machines.ts`, migration `20270101100000_machines`): finite capsule pools shared by everybody, drawn without replacement; order = Fisher–Yates from
+  sha256(key) committed at filling, key public when the pool ends; the pool's catalog value is 84–88 % of price × capsules (verified, else not filled); own coins only, row lock, idempotent by requestId
+  (`case_open_results`); closes by itself only when catalog price edits make it a loss. Not a HOUSE_GAME. Admin (owners) «Автоматы», never shows a running order. Live topic `machines`.
+- Limited cases (`cases.limit_total|limit_left`, `server/limits.ts`, migration `20270101200000_limits_streak`): stock taken in the payment's transaction, gift keys too; `sold_out`; never in battles / promo codes / quests / BPlus;
+  configs and the test→prod transfer carry the limit only; «Пополнить» in the case editor refills. New numbers go over the socket (`publishLimits`, ≤ once per 25 s a case, at once at 0).
+- Day streak + avatar frames (`users.streak_*|frame`, `shared/frames.ts`): cosmetic only — no coins, no odds, no push messages.
+- «В апгрейдер» after a drop: `src/lib/upgradeStake.ts`.
+
 ## Palette & layout
 - **Batch 2026-12-11 (the new owner's client: «апгрейдер — абсолютно другая крутка, шансы не трогать… как на видео: почти остановился и ещё чуть крутит… режим музыки — любую музыку и отключать у всех… падение снега, чтобы отключать»):**
   upgrader spin = `UPGRADE_CURVE` in spinCurve.ts, 9 s / 8 turns (`SPIN.normal`): a small pull back, a fast throw, a long brake,
