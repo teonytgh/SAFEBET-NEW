@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { api } from '../api/client';
 import { useCatalog } from '../api/queries';
 import { Coin } from '../components/Coin';
+import { Krash } from '../components/goo/Krash';
 import { TRIAL_WORLD, type ChestContent, type TrialView } from '../../shared/ritual';
 import { cx, formatCoins, formatCountdown } from '../lib/format';
 import { routeHref } from '../lib/router';
@@ -19,6 +20,7 @@ import { haptic } from '../lib/telegram';
 import { Countdown } from '../lib/useNow';
 import { GUARDIANS } from './Ritual';
 import '../styles/ritual.css';
+import '../styles/goo/ritual.css';
 
 const SPEED = 380; // world units a second
 const REACH = 70;
@@ -219,7 +221,7 @@ export function Trial({ id }: { id: string }) {
     setIntro(false);
   }
 
-  if (!t) return <div className="page trial"><p className="rcard__muted">Открываем испытание…</p></div>;
+  if (!t) return <div className="trial tri"><p className="rcard__muted">Открываем испытание…</p></div>;
   const opened = t.chests.filter((c) => c.opened).length;
   const total = t.chests.length;
 
@@ -258,7 +260,7 @@ export function Trial({ id }: { id: string }) {
   const stake = catalog.byId.get(t.stake.brainrotId);
 
   return (
-    <div className="page trial">
+    <div className="trial tri">
       <div className="tview" ref={view} onPointerDown={tapWorld} role="application" aria-label="Мир испытания">
         <div className="tworld" ref={world}>
           <svg className="tworld__runes" viewBox="0 0 200 200" aria-hidden="true">
@@ -322,6 +324,7 @@ export function Trial({ id }: { id: string }) {
 
         {t.result && (
           <div className={cx('tresult', t.result.mult >= 1 ? 'is-win' : 'is-lose')} onPointerDown={(e) => e.stopPropagation()}>
+            <Krash pose="face" mood={t.result.mult >= 1 ? 'win' : 'sad'} />
             <b>{t.result.mult >= 1 ? 'Ты выбрался с лутом!' : 'Ты выбрался…'}</b>
             <span>
               x{String(t.result.mult).replace('.', ',')} · {formatCoins(t.result.payout)} B за {stake?.name ?? 'брейнрота'} ({formatCoins(t.stake.value)} B)
@@ -332,7 +335,7 @@ export function Trial({ id }: { id: string }) {
           </div>
         )}
       </div>
-      <p className="rcard__muted">Награда решена и уже зачислена, когда закрылся круг — сундуки её показывают. Не успел за время — всё откроется само.</p>
+      <p className="tri-note">Награда решена и уже зачислена, когда закрылся круг — сундуки её показывают. Не успел за время — всё откроется само.</p>
     </div>
   );
 }

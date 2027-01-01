@@ -6,17 +6,16 @@ import { useEvents } from './Events';
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** A detailed little taco: folded shell, meat, cheese, lettuce, tomato. */
+/** A little sticker of a taco: shell, lettuce, tomatoes. */
 export function Taco({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 56" className={cx('taco', className)} aria-hidden="true">
-      <path d="M4 50c0-20 12-34 28-34s28 14 28 34z" fill="var(--taco-shell)" />
-      <path d="M4 50c0-20 12-34 28-34s28 14 28 34z" fill="none" stroke="rgba(0,0,0,.18)" strokeWidth="1.5" />
-      <path d="M9 34c6-3 10 2 15-1s9-5 15-3 9 6 16 3c-3-8-12-17-23-17S13 26 9 34z" fill="var(--taco-lettuce)" />
-      <circle cx="22" cy="31" r="4" fill="var(--taco-tomato)" />
-      <circle cx="42" cy="30" r="4" fill="var(--taco-tomato)" />
-      <path d="M14 40c8 4 12 4 18 4s10 0 18-4c-2 6-9 9-18 9s-16-3-18-9z" fill="var(--taco-meat)" />
-      <path d="M26 24l4 5-5 1zM38 26l5 3-5 2z" fill="var(--taco-cheese)" />
+    <svg viewBox="0 0 64 52" className={cx('taco', className)} aria-hidden="true">
+      <path d="M6 42 C8 18 20 6 36 6 C50 6 58 18 59 36 L52 42 Z" fill="var(--sun-lo)" stroke="var(--ink)" strokeWidth="4.5" strokeLinejoin="round" />
+      <path d="M9 30 Q8 20 16 21 Q17 11 26 14 Q32 5 40 11 Q50 9 50 19 Q58 22 54 31 Z" fill="var(--lime)" stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" />
+      <circle cx="23" cy="20" r="4.5" fill="var(--red)" stroke="var(--ink)" strokeWidth="3" />
+      <circle cx="41" cy="19" r="4.5" fill="var(--red)" stroke="var(--ink)" strokeWidth="3" />
+      <path d="M4 44 C4 28 15 19 29 19 C43 19 53 29 53 44 Q53 48 48 48 H9 Q4 48 4 44 Z" fill="var(--sun)" stroke="var(--ink)" strokeWidth="4.5" strokeLinejoin="round" />
+      <path d="M11 38 Q13 28 22 25" stroke="var(--sun-hi)" strokeWidth="5" strokeLinecap="round" fill="none" />
     </svg>
   );
 }
@@ -35,7 +34,7 @@ export function TacosRain() {
   }, [on]);
   useEffect(() => () => tacosMusic.setWanted(false), []);
 
-  const count = on && !reducedMotion() ? 12 : 0;
+  const count = on && !reducedMotion() && document.documentElement.dataset.lite === undefined ? 12 : 0;
   const drops = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => ({

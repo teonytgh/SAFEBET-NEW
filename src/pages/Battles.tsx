@@ -1,12 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
-import type { MutationId } from '../../shared/mutations';
+import type { Brainrot } from '../../shared/types';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../components/Avatar';
 import { CaseArt } from '../components/CaseArt';
 import { Coin } from '../components/Coin';
-import { Icon } from '../components/Icon';
+import { Confetti } from '../components/Fx';
 import { Glyph } from '../components/Glyph';
+import { ArenaFloor, Belt, BotFace, Glove, Mic, PosterBack, RingRopes } from '../components/goo/BattleArt';
+import { Bang } from '../components/goo/ButtonArt';
+import { Dock } from '../components/goo/Dock';
+import { GameHead, reduced } from '../components/goo/G2Bits';
+import { useHat } from '../components/goo/hat';
+import { Krash, type KrashMood } from '../components/goo/Krash';
 import { SpinReel } from '../components/SpinReel';
+import { Sheet } from '../components/Sheet';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, serverOffset, setMe, useCatalog, useMe } from '../api/queries';
 import type { BattleView } from '../../server/battles';
@@ -18,6 +25,8 @@ import { haptic } from '../lib/telegram';
 import { useNow } from '../lib/useNow';
 import { toast } from '../store/toast';
 import { openPlayer, openSheet } from '../store/ui';
+import { tierOf } from '../lib/tier';
+import '../styles/goo/battles.css';
 
 const COUNTDOWN_MS = 5000;
 const SPIN_MS = 5200;
@@ -28,6 +37,25 @@ const SHOWN_REROLLS = 2;
 type Player = BattleView['creator'];
 
 const who = (p: Player | null) => (p ? p.name : '—');
+
+const HOW = [
+  { icon: 'cases' as const, title: 'Ставишь кейс', text: 'Соперник ставит такой же. Платите поровну, своими монетами.' },
+  { icon: 'battle' as const, title: 'Оба открываются разом', text: 'По одному дропу на каждого, шансы те же, что и в обычном кейсе.' },
+  { icon: 'trophy' as const, title: 'Дороже — забирает оба', text: 'Одинаковая цена — ничья, каждый остаётся со своим дропом.' },
+];
+const HOW_NOTE = 'Если за 5 минут никто не зайдёт, кейс просто откроется тебе. Ждать не хочется — сыграй с ботом, правила те же.';
+
+/** The verdict may mount under the dock of a short phone: bring it up just enough. */
+const show = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+
+/** A fighter's round portrait; the house's bot has our robot for a face. */
+function Face({ user, bot, size }: { user: Player | null; bot?: boolean; size: number }) {
+  return (
+    <span className="bat-face" style={{ width: size, height: size }}>
+      {bot ? <BotFace /> : user ? <Avatar user={user} size={size} /> : <b>?</b>}
+    </span>
+  );
+}
 
 export function Battles({ id }: { id: string | null }) {
   return id ? <BattleRoom id={id} /> : <BattleLobby />;
@@ -44,6 +72,7 @@ function BattleLobby() {
   const [caseId, setCaseId] = useState(() => paid[0]?.id ?? null);
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
+  const hat = useHat();
   const list = useQuery({
     queryKey: ['battles'],
     queryFn: () => api<{ waiting: BattleView[]; recent: BattleView[]; mine: BattleView[] }>('/api/battles'),
@@ -90,147 +119,183 @@ function BattleLobby() {
     }
   }
 
-  return (
-    <section className="battles" aria-labelledby="battles-title">
-      {/* 2026-11-17 remake (the owner's reference): a header with one «Создать батл» button that unfolds the case
-          picker, then «Ожидают игроков», «Мои» and «Недавние» as cards. Same rules, same routes. */}
-      <div className="bt-head">
-        <h1 id="battles-title" className="bt-head__title">
-          <Glyph name="battle" size={30} /> Кейс-батлы
-        </h1>
-        <button type="button" className={cx('btn btn--primary', creating && 'is-on')} aria-expanded={creating} onClick={() => setCreating((v) => !v)}>
-          <Icon name={creating ? 'close' : 'plus'} size={18} /> {creating ? 'Закрыть' : 'Создать батл'}
-        </button>
-      </div>
-      <p className="battles__lead">Ставишь кейс — соперник ставит такой же. У кого дроп дороже — забирает оба. Ничья — каждый свой.</p>
+  const waiting = list.data?.waiting ?? [];
+  const mine = list.data?.mine ?? [];
+  const recent = list.data?.recent ?? [];
+  const openCreate = () => {
+    sfx.tap();
+    setCreating(true);
+  };
 
-      {creating && <div className="panel battle-create">
-        <h2 className="panel__title">Создать батл</h2>
-        <div className="battle-create__cases" role="radiogroup" aria-label="Кейс для батла">
+  return (
+    <section className="bat" aria-labelledby="battles-title">
+      <GameHead id="battles-title" title="Кейс-батлы" how="Правила ринга" steps={HOW} note={HOW_NOTE} />
+
+      <div className="bat-main">
+        <div className="bat-poster" aria-hidden="true">
+          <PosterBack />
+          <Glove className="bat-poster__red" />
+          <Glove blue className="bat-poster__blue" />
+          <span className="bat-poster__krash">
+            <Krash pose="stand" mood="win" hat={hat} />
+          </span>
+          <Mic />
+          <RingRopes />
+          <span className="bat-poster__band">
+            Чей дроп дороже, тот <b>забирает оба</b>
+          </span>
+        </div>
+
+        <h2 className="bat-h">
+          Ждут соперника {waiting.length > 0 && <i>{waiting.length}</i>}
+        </h2>
+        {list.isPending && <p className="bat-note">Смотрим, кто на ринге…</p>}
+        {list.isError && !list.data && <p className="bat-note">{errorMessage(list.error)}</p>}
+        {list.data && !waiting.length && (
+          <button type="button" className="bat-empty" onClick={openCreate}>
+            <span className="bat-empty__krash">
+              <Krash pose="face" mood="sleep" />
+            </span>
+            <span>
+              <b>Ринг пустой</b>
+              <small>Выйди первым: создай батл и жди соперника или зови бота</small>
+            </span>
+            <Glyph name="plus" size={26} />
+          </button>
+        )}
+        <div className="bat-posters">
+          {waiting.map((b) => {
+            const k = catalog.caseById.get(b.caseId);
+            const own_ = b.you === 'creator';
+            const poor = own < b.price;
+            return (
+              <article key={b.id} className={cx('bat-fight', own_ && 'is-mine')}>
+                <span className="bat-fight__pins" aria-hidden="true" />
+                <div className="bat-fight__ring">
+                  <button type="button" className="bat-fight__side" onClick={() => openPlayer(b.creator.publicId)} aria-label={`Профиль: ${who(b.creator)}`}>
+                    <Face user={b.creator} size={56} />
+                    <b>{own_ ? 'Ты' : who(b.creator)}</b>
+                  </button>
+                  <a className="bat-fight__case" href={routeHref('battle', String(b.id))} aria-label={`Батл ${b.id}: ${b.caseName}`}>
+                    {k && <CaseArt kase={k} lazy />}
+                  </a>
+                  <span className="bat-fight__side is-blue">
+                    <Face user={null} size={56} />
+                    <b>{own_ ? 'Кто-то?' : 'Ты?'}</b>
+                  </span>
+                  <span className="bat-vs" aria-hidden="true">
+                    VS
+                  </span>
+                </div>
+                <div className="bat-fight__foot">
+                  <span className="bat-fight__what">
+                    <b>{b.caseName}</b>
+                    <small>
+                      <Glyph name="clock" size={17} /> {formatCountdown(Math.max(0, b.expiresAt - now)).slice(3)}
+                    </small>
+                  </span>
+                  {own_ ? (
+                    <a className="btn btn--sm" href={routeHref('battle', String(b.id))}>
+                      На ринг
+                    </a>
+                  ) : poor ? (
+                    <button type="button" className="btn btn--gold btn--sm" onClick={() => openSheet('deposit')}>
+                      Не хватает {formatCoins(round2(b.price - own))}
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn--primary btn--sm" disabled={busy || frozen} onClick={() => void join(b)}>
+                      Войти · {formatCoins(b.price)} <Coin size={16} />
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="bat-hist">
+        {mine.length > 0 && (
+          <>
+            <h2 className="bat-h">Мои бои</h2>
+            <BattleHistory items={mine} />
+          </>
+        )}
+        {recent.length > 0 && (
+          <>
+            <h2 className="bat-h">Недавние бои</h2>
+            <BattleHistory items={recent} />
+          </>
+        )}
+      </div>
+
+      <Dock>
+        {frozen ? (
+          <button type="button" className="btn btn--lg" disabled>
+            Аккаунт заморожен — играть нельзя
+          </button>
+        ) : (
+          <button type="button" className="btn btn--primary btn--lg" onClick={openCreate}>
+            <Glyph name="battle" size={30} /> Создать батл
+          </button>
+        )}
+      </Dock>
+
+      <Sheet open={creating} onClose={() => setCreating(false)} title="Какой кейс ставим?">
+        <div className="bat-pick" role="radiogroup" aria-label="Кейс для батла">
           {paid.map((c) => (
-            <button key={c.id} type="button" role="radio" aria-checked={caseId === c.id} className={cx('battle-create__case', caseId === c.id && 'is-on')} onClick={() => (sfx.tap(), setCaseId(c.id))}>
+            <button key={c.id} type="button" role="radio" aria-checked={caseId === c.id} className={cx('bat-pick__case', caseId === c.id && 'is-on', own < c.price && 'is-poor')} onClick={() => (sfx.tap(), setCaseId(c.id))}>
               <CaseArt kase={c} lazy />
               <span>{c.name}</span>
               <b>
-                {formatCoins(c.price)} <Coin size={12} />
+                <Coin size={14} /> {formatCoins(c.price)}
               </b>
             </button>
           ))}
         </div>
-        {short ? (
-          <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
-            Пополнить — не хватает {formatCoins(round2(kase!.price - own))} <Coin size={18} />
-          </button>
-        ) : (
-          <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!kase || busy || frozen} onClick={create}>
-            <Icon name="shield" size={20} /> Создать батл {kase ? `за ${formatCoins(kase.price)}` : ''} {kase && <Coin size={18} />}
-          </button>
-        )}
-        <p className="hint">Если за 5 минут никто не зайдёт — кейс откроется тебе автоматически.</p>
-        {me.user.demoBalance > 0 && <p className="hint">Батлы — только на свои монеты: демо-монеты здесь не тратятся.</p>}
-      </div>}
-
-      <h2 className="bt-section">Ожидают игроков</h2>
-      {list.isPending && <p className="hint">Загружаем…</p>}
-      {list.data?.waiting.length === 0 && (
-        <button type="button" className="bt-empty" onClick={() => setCreating(true)}>
-          Открытых батлов нет — создай свой!
-        </button>
-      )}
-      <div className="battle-list">
-        {list.data?.waiting.map((b) => {
-          const k = catalog.caseById.get(b.caseId);
-          const mine = b.you === 'creator';
-          return (
-            <div key={b.id} className={cx('battle-row', mine && 'is-mine')}>
-              <button type="button" className="battle-row__who" onClick={() => openPlayer(b.creator.publicId)}>
-                <Avatar user={b.creator} size={40} />
-                <span>
-                  <b>{who(b.creator)}</b>
-                  <small>ждёт · {formatCountdown(Math.max(0, b.expiresAt - now))}</small>
-                </span>
-              </button>
-              <a className="battle-row__case" href={routeHref('battle', String(b.id))}>
-                {k ? <CaseArt kase={k} lazy /> : null}
-                <span>
-                  {b.caseName}
-                  <b>
-                    {formatCoins(b.price)} <Coin size={12} />
-                  </b>
-                </span>
-              </a>
-              {mine ? (
-                <a className="btn btn--ghost btn--sm" href={routeHref('battle', String(b.id))}>
-                  Твой
-                </a>
-              ) : (
-                <button type="button" className="btn btn--primary btn--sm" disabled={busy || frozen || own < b.price} onClick={() => join(b)}>
-                  Войти
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {!!list.data?.mine.length && (
-        <>
-          <h2 className="bt-section">Мои батлы</h2>
-          <BattleHistory items={list.data.mine} />
-        </>
-      )}
-      {!!list.data?.recent.length && (
-        <>
-          <h2 className="bt-section">Недавние батлы</h2>
-          <BattleHistory items={list.data.recent} />
-        </>
-      )}
+        <div className="bat-pick__foot">
+          {short ? (
+            <button type="button" className="btn btn--gold btn--lg btn--block" onClick={() => openSheet('deposit')}>
+              Пополнить — не хватает {formatCoins(round2(kase!.price - own))}
+            </button>
+          ) : (
+            <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!kase || busy || frozen} onClick={() => void create()}>
+              {busy ? 'Секунду…' : <>На ринг {kase ? `за ${formatCoins(kase.price)}` : ''} {kase && <Coin size={20} />}</>}
+            </button>
+          )}
+          {me.user.demoBalance > 0 && <small>Батлы только на свои монеты: демо-монеты здесь не тратятся.</small>}
+        </div>
+      </Sheet>
     </section>
   );
 }
 
+/** Past fights as ticket stubs with a stamp of how it ended. */
 function BattleHistory({ items }: { items: BattleView[] }) {
   const catalog = useCatalog();
   return (
-    <div className="bt-cards">
+    <div className="bat-stubs">
       {items.map((b) => {
         const k = catalog.caseById.get(b.caseId);
-        const label = b.status === 'solo' ? 'Никто не зашёл — открыт автоматически' : b.status === 'cancelled' ? 'Батл отменён' : b.winner ? null : 'Ничья';
         const winner = b.winner === 'creator' ? b.creator : b.winner === 'opponent' ? b.opponent : null;
-        const mineWon = b.you && b.winner === b.you;
+        const won = !!b.you && b.winner === b.you;
+        const [stamp, tone] =
+          b.status === 'solo' ? ['без боя', 'stone'] : b.status === 'cancelled' ? ['отмена', 'stone'] : !b.winner ? ['ничья', 'sky'] : b.you ? (won ? ['победа', 'lime'] : ['проигрыш', 'red']) : ['бой', 'orange'];
+        const name = (side: 'creator' | 'opponent') => (b.you === side ? 'Ты' : who(b[side]));
         return (
-          <article key={b.id} className={cx('bt-card', mineWon && 'is-win', b.you && b.winner && b.winner !== b.you && 'is-lose')}>
-            <div className="bt-card__top">
-              <span className="bt-chip">2 игрока</span>
-              <span className="bt-chip">{b.caseName}</span>
-              <b className="bt-card__price">
-                <Coin size={16} /> {formatCoins(b.price)}
-              </b>
-            </div>
-            <div className="bt-card__mid">
-              {k && <CaseArt kase={k} lazy />}
-              <span className="bt-card__vs">
-                <Avatar user={b.creator} size={38} />
-                <em>vs</em>
-                {b.opponent ? <Avatar user={b.opponent} size={38} /> : <span className="bt-card__slot">?</span>}
-              </span>
-            </div>
-            <div className="bt-card__foot">
-              <span className="bt-card__result">
-                {winner ? (
-                  <>
-                    <small>{mineWon ? 'Ты победил' : 'Победил'}</small>
-                    <b>{who(winner)}</b>
-                  </>
-                ) : (
-                  <small>{label}</small>
-                )}
-              </span>
-              <a className="btn btn--ghost btn--sm" href={routeHref('battle', String(b.id))}>
-                Смотреть
-              </a>
-            </div>
-          </article>
+          <a key={b.id} className="bat-stub" href={routeHref('battle', String(b.id))}>
+            <span className="bat-stub__case">{k && <CaseArt kase={k} lazy />}</span>
+            <span className="bat-stub__text">
+              <b>{b.opponent ? `${name('creator')} против ${b.vsBot ? 'бота' : b.you === 'opponent' ? 'тебя' : who(b.opponent)}` : name('creator')}</b>
+              <small>
+                {b.caseName} · {formatCoins(b.price)} <Coin size={13} />
+              </small>
+              {winner && !b.you && <small>победа: {who(winner)}</small>}
+            </span>
+            <em className="bat-stub__stamp" data-tone={tone}>
+              {stamp}
+            </em>
+          </a>
         );
       })}
     </div>
@@ -246,6 +311,7 @@ function BattleRoom({ id }: { id: string }) {
   const catalog = useCatalog();
   const now = useNow(250);
   const own = round2(me.user.balance - me.user.demoBalance);
+  const hat = useHat();
   const [busy, setBusy] = useState(false);
   const battle = useQuery({
     queryKey: ['battle', id],
@@ -359,8 +425,27 @@ function BattleRoom({ id }: { id: string }) {
     }
   }
 
-  if (battle.isPending) return <p className="hint">Загружаем батл…</p>;
-  if (!b) return <p className="hint">{errorMessage(battle.error)}</p>;
+  const back = (
+    <a className="icon-btn bat-back" href={routeHref('battle')} aria-label="Все батлы">
+      <Glyph name="chevron" size={20} />
+    </a>
+  );
+  if (battle.isPending)
+    return (
+      <section className="bat-room">
+        <p className="bat-note">Готовим ринг…</p>
+      </section>
+    );
+  if (!b)
+    return (
+      <section className="bat-room">
+        <header className="g2-head">
+          {back}
+          <h1>Батл</h1>
+        </header>
+        <p className="bat-note">{errorMessage(battle.error)}</p>
+      </section>
+    );
 
   const round = stage?.kind === 'spin' || stage?.kind === 'tie' ? stage.round : b.rounds.length - 1;
   const r = b.rounds[Math.max(0, round)];
@@ -368,132 +453,169 @@ function BattleRoom({ id }: { id: string }) {
   const a = r ? catalog.byId.get(r.creator) : null;
   const o = r?.opponent ? catalog.byId.get(r.opponent) : null;
   const total = round2((a?.price ?? 0) + (o?.price ?? 0));
+  const waiting = b.status === 'waiting';
+  const over = done && b.status === 'finished';
+  const youWon = !!b.you && b.winner === b.you;
+  const short = own < b.price;
+  const mood: KrashMood = waiting ? 'sly' : stage?.kind === 'spin' || stage?.kind === 'countdown' ? 'wow' : over ? (b.winner === null ? 'idle' : b.you && !youWon ? 'sad' : 'win') : stage?.kind === 'tie' ? 'wow' : 'sleep';
+  const call = waiting
+    ? b.you === 'creator'
+      ? `Ждём соперника ${formatCountdown(Math.max(0, b.expiresAt - now)).slice(3)}`
+      : 'Место свободно!'
+    : b.status === 'cancelled'
+      ? 'Бой отменён, ставка вернулась'
+      : b.status === 'solo'
+        ? 'Никто не зашёл — кейс открыт'
+        : stage?.kind === 'tie'
+          ? `Ничья${stage.ties > 1 ? ` ×${stage.ties}` : ''} — ещё раз!`
+          : over
+            ? b.winner === null
+              ? 'Ничья!'
+              : 'Бой окончен!'
+            : stage?.kind === 'spin'
+              ? 'Бой!'
+              : 'Приготовились…';
 
   return (
-    <section className="battle-room" aria-labelledby="battle-title">
-      <a className="back-link" href={routeHref('battle')}>
-        <Icon name="chevronRight" size={18} className="back-link__icon" /> Все батлы
-      </a>
-      <h1 id="battle-title" className="page-title page-title--center">
-        Батл #{b.id}
-      </h1>
-      <p className="battle-room__case">
-        {kase && <CaseArt kase={kase} />}
-        <span>
-          {b.caseName} · {formatCoins(b.price)} <Coin size={14} />
+    <section className="bat-room" aria-labelledby="battle-title">
+      <header className="g2-head">
+        {back}
+        <h1 id="battle-title">Батл #{b.id}</h1>
+        <span className="bat-stake">
+          {kase && <CaseArt kase={kase} />}
+          <span>
+            <small>{b.caseName}</small>
+            <b>
+              <Coin size={15} /> {formatCoins(b.price)}
+            </b>
+          </span>
         </span>
-      </p>
+      </header>
 
-      <Side
-        label="Создатель"
-        player={b.creator}
-        you={b.you === 'creator'}
-        winner={done && b.winner === 'creator'}
-        loser={done && b.winner === 'opponent'}
-        reel={
-          r && stage?.kind === 'spin' && kase ? (
-            <SpinReel key={`c${round}`} pool={pool} won={a!} durationMs={round ? REROLL_MS : SPIN_MS} mystery={kase.mystery} onLanded={() => landed(round)} />
-          ) : null
-        }
-        drop={(done || stage?.kind === 'tie') && a ? a : null}
-      />
-
-      <div className={cx('battle-vs', stage?.kind === 'countdown' && 'is-counting')}>
-        {stage?.kind === 'countdown' ? <span className="battle-vs__count">{Math.max(1, countdown)}</span> : stage?.kind === 'tie' ? <span className="battle-vs__tie">Ничья{stage.ties > 1 ? ` ×${stage.ties}` : ''} — реролл!</span> : <span>VS</span>}
+      <div className={cx('bat-arena', over && 'is-over', over && b.winner && `won-${b.winner}`, stage?.kind === 'countdown' && 'is-counting')}>
+        <span className="bat-arena__krash" aria-hidden="true">
+          <Krash pose="stand" mood={mood} hat={hat} />
+        </span>
+        <p className="bat-arena__call" key={waiting ? 'wait' : call}>
+          {call}
+        </p>
+        <RingRopes />
+        <ArenaFloor />
+        <div className="bat-corners">
+          <Corner
+            side="red"
+            player={b.creator}
+            you={b.you === 'creator'}
+            winner={over && b.winner === 'creator'}
+            loser={over && b.winner === 'opponent'}
+            reel={r && stage?.kind === 'spin' && kase ? <SpinReel key={`c${round}`} pool={pool} won={a!} durationMs={round ? REROLL_MS : SPIN_MS} mystery={kase.mystery} onLanded={() => landed(round)} /> : null}
+            drop={(done || stage?.kind === 'tie') && a ? a : null}
+            idle={kase && b.status !== 'cancelled' ? <CaseArt kase={kase} /> : null}
+          />
+          <Corner
+            side="blue"
+            player={b.opponent}
+            bot={b.vsBot}
+            you={b.you === 'opponent'}
+            winner={over && b.winner === 'opponent'}
+            loser={over && b.winner === 'creator'}
+            reel={r?.opponent && stage?.kind === 'spin' && kase ? <SpinReel key={`o${round}`} pool={pool} won={o!} durationMs={round ? REROLL_MS : SPIN_MS} mystery={kase.mystery} ticks={false} /> : null}
+            drop={(done || stage?.kind === 'tie') && o ? o : null}
+            idle={b.opponent && kase ? <CaseArt kase={kase} /> : <Glove blue className="bat-corner__ghost" />}
+          />
+        </div>
+        {stage?.kind === 'countdown' ? (
+          <span className="bat-count" key={countdown}>
+            {Math.max(1, countdown)}
+          </span>
+        ) : !over ? (
+          <span className="bat-vs bat-vs--big" aria-hidden="true">
+            VS
+          </span>
+        ) : null}
+        {over && b.winner && (
+          <span className="bat-hit" aria-hidden="true">
+            <Glove blue={b.winner === 'opponent'} className="bat-hit__glove" />
+            <Bang text="БАМ!" className="bat-hit__bang" />
+          </span>
+        )}
       </div>
 
-      {b.status === 'waiting' ? (
-        <div className="battle-side battle-side--empty">
-          {b.you === 'creator' ? (
-            <>
-              <span className="bdep-live__spinner" aria-hidden="true" />
-              <p className="battle-side__wait">Ждём соперника · {formatCountdown(Math.max(0, b.expiresAt - now))}</p>
-              <p className="hint">Никто не заходит? Сыграй с ботом прямо сейчас — правила те же. Или кинь ссылку другу.</p>
-              <button type="button" className="btn btn--primary btn--lg btn--block" disabled={busy} onClick={playBot}>
-                <Glyph name="robot" size={24} /> Играть с ботом
-              </button>
-              <button type="button" className="btn btn--ghost btn--block" disabled={busy} onClick={cancel}>
-                Отменить и вернуть {formatCoins(b.price)} B
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="battle-side__wait">Свободное место</p>
-              <button type="button" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen || own < b.price} onClick={join}>
-                <Icon name="shield" size={20} /> Присоединиться за {formatCoins(b.price)} <Coin size={18} />
-              </button>
-              {own < b.price && (
-                <p className="hint">
-                  Не хватает {formatCoins(round2(b.price - own))} B{me.user.demoBalance > 0 ? ' — демо-монеты в батлах не играют' : ''}
-                </p>
-              )}
-            </>
-          )}
+      {over && (
+        <div className={cx('bat-verdict', b.winner === null ? 'is-even' : b.you ? (youWon ? 'is-win' : 'is-lose') : 'is-win')} role="status" ref={show}>
+          {b.winner !== null && <Belt />}
+          <b>{b.winner === null ? 'Каждый забрал свой дроп' : b.you ? (youWon ? 'Победа! Оба дропа твои' : 'В этот раз мимо') : `Победил ${who(b.winner === 'creator' ? b.creator : b.opponent)}`}</b>
+          <span>
+            {b.winner !== null && b.you && !youWon ? `Оба забирает ${who(b.winner === 'creator' ? b.creator : b.opponent)} · ` : ''}
+            Банк {formatCoins(total)} <Coin size={16} />
+            {b.rounds.length > 1 && ` · перебоев: ${b.rounds.length - 1}`}
+          </span>
         </div>
-      ) : b.status === 'solo' || b.status === 'cancelled' ? (
-        <div className="battle-side battle-side--empty">
-          <p className="battle-side__wait">{b.status === 'solo' ? 'Никто не зашёл — кейс открыт автоматически' : 'Батл отменён, ставка вернулась'}</p>
-        </div>
-      ) : (
-        <Side
-          label="Соперник"
-          player={b.opponent}
-          you={b.you === 'opponent'}
-          winner={done && b.winner === 'opponent'}
-          loser={done && b.winner === 'creator'}
-          reel={
-            r?.opponent && stage?.kind === 'spin' && kase ? (
-              <SpinReel key={`o${round}`} pool={pool} won={o!} durationMs={round ? REROLL_MS : SPIN_MS} mystery={kase.mystery} ticks={false} />
-            ) : null
-          }
-          drop={(done || stage?.kind === 'tie') && o ? o : null}
-        />
       )}
+      {waiting && b.you === 'creator' && <p className="bat-note">Кинь ссылку другу или позови бота. Если никто не зайдёт за 5 минут, кейс откроется тебе сам.</p>}
+      {waiting && b.you !== 'creator' && short && me.user.demoBalance > 0 && <p className="bat-note">Демо-монеты в батлах не играют.</p>}
 
-      {done && b.status === 'finished' && (
-        <div className={cx('battle-result', b.you && (b.winner === b.you ? 'is-win' : 'is-lose'))} role="status">
-          <p className="battle-result__title">
-            {b.winner === null ? 'Ничья — каждый забрал свой дроп' : b.you ? (b.winner === b.you ? 'Победа! Оба предмета твои' : 'Поражение') : `Победил ${who(b.winner === 'creator' ? b.creator : b.opponent)}`}
-          </p>
-          <p className="battle-result__sum">
-            Банк: {formatCoins(total)} <Coin size={16} />
-            {b.rounds.length > 1 && <small> · рероллов: {b.rounds.length - 1}</small>}
-          </p>
-          <a className="btn btn--primary btn--block" href={routeHref('battle')}>
-            Ещё батл
+      <Dock>
+        {waiting ? (
+          b.you === 'creator' ? (
+            <>
+              <button type="button" className="btn btn--lg bat-cancel" disabled={busy} onClick={() => void cancel()} aria-label={`Отменить и вернуть ${formatCoins(b.price)} B`}>
+                Отменить
+              </button>
+              <button type="button" className="btn btn--primary btn--lg" disabled={busy} onClick={() => void playBot()}>
+                <Glyph name="robot" size={30} /> Играть с ботом
+              </button>
+            </>
+          ) : me.user.frozen ? (
+            <button type="button" className="btn btn--lg" disabled>
+              Аккаунт заморожен — играть нельзя
+            </button>
+          ) : short ? (
+            <button type="button" className="btn btn--gold btn--lg" onClick={() => openSheet('deposit')}>
+              Пополнить — не хватает {formatCoins(round2(b.price - own))}
+            </button>
+          ) : (
+            <button type="button" className="btn btn--primary btn--lg" disabled={busy} onClick={() => void join()}>
+              <Glyph name="battle" size={30} /> Войти за {formatCoins(b.price)} <Coin size={20} />
+            </button>
+          )
+        ) : done ? (
+          <a className="btn btn--primary btn--lg" href={routeHref('battle')}>
+            <Glyph name="battle" size={30} /> Ещё батл
           </a>
-        </div>
-      )}
+        ) : (
+          <button type="button" className="btn btn--lg" disabled>
+            Бой идёт…
+          </button>
+        )}
+      </Dock>
+      {over && youWon && fresh && <Confetti count={50} />}
     </section>
   );
 }
 
-function Side({ label, player, you, winner, loser, reel, drop }: { label: string; player: Player | null; you: boolean; winner: boolean; loser: boolean; reel: ReactNode; drop: { name: string; image: string; price: number; mutation?: MutationId | null } | null }) {
+function Corner({ side, player, bot, you, winner, loser, reel, drop, idle }: { side: 'red' | 'blue'; player: Player | null; bot?: boolean; you: boolean; winner: boolean; loser: boolean; reel: ReactNode; drop: Brainrot | null; idle: ReactNode }) {
   return (
-    <div className={cx('battle-side', winner && 'is-winner', loser && 'is-loser')}>
-      <div className="battle-side__head">
-        {player && <Avatar user={player} size={36} />}
-        <span>
-          <small>
-            {label}
-            {you && ' · ты'}
-          </small>
-          <b>{who(player)}</b>
-        </span>
-        {winner && <span className="pill pill--green">Победа</span>}
+    <div className={cx('bat-corner', `is-${side}`, winner && 'is-winner', loser && 'is-loser')}>
+      <div className="bat-corner__head">
+        <Face user={player} bot={bot} size={58} />
+        <b>{player ? (you ? 'Ты' : who(player)) : 'Соперник'}</b>
       </div>
-      {reel}
-      {!reel && drop && (
-        <div className="battle-side__drop">
-          <img src={drop.image} alt="" />
-          <span>
-            {drop.name}
+      <div className={cx('bat-corner__box', drop && !reel && `tier-${tierOf(drop.price)} is-drop`)}>
+        {reel ?? (drop ? <img className="g-pop" src={drop.image} alt={drop.name} /> : idle)}
+      </div>
+      <div className="bat-corner__foot">
+        {drop && !reel ? (
+          <>
+            <span>{drop.name}</span>
             <b>
-              {formatCoins(drop.price)} <Coin size={13} />
+              <Coin size={16} /> {formatCoins(drop.price)}
             </b>
-          </span>
-        </div>
-      )}
+          </>
+        ) : (
+          <span>{reel ? 'крутится…' : player ? 'готов' : 'ждём…'}</span>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { BrainrotThumb } from '../components/BrainrotCard';
+import { Glyph } from '../components/Glyph';
+import { Dock } from '../components/goo/Dock';
 import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
 import { api } from '../api/client';
@@ -32,6 +34,7 @@ import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { openSheet } from '../store/ui';
 import '../styles/squid.css';
+import '../styles/goo/squid.css';
 
 /**
  * «Игра Кальмара» (iteration 35): the lobby, the four stages and the results, all driven by the room (the referee).
@@ -191,13 +194,15 @@ export function Squid() {
         <SquidHero />
         <div className="squid-block">
           <p>{data.block}</p>
-          <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openSheet('deposit')}>
-            <Icon name="plus" size={18} /> Пополнить
-          </button>
           <small>Когда вход закроется, игру можно будет смотреть.</small>
         </div>
         <Prizes prizes={game.prizes} />
         <StageList />
+        <Dock>
+          <button type="button" className="btn btn--gold btn--lg" onClick={() => openSheet('deposit')}>
+            <Glyph name="plus" size={24} /> Пополнить
+          </button>
+        </Dock>
       </div>
     );
   }
@@ -842,7 +847,7 @@ function NightStage({
       {alive && (
         <>
           <button type="button" className="squid-hit" onPointerDown={hit}>
-            ⚔️ Удар
+            <Glyph name="battle" size={28} /> Удар
           </button>
         </>
       )}

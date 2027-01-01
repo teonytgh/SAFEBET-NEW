@@ -1,0 +1,80 @@
+/* «Кнопка»: the red button on a striped box under a glass dome, and the high-striker tower. */
+.btg-scene { --h: clamp(392px, calc(100svh - 392px), 440px); --bell: 62px; --base: 40px; --gap: calc((var(--h) - var(--bell) - var(--base)) / var(--n)); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 138px; gap: 4px; height: var(--h); max-width: 480px; width: 100%; margin: -4px auto 0; }
+.btg-left { position: relative; min-width: 0; }
+
+.btg-say { position: absolute; z-index: 4; left: 50%; bottom: 356px; width: max-content; max-width: 100%; translate: -50% 0; margin: 0; padding: 9px 13px 11px; font: 800 15px/1.2 var(--font-body); text-wrap: balance; text-align: center; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 16px; box-shadow: inset 0 -4px 0 #cfd9f2, 0 3px 0 var(--ink); animation: g-pop 0.32s var(--squish) backwards; }
+.btg-say::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: 18px; height: 13px; margin-left: -24px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 62% 100%); }
+.btg-say::before { content: ''; position: absolute; z-index: 1; left: 50%; bottom: -6px; width: 12px; height: 9px; margin-left: -21px; background: #cfd9f2; clip-path: polygon(0 0, 100% 0, 62% 100%); }
+
+/* everything of the box hangs on its width */
+.btg-left { --w: min(100%, 250px); }
+.btg-box, .btg-hit, .btg-dome, .btg-krash, .btg-plate, .btg-ring, .btg-bang { position: absolute; left: 50%; }
+.btg-box { bottom: 0; width: 232px; max-width: 102%; transform: translateX(-50%); }
+.btg-krash { bottom: 192px; width: 146px; margin-left: -73px; transition: transform 0.4s var(--squish); }
+.btg-hit { bottom: 90px; width: 232px; max-width: 102%; padding: 0; background: none; border: 0; cursor: pointer; transform: translateX(-50%); clip-path: inset(-10px 0 0 0); -webkit-tap-highlight-color: transparent; }
+.btg-hit:disabled { cursor: default; }
+.btg-cap { display: block; width: 100%; transition: transform 0.22s var(--squish); pointer-events: auto; }
+.btg-hit.is-down .btg-cap, .btg-hit:active:not(:disabled) .btg-cap { transform: translateY(24px); transition-duration: 0.04s; }
+.is-bust .btg-cap { transform: translateY(24px); }
+.btg-hit:focus-visible { outline: none; }
+.btg-hit:focus-visible .btg-cap path:first-child { stroke: #fff; }
+.btg-plate { bottom: 26px; display: grid; justify-items: center; width: 128px; margin-left: -64px; color: var(--ink); pointer-events: none; }
+.btg-plate b { font: 400 27px/1 var(--font-display); }
+.btg-plate small { margin-top: 1px; font: 800 12.5px/1.1 var(--font-body); }
+
+/* the dome: over the button, or on Крашик's head (he is safe in there) */
+.btg-dome { bottom: 96px; width: 214px; height: 122px; max-width: 96%; margin-left: 0; transform: translateX(-50%); pointer-events: none; transition: transform 0.55s var(--squish); }
+.is-open .btg-dome, .is-bust .btg-dome { transform: translateX(-50%) translateY(-112px) scale(0.86, 1.24); }
+.btg-ring { bottom: 128px; width: 210px; height: 70px; margin-left: -105px; border: 7px solid var(--lime); border-radius: 50%; pointer-events: none; animation: btg-ring 0.5s var(--ease-out) both; }
+@keyframes btg-ring { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+.btg-bang { z-index: 3; bottom: 74px; width: 226px; max-width: 104%; transform: translateX(-50%); pointer-events: none; animation: btg-bang 0.5s var(--squish) backwards; }
+@keyframes btg-bang { from { transform: translateX(-50%) scale(0.2) rotate(-16deg); } }
+.is-won .btg-krash { animation: btg-hop 0.6s var(--squish); }
+@keyframes btg-hop { 35% { transform: translateY(-16px) scale(0.95, 1.07); } }
+
+/* ---- the tower */
+.btg-tower { position: relative; height: var(--h); }
+.btg-bell { position: absolute; right: -6px; top: -4px; width: 88px; }
+.btg-bell__rays { opacity: 0; }
+.btg-bell__body { transform-origin: 55px 12px; }
+.is-top .btg-bell__rays { opacity: 1; }
+.is-top .btg-bell__body { animation: btg-bell 0.7s var(--ease-out); }
+@keyframes btg-bell { 15% { transform: rotate(16deg); } 35% { transform: rotate(-13deg); } 55% { transform: rotate(8deg); } 75% { transform: rotate(-4deg); } }
+.btg-post { position: absolute; right: 22px; top: 55px; bottom: 34px; width: 32px; background: repeating-linear-gradient(0deg, transparent 0 calc(var(--gap) - 4px), var(--ink) calc(var(--gap) - 4px) var(--gap)), var(--well); border: var(--ol) solid var(--ink); border-radius: 12px; box-shadow: inset 0 0 0 3px #7f5fcc; }
+.btg-puck { position: absolute; left: 50%; bottom: 3px; width: 40px; height: 27px; margin-left: -20px; background: radial-gradient(circle at 28% 30%, #fff 0 3.5px, transparent 4px), var(--lime); border: var(--ol) solid var(--ink); border-radius: 12px; box-shadow: inset 0 3px 0 var(--lime-hi), inset 0 -5px 0 var(--lime-lo), 0 3px 0 var(--ink); transform: translateY(calc(var(--k) * var(--gap) * -1)); transition: transform 0.5s var(--squish); }
+.is-bust .btg-puck { background-color: var(--red); box-shadow: inset 0 3px 0 var(--red-hi), inset 0 -5px 0 var(--red-lo), 0 3px 0 var(--ink); transform: none; animation: btg-fall 0.85s cubic-bezier(0.5, 0, 0.8, 0.6); }
+@keyframes btg-fall { 0% { transform: translateY(calc(var(--k) * var(--gap) * -1)); animation-timing-function: var(--ease-out); } 30% { transform: translateY(calc((var(--k) + 0.55) * var(--gap) * -1)); } 84% { transform: none; } 92% { transform: translateY(-9px); } }
+.btg-base { position: absolute; right: -14px; bottom: 0; width: 106px; }
+.btg-rungs { position: absolute; left: 0; right: 60px; top: var(--bell); bottom: var(--base); display: flex; flex-direction: column-reverse; justify-content: flex-start; }
+.btg-rung { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; height: 40px; margin: auto -6px auto 0; padding: 2px 9px 4px 5px; color: #fff; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 12px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.18), 0 2px 0 var(--ink); transition: transform 0.25s var(--squish); }
+.btg-rung > span:last-child { display: grid; justify-items: center; }
+.btg-rung b { font: 800 14.5px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.btg-rung small { margin-top: 2px; font: 700 12px/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--sun); }
+.btg-rung .bthumb { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 32px !important; height: 32px !important; margin-left: -18px; border: 2px solid var(--ink); border-radius: 10px; }
+.btg-rung .bthumb img { width: 88%; height: 88%; object-fit: contain; }
+.btg-rung.is-next { color: var(--ink); background: var(--sun); box-shadow: inset 0 2px 0 var(--sun-hi), 0 2px 0 var(--ink); }
+.btg-rung.is-next small { color: var(--ink); }
+.btg-rung.is-done { color: var(--ink); background: var(--lime-lo); }
+.btg-rung.is-done small { color: var(--ink); }
+.btg-rung.is-here { background: var(--lime); transform: scale(1.06); }
+.btg-rung.is-bust { color: var(--ink); background: var(--red); }
+.btg-rung.is-bust small { color: var(--ink); }
+
+/* ---- the round's numbers */
+.btg-now { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 9px 13px 13px; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.17), inset 0 -5px 0 #33205f, var(--drop); }
+.btg-now__stake { flex: none; display: flex; align-items: center; padding-left: 10px; }
+.btg-now__stake .bthumb { display: grid; place-items: center; margin-left: -12px; border: 2px solid var(--ink); border-radius: 11px; }
+.btg-now__stake .bthumb img { width: 88%; height: 88%; object-fit: contain; }
+.btg-now__stake i { margin-left: 4px; font: 800 13px/1 var(--font-body); }
+.btg-now dl { flex: 1; display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.btg-now dt { font-size: 12.5px; color: var(--text-2); }
+.btg-now dd { margin: 2px 0 0; font: 800 17px/1.1 var(--font-body); font-variant-numeric: tabular-nums; }
+.btg-now .is-now dd { color: var(--lime); }
+
+.btg-take { padding-block: 4px 9px; }
+.btg-take > span { display: grid; justify-items: center; line-height: 1; }
+.btg-take small { font: 800 13px/1 var(--font-body); }
+.btg-take b { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font: 800 19px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .btg-scene * { animation: none !important; transition: none !important; } .btg-ring { opacity: 0; } }
+[data-lite] .btg-scene * { animation: none !important; transition: none !important; }
+[data-lite] .btg-ring { opacity: 0; }

@@ -1,0 +1,58 @@
+/* Ритуал, Испытание and the ritual's show in the «Goo Park» language (over src/styles/ritual.css, which is in the legacy layer). */
+.rit-main { display: grid; gap: 14px; min-width: 0; }
+.rit-lead { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.rit-lead b { color: #fff; }
+.rit .rcircle { width: min(100%, 372px); margin: 6px auto 0; background: radial-gradient(circle, var(--surface-3) 0 37%, var(--ink) 37.2% 38.6%, var(--surface-1) 38.8% 66%, var(--ink) 66.4%); border: 4px solid var(--ink); box-shadow: inset 0 0 0 9px var(--grape), inset 0 0 0 12px var(--ink), var(--drop); }
+.rit .rcircle.is-sleeping { filter: none; }
+.rit .rcircle__runes { stroke: var(--lime); stroke-width: 2.4; opacity: 0.55; }
+.rit .rcircle.is-live .rcircle__runes { opacity: 1; }
+.rit .rcircle__core { width: 36%; gap: 3px; align-items: center; font: 800 13.5px/1.2 var(--font-body); letter-spacing: 0; text-transform: none; color: #fff; }
+.rit .rcircle__core .krash { width: 78px; margin-bottom: -4px; }
+.rit .rcircle__core b { font: 800 18px/1.1 var(--font-body); color: var(--sun); }
+.rit .rseat { background: var(--well); border: 3px dashed #7f5fcc; }
+.rit .rseat.is-filled { background: var(--sun); border: 3px solid var(--ink); box-shadow: inset 0 4px 0 var(--sun-hi), inset 0 -5px 0 var(--sun-lo), 0 3px 0 var(--ink); }
+.rit .rseat__empty { color: #b193ee; opacity: 1; }
+.rit .rseat__who { padding: 3px 9px 4px 3px; font: 800 12.5px/1.2 var(--font-body); background: var(--ink); border: 0; border-radius: 10px; }
+.rit .rseat__who img, .rit .rseat__who i { width: 20px; height: 20px; font-size: 12px; background: var(--grape); color: var(--ink); }
+.rit .rcard { padding: 13px 15px 16px; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.14), var(--drop); }
+.rit .rcard h2 { gap: 8px; font: 400 18px/1.2 var(--font-display); }
+.rit .rcard__muted, .tri-note { margin: 9px 0 0; font-size: 14px; line-height: 1.4; color: var(--text-2); }
+.rit .rhints li { position: relative; padding: 10px 12px 10px 34px; font: 700 15px/1.35 var(--font-body); background: var(--surface-2); border: 2px solid var(--ink); border-radius: 13px; }
+.rit .rhints li::before { content: ''; position: absolute; left: 12px; top: 13px; width: 12px; height: 12px; background: var(--lime); border: 2px solid var(--ink); border-radius: 50%; }
+.rit .rlast__row b { font-size: 15.5px; }
+.rit .rlast__row span { font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.rdrops .rdrops__item { padding: 8px 5px 9px; background: var(--surface-2); border: 2px solid var(--ink); border-radius: 14px; }
+.rdrops .rdrops__item span { font-size: 13px; }
+.rdrops .rdrops__item b { font-size: 13.5px; color: var(--sun); }
+.rdrops h3 { font: 400 16px/1.2 var(--font-display); }
+
+/* ---- the show */
+.rfx { background: rgb(28 13 49 / 0.93); }
+.rfx .rfx__runes { stroke: var(--lime); stroke-width: 3; }
+.rfx .rfx__flash { background: var(--sun); border: 6px solid var(--ink); }
+.rfx .rfx__text b { font: 400 clamp(46px, 17vw, 76px)/1 var(--font-display); color: var(--sun); text-shadow: var(--contour); }
+.rfx .rfx__text strong { font: 400 20px/1.15 var(--font-display); text-shadow: var(--contour-sm); }
+.rfx .rfx__text small { font-size: 15px; color: #fff; }
+
+/* ---- the trial: the whole world fits between the header and the bottom bar */
+.trial.tri { display: grid; gap: 10px; padding: 0; }
+.tri .tview { height: calc(100svh - var(--head-h, 60px) - var(--nav-h) - var(--hud-h, 0px) - 46px); min-height: 400px; max-height: 760px; border: 3px solid var(--ink); border-radius: 24px; box-shadow: var(--drop); }
+.tri .thud { left: 10px; right: 10px; top: 10px; }
+.tri .thud > span { padding: 9px 13px 10px; font: 800 15px/1 var(--font-body); font-variant-numeric: tabular-nums; color: #fff; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 13px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2), 0 3px 0 var(--ink); }
+.tri .thud b { color: var(--lime); }
+.tri .thud .thud__timer { color: var(--ink); background: var(--sun); box-shadow: inset 0 2px 0 var(--sun-hi), 0 3px 0 var(--ink); }
+.tri .tstick { background: rgb(28 13 49 / 0.62); border: 4px solid #b193ee; }
+.tri .tstick__knob { width: 56px; height: 56px; background: var(--lime); border: 3px solid var(--ink); box-shadow: inset 0 4px 0 var(--lime-hi), inset 0 -6px 0 var(--lime-lo); }
+.tri .tintro, .tri .tresult { gap: 6px; color: #fff; background: var(--surface-1); border: 3px solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.16), var(--drop); }
+.tri .tintro { top: 64px; }
+.tri .tintro b, .tri .tresult b { font: 400 20px/1.15 var(--font-display); letter-spacing: 0; color: #fff; text-shadow: var(--contour-sm); }
+.tri .tintro span, .tri .tresult span { font: 600 15px/1.4 var(--font-body); color: var(--text-2); }
+.tri .tresult .krash { width: 96px; margin-top: -48px; }
+.tri .tresult.is-win { border-color: var(--ink); background: var(--surface-3); }
+.tri .tchest__loot { background: var(--ink); }
+.tri .tchest__loot b { font: 800 12.5px/1.15 var(--font-body); color: var(--sun); max-width: 120px; }
+.tri .tplayer small, .tri .tguard small { padding: 3px 7px; font: 800 12px/1.1 var(--font-body); background: var(--ink); color: #fff; }
+.tri .tplayer.is-me small { background: var(--lime); color: var(--ink); }
+.tri .tplayer__arrow { border-left-color: var(--sun); }
+.tri-note { margin: 0; font-size: 13.5px; }
+.tri .thud .countdown { all: unset; }
