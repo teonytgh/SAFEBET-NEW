@@ -16,7 +16,7 @@
 .bat-poster__red { left: -5px; transform: rotate(-16deg); }
 .bat-poster__blue { right: -4px; transform: scaleX(-1) rotate(-16deg); }
 .bat-mic { position: absolute; left: 50%; top: 82px; width: 34px; margin-left: 42px; transform: rotate(18deg); }
-.bat-poster__band { position: absolute; left: 50%; bottom: -5px; width: max-content; max-width: 96%; padding: 9px 15px 12px; font: 800 15.5px/1.15 var(--font-body); text-align: center; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 15px; box-shadow: inset 0 -4px 0 #cfd9f2, 0 3px 0 var(--ink); transform: translateX(-50%) rotate(-1.5deg); }
+.bat-poster__band { position: absolute; left: 50%; bottom: -5px; width: max-content; max-width: 96%; padding: 9px 12px 12px; white-space: nowrap; font: 800 clamp(13px, 3.9vw, 15.5px)/1.15 var(--font-body); text-align: center; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 15px; box-shadow: inset 0 -4px 0 #cfd9f2, 0 3px 0 var(--ink); transform: translateX(-50%) rotate(-1.5deg); }
 .bat-poster__band b { padding: 2px 7px 3px; background: var(--lime); border-radius: 8px; }
 
 /* ---- a waiting battle = a pinned fight poster */
@@ -122,7 +122,7 @@
 .bat-hit__bang { position: absolute; width: 128px; left: 26px; top: -116px; animation: g-pop 0.42s var(--squish) 0.24s backwards; }
 .won-opponent .bat-hit__bang { left: -154px; }
 
-.bat-verdict { position: relative; display: grid; justify-items: center; gap: 4px; padding: 14px 14px 17px; text-align: center; color: var(--ink); background: var(--lime); border: 3px solid var(--ink); border-radius: 22px; box-shadow: inset 0 3px 0 var(--lime-hi), inset 0 -5px 0 var(--lime-lo), var(--drop); animation: g-pop 0.42s var(--squish) 0.3s backwards; }
+.bat-verdict { scroll-margin: 0 0 calc(var(--nav-h) + var(--hud-h, 0px) + var(--dock-h, 0px) + 10px); width: 100%; max-width: 680px; justify-self: center; position: relative; display: grid; justify-items: center; gap: 4px; padding: 14px 14px 17px; text-align: center; color: var(--ink); background: var(--lime); border: 3px solid var(--ink); border-radius: 22px; box-shadow: inset 0 3px 0 var(--lime-hi), inset 0 -5px 0 var(--lime-lo), var(--drop); animation: g-pop 0.42s var(--squish) 0.3s backwards; }
 .bat-verdict.is-lose { background: var(--red); box-shadow: inset 0 3px 0 var(--red-hi), inset 0 -5px 0 var(--red-lo), var(--drop); }
 .bat-verdict.is-even { background: var(--sky); box-shadow: inset 0 3px 0 var(--sky-hi), inset 0 -5px 0 var(--sky-lo), var(--drop); }
 .bat-verdict .bat-belt { width: 156px; margin-top: -38px; }

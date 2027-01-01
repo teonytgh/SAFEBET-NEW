@@ -9,7 +9,7 @@ import { Glyph } from '../components/Glyph';
 import { ArenaFloor, Belt, BotFace, Glove, Mic, PosterBack, RingRopes } from '../components/goo/BattleArt';
 import { Bang } from '../components/goo/ButtonArt';
 import { Dock } from '../components/goo/Dock';
-import { GameHead } from '../components/goo/G2Bits';
+import { GameHead, reduced } from '../components/goo/G2Bits';
 import { useHat } from '../components/goo/hat';
 import { Krash, type KrashMood } from '../components/goo/Krash';
 import { SpinReel } from '../components/SpinReel';
@@ -44,6 +44,9 @@ const HOW = [
   { icon: 'trophy' as const, title: 'Дороже — забирает оба', text: 'Одинаковая цена — ничья, каждый остаётся со своим дропом.' },
 ];
 const HOW_NOTE = 'Если за 5 минут никто не зайдёт, кейс просто откроется тебе. Ждать не хочется — сыграй с ботом, правила те же.';
+
+/** The verdict may mount under the dock of a short phone: bring it up just enough. */
+const show = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
 
 /** A fighter's round portrait; the house's bot has our robot for a face. */
 function Face({ user, bot, size }: { user: Player | null; bot?: boolean; size: number }) {
@@ -539,7 +542,7 @@ function BattleRoom({ id }: { id: string }) {
       </div>
 
       {over && (
-        <div className={cx('bat-verdict', b.winner === null ? 'is-even' : b.you ? (youWon ? 'is-win' : 'is-lose') : 'is-win')} role="status">
+        <div className={cx('bat-verdict', b.winner === null ? 'is-even' : b.you ? (youWon ? 'is-win' : 'is-lose') : 'is-win')} role="status" ref={show}>
           {b.winner !== null && <Belt />}
           <b>{b.winner === null ? 'Каждый забрал свой дроп' : b.you ? (youWon ? 'Победа! Оба дропа твои' : 'В этот раз мимо') : `Победил ${who(b.winner === 'creator' ? b.creator : b.opponent)}`}</b>
           <span>

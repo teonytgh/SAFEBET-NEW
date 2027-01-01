@@ -34,7 +34,7 @@
 .g2-tray--none small { font-size: 13.5px; color: var(--text-2); }
 
 /* ---- the result board */
-.g2-res { scroll-margin: 90px 0 calc(var(--nav-h) + var(--dock-h, 0px) + 12px); --rt: var(--stone); --rh: var(--stone-hi); --rl: var(--stone-lo); position: relative; display: flex; align-items: center; gap: 11px; min-height: 86px; padding: 11px 13px 14px; color: var(--ink); background: var(--rt); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 var(--rh), inset 0 -5px 0 var(--rl), var(--drop); animation: g-pop 0.42s var(--squish) backwards; }
+.g2-res { scroll-margin: 90px 0 calc(var(--nav-h) + var(--hud-h, 0px) + var(--dock-h, 0px) + 12px); --rt: var(--stone); --rh: var(--stone-hi); --rl: var(--stone-lo); position: relative; display: flex; align-items: center; gap: 11px; min-height: 86px; padding: 11px 13px 14px; color: var(--ink); background: var(--rt); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 var(--rh), inset 0 -5px 0 var(--rl), var(--drop); animation: g-pop 0.42s var(--squish) backwards; }
 .g2-res.is-win { --rt: var(--lime); --rh: var(--lime-hi); --rl: var(--lime-lo); }
 .g2-res.is-lose { --rt: var(--red); --rh: var(--red-hi); --rl: var(--red-lo); }
 .g2-res.is-even { --rt: var(--sky); --rh: var(--sky-hi); --rl: var(--sky-lo); }
