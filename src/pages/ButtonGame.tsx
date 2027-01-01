@@ -1,9 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
-import { Burst, Confetti } from '../components/Fx';
-import { Icon } from '../components/Icon';
+import { Confetti } from '../components/Fx';
+import { Glyph } from '../components/Glyph';
+import { Bang, ButtonBox, ButtonCap, GlassDome, StrikerBase, StrikerBell } from '../components/goo/ButtonArt';
+import { Dock } from '../components/goo/Dock';
+import { FairLine, FameBoard, GameHead, ResultBoard, RunChips, StakeTray } from '../components/goo/G2Bits';
+import { useHat } from '../components/goo/hat';
+import { Krash, type KrashMood } from '../components/goo/Krash';
 import type { InventoryItem } from '../components/InventoryGrid';
 import { StakeSheet } from '../components/StakeSheet';
 import { ApiError, api, errorMessage } from '../api/client';
@@ -24,23 +29,26 @@ import {
   type ButtonRun,
   type ButtonState,
 } from '../../shared/button';
-import { cx, formatCoins } from '../lib/format';
+import { cx, formatCoins, plural } from '../lib/format';
 import { sha256Hex } from '../lib/halloween';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { toast } from '../store/toast';
 import { MIXED_DEMO, mixesDemo } from '../lib/demo';
-import '../styles/games2.css';
+import '../styles/goo/button.css';
 
 const STATE_KEY = ['button'] as const;
-const MEDALS = ['🥇', '🥈', '🥉'];
 const mult = (x: number) => `x${x.toFixed(2)}`;
 const CHANCE = Math.round(BUTTON_STEP_CHANCE * 100);
+/** On the tower there is room for whole coins only; the exact sum is on «Забрать». */
+const rungCoins = (x: number) => formatCoins(x >= 1000 ? Math.floor(x) : x);
 
 /**
  * «Кнопка» (2026-11-12): stake brainrots, then press the big button — every press tries the next rung of the ladder
  * (60 %); after the first held rung «Забрать» takes the prize. A failed press burns the stake and pays 3 % for taking
  * part. The ladder shows what each rung pays (the brainrot that fits + change), the real chance under every step.
+ * «Goo Park» (2027-01): the ladder is a high-striker tower with a climbing puck and a bell, the button sits on a striped
+ * box under a glass dome — Крашик puts the dome on his head while the round runs.
  */
 export function ButtonGame() {
   const me = useMe();
@@ -53,7 +61,7 @@ export function ButtonGame() {
   const [down, setDown] = useState(false);
   const [fx, setFx] = useState<{ kind: 'bust' | 'win' | 'step'; key: number } | null>(null);
   const [verified, setVerified] = useState<boolean | null>(null);
-  const track = useRef<HTMLDivElement>(null);
+  const hat = useHat();
 
   const serverRun = state.data?.run ?? null;
   useEffect(() => {
@@ -96,16 +104,6 @@ export function ButtonGame() {
     () => ladder.map((m) => ({ m, pay: payoutFor(stakeValue * m, catalog.targets) })),
     [ladder, stakeValue, catalog.targets],
   );
-
-  // Keep the current rung in the middle of the track (transform only).
-  useEffect(() => {
-    const el = track.current;
-    if (!el) return;
-    const card = el.children[held] as HTMLElement | undefined;
-    if (!card) return;
-    const shift = card.offsetLeft + card.offsetWidth / 2 - (el.parentElement?.clientWidth ?? 0) / 2;
-    el.style.transform = `translateX(${-Math.max(0, shift)}px)`;
-  }, [held, rungs.length, run?.id]);
 
   const startProblem = frozen
     ? 'Аккаунт заморожен — играть нельзя'
@@ -251,216 +249,235 @@ export function ButtonGame() {
   const prize = over && run.payout?.brainrotId ? catalog.byId.get(run.payout.brainrotId) ?? null : null;
   const top = state.data?.top ?? [];
   const mine = state.data?.mine ?? [];
-  const startThumb = pickedItems[0]?.b ?? (run?.stake[0] ? catalog.byId.get(run.stake[0]) : undefined);
-
-  const bigLabel = active ? (atTop ? 'Вершина!' : 'Жми!') : over ? 'Ещё раз' : startProblem ? 'Ставка' : 'Старт';
+  const busted = run?.status === 'busted';
+  const cashed = run?.status === 'cashed';
+  const nothing = !me.inventory.some((i) => !i.withdrawalId && catalog.byId.has(i.brainrotId));
+  const runStake = (run?.stake ?? []).flatMap((id) => catalog.byId.get(id) ?? []);
+  const ready = !run && !startProblem;
+  const openStake = () => {
+    sfx.tap();
+    setSheet(true);
+  };
+  /** The red button itself: in a round it presses, before one it starts (or asks for a stake). */
+  const tapButton = () => {
+    if (active) void press();
+    else if (over) reset();
+    else if (ready) void start();
+    else if (!frozen && !nothing) openStake();
+  };
+  const mood: KrashMood = busted ? 'sad' : cashed ? 'win' : active ? (held > 2 ? 'wow' : held > 0 ? 'win' : 'sly') : ready ? 'sly' : 'idle';
+  const say = busted
+    ? `Шаг ${run.held + 1} не удержался`
+    : cashed
+      ? 'Вовремя забрал!'
+      : active
+        ? atTop
+          ? 'Выше некуда!'
+          : held === 0
+            ? 'Я в домике. Жми!'
+            : 'Держит! Ещё или забираешь?'
+        : ready
+          ? 'Ставка принята. Начнём?'
+          : 'Рискнёшь нажать?';
 
   return (
-    <section className="game btn-game" aria-labelledby="bg-title">
-      <div className="road-head">
-        <h1 id="bg-title" className="page-title">
-          Кнопка
-        </h1>
-        <span className="road-head__tag">
-          <Icon name="bolt" size={14} /> шанс {CHANCE}% · до x{MAX_BUTTON_MULT}
-        </span>
-      </div>
+    <section className="g2-game btg" aria-labelledby="bg-title">
+      <GameHead
+        id="bg-title"
+        title="Кнопка"
+        steps={[
+          { icon: 'bag', title: 'Поставь брейнротов', text: `До ${MAX_BUTTON_ITEMS} штук. Чем дороже ставка, тем дороже призы на башне.` },
+          { icon: 'button', title: 'Жми кнопку', text: `Каждое нажатие — шаг вверх по башне. Шаг держится с шансом ${CHANCE}%, иначе ставка сгорает.` },
+          { icon: 'trophy', title: 'Забери вовремя', text: 'После первого удачного шага можно забрать: самый дорогой брейнрот, что влезает в ставку × множитель, и сдача монетами.' },
+        ]}
+        note={
+          <>
+            Сгорело — на баланс приходит <b>{Math.round(BUTTON_CONSOLATION * 100)}% ставки</b> за участие. Множитель — до x{MAX_BUTTON_MULT}, выигрыш — до{' '}
+            {formatCoins(MAX_BUTTON_PAYOUT)} B. Брошенный раунд через 30 минут закрывается сам. Каждое нажатие решено ключом раунда заранее: его хэш виден до ставки, сам
+            ключ — после.
+          </>
+        }
+      />
 
-      <div className={cx('bl-stage', fx?.kind === 'bust' && 'is-bust', over && run.status === 'cashed' && 'is-won')} key={fx?.kind === 'bust' ? fx.key : 'stage'}>
-        <div className="bl-window">
-          <span className="bl-marker" aria-hidden="true" />
-          <div className="bl-track" ref={track}>
-            <div className={cx('bl-rung bl-rung--start', held === 0 && 'is-here')}>
-              <span className="bl-rung__x">x1 · старт</span>
-              {startThumb ? <BrainrotThumb brainrot={startThumb} size={54} /> : <Icon name="plus" size={26} />}
-              <small>забрать нельзя</small>
-            </div>
+      <div className={cx('btg-scene', (active || cashed) && 'is-open', busted && 'is-bust', cashed && 'is-won', active && atTop && 'is-top')} style={{ '--n': Math.max(1, rungs.length), '--k': held } as CSSProperties}>
+        <div className="btg-left">
+          <p className="btg-say" key={say}>
+            {say}
+          </p>
+          <span className="btg-krash">
+            <Krash pose="stand" mood={mood} hat={hat} />
+          </span>
+          <ButtonBox />
+          <button type="button" className={cx('btg-hit', down && 'is-down')} onClick={tapButton} disabled={busy || (active && atTop) || (!run && frozen)} aria-label={active ? 'Нажать кнопку' : over ? 'Новый раунд' : ready ? 'Начать раунд' : 'Выбрать ставку'}>
+            <ButtonCap />
+          </button>
+          <span className="btg-plate">
+            <b>{CHANCE}%</b>
+            <small>шанс каждого шага</small>
+          </span>
+          <GlassDome />
+          {busted && fx?.kind === 'bust' && <Bang key={fx.key} text="БАБАХ!" />}
+          {fx?.kind === 'step' && <span key={fx.key} className="btg-ring" aria-hidden="true" />}
+        </div>
+
+        <div className="btg-tower" role="img" aria-label={`Башня множителей: ${rungs.map((r) => mult(r.m)).join(', ')}. Сейчас шаг ${held} из ${rungs.length}`}>
+          <StrikerBell key={cashed && held >= ladder.length ? 'ring' : 'bell'} />
+          <div className="btg-rungs">
             {rungs.map((r, i) => {
               const k = i + 1;
-              const done = k <= held;
-              const bust = run?.status === 'busted' && k === held + 1;
               return (
-                <div key={k} className={cx('bl-rung', done && 'is-done', k === held && 'is-here', bust && 'is-bust', k === held + 1 && active && 'is-next')}>
-                  <span className="bl-rung__x">{mult(r.m)}</span>
-                  {r.pay.brainrot ? <BrainrotThumb brainrot={r.pay.brainrot} size={54} /> : <Coin size={34} />}
-                  <small>
-                    <Coin size={10} /> {formatCoins(floor2(stakeValue * r.m))}
-                  </small>
-                  <span className="bl-rung__chance">{CHANCE}%</span>
+                <div key={k} className={cx('btg-rung', k <= held && 'is-done', k === held && 'is-here', busted && k === held + 1 && 'is-bust', k === held + 1 && !over && (active || ready) && 'is-next')}>
+                  {stakeValue > 0 && (r.pay.brainrot ? <BrainrotThumb brainrot={r.pay.brainrot} size={30} /> : <Coin size={22} />)}
+                  <span>
+                    <b>{mult(r.m)}</b>
+                    {stakeValue > 0 && <small data-private="stakes">{rungCoins(floor2(stakeValue * r.m))}</small>}
+                  </span>
                 </div>
               );
             })}
           </div>
+          <span className="btg-post" aria-hidden="true">
+            <i className="btg-puck" key={busted ? fx?.key ?? 'b' : 'puck'} />
+          </span>
+          <StrikerBase />
         </div>
+      </div>
 
-        <button
-          type="button"
-          className={cx('bl-button', down && 'is-down', active && 'is-live')}
-          onClick={() => void press()}
-          disabled={busy || (!active && !over && !!startProblem) || (active && atTop)}
-          aria-label={active ? 'Нажать кнопку' : 'Начать'}
-        >
-          <img src={down ? '/games/button-down.webp' : '/games/button-up.webp'} alt="" draggable={false} />
-          <span className="bl-button__label">{pending === 'start' ? '…' : bigLabel}</span>
-          {fx?.kind === 'step' && <span key={fx.key} className="bl-ring" aria-hidden="true" />}
-        </button>
-
-        {over && (
-          <button type="button" className={cx('road-result', run.status === 'cashed' ? 'is-won' : 'is-lost')} onClick={reset}>
-            {fx?.kind === 'win' && <Burst key={fx.key} count={24} spread={0.8} />}
-            {run.status === 'cashed' ? (
+      <div className="g2-side">
+        {over ? (
+          <ResultBoard
+            key={run.id}
+            tone={cashed ? 'win' : 'lose'}
+            mood={cashed ? 'win' : 'sad'}
+            title={cashed ? `Забрал ${mult(run.multiplier)}` : `Сгорело на шаге ${run.held + 1}`}
+            prize={prize}
+            onClose={reset}
+            closeLabel="Новый раунд"
+          >
+            {cashed ? (
               <>
-                <span className="road-result__title">Забрал {mult(run.multiplier)}</span>
-                {prize && <img className="road-result__img" src={prize.image} alt="" />}
-                <span className="road-result__name">{prize?.name ?? 'Монеты'}</span>
+                <span className="g2-res__name">{prize?.name ?? 'Монеты'}</span>
                 {(run.payout?.coins ?? 0) > 0 && (
-                  <span className="road-result__coins">
-                    +{formatCoins(run.payout!.coins)} <Coin size={16} />
-                  </span>
+                  <>
+                    {prize ? 'и сдача ' : ''}+{formatCoins(run.payout!.coins)} <Coin size={15} />
+                  </>
                 )}
               </>
             ) : (
               <>
-                <span className="road-result__title">Сгорело на шаге {run.held + 1}</span>
-                <span className="road-result__coins">
-                  +{formatCoins(run.consolation)} <Coin size={16} /> за участие
+                +{formatCoins(run.consolation)} <Coin size={15} /> за участие
+              </>
+            )}
+          </ResultBoard>
+        ) : active ? (
+          <div className="btg-now" data-private="stakes">
+            <span className="btg-now__stake">
+              {runStake.slice(0, 3).map((b, i) => (
+                <BrainrotThumb key={i} brainrot={b} size={36} />
+              ))}
+              {runStake.length > 3 && <i>+{runStake.length - 3}</i>}
+            </span>
+            <dl>
+              <div>
+                <dt>Ставка</dt>
+                <dd>{formatCoins(stakeValue)}</dd>
+              </div>
+              <div className="is-now">
+                <dt>Сейчас</dt>
+                <dd>{held > 0 ? formatCoins(nowWin) : '—'}</dd>
+              </div>
+              <div>
+                <dt>Дальше</dt>
+                <dd>{atTop ? '—' : mult(nextMult)}</dd>
+              </div>
+            </dl>
+          </div>
+        ) : (
+          <StakeTray items={pickedItems} max={MAX_BUTTON_ITEMS} value={stakeValue} disabled={frozen || busy} empty={nothing} onOpen={openStake} />
+        )}
+        <RunChips label="Мои раунды" runs={mine.map((m, i) => ({ key: `${m.at}-${i}`, up: m.won, text: m.won ? mult(m.multiplier) : 'бабах' }))} />
+        <FairLine>
+          {active ? (
+            <>
+              Ключ раунда решён заранее, хэш <code>{run.hash.slice(0, 10)}…</code>
+            </>
+          ) : over && run.seed ? (
+            <>
+              Ключ раунда <code>{run.seed.slice(0, 10)}…</code> {verified === true && <span className="is-ok">совпал с хэшем</span>}
+              {verified === false && <span className="is-bad">не совпадает</span>}
+            </>
+          ) : (
+            <>
+              Следующий раунд уже решён, хэш <code>{(state.data?.nextHash ?? '').slice(0, 10)}…</code>
+            </>
+          )}
+        </FairLine>
+        <FameBoard
+          id="bg-top-title"
+          title="Лучшие раунды"
+          empty="Пока никто не забрал выигрыш. Будь первым!"
+          rows={top.map((t, i) => ({
+            key: `${t.at}-${i}`,
+            name: t.name,
+            sub: `${t.held} ${plural(t.held, 'нажатие', 'нажатия', 'нажатий')} · ${mult(t.multiplier)}`,
+            value: t.value,
+            b: t.brainrotId ? catalog.byId.get(t.brainrotId) : null,
+          }))}
+        />
+      </div>
+
+      <Dock>
+        {active ? (
+          <>
+            {held > 0 && (
+              <button type="button" className="btn btn--gold btn--lg btg-take" disabled={busy} onClick={() => void cashout()}>
+                <span>
+                  <small>Забрать</small>
+                  <b>
+                    {formatCoins(nowWin)} <Coin size={18} />
+                  </b>
                 </span>
-              </>
+              </button>
             )}
-            <span className="road-result__hint">Нажми — новый раунд</span>
+            {!atTop && (
+              <button type="button" className="btn btn--danger btn--lg" disabled={busy} onClick={() => void press()}>
+                <Glyph name="button" size={28} /> {held > 0 ? 'Жать' : 'Жми кнопку!'}
+              </button>
+            )}
+          </>
+        ) : frozen ? (
+          <button type="button" className="btn btn--lg" disabled>
+            {startProblem}
           </button>
-        )}
-      </div>
-
-      <dl className="up-summary road-summary">
-        <div>
-          <dt>Сейчас</dt>
-          <dd className="is-green">
-            {active && held > 0 ? (
-              <>
-                <Coin size={12} /> {formatCoins(nowWin)}
-              </>
-            ) : (
-              '—'
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Дальше</dt>
-          <dd className="is-gold">{!over && !atTop ? mult(nextMult) : '—'}</dd>
-        </div>
-        <div>
-          <dt>Шанс шага</dt>
-          <dd className="is-red">{CHANCE}%</dd>
-        </div>
-      </dl>
-
-      <div className="bet-panel road-panel">
-        {active ? (
-          <button type="button" className="btn btn--lg btn--block road-cash" disabled={busy || held < 1} onClick={cashout}>
-            <span>
-              Забрать{' '}
-              <small>{held < 1 ? 'после 1-го нажатия' : `${formatCoins(nowWin)} B · ${mult(buttonMultiplier(held))}`}</small>
-            </span>
+        ) : nothing && !over ? (
+          <a className="btn btn--primary btn--lg" href="#/">
+            <Glyph name="cases" size={28} /> Открыть кейс
+          </a>
+        ) : over || !pickedItems.length ? (
+          <button
+            type="button"
+            className="btn btn--primary btn--lg"
+            onClick={() => {
+              if (over) reset();
+              openStake();
+            }}
+          >
+            <Glyph name="plus" size={24} /> {over ? 'Новая ставка' : 'Выбрать ставку'}
           </button>
         ) : (
-          <>
-            <button type="button" className="select select--wide hw-stake" onClick={() => setSheet(true)} disabled={busy || frozen}>
-              {pickedItems.length ? (
+          <button type="button" className="btn btn--primary btn--lg" disabled={!!startProblem || busy} onClick={() => void start()}>
+            {pending === 'start' ? (
+              'Секунду…'
+            ) : (
+              startProblem ?? (
                 <>
-                  <span className="hw-stake__thumbs">
-                    {pickedItems.map((p) => (
-                      <BrainrotThumb key={p.item.id} brainrot={p.b} size={30} />
-                    ))}
-                  </span>
-                  <span className="select__text">{pickedItems.length === 1 ? pickedItems[0]!.b.name : `${pickedItems.length} брейнрота`}</span>
-                  <span className="select__price">
-                    <Coin size={13} /> {formatCoins(stakeValue)}
-                  </span>
+                  Начать за {formatCoins(stakeValue)} <Coin size={20} />
                 </>
-              ) : (
-                <span className="select__text">Брейнроты в ставку (до {MAX_BUTTON_ITEMS})</span>
-              )}
-              <Icon name="chevronDown" size={18} />
-            </button>
-            {over ? (
-              <button type="button" className="btn btn--primary btn--lg btn--block" onClick={reset}>
-                <Icon name="reset" size={20} /> Новый раунд
-              </button>
-            ) : (
-              <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!!startProblem || busy} onClick={() => void start()}>
-                {pending === 'start' ? 'Секунду…' : (startProblem ?? `Играть · ${formatCoins(stakeValue)} B`)}
-              </button>
+              )
             )}
-          </>
+          </button>
         )}
-        <p className="hint hint--left">
-          Поставь брейнротов (до {MAX_BUTTON_ITEMS}) и жми кнопку. Каждое нажатие — шаг вверх по лестнице с шансом {CHANCE}%: множитель растёт, но
-          каждый шаг может сжечь ставку. Забрать можно после первого удачного нажатия — самый дорогой брейнрот, что влезает в ставку × множитель, и
-          сдача монетами. Сгорело — на баланс приходит {Math.round(BUTTON_CONSOLATION * 100)}% ставки за участие. Выигрыш — до {formatCoins(MAX_BUTTON_PAYOUT)} B.
-          Брошенный раунд через 30 минут закрывается сам.
-        </p>
-      </div>
-
-      <p className="road-fair">
-        <Icon name="shield" size={14} /> Честная игра ·{' '}
-        {active ? (
-          <>
-            ключ раунда: хэш <code>{run.hash.slice(0, 12)}…</code>
-          </>
-        ) : (
-          <>
-            следующий раунд: хэш <code>{(state.data?.nextHash ?? '').slice(0, 12)}…</code>
-          </>
-        )}
-        {over && run.seed && (
-          <>
-            {' '}
-            · ключ <code>{run.seed.slice(0, 8)}…</code> {verified === true && <span className="road-fair__ok">совпадает ✓</span>}
-            {verified === false && <span className="road-fair__bad">не совпадает</span>}
-          </>
-        )}
-      </p>
-
-      {mine.length > 0 && (
-        <div className="history" aria-label="Мои раунды">
-          {mine.map((m, i) => (
-            <span key={`${m.at}-${i}`} className={cx('history__chip', m.won ? 'is-high' : 'is-low')}>
-              {m.won ? mult(m.multiplier) : '💥'}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <section className="panel hw-top" aria-labelledby="bg-top-title">
-        <h2 id="bg-top-title" className="panel__title">
-          Лучшие раунды
-        </h2>
-        {top.length === 0 ? (
-          <p className="hint hint--left">Пока никто не забрал выигрыш. Будь первым!</p>
-        ) : (
-          <ol className="hw-top__list">
-            {top.map((t, i) => {
-              const b = t.brainrotId ? catalog.byId.get(t.brainrotId) : null;
-              return (
-                <li key={`${t.at}-${i}`} className={cx('hw-top__row', i < 3 && 'is-podium')}>
-                  <span className="hw-top__rank">{MEDALS[i] ?? i + 1}</span>
-                  <span className="hw-top__who">
-                    <b>{t.name}</b>
-                    <small>
-                      {t.held} нажатий · {mult(t.multiplier)}
-                    </small>
-                  </span>
-                  {b && <BrainrotThumb brainrot={b} size={30} />}
-                  <span className="hw-top__value">
-                    <Coin size={13} /> {formatCoins(t.value)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
+      </Dock>
 
       <StakeSheet open={sheet} onClose={() => setSheet(false)} picked={pickedItems.map((p) => p.item.id)} max={MAX_BUTTON_ITEMS} onToggle={toggle} />
       {over && run.status === 'cashed' && run.multiplier >= 6 && fx && <Confetti key={fx.key} count={70} />}

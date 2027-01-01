@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
-import { BrainrotThumb } from '../components/BrainrotCard';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Coin } from '../components/Coin';
-import { Burst, Confetti } from '../components/Fx';
-import { Icon } from '../components/Icon';
+import { Confetti } from '../components/Fx';
+import { Glyph } from '../components/Glyph';
+import { BarrelTop, GooBottle, RimHands, TavernProps, type WedgeView } from '../components/goo/BottleArt';
+import { Dock } from '../components/goo/Dock';
+import { FairLine, FameBoard, GameHead, ResultBoard, RunChips, StakeTray, reduced } from '../components/goo/G2Bits';
+import { useHat } from '../components/goo/hat';
+import { Krash, type KrashMood } from '../components/goo/Krash';
 import type { InventoryItem } from '../components/InventoryGrid';
 import { StakeSheet } from '../components/StakeSheet';
 import { api, errorMessage } from '../api/client';
@@ -13,12 +17,12 @@ import { BOTTLE_MAX_MULT, BOTTLE_RTP, MAX_BOTTLE_ITEMS, MIN_BOTTLE_STAKE, bottle
 import { cx, formatCoins } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
+import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 import { MIXED_DEMO, mixesDemo } from '../lib/demo';
-import '../styles/games2.css';
+import '../styles/goo/bottle.css';
 
 const STATE_KEY = ['bottle'] as const;
-const MEDALS = ['🥇', '🥈', '🥉'];
 const SPIN_MS = 4200;
 const pct = (p: number) => `${(p * 100).toFixed(p < 0.01 ? 2 : 1)}%`;
 /** Tiles sit in a ring; the board's order is cheapest first, so spread it around (0, 3, 1, 4, 2, 5) for a mixed ring. */
@@ -32,6 +36,7 @@ interface BottleHistory {
 /**
  * «Бутылочка» (2026-11-12): six brainrots around a bottle, each with its real chance; the bottle spins and stops on
  * the tile the server rolled (the player's «Честная игра» number). The board is built for the stake and returns 88 %.
+ * «Goo Park» (2027-01): the prizes are slices of a barrel top, Крашик stands behind it and follows the neck with his eyes.
  */
 export function Bottle() {
   const me = useMe();
@@ -44,7 +49,8 @@ export function Bottle() {
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<BottleSpin | null>(null);
   const [fx, setFx] = useState(0);
-  const bottle = useRef<HTMLImageElement>(null);
+  const bottle = useRef<SVGSVGElement>(null);
+  const hat = useHat();
   const angle = useRef(0);
 
   const frozen = !!me.user.frozen;
@@ -112,7 +118,7 @@ export function Bottle() {
       const el = bottle.current;
       const growl = sfx.spinGrowl();
       growl.set(1);
-      if (el?.animate) {
+      if (el?.animate && !reduced()) {
         const a = el.animate([{ transform: `rotate(${angle.current}deg)` }, { transform: `rotate(${to}deg)` }], {
           duration: SPIN_MS,
           easing: 'cubic-bezier(.12,.7,.18,1)',
@@ -121,7 +127,7 @@ export function Bottle() {
         await a.finished.catch(() => {});
         el.style.transform = `rotate(${to}deg)`;
         a.cancel();
-      }
+      } else if (el) el.style.transform = `rotate(${to}deg)`;
       growl.stop();
       angle.current = to;
       setMe(r.me);
@@ -150,134 +156,143 @@ export function Bottle() {
   const won = result ? catalog.byId.get(result.board[result.tile]!.brainrotId) ?? null : null;
   const top = state.data?.top ?? [];
   const mine = state.data?.mine ?? [];
-  const problem = frozen
-    ? 'Аккаунт заморожен — играть нельзя'
-    : !pickedItems.length
-      ? 'Выбери брейнротов в ставку'
-      : loading
-        ? 'Собираем бутылочку…'
-        : !board
-          ? 'Обнови ставку'
-          : null;
+  const nothing = !me.inventory.some((i) => !i.withdrawalId && catalog.byId.has(i.brainrotId));
+  const tileAt = (slot: number) => tiles?.[SLOT_OF.indexOf(slot)];
+  const wedges: WedgeView[] = Array.from({ length: 6 }, (_, slot) => {
+    const t = tileAt(slot);
+    const hit = !!result && SLOT_OF[result.tile] === slot;
+    return { tier: t ? `tier-${tierOf(t.price)}` : null, hit, dim: !!result && !hit };
+  });
+  const mood: KrashMood = spinning ? 'wow' : result ? (result.win ? 'win' : 'sad') : board ? 'idle' : 'sly';
+  // He looks where the neck points.
+  const look = result ? (bottleTileAngle(SLOT_OF[result.tile]!) * Math.PI) / 180 : null;
+  const openStake = () => {
+    sfx.tap();
+    setSheet(true);
+  };
 
   return (
-    <section className="game btl-game" aria-labelledby="bt-title">
-      <div className="road-head">
-        <h1 id="bt-title" className="page-title">
-          Бутылочка
-        </h1>
-        <span className="road-head__tag">
-          <Icon name="bolt" size={14} /> 6 брейнротов · до x{BOTTLE_MAX_MULT}
+    <section className="g2-game btl" aria-labelledby="bt-title">
+      <GameHead
+        id="bt-title"
+        title="Бутылочка"
+        how="Как крутить"
+        steps={[
+          { icon: 'bag', title: 'Поставь брейнротов', text: `До ${MAX_BOTTLE_ITEMS} штук. Чем дороже ставка, тем дороже призы на бочке.` },
+          { icon: 'target', title: 'Посмотри на бочку', text: 'Шесть призов под твою ставку. На каждом написан его настоящий шанс, зелёный ярлык — приз не дешевле ставки.' },
+          { icon: 'bottle', title: 'Крути', text: 'На кого укажет горлышко, тот твой. Сразу в инвентарь.' },
+        ]}
+        note={
+          <>
+            Бочка собирается так, что в среднем возвращает <b>{Math.round(BOTTLE_RTP * 100)}% ставки</b>, как кейсы. Самый дорогой приз — до x{BOTTLE_MAX_MULT}. Бутылка
+            останавливается ровно там, что выпало на сервере: любую крутку можно проверить в «Честной игре».
+          </>
+        }
+      />
+
+      <div className={cx('btl-scene', spinning && 'is-spinning', result && 'is-over', result?.win && 'is-win')}>
+        <TavernProps />
+        <span className="btl-sign" aria-hidden="true">
+          до <b>x{BOTTLE_MAX_MULT}</b>
         </span>
-      </div>
-
-      <div className="bt-table">
-        {Array.from({ length: 6 }, (_, slot) => {
-          const i = SLOT_OF.indexOf(slot);
-          const t = tiles?.[i];
-          const b = t ? catalog.byId.get(t.brainrotId) : undefined;
-          const hit = result && result.tile === i;
-          return (
-            <div key={slot} className={cx('bt-tile', `bt-tile--${slot}`, hit && 'is-hit', result && !hit && 'is-dim', t && t.price >= stakeValue && 'is-up')}>
-              {b ? (
-                <>
-                  <BrainrotThumb brainrot={b} size={48} />
-                  <small>
-                    <Coin size={10} /> {formatCoins(t!.price)}
-                  </small>
-                  <span className="bt-tile__chance">{pct(t!.chance)}</span>
-                </>
-              ) : (
-                <span className="bt-tile__empty">?</span>
-              )}
-            </div>
-          );
-        })}
-        <img ref={bottle} className="bt-bottle" src="/games/bottle.webp" alt="" draggable={false} style={{ transform: `rotate(${angle.current}deg)` }} />
-        {result && fx > 0 && result.win && <Burst key={fx} count={22} spread={0.7} />}
-      </div>
-
-      {result && won && (
-        <div className={cx('bt-result', result.win ? 'is-won' : 'is-lost')}>
-          <BrainrotThumb brainrot={won} size={44} />
-          <span>
-            <b>{won.name}</b>
-            <small>
-              <Coin size={11} /> {formatCoins(won.price)} · ставка {formatCoins(result.stakeValue)}
-            </small>
-          </span>
-          <span className="bt-result__tag">{result.win ? 'Окуп!' : 'В инвентаре'}</span>
+        <span className="btl-krash" style={look === null ? undefined : ({ '--lx': Math.sin(look).toFixed(2), '--ly': (0.6 - 0.4 * Math.cos(look)).toFixed(2) } as CSSProperties)}>
+          <Krash pose="peek" mood={mood} hat={hat} />
+        </span>
+        <div className="btl-table">
+          <BarrelTop wedges={wedges} />
+          {Array.from({ length: 6 }, (_, slot) => {
+            const t = tileAt(slot);
+            const b = t ? catalog.byId.get(t.brainrotId) : undefined;
+            const hit = !!result && SLOT_OF[result.tile] === slot;
+            const up = !!t && t.price >= (board?.stakeValue ?? result?.stakeValue ?? 0);
+            return (
+              <div key={slot} className={cx('btl-tile', `btl-tile--${slot}`, hit && 'is-hit', !!result && !hit && 'is-dim', up && 'is-up')}>
+                {b && t ? (
+                  <>
+                    <span className="btl-tile__prize" key={b.id}>
+                      <img src={b.image} alt={b.name} decoding="async" draggable={false} />
+                      <span className="btl-tile__price">
+                        <Coin size={12} /> {formatCoins(t.price)}
+                      </span>
+                    </span>
+                    <span className="btl-tile__chance">{pct(t.chance)}</span>
+                  </>
+                ) : (
+                  <span className="btl-tile__q">{loading ? '…' : '?'}</span>
+                )}
+              </div>
+            );
+          })}
+          <GooBottle ref={bottle} angle={angle.current} landed={!!result} />
+          <RimHands />
         </div>
-      )}
-
-      <div className="bet-panel road-panel">
-        <button type="button" className="select select--wide hw-stake" onClick={() => setSheet(true)} disabled={spinning || frozen}>
-          {pickedItems.length ? (
-            <>
-              <span className="hw-stake__thumbs">
-                {pickedItems.map((p) => (
-                  <BrainrotThumb key={p.item.id} brainrot={p.b} size={30} />
-                ))}
-              </span>
-              <span className="select__text">{pickedItems.length === 1 ? pickedItems[0]!.b.name : `${pickedItems.length} брейнрота`}</span>
-              <span className="select__price">
-                <Coin size={13} /> {formatCoins(stakeValue)}
-              </span>
-            </>
-          ) : (
-            <span className="select__text">Брейнроты в ставку (до {MAX_BOTTLE_ITEMS})</span>
-          )}
-          <Icon name="chevronDown" size={18} />
-        </button>
-        <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!!problem || spinning} onClick={() => void spin()}>
-          {spinning ? 'Крутится…' : (problem ?? `Крутить · ${formatCoins(stakeValue)} B`)}
-        </button>
-        <p className="hint hint--left">
-          Поставь брейнротов (до {MAX_BOTTLE_ITEMS}) — вокруг бутылки появятся 6 брейнротов под твою ставку, у каждого написан его настоящий шанс.
-          Крути: на кого укажет горлышко, тот твой. Доска собирается так, что в среднем возвращает {Math.round(BOTTLE_RTP * 100)}% ставки — как кейсы;
-          самый дорогой — до x{BOTTLE_MAX_MULT}. Бутылка останавливается ровно там, что выпало на сервере («Честная игра» в Настройках).
-        </p>
       </div>
 
-      {mine.length > 0 && (
-        <div className="history" aria-label="Мои крутки">
-          {mine.map((m, i) => (
-            <span key={`${m.at}-${i}`} className={cx('history__chip', m.won ? 'is-high' : 'is-low')}>
-              x{(m.value / Math.max(0.01, m.stakeValue)).toFixed(2)}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <section className="panel hw-top" aria-labelledby="bt-top-title">
-        <h2 id="bt-top-title" className="panel__title">
-          Лучшие крутки
-        </h2>
-        {top.length === 0 ? (
-          <p className="hint hint--left">Пока никто не крутил. Будь первым!</p>
+      <div className="g2-side">
+        {result && won ? (
+          <ResultBoard
+            key={fx}
+            tone={result.win ? 'win' : 'lose'}
+            mood={result.win ? 'win' : 'sad'}
+            title={result.win ? 'Окуп! Забирай' : 'Дешевле ставки'}
+            prize={won}
+            onClose={() => setResult(null)}
+          >
+            <span className="g2-res__name">{won.name}</span>
+            <Coin size={15} /> {formatCoins(won.price)} · ставка {formatCoins(result.stakeValue)}
+          </ResultBoard>
         ) : (
-          <ol className="hw-top__list">
-            {top.map((t, i) => {
-              const b = catalog.byId.get(t.brainrotId);
-              return (
-                <li key={`${t.at}-${i}`} className={cx('hw-top__row', i < 3 && 'is-podium')}>
-                  <span className="hw-top__rank">{MEDALS[i] ?? i + 1}</span>
-                  <span className="hw-top__who">
-                    <b>{t.name}</b>
-                    <small>
-                      ставка {formatCoins(t.stakeValue)} · x{(t.value / Math.max(0.01, t.stakeValue)).toFixed(2)}
-                    </small>
-                  </span>
-                  {b && <BrainrotThumb brainrot={b} size={30} />}
-                  <span className="hw-top__value">
-                    <Coin size={13} /> {formatCoins(t.value)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <StakeTray items={pickedItems} max={MAX_BOTTLE_ITEMS} value={stakeValue} disabled={frozen} locked={spinning} empty={nothing} onOpen={openStake} />
         )}
-      </section>
+        <RunChips label="Мои крутки" runs={mine.map((m, i) => ({ key: `${m.at}-${i}`, up: m.won, text: `x${(m.value / Math.max(0.01, m.stakeValue)).toFixed(2)}` }))} />
+        <FairLine>Бутылка показывает то, что уже выпало по твоему ключу</FairLine>
+        <FameBoard
+          id="bt-top-title"
+          title="Лучшие крутки"
+          empty="Пока никто не крутил. Будь первым!"
+          rows={top.map((t, i) => ({
+            key: `${t.at}-${i}`,
+            name: t.name,
+            sub: `ставка ${formatCoins(t.stakeValue)} · x${(t.value / Math.max(0.01, t.stakeValue)).toFixed(2)}`,
+            value: t.value,
+            b: catalog.byId.get(t.brainrotId),
+          }))}
+        />
+      </div>
+
+      <Dock>
+        {frozen ? (
+          <button type="button" className="btn btn--lg" disabled>
+            Аккаунт заморожен — играть нельзя
+          </button>
+        ) : nothing && !spinning ? (
+          <a className="btn btn--primary btn--lg" href="#/">
+            <Glyph name="cases" size={28} /> Открыть кейс
+          </a>
+        ) : !pickedItems.length && !spinning ? (
+          <button type="button" className="btn btn--primary btn--lg" onClick={openStake}>
+            <Glyph name="plus" size={24} /> {result ? 'Новая ставка' : 'Выбрать ставку'}
+          </button>
+        ) : (
+          <button type="button" className="btn btn--primary btn--lg" disabled={!board || spinning} onClick={() => void spin()}>
+            {spinning ? (
+              'Крутится…'
+            ) : loading || !board ? (
+              stakeValue < MIN_BOTTLE_STAKE ? (
+                `Ставка — от ${MIN_BOTTLE_STAKE} B`
+              ) : loading ? (
+                'Раскладываем призы…'
+              ) : (
+                'Обнови ставку'
+              )
+            ) : (
+              <>
+                <Glyph name="bottle" size={28} /> Крутить за {formatCoins(stakeValue)} <Coin size={20} />
+              </>
+            )}
+          </button>
+        )}
+      </Dock>
 
       <StakeSheet open={sheet} onClose={() => setSheet(false)} picked={pickedItems.map((p) => p.item.id)} max={MAX_BOTTLE_ITEMS} onToggle={toggle} />
       {result && result.win && won && won.price >= result.stakeValue * 3 && <Confetti key={fx} count={60} />}

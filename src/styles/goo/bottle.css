@@ -1,0 +1,52 @@
+/* «Бутылочка»: a barrel top with six slices, the goo bottle in the middle, Крашик behind the rim. */
+.btl-scene { position: relative; max-width: 480px; width: 100%; margin: -34px auto 0; padding-top: 104px; }
+.btl-lights { position: absolute; left: calc(var(--gutter) * -1); right: calc(var(--gutter) * -1); top: 36px; width: calc(100% + var(--gutter) * 2); height: 62px; }
+.btl-krash { position: absolute; left: 50%; top: 32px; width: 138px; margin-left: -69px; }
+.btl-scene.is-win .btl-krash { animation: btl-hop 0.6s var(--squish); }
+@keyframes btl-hop { 35% { transform: translateY(-16px) scale(0.96, 1.06); } }
+.btl-crate, .btl-mug { position: absolute; bottom: -6px; width: 25%; height: auto; }
+.btl-crate { left: -8px; }
+.btl-mug { right: -8px; width: 23%; }
+.btl-sign { position: absolute; right: 2px; top: 92px; z-index: 2; display: grid; justify-items: center; gap: 0; min-width: 62px; padding: 7px 9px 9px; font: 800 12px/1 var(--font-body); color: var(--ink); background: var(--sun); border: var(--ol) solid var(--ink); border-radius: 13px; box-shadow: inset 0 3px 0 var(--sun-hi), inset 0 -4px 0 var(--sun-lo), 0 3px 0 var(--ink); transform: rotate(6deg); }
+.btl-sign::before { content: ''; position: absolute; left: 50%; top: -38px; width: 5px; height: 37px; margin-left: -3px; background: var(--ink); border-radius: 3px; }
+.btl-sign b { font: 400 21px/1.05 var(--font-display); }
+
+.btl-table { position: relative; width: 100%; aspect-ratio: 400 / 412; }
+.btl-barrel { position: absolute; inset: 0; width: 100%; height: 100%; }
+.btl-wedge__fill { fill: var(--t); }
+.btl-wedge__band { fill: var(--t-lo); }
+.btl-wedge__veil { fill: #1c0d31; opacity: 0; transition: opacity 0.3s; }
+.btl-wedge.is-blank { --t: #6b49b8; --t-lo: #4b2f8c; }
+.btl-wedge.is-odd { --t: #5536a0; --t-lo: #3d2579; }
+.btl-wedge.is-dim .btl-wedge__veil { opacity: 0.56; }
+
+/* slices' contents: centre at r = 110 of 200 along 60° steps; chances on the rim at r = 170 */
+.btl-tile { position: absolute; left: 50%; top: 48.54%; width: 0; height: 0; }
+.btl-tile__prize, .btl-tile__q { position: absolute; left: 0; top: 0; display: grid; justify-items: center; width: 86px; margin-left: -43px; margin-top: -39px; }
+.btl-tile { --rx: 0; --ry: 0; --r: min(calc(50vw - 14px), 240px); }
+.btl-tile--0 { --rx: 0; --ry: -1; --px: 0; --py: -0.865; }
+.btl-tile--1 { --rx: 0.866; --ry: -0.5; --px: 0.71; --py: -0.56; }
+.btl-tile--2 { --rx: 0.866; --ry: 0.5; --px: 0.71; --py: 0.56; }
+.btl-tile--3 { --rx: 0; --ry: 1; --px: 0; --py: 0.865; }
+.btl-tile--4 { --rx: -0.866; --ry: 0.5; --px: -0.71; --py: 0.56; }
+.btl-tile--5 { --rx: -0.866; --ry: -0.5; --px: -0.71; --py: -0.56; }
+.btl-tile__prize, .btl-tile__q { translate: calc(var(--rx) * var(--r) * 0.56) calc(var(--ry) * var(--r) * 0.56); animation: g-pop 0.34s var(--squish) backwards; }
+.btl-tile--1 .btl-tile__prize { animation-delay: 0.05s; } .btl-tile--2 .btl-tile__prize { animation-delay: 0.1s; } .btl-tile--3 .btl-tile__prize { animation-delay: 0.15s; } .btl-tile--4 .btl-tile__prize { animation-delay: 0.2s; } .btl-tile--5 .btl-tile__prize { animation-delay: 0.25s; }
+.btl-tile__prize img:not(.coin) { width: 58px; height: 58px; object-fit: contain; }
+.btl-tile__price { display: inline-flex; align-items: center; gap: 3px; margin-top: -3px; padding: 2px 6px 3px; font: 800 12.5px/1 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; color: #fff; background: var(--ink); border-radius: 8px; }
+.btl-tile__q { margin-top: -22px; font: 400 36px/1.2 var(--font-display); color: #b193ee; }
+.btl-tile__chance { position: absolute; left: 0; top: 0; min-width: 52px; padding: 5px 6px 6px; margin-left: -26px; margin-top: -12px; translate: calc(var(--px) * var(--r)) calc(var(--py) * var(--r)); font: 800 13.5px/1 var(--font-body); font-variant-numeric: tabular-nums; text-align: center; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 10px; box-shadow: 0 2px 0 var(--ink); }
+.btl-tile.is-up .btl-tile__chance { background: var(--lime); }
+.btl-tile.is-dim .btl-tile__prize { opacity: 0.45; }
+.btl-tile.is-hit .btl-tile__prize { animation: btl-hit 0.55s var(--squish); }
+@keyframes btl-hit { 0% { transform: scale(0.85); } 45% { transform: scale(1.22); } }
+
+.btl-bottle { position: absolute; left: 50%; top: 48.54%; width: 26.5%; height: auto; margin-left: -13.25%; margin-top: -24.3%; transform-origin: 50% 50%; will-change: transform; }
+.btl-splash { opacity: 0; transform-origin: 0 -80px; }
+.btl-bottle.is-landed .btl-splash { opacity: 1; animation: btl-splash 0.42s var(--squish); }
+@keyframes btl-splash { from { transform: scale(0.2); opacity: 0; } }
+.btl-hands { position: absolute; left: 50%; top: -2.5%; width: 138px; margin-left: -69px; }
+@media (min-width: 440px) { .btl-tile__prize img:not(.coin) { width: 70px; height: 70px; } .btl-tile__prize { margin-top: -46px; } .btl-tile__price { font-size: 14px; } .btl-tile__chance { font-size: 15px; } }
+@media (max-width: 374px) { .btl-tile__prize img:not(.coin) { width: 52px; height: 52px; } .btl-tile__prize { margin-top: -36px; } .btl-tile__chance { min-width: 48px; margin-left: -24px; font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { .btl-scene *, .btl-scene { animation: none !important; } }
+[data-lite] .btl-scene * { animation: none !important; }
