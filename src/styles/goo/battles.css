@@ -1,0 +1,135 @@
+/* «Кейс-батлы»: fight-night posters in the lobby, a ring with two corners in the battle. */
+.bat { display: grid; gap: 14px; }
+.bat-main, .bat-hist { display: grid; gap: 12px; min-width: 0; align-content: start; }
+:root[data-layout='pc'] .bat { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 16px 30px; align-items: start; }
+:root[data-layout='pc'] .bat > .g2-head { grid-column: 1 / -1; }
+.bat-h { display: flex; align-items: center; gap: 9px; margin-top: 4px; font-size: 20px; }
+.bat-h i { min-width: 27px; padding: 4px 8px 5px; font: 800 14px/1 var(--font-body); text-align: center; text-shadow: none; color: var(--ink); background: var(--lime); border: 2px solid var(--ink); border-radius: 10px; }
+.bat-note { margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--text-2); }
+
+/* ---- the poster */
+.bat-poster { position: relative; height: 208px; margin-top: 12px; border: 3px solid var(--ink); border-radius: 24px; box-shadow: var(--drop); }
+.bat-poster__back { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 20px; }
+.bat-poster__krash { position: absolute; left: 50%; top: -26px; width: 168px; margin-left: -84px; }
+.bat-poster .bat-ropes { position: absolute; left: 0; bottom: 30px; width: 100%; height: 118px; }
+.bat-poster__red, .bat-poster__blue { position: absolute; top: 2px; width: 118px; }
+.bat-poster__red { left: -8px; transform: rotate(-16deg); }
+.bat-poster__blue { right: -8px; transform: scaleX(-1) rotate(-16deg); }
+.bat-mic { position: absolute; left: 50%; top: 82px; width: 34px; margin-left: 42px; transform: rotate(18deg); }
+.bat-poster__band { position: absolute; left: 50%; bottom: -5px; width: max-content; max-width: 96%; padding: 9px 15px 12px; font: 800 15.5px/1.15 var(--font-body); text-align: center; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 15px; box-shadow: inset 0 -4px 0 #cfd9f2, 0 3px 0 var(--ink); transform: translateX(-50%) rotate(-1.5deg); }
+.bat-poster__band b { padding: 2px 7px 3px; background: var(--lime); border-radius: 8px; }
+
+/* ---- a waiting battle = a pinned fight poster */
+.bat-posters { display: grid; gap: 16px; }
+@media (min-width: 1180px) { .bat-posters { grid-template-columns: 1fr 1fr; } }
+.bat-fight { position: relative; background: var(--surface-1); border: 3px solid var(--ink); border-radius: 22px; box-shadow: var(--drop); animation: g-pop 0.36s var(--squish) backwards; }
+.bat-fight.is-mine { background: var(--surface-3); }
+.bat-fight__pins::before, .bat-fight__pins::after { content: ''; position: absolute; z-index: 2; top: -8px; width: 15px; height: 15px; background: radial-gradient(circle at 35% 30%, #fff 0 2.5px, transparent 3px), var(--sun); border: 2.5px solid var(--ink); border-radius: 50%; }
+.bat-fight__pins::before { left: 16px; }
+.bat-fight__pins::after { right: 16px; }
+.bat-fight__ring { position: relative; display: grid; grid-template-columns: 1fr 124px 1fr; align-items: center; height: 128px; overflow: hidden; background: linear-gradient(103deg, var(--red) 0 49.6%, var(--ink) 49.7% 50.3%, var(--sky) 50.4%); border-bottom: 3px solid var(--ink); border-radius: 18px 18px 0 0; }
+.bat-fight__ring::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 4deg at 50% 50%, rgb(255 255 255 / 0.16) 0 9deg, transparent 9deg 18deg); }
+.bat-fight__side { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 0 6px; color: var(--ink); background: none; border: 0; font-family: var(--font-body); cursor: pointer; }
+.bat-fight__side.is-blue { cursor: default; }
+.bat-fight__side > b { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; padding: 3px 8px 4px; font-size: 13.5px; line-height: 1.1; color: #fff; background: var(--ink); border-radius: 8px; }
+.bat-fight__case { position: relative; display: grid; place-items: center; height: 128px; }
+.bat-fight__case > * { width: 128px; height: 118px; object-fit: contain; }
+.bat-fight__foot { display: flex; align-items: center; gap: 10px; padding: 10px 12px 12px; }
+.bat-fight__what { flex: 1; min-width: 0; }
+.bat-fight__what b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 16px/1.2 var(--font-body); }
+.bat-fight__what small { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.bat-fight__foot .btn { flex: none; min-height: 46px; }
+
+.bat-face { position: relative; flex: none; display: grid; place-items: center; overflow: hidden; background: #fff; border: 3px solid var(--ink); border-radius: 50%; box-sizing: content-box; }
+.bat-face .avatar { border: 0; box-shadow: none; }
+.bat-face > b { font: 400 28px/1 var(--font-display); color: var(--ink); }
+.bat-vs { position: absolute; z-index: 2; left: 50%; bottom: 3px; padding: 5px 10px 7px; font: 400 19px/1 var(--font-display); color: var(--ink); background: var(--sun); border: var(--ol) solid var(--ink); border-radius: 12px; box-shadow: inset 0 2px 0 var(--sun-hi), 0 3px 0 var(--ink); transform: translateX(-50%) rotate(-6deg); }
+
+.bat-empty { display: flex; align-items: center; gap: 13px; width: 100%; padding: 13px 15px; font-family: var(--font-body); text-align: left; color: #fff; background: var(--well); border: 2.5px dashed #7f5fcc; border-radius: 22px; cursor: pointer; }
+.bat-empty__krash { flex: none; width: 70px; }
+.bat-empty__krash .krash { width: 100%; }
+.bat-empty > span:nth-child(2) { flex: 1; min-width: 0; }
+.bat-empty b { display: block; font: 400 18px/1.2 var(--font-display); }
+.bat-empty small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: var(--text-2); }
+
+/* ---- stubs */
+.bat-stubs { display: grid; gap: 9px; }
+.bat-stub { position: relative; display: flex; align-items: center; gap: 11px; min-height: 66px; padding: 7px 12px 9px 8px; color: #fff; text-decoration: none; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.13), 0 3px 0 var(--ink); }
+.bat-stub:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.13); }
+.bat-stub__case { flex: none; display: grid; place-items: center; width: 52px; height: 48px; }
+.bat-stub__case > * { width: 54px; height: 50px; object-fit: contain; }
+.bat-stub__text { flex: 1; min-width: 0; }
+.bat-stub__text b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.25 var(--font-body); }
+.bat-stub__text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; line-height: 1.35; color: var(--text-2); }
+.bat-stub__text .coin { display: inline-block; vertical-align: -2px; }
+.bat-stub__stamp { flex: none; padding: 5px 9px 6px; font: 800 13px/1 var(--font-body); font-style: normal; color: var(--t); border: 2.5px solid var(--t); border-radius: 9px; transform: rotate(-5deg); }
+
+/* ---- the case picker */
+.bat-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 9px; }
+.bat-pick__case { display: grid; justify-items: center; align-content: start; gap: 3px; min-width: 0; padding: 8px 5px 11px; font-family: var(--font-body); color: #fff; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), inset 0 -4px 0 #33205f; cursor: pointer; transition: transform 0.18s var(--squish); }
+.bat-pick__case > :first-child { width: 78px; height: 68px; object-fit: contain; }
+.bat-pick__case span { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 700; }
+.bat-pick__case b { display: inline-flex; align-items: center; gap: 4px; font-size: 14.5px; font-variant-numeric: tabular-nums; color: var(--sun); }
+.bat-pick__case.is-poor b { color: var(--text-3); }
+.bat-pick__case.is-on { color: var(--ink); background: var(--lime); box-shadow: inset 0 3px 0 var(--lime-hi), inset 0 -4px 0 var(--lime-lo); transform: scale(1.03); }
+.bat-pick__case.is-on b { color: var(--ink); }
+.bat-pick__foot { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin: 12px -4px 0; padding: 12px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--surface-1); box-shadow: 0 34px 0 var(--surface-1); text-align: center; }
+.bat-pick__foot small { font-size: 13px; color: var(--text-2); }
+
+/* ---- the room */
+.bat-room { display: grid; gap: 14px; }
+.bat-room .g2-head h1 { font-size: clamp(20px, 6vw, 28px); white-space: nowrap; }
+.bat-back { flex: none; }
+.bat-back > * { transform: scaleX(-1); }
+.bat-stake { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; max-width: 48%; padding: 4px 11px 6px 5px; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 15px; }
+.bat-stake > :first-child { flex: none; width: 42px; height: 38px; object-fit: contain; }
+.bat-stake > span { min-width: 0; }
+.bat-stake small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text-2); }
+.bat-stake b { display: flex; align-items: center; gap: 4px; font: 800 15px/1.1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--sun); }
+
+.bat-arena { position: relative; width: 100%; max-width: 680px; height: 418px; margin: 0 auto; }
+.bat-arena__krash { position: absolute; left: 50%; top: 22px; width: 122px; margin-left: -61px; }
+.bat-arena__call { position: absolute; z-index: 3; left: 50%; top: 0; width: max-content; max-width: 100%; margin: 0; padding: 7px 14px 10px; font: 800 15.5px/1.15 var(--font-body); font-variant-numeric: tabular-nums; text-align: center; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 14px; box-shadow: inset 0 -4px 0 #cfd9f2, 0 3px 0 var(--ink); translate: -50% 0; animation: g-pop 0.3s var(--squish) backwards; }
+.bat-arena .bat-ropes { position: absolute; left: 0; top: 70px; width: 100%; height: 138px; }
+.bat-floor { position: absolute; left: 0; bottom: 0; width: 100%; height: 126px; }
+.bat-corners { position: absolute; left: 10px; right: 10px; bottom: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.bat-corner { --c: var(--red); --ch: var(--red-hi); --cl: var(--red-lo); position: relative; min-width: 0; padding: 0 7px 9px; background: var(--c); border: 3px solid var(--ink); border-radius: 21px; box-shadow: inset 0 3px 0 var(--ch), inset 0 -5px 0 var(--cl), var(--drop); transition: transform 0.4s var(--squish), opacity 0.3s; }
+.bat-corner.is-blue { --c: var(--sky); --ch: var(--sky-hi); --cl: var(--sky-lo); }
+.bat-corner__head { display: grid; justify-items: center; gap: 4px; margin-top: -34px; }
+.bat-corner__head > b { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px 4px; font: 800 14.5px/1.15 var(--font-body); color: #fff; background: var(--ink); border-radius: 9px; }
+.bat-corner__box { position: relative; display: grid; place-items: center; height: 138px; margin-top: 7px; overflow: hidden; background: var(--well); border: var(--ol) solid var(--ink); border-radius: 15px; }
+.bat-corner__box > * { min-width: 0; max-width: 100%; }
+.bat-corner__box > .case-art, .bat-corner__box > img { width: 118px; height: 118px; object-fit: contain; }
+.bat-corner__box.is-drop { background: repeating-conic-gradient(from 6deg at 50% 50%, rgb(255 255 255 / 0.2) 0 12deg, transparent 12deg 24deg), var(--t); }
+.bat-corner__box .greelbox { width: 100%; }
+.bat-corner__ghost { width: 92px; opacity: 0.35; transform: scaleX(-1); }
+.bat-corner__foot { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 42px; margin-top: 5px; color: var(--ink); }
+.bat-corner__foot span { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; font: 700 13.5px/1.2 var(--font-body); }
+.bat-corner__foot b { display: inline-flex; align-items: center; gap: 4px; font: 800 18px/1.1 var(--font-body); font-variant-numeric: tabular-nums; }
+.bat-corner.is-winner { z-index: 2; animation: bat-win 0.6s var(--squish); transform: scale(1.03); }
+.bat-corner.is-loser { --c: var(--stone); --ch: var(--stone-hi); --cl: var(--stone-lo); transform: rotate(4deg) translateY(7px); }
+.bat-corner.is-loser.is-red { transform: rotate(-4deg) translateY(7px); }
+.bat-corner.is-loser .bat-corner__box > img { opacity: 0.45; }
+@keyframes bat-win { 40% { transform: translateY(-16px) scale(1.05); } }
+
+.bat-vs--big { left: 50%; bottom: 232px; z-index: 3; padding: 9px 13px 12px; font-size: 27px; border-width: 3px; border-radius: 16px; }
+.bat-count { position: absolute; z-index: 4; left: 50%; bottom: 96px; display: grid; place-items: center; width: 104px; height: 104px; margin-left: -52px; font: 400 58px/1 var(--font-display); color: #fff; text-shadow: var(--contour); background: var(--orange); border: 4px solid var(--ink); border-radius: 50%; box-shadow: inset 0 4px 0 var(--orange-hi), inset 0 -7px 0 var(--orange-lo), var(--drop); animation: g-pop 0.34s var(--squish) backwards; }
+/* the winner's glove crosses the ring once, then only «БАМ!» stays over the loser */
+.bat-hit { position: absolute; z-index: 3; left: 50%; bottom: 120px; width: 0; height: 0; }
+.bat-hit__glove { position: absolute; width: 130px; left: -65px; top: -60px; opacity: 0; animation: bat-punch 0.5s var(--ease-out); }
+.won-opponent .bat-hit__glove { scale: -1 1; --dir: -1; }
+@keyframes bat-punch { 0% { transform: translateX(-90px) scale(0.8); opacity: 1; } 55% { transform: translateX(70px) scale(1.15); opacity: 1; } 100% { transform: translateX(40px) scale(1); opacity: 0; } }
+.bat-hit__bang { position: absolute; width: 128px; left: 26px; top: -116px; animation: g-pop 0.42s var(--squish) 0.24s backwards; }
+.won-opponent .bat-hit__bang { left: -154px; }
+
+.bat-verdict { position: relative; display: grid; justify-items: center; gap: 4px; padding: 14px 14px 17px; text-align: center; color: var(--ink); background: var(--lime); border: 3px solid var(--ink); border-radius: 22px; box-shadow: inset 0 3px 0 var(--lime-hi), inset 0 -5px 0 var(--lime-lo), var(--drop); animation: g-pop 0.42s var(--squish) 0.3s backwards; }
+.bat-verdict.is-lose { background: var(--red); box-shadow: inset 0 3px 0 var(--red-hi), inset 0 -5px 0 var(--red-lo), var(--drop); }
+.bat-verdict.is-even { background: var(--sky); box-shadow: inset 0 3px 0 var(--sky-hi), inset 0 -5px 0 var(--sky-lo), var(--drop); }
+.bat-verdict .bat-belt { width: 156px; margin-top: -38px; }
+.bat-verdict > b { font: 400 20px/1.15 var(--font-display); text-wrap: balance; }
+.bat-verdict > span { font: 700 15px/1.3 var(--font-body); font-variant-numeric: tabular-nums; }
+.bat-verdict .coin { display: inline-block; vertical-align: -3px; }
+.bat-cancel { flex: 0 0 auto !important; padding-inline: 16px; font-size: 15px; }
+@media (min-width: 640px) { .bat-arena { height: 440px; } .bat-corners { left: 40px; right: 40px; gap: 80px; } .bat-hit__bang { left: 60px; } .won-opponent .bat-hit__bang { left: -188px; } }
+@media (prefers-reduced-motion: reduce) { .bat-room *, .bat-fight { animation: none !important; } }
+[data-lite] .bat-room *, [data-lite] .bat-fight { animation: none !important; }

@@ -98,9 +98,9 @@ export function StrikerBase() {
 }
 
 /** The bang of a burnt stake. */
-export function Bang({ text }: { text: string }) {
+export function Bang({ text, className = 'btg-bang' }: { text: string; className?: string }) {
   return (
-    <svg className="btg-bang" viewBox="0 0 240 190" aria-hidden="true">
+    <svg className={className} viewBox="0 0 240 190" aria-hidden="true">
       <path d="M120 6 L143 40 L184 14 L182 58 L234 60 L196 94 L232 130 L182 130 L180 176 L142 148 L118 184 L98 146 L54 174 L58 130 L8 128 L44 94 L8 56 L60 58 L58 14 L98 40 Z" fill="#ff9138" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
       <path d="M120 36 L137 60 L165 44 L163 72 L196 74 L172 95 L194 118 L163 118 L160 146 L138 128 L119 152 L105 127 L77 144 L80 118 L46 116 L68 94 L46 72 L79 73 L79 44 L105 60 Z" fill="#ffd23f" />
       <text x="120" y="111" textAnchor="middle" fontFamily="'Dela Gothic One', sans-serif" fontSize="40" fill="#fff" stroke={INK} strokeWidth="9" strokeLinejoin="round" paintOrder="stroke" transform="rotate(-6 120 100)">
