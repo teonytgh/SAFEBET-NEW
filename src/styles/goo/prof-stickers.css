@@ -15,3 +15,4 @@
 .shot small { font: 700 12px/1 var(--font-body); color: #5b4787; }
 .shot figcaption b { font: 400 14.5px/1.18 var(--font-display); overflow-wrap: anywhere; }
 .shot__price { display: inline-flex; align-items: center; gap: 5px; font: 800 17px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.prf-brag { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 14px; align-items: center; margin-top: 8px; }

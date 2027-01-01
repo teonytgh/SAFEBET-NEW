@@ -1,0 +1,38 @@
+/* The PIN: a steel vault door guarded by Крашик; the settings card under an unlocked panel. */
+.vault { position: relative; display: grid; justify-items: center; gap: 11px; max-width: 372px; margin: 92px auto 22px; padding: 21px 19px 19px; text-align: center; background: var(--sky-lo); border: 4px solid var(--ink); border-radius: 32px; box-shadow: inset 0 3px 0 var(--sky), inset 0 0 0 8px rgb(28 13 49 / 0.16), inset 0 -8px 0 #1d6aa6, 0 6px 0 var(--ink); }
+.vault:empty { min-height: 440px; }
+/* hinges */
+.vault::before, .vault::after { content: ''; position: absolute; left: -13px; width: 15px; height: 46px; background: var(--stone); border: var(--ol) solid var(--ink); border-radius: 6px; box-shadow: inset 0 3px 0 var(--stone-hi); }
+.vault::before { top: 62px; }
+.vault::after { bottom: 62px; }
+.vault__guard { position: absolute; left: 50%; bottom: calc(100% - 7px); width: 116px; height: auto; margin-left: -58px; }
+.vault__title { font-size: 21px; line-height: 1.15; text-shadow: var(--contour-sm); }
+.vault__title:empty { display: none; }
+.vault__hint { margin: 0; font: 600 13.5px/1.4 var(--font-body); color: #fff; }
+.vault__dots { display: flex; gap: 11px; padding: 11px 17px; background: var(--well); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.3); }
+.vault__dots span { width: 24px; height: 24px; background: #4a3a72; border: 2px solid var(--ink); border-radius: 50%; }
+.vault__dots .on { background: var(--lime); box-shadow: inset 0 4px 0 var(--lime-hi), 0 0 0 3px rgb(164 238 44 / 0.35); animation: g-pop 0.2s var(--squish); }
+.vault__msg { min-height: 20px; margin: 0; font: 800 14px/1.35 var(--font-body); color: #fff; }
+.vault__msg:not(:empty) { padding: 6px 11px; color: var(--ink); background: var(--red); border: 2px solid var(--ink); border-radius: 11px; }
+.vault__pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 288px; }
+.vault__key { display: grid; place-items: center; height: 60px; padding: 0 0 4px; font: 400 25px/1 var(--font-display); color: var(--ink); background: var(--stone-hi); border: var(--ol) solid var(--ink); border-radius: 19px; box-shadow: inset 0 3px 0 #fff, inset 0 -5px 0 var(--stone), var(--drop); cursor: pointer; touch-action: manipulation; transition: transform 0.14s var(--squish); }
+.vault__key:active { transform: translateY(4px); box-shadow: inset 0 3px 0 #fff, inset 0 -3px 0 var(--stone); transition-duration: 0s; }
+.vault__key.is-back { background: var(--orange); box-shadow: inset 0 3px 0 var(--orange-hi), inset 0 -5px 0 var(--orange-lo), var(--drop); }
+.vault__remember { display: flex; align-items: center; gap: 11px; min-height: 44px; font: 600 13.5px/1.3 var(--font-body); text-align: left; color: #fff; cursor: pointer; }
+.vault__remember input { flex: none; appearance: none; width: 28px; height: 28px; margin: 0; background: var(--well); border: var(--ol) solid var(--ink); border-radius: 9px; cursor: pointer; }
+.vault__remember input:checked { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 13 L10 18 L20 6' fill='none' stroke='%231c0d31' stroke-width='4.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px no-repeat, var(--lime); }
+.vault__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+.vault__row .btn { min-height: 44px; }
+.vault__input { width: 100%; min-height: 50px; padding: 0 13px; font: 600 16px/1 var(--font-body); }
+.vform { display: grid; justify-items: center; gap: 10px; width: 100%; }
+.vset { margin: 18px 0 0; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 20px; }
+.vset__head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 5px 14px; font: 800 15px/1.2 var(--font-body); text-align: left; color: #fff; background: none; border: 0; cursor: pointer; }
+.vset__head > :last-child { margin-left: auto; }
+.vset__head[aria-expanded='true'] > :last-child { transform: rotate(90deg); }
+.vset__body { display: grid; gap: 10px; padding: 2px 14px 16px; }
+.vset__body h3 { font-size: 16px; }
+.vset__body .vault__row { justify-content: flex-start; }
+.vset__ip { display: flex; align-items: center; gap: 9px; }
+.vset__ip code { flex: 1; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .vault__dots .on { animation: none; } }
+@media (max-height: 700px) { .vault { margin-top: 72px; gap: 8px; } .vault__key { height: 52px; } .vault__guard { width: 92px; margin-left: -46px; } }

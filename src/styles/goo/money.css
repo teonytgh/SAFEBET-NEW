@@ -165,3 +165,4 @@ button.mchip.is-on b { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .ride__cart { animation: none; transition: none; } button.tray__slot { animation: none; } }
 [data-lite] .ride__cart, [data-lite] button.tray__slot { animation: none; transition: none; }
 @media (max-width: 345px) { .stall__grid { gap: 6px; padding-inline: 5px; } .pack__coins { font-size: 13px; } .way b { font-size: 13.5px; } }
+.wsum > span { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; }
