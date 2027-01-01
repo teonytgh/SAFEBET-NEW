@@ -195,6 +195,41 @@ export async function mirrorCatalog(force = false): Promise<string | null> {
   return version;
 }
 
+let prodCopy: { stamp: string; settings: Record<string, unknown> } | null = null;
+export function useProdCopy(x: { stamp: string; settings: Record<string, unknown> }) {
+  prodCopy = x;
+}
+
+/**
+ * Once per stamp (worker/test.ts), from the test tick: this server becomes a copy of production — catalog, cases with
+ * their chances, themes, the deposit list and the game settings. Players are never copied. The test server's own cases
+ * are saved first in «Конфиги кейсов»; cases production doesn't have are hidden, not deleted.
+ */
+export async function copyProdOnce(): Promise<string | null> {
+  if (!prodCopy || !isTestStage()) return null;
+  const done = await one<{ v: string | null }>(`SELECT value #>> '{}' AS v FROM settings WHERE key = 'prod_copy'`);
+  if (done?.v === prodCopy.stamp) return null;
+  const { stamp, settings } = prodCopy;
+  const { snapshotCases } = await import('./caseConfigs');
+  await tx((c) => snapshotCases(c, `Автокопия перед копией прода ${stamp}`));
+  const version = await mirrorCatalog(true);
+  if (!version) return 'production unreachable'; // tried again at the next tick
+  await tx(async (c) => {
+    await c.query(
+      `UPDATE cases SET status = 'hidden' WHERE status <> 'hidden'
+          AND id NOT IN (SELECT x ->> 'id' FROM mirror_json m, jsonb_array_elements(m.j -> 'cases') x WHERE m.id = 1)`,
+    );
+    await c.query(
+      `INSERT INTO settings (key, value) SELECT key, value FROM jsonb_each($1::jsonb)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [JSON.stringify({ ...settings, prod_copy: stamp })],
+    );
+  });
+  const { bumpCatalogVersion } = await import('./catalog');
+  await bumpCatalogVersion();
+  return version;
+}
+
 // ---------- Production side ----------
 
 /** `/api/mirror/*` exist only when MIRROR_KEY is set, and answer only that key. */

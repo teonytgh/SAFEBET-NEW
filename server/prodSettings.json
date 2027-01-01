@@ -1,0 +1,70 @@
+{
+  "snow": {
+    "on": true
+  },
+  "music": {
+    "off": false,
+    "active": "a11a4fcc3596",
+    "tracks": [
+      {
+        "id": "c6507d87b4c6",
+        "url": "/api/audio/216b7b507dd8cc49aea89db7",
+        "name": "-2968275356178978446"
+      },
+      {
+        "id": "f481d3fe9fab",
+        "url": "/api/audio/ed7d49fc8092e59e24d95378",
+        "name": "942569925652534714"
+      },
+      {
+        "id": "a11a4fcc3596",
+        "url": "/api/audio/cab1d057993804cbb93b66b8",
+        "name": "-4126757952787791851"
+      }
+    ]
+  },
+  "stars": {
+    "rate": 1.4
+  },
+  "winter": {
+    "bf": {
+      "skip": [],
+      "extra": [],
+      "moves": {},
+      "enabled": false,
+      "snowMult": 3,
+      "depositCap": 250,
+      "racePrizes": [],
+      "depositPercent": 25
+    },
+    "bfw": [],
+    "end": 1798664400000,
+    "start": 1796072400000,
+    "adventPrize": null,
+    "rafflePrizes": []
+  },
+  "okup_cut": {
+    "until": null,
+    "factor": 0.1
+  },
+  "games_live": [],
+  "deposit_open": {
+    "gears": false,
+    "brainrots": false
+  },
+  "fuse_opens_at": 0,
+  "free_case_gate": {
+    "share": true,
+    "channel": "@BrainrotCrash1"
+  },
+  "withdraw_rules": {
+    "minItems": 2,
+    "minValue": 60,
+    "wagerBonus": 0,
+    "antiFreebie": true,
+    "minItemPrice": 45,
+    "wagerDeposit": 1,
+    "antiFreebieBrainrot": "garama-and-madundung"
+  },
+  "merchant_hidden": false
+}

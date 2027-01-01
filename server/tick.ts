@@ -7,7 +7,7 @@ import { expireOverdue } from './itemDeposits';
 import { advanceWithdrawals } from './withdrawals';
 import { runNotifications } from './notifications';
 import { sendMailNotices } from './mail';
-import { isTestStage, mirrorCatalog } from './stage';
+import { copyProdOnce, isTestStage, mirrorCatalog } from './stage';
 import { broadcast } from './live';
 import { bumpCatalogVersion } from './catalog';
 import { settleDueGiveaways } from './giveaways';
@@ -110,6 +110,7 @@ export async function runTick() {
         return v;
       })
     : null;
+  const prodCopy = isTestStage() ? await job('prod_copy', () => copyProdOnce()) : null;
   // After the test mirror (it re-copies production's mutants): every mutated case item → the closest-priced regular brainrot, chances kept (server/caseSwap.ts).
   const unmutated = await job('case_unmutate', async () => {
     const n = await unmutateCases();
@@ -121,5 +122,5 @@ export async function runTick() {
   // «Почта»: gift notices of list letters the request itself didn't get to (sent in quiet hours too: the admin sent them).
   const mail = await job('mail', () => sendMailNotices(25, started + NOTIFY_UNTIL_MS));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { winter, chests, mirror, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
+  return { winter, chests, mirror, prodCopy, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
 }
