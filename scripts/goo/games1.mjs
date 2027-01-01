@@ -207,3 +207,30 @@ for (const s of sp) { if (x + s.w > 620) { x = 4; y += rowH + 8; rowH = 0; } box
 save('sky', 624, y + rowH + 4, body);
 writeFileSync('src/lib/crash-sky.json', JSON.stringify({ w: 624, h: y + rowH + 4, boxes }));
 console.log(Object.keys(A).length, 'attractions; sky', JSON.stringify(boxes));
+
+/* ------------------------------------------------------------------ Мины: sods, soil, the bomb, the fence */
+const blade = (x, y, s = 1, col = c.limeL) => l(`M${x - 6 * s} ${y} l${3 * s} ${-10 * s} l${3 * s} ${9 * s} l${4 * s} ${-12 * s} l${3 * s} ${12 * s}`, col, 4);
+const sod = (extra) => r(4, 10, 92, 87, 20, K, 0) + r(4, 4, 92, 86, 20, c.limeL, 5) + r(6.5, 6.5, 87, 72, 17, c.lime, 0) + f('M16 22 C18 13 26 10.5 36 10.5 H64 C70 10.5 74 11.5 78 13 C60 14 34 13 16 22 Z', c.limeH) + extra + gloss(18, 20, 15, -24);
+save('sod-0', 100, 100, sod(blade(34, 60) + blade(68, 46)));
+save('sod-1', 100, 100, sod(blade(28, 68) + [0, 1, 2, 3, 4].map((i) => { const [x, y] = pol(62, 44, 9, (i / 5) * Math.PI * 2 - 1.57); return ci(x, y, 7, c.w, 3.5); }).join('') + ci(62, 44, 6, c.sun, 3)));
+save('sod-2', 100, 100, sod(blade(66, 66) + p('M34 52 h12 v12 q-6 5 -12 0 Z', c.w, 3.5) + p('M24 53 C24 36 32 31 40 31 C48 31 56 36 56 53 Q40 59 24 53 Z', c.pink, 4) + ci(34, 43, 3.2, c.w, 0) + ci(46, 45, 3.8, c.w, 0)));
+save('sod-3', 100, 100, sod(blade(32, 44) + p('M50 66 C48 56 56 50 64 52 C74 50 80 58 76 66 Q62 72 50 66 Z', c.stone, 4) + l('M56 60 q3 -4 8 -4', c.stoneH, 3.5)));
+save('soil', 100, 100, r(4, 4, 92, 90, 20, '#3a1c66', 5) + f('M9 24 C9 13 15 8 26 8 H74 C85 8 91 13 91 24 C86 16 80 17 74 18 H26 C18 17 13 17 9 24 Z', '#26104a') + [[22, 74, 5], [78, 68, 4], [66, 82, 3.5], [30, 86, 3], [84, 42, 3]].map(([x, y, q]) => ci(x, y, q, '#54308c', 0)).join(''));
+save('soil-mine', 100, 100, r(4, 4, 92, 90, 20, '#a3313f', 5) + f('M9 24 C9 13 15 8 26 8 H74 C85 8 91 13 91 24 C86 16 80 17 74 18 H26 C18 17 13 17 9 24 Z', '#6f1c35'));
+save('soil-bust', 100, 100, r(4, 4, 92, 90, 20, c.sun, 5) + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const [x1, y1] = pol(50, 49, 38, i * 0.785), [x2, y2] = pol(50, 49, 38, i * 0.785 + 0.36); return f(`M50 49 L${x1} ${y1} L${x2} ${y2} Z`, c.orange); }).join(''));
+save('boom', 120, 120, l('M78 30 C84 16 96 14 104 22', K, 12) + l('M78 30 C84 16 96 14 104 22', c.sunL, 5.5)
+  + p('M104 6 l4 10 l10 2 l-8 7 l3 11 l-9 -6 l-9 6 l3 -11 l-8 -7 l10 -2 Z', c.sun, 4) + r(58, 24, 30, 20, 6, c.stoneL, 5) + ci(56, 72, 41, '#5b3aa0', 5.5)
+  + f('M92 60 C95 90 76 110 50 110.5 C34 110 24 102 19 92 C32 102 52 104 68 95 C82 87 90 74 92 60 Z', '#3b2176') + l('M26 64 Q29 46 46 40', c.grapeH, 7)
+  + l('M34 60 L50 68 M84 58 L66 68', K, 7) + el(44, 75, 8, 9, c.w, 3.5) + el(70, 75, 8, 9, c.w, 3.5) + ci(46, 76, 4, K, 0) + ci(68, 76, 4, K, 0) + p('M42 97 Q57 84 72 97 Z', c.red, 4.5));
+{ // the fence the field stands in: a top rail with pickets, tiled by 40px
+  let f1 = ''; for (let i = 0; i < 9; i++) f1 += p(`M${i * 44 + 8} 54 V18 L${i * 44 + 22} 5 L${i * 44 + 36} 18 V54 Z`, i % 2 ? c.stoneH : c.w, 4.5) + l(`M${i * 44 + 30} 20 V52`, c.stone, 4);
+  save('fence', 396, 56, f1 + p('M2 30 H394 V41 H2 Z', c.stoneH, 4.5) + l('M6 38 H390', c.stone, 3));
+}
+save('shovel', 60, 130, l('M30 22 V82', K, 15) + l('M30 22 V82', c.orange, 7) + p('M16 8 H44 V22 H16 Z', c.orange, 5) + p('M12 78 H48 V100 Q48 120 30 126 Q12 120 12 100 Z', c.stone, 5) + f('M41 81 H45.5 V100 Q45 114 34 120 Q41 108 41 81 Z', c.stoneL) + l('M20 86 V100', c.w, 5));
+
+/* ------------------------------------------------------------------ Дайсы: the booth's awning and its stripes, a symbol per colour */
+{ const n = 9, w = 396, s = w / n; let o = '';
+  for (let i = 0; i < n; i++) o += f(`M${14 + i * (w - 28) / n} 3 h${(w - 28) / n} L${(i + 1) * s} 44 h${-s} Z`, i % 2 ? c.w : c.sun);
+  o += l('M20 8 H376', '#fff', 4) + `<path d="M14 3 H382 L394 44 H2 Z" fill="none" stroke="${K}" stroke-width="5"/>`;
+  for (let i = 0; i < n; i++) o += p(`M${i * s + (i ? 0 : 2)} 44 H${(i + 1) * s - (i === n - 1 ? 2 : 0)} v10 a${s / 2 - 1} ${s / 2 - 2} 0 0 1 ${-s + (i === 0 || i === n - 1 ? 2 : 0)} 0 Z`, i % 2 ? c.w : c.sun, 4.5);
+  save('awning', w, 84, o); }

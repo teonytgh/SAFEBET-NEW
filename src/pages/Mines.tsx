@@ -1,10 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
-import { Burst, Confetti, CountUp } from '../components/Fx';
-import { Icon } from '../components/Icon';
+import { DemoTag } from '../components/DemoTag';
+import { Confetti, CountUp } from '../components/Fx';
+import { Glyph } from '../components/Glyph';
+import { BetSlot } from '../components/goo/BetSlot';
+import { Dock } from '../components/goo/Dock';
+import { Krash } from '../components/goo/Krash';
+import { SectionHead } from '../components/goo/SectionHead';
 import type { InventoryItem } from '../components/InventoryGrid';
+import { Sheet } from '../components/Sheet';
 import { StakeSheet } from '../components/StakeSheet';
 import { ApiError, api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
@@ -32,18 +38,15 @@ import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 import { MIXED_DEMO, mixesDemo } from '../lib/demo';
+import '../styles/goo/gm.css';
+import '../styles/goo/mines.css';
 
 const STATE_KEY = ['mines'] as const;
-const MEDALS = ['🥇', '🥈', '🥉'];
+const ART = '/goo/games1';
 const mult = (x: number) => `x${x.toFixed(2)}`;
 const TILES = Array.from({ length: MINES_TILES }, (_, i) => i);
 
 type Fx = { kind: 'boom' | 'win'; key: number } | null;
-
-/** The mine (2026-11-17, the owner's picture: a cube cage with a red core). */
-function Bomb() {
-  return <img className="mn-bomb mn-bomb--art" src="/mines/bomb.webp" alt="" draggable={false} />;
-}
 
 /**
  * A clear tile shows a brainrot picture (2026-11-17, the owner: «вместо монеты картинки брейнов — просто украшение»).
@@ -51,7 +54,7 @@ function Bomb() {
  * pays is still its multiplier on the stake, exactly as before.
  */
 function decorFor(pool: readonly { image: string }[], tile: number, salt: number) {
-  if (!pool.length) return '/coin-256.webp';
+  if (!pool.length) return '/goo/i/gem.svg';
   const h = Math.imul(tile + 1, 2654435761) ^ Math.imul(salt + 7, 40503);
   return pool[Math.abs(h) % pool.length]!.image;
 }
@@ -66,6 +69,9 @@ export function Mines() {
   const [mines, setMines] = useState(3);
   const [picked, setPicked] = useState<number[]>([]);
   const [sheet, setSheet] = useState(false);
+  const [help, setHelp] = useState(false);
+  /** The round's stake was a demo one (kept for the dock and the result). */
+  const [demoRun, setDemoRun] = useState(false);
   const [pending, setPending] = useState<number | 'start' | 'cash' | null>(null);
   /** The round on screen: the active one, or the one that just ended (until «Новый раунд»). */
   const [run, setRun] = useState<MinesRun | null>(null);
@@ -125,7 +131,7 @@ export function Mines() {
   const startProblem = frozen
     ? 'Аккаунт заморожен — играть нельзя'
     : stakeValue < MIN_MINES_STAKE
-      ? 'Выбери брейнротов в ставку'
+      ? 'Выбери ставку'
       : nextPickProblem(count, 0, stakeValue)
         ? `Ставка слишком большая: выигрыш до ${formatCoins(MAX_MINES_PAYOUT)} B`
         : null;
@@ -174,6 +180,7 @@ export function Mines() {
     setPending('start');
     try {
       const r = await act<{ run: MinesRun; nextHash: string }>('/api/mines/start', { mines, itemIds: pickedItems.map((p) => p.item.id) });
+      setDemoRun(pickedItems.some((p) => p.item.demo));
       setMe(r.me);
       setPicked([]);
       setFx(null);
@@ -270,216 +277,196 @@ export function Mines() {
   const top = state.data?.top ?? [];
   const mine = state.data?.mine ?? [];
 
+  const usable = me.inventory.some((i) => !i.withdrawalId && catalog.byId.has(i.brainrotId));
+  const isWon = over && run.status === 'cashed';
+  const lost = over && run.status === 'busted';
+  // The next few rungs: what every further clear tile pays.
+  const ladder = Array.from({ length: 5 }, (_, i) => opened + i).filter((k) => k === opened || !nextPickProblem(count, k - 1, stakeValue || 1));
+  const minesWord = count % 10 === 1 && count !== 11 ? 'мина' : count % 10 >= 2 && count % 10 <= 4 && (count < 12 || count > 14) ? 'мины' : 'мин';
+
   return (
-    <section className="game mn" aria-labelledby="mn-title">
-      <div className="road-head">
-        <h1 id="mn-title" className="page-title">
-          Мины
-        </h1>
-        <span className="road-head__tag">
-          <Icon name="bolt" size={14} /> 5×5 · до x{MAX_MINES_MULT}
-        </span>
-      </div>
-
-      <div className="mn-count" role="group" aria-label="Сколько мин">
-        <div className="segmented mn-count__presets">
-          {MINES_PRESETS.map((n) => (
-            <button key={n} type="button" className={cx('segmented__opt', count === n && 'is-on')} onClick={() => setCount(n)} disabled={active || busy} aria-pressed={count === n}>
-              {n}
-            </button>
-          ))}
-        </div>
-        <div className="mn-count__step">
-          <button type="button" className="icon-btn" onClick={() => setCount(count - 1)} disabled={active || busy || count <= MIN_MINES} aria-label="Меньше мин">
-            −
-          </button>
-          <span>
-            <b>{count}</b> {count === 1 ? 'мина' : count < 5 ? 'мины' : 'мин'}
-          </span>
-          <button type="button" className="icon-btn" onClick={() => setCount(count + 1)} disabled={active || busy || count >= MAX_MINES} aria-label="Больше мин">
-            +
-          </button>
-        </div>
-      </div>
-
-      <div className={cx('mn-field', active && 'is-live', fx?.kind === 'boom' && 'is-boom', over && run.status === 'cashed' && 'is-won')} key={fx?.kind === 'boom' ? fx.key : 'field'}>
-        <div className="mn-grid" role="grid" aria-label="Поле">
-          {TILES.map((t) => {
-            const open = !!run?.picks.includes(t);
-            const isMine = !!run?.minesAt?.includes(t);
-            const bust = run?.bust === t;
-            const shown = open || (over && run.minesAt !== null);
-            return (
-              <button
-                key={t}
-                type="button"
-                role="gridcell"
-                className={cx('mn-tile', open && 'is-open', shown && !open && 'is-revealed', isMine && 'is-mine', bust && 'is-bust', pending === t && 'is-pending')}
-                onClick={() => void pick(t)}
-                disabled={!active || open || busy || !!problem}
-                aria-label={open ? 'Открыто: чисто' : bust ? 'Мина' : shown ? (isMine ? 'Мина' : 'Чисто') : `Клетка ${t + 1}`}
-              >
-                {shown && (isMine ? <Bomb /> : <img className="mn-gem mn-gem--decor" src={decorFor(decor, t, run?.id ?? 0)} alt="" draggable={false} />)}
-                {bust && fx?.kind === 'boom' && <span key={fx.key} className="mn-blast" aria-hidden="true" />}
-              </button>
-            );
-          })}
-        </div>
-
-        {over && run.status === 'cashed' && (
-          <button type="button" className="road-result is-won" onClick={reset}>
-            {fx?.kind === 'win' && <Burst key={fx.key} count={26} spread={0.8} />}
-            <span className="road-result__title">Забрал {mult(run.multiplier)}</span>
-            {prize && <img className="road-result__img" src={prize.image} alt="" />}
-            <span className="road-result__name">{prize?.name ?? 'Монеты'}</span>
-            {(run.payout?.coins ?? 0) > 0 && (
-              <span className="road-result__coins">
-                +<CountUp to={run.payout!.coins} format={formatCoins} /> <Coin size={16} />
-              </span>
-            )}
-            <span className="road-result__hint">Нажми — новый раунд</span>
-          </button>
-        )}
-      </div>
-
-      <dl className="up-summary road-summary">
-        <div>
-          <dt>Сейчас</dt>
-          <dd className="is-green">
-            {active && opened > 0 ? (
-              <>
-                <Coin size={12} /> {formatCoins(nowWin)}
-              </>
-            ) : (
-              '—'
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Дальше</dt>
-          <dd className="is-gold">{!over && opened < MINES_TILES - count ? mult(nextMult) : '—'}</dd>
-        </div>
-        <div>
-          <dt>Мина в клетке</dt>
-          <dd className="is-red">{!over ? `${Math.round(nextRisk * 100)}%` : '—'}</dd>
-        </div>
-      </dl>
-
-      <div className="bet-panel road-panel">
-        {active ? (
-          <div className="road-actions">
-            <button type="button" className="btn btn--lg road-cash mn-cash" disabled={busy || opened < 1} onClick={cashout}>
-              <span>
-                Забрать
-                <small>{opened < 1 ? 'после 1-й клетки' : `${formatCoins(nowWin)} B · ${mult(minesMultiplier(count, opened))}`}</small>
-              </span>
-            </button>
-            <button type="button" className="btn btn--ghost btn--lg" disabled={busy || !!problem} onClick={pickRandom}>
-              <span>
-                Случайная
-                <small>{problem === 'limit' ? 'лимит' : `→ ${mult(nextMult)}`}</small>
-              </span>
-            </button>
+    <section className="mf" aria-labelledby="mn-title">
+      <div className="mf-main">
+        <div className="mf-head">
+          <h1 id="mn-title" className="mf-title">Мины</h1>
+          <button type="button" className="icon-btn mf-help" onClick={() => setHelp(true)} aria-label="Как играть">?</button>
+          <div className="mf-step" role="group" aria-label="Сколько мин">
+            <button type="button" onClick={() => setCount(count - 1)} disabled={active || busy || count <= MIN_MINES} aria-label="Меньше мин">−</button>
+            <span><img src={`${ART}/boom.svg`} alt="" /><b>{count}</b><small>{minesWord}</small></span>
+            <button type="button" onClick={() => setCount(count + 1)} disabled={active || busy || count >= MAX_MINES} aria-label="Больше мин">+</button>
           </div>
-        ) : (
-          <>
-            <button type="button" className="select select--wide hw-stake" onClick={() => setSheet(true)} disabled={busy || frozen}>
-              {pickedItems.length ? (
-                <>
-                  <span className="hw-stake__thumbs">
-                    {pickedItems.map((p) => (
-                      <BrainrotThumb key={p.item.id} brainrot={p.b} size={30} />
-                    ))}
-                  </span>
-                  <span className="select__text">{pickedItems.length === 1 ? pickedItems[0]!.b.name : `${pickedItems.length} брейнрота`}</span>
-                  <span className="select__price">
-                    <Coin size={13} /> {formatCoins(stakeValue)}
-                  </span>
-                </>
-              ) : (
-                <span className="select__text">Брейнроты в ставку (до {MAX_MINES_ITEMS})</span>
-              )}
-              <Icon name="chevronDown" size={18} />
-            </button>
-            {over ? (
-              <button type="button" className="btn btn--primary btn--lg btn--block" onClick={reset}>
-                <Icon name="reset" size={20} /> Новый раунд
-              </button>
-            ) : (
-              <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!!startProblem || busy} onClick={start}>
-                {pending === 'start' ? 'Секунду…' : (startProblem ?? `Играть · ${formatCoins(stakeValue)} B`)}
-              </button>
-            )}
-          </>
-        )}
-        <p className="hint hint--left">
-          Выбери, сколько мин спрятано на поле 5×5, и открывай клетки. Каждая чистая клетка поднимает множитель, мина — ставка сгорает. Забрать
-          выигрыш можно после любой клетки: самый дорогой брейнрот, который влезает в ставку × множитель, и сдача монетами. Больше мин — быстрее
-          растёт множитель. Ставка — только брейнроты (до {MAX_MINES_ITEMS}), выигрыш — до {formatCoins(MAX_MINES_PAYOUT)} B, множитель — до x
-          {MAX_MINES_MULT}. Брошенный раунд через 30 минут закрывается сам.
-        </p>
-      </div>
-
-      <p className="road-fair">
-        <Icon name="shield" size={14} /> Честная игра ·{' '}
-        {active ? (
-          <>
-            ключ раунда: хэш <code>{run.hash.slice(0, 12)}…</code>
-          </>
-        ) : (
-          <>
-            следующий раунд: хэш <code>{(state.data?.nextHash ?? '').slice(0, 12)}…</code>
-          </>
-        )}
-        {over && run.seed && (
-          <>
-            {' '}
-            · ключ прошлого <code>{run.seed.slice(0, 8)}…</code> {verified === true && <span className="road-fair__ok">совпадает ✓</span>}
-            {verified === false && <span className="road-fair__bad">не совпадает</span>}
-          </>
-        )}
-      </p>
-
-      {mine.length > 0 && (
-        <div className="history" aria-label="Мои раунды">
-          {mine.map((m, i) => (
-            <span key={`${m.at}-${i}`} className={cx('history__chip', m.multiplier >= 1 ? 'is-high' : 'is-low')} title={`${m.mines} мин · ${m.picks} клеток`}>
-              {m.won ? mult(m.multiplier) : '💥'}
-            </span>
-          ))}
         </div>
-      )}
 
-      <section className="panel hw-top" aria-labelledby="mn-top-title">
-        <h2 id="mn-top-title" className="panel__title">
-          Лучшие раунды
-        </h2>
-        {top.length === 0 ? (
-          <p className="hint hint--left">Пока никто не забрал выигрыш. Будь первым!</p>
+        {active ? (
+          <ol className="mf-ladder" aria-label="Множители за следующие клетки">
+            {ladder.map((k) => (
+              <li key={k} className={cx(k === opened && 'is-now', k === opened + 1 && 'is-next')}>{k === 0 ? 'x0' : mult(minesMultiplier(count, k))}</li>
+            ))}
+          </ol>
         ) : (
-          <ol className="hw-top__list">
-            {top.map((t, i) => {
-              const b = t.brainrotId ? catalog.byId.get(t.brainrotId) : null;
+          <div className="segmented mf-presets" role="group" aria-label="Готовый выбор мин">
+            {MINES_PRESETS.map((n) => (
+              <button key={n} type="button" className="segmented__opt" onClick={() => setCount(n)} disabled={busy} aria-pressed={count === n}>{n}</button>
+            ))}
+          </div>
+        )}
+
+        <div className={cx('mf-yard', active && 'is-live', fx?.kind === 'boom' && 'is-boom')}>
+          <Krash pose="peek" mood={isWon ? 'win' : lost ? 'sad' : active ? (nextRisk >= 0.4 ? 'wow' : 'idle') : 'sly'} className="mf-krash" />
+          <img className="mf-shovel" src={`${ART}/shovel.svg`} alt="" />
+          <span className="mf-fence" aria-hidden="true" />
+          <div className="mf-grid" role="grid" aria-label="Поле">
+            {TILES.map((t) => {
+              const open = !!run?.picks.includes(t);
+              const isMine = !!run?.minesAt?.includes(t);
+              const bust = run?.bust === t;
+              const shown = open || bust || (over && run.minesAt !== null);
               return (
-                <li key={`${t.at}-${i}`} className={cx('hw-top__row', i < 3 && 'is-podium')}>
-                  <span className="hw-top__rank">{MEDALS[i] ?? i + 1}</span>
-                  <span className="hw-top__who">
-                    <b>{t.name}</b>
-                    <small>
-                      {t.mines} мин · {t.picks} клеток · {mult(t.multiplier)}
-                    </small>
+                <button
+                  key={t}
+                  type="button"
+                  role="gridcell"
+                  className={cx('mf-tile', shown && 'is-up', shown && !open && !bust && 'is-after', bust && 'is-bust', pending === t && 'is-pending')}
+                  onClick={() => void pick(t)}
+                  disabled={!active || open || busy || !!problem}
+                  aria-label={open ? 'Открыто: чисто' : bust ? 'Мина взорвалась' : shown ? (isMine ? 'Мина' : 'Чисто') : `Клетка ${t + 1}`}
+                >
+                  <span className="mf-turn">
+                    <span className={`mf-sod mf-sod--${(t * 7 + 3) % 4}`} />
+                    <span className={cx('mf-soil', shown && isMine && 'is-hot')}>
+                      {shown && <img className={isMine ? 'is-mine' : undefined} src={isMine ? `${ART}/boom.svg` : decorFor(decor, t, run?.id ?? 0)} alt="" draggable={false} />}
+                    </span>
                   </span>
-                  {b && <BrainrotThumb brainrot={b} size={30} />}
-                  <span className="hw-top__value">
-                    <Coin size={13} /> {formatCoins(t.value)}
-                  </span>
-                </li>
+                  {bust && fx?.kind === 'boom' && <img key={fx.key} className="mf-blast" src={`${ART}/bang.svg`} alt="" />}
+                </button>
               );
             })}
-          </ol>
-        )}
-      </section>
+          </div>
+        </div>
 
+        <div className="mf-board" role="status">
+          {over ? (
+            <div className="gm-slip__card mf-slip" data-tone={isWon ? 'lime' : lost ? 'red' : 'stone'} key={run.id}>
+              <Krash pose="face" mood={isWon ? 'win' : 'sad'} className="gm-slip__krash" />
+              <span className="gm-slip__text">
+                <b>{isWon ? `Забрал ${mult(run.multiplier)}` : lost ? 'Бум! Это мина' : 'Раунд закрыт'}</b>
+                <small>
+                  {isWon ? (
+                    <>
+                      {prize?.name ?? 'Монеты'}
+                      {(run.payout?.coins ?? 0) > 0 && <> + <CountUp to={run.payout!.coins} format={formatCoins} /> B</>}
+                    </>
+                  ) : lost ? `Ставка ${formatCoins(run.stakeValue)} B сгорела` : 'Ставка вернулась'}
+                </small>
+              </span>
+              {prize && <img src={prize.image} alt="" />}
+              {demoRun && <DemoTag />}
+            </div>
+          ) : (
+            <dl className="mf-signs">
+              <div data-tone="lime">
+                <dt>Сейчас{active && demoRun && <DemoTag />}</dt>
+                <dd data-private="stakes">{active && opened > 0 ? `${formatCoins(nowWin)} B` : '—'}</dd>
+              </div>
+              <div data-tone="sun">
+                <dt>Дальше</dt>
+                <dd>{opened < MINES_TILES - count ? mult(nextMult) : '—'}</dd>
+              </div>
+              <div data-tone="red">
+                <dt>Шанс мины</dt>
+                <dd>{Math.round(nextRisk * 100)}%</dd>
+              </div>
+            </dl>
+          )}
+        </div>
+      </div>
+
+      <div className="mf-side">
+        {mine.length > 0 && (
+          <div className="gm-hist" aria-label="Мои раунды">
+            {mine.map((m, i) => (
+              <span key={`${m.at}-${i}`} className="gm-flag" data-tone={m.won ? (m.multiplier >= 5 ? 'sun' : 'lime') : 'red'} title={`${m.mines} мин · ${m.picks} клеток`}>{m.won ? mult(m.multiplier) : 'бум'}</span>
+            ))}
+          </div>
+        )}
+
+        <section aria-labelledby="mn-top-title">
+          <SectionHead icon="trophy" title="Лучшие раунды" />
+          {top.length === 0 ? (
+            <p className="mf-none">Пока никто не забрал выигрыш. Будь первым!</p>
+          ) : (
+            <ol className="mf-top">
+              {top.map((t, i) => {
+                const b = t.brainrotId ? catalog.byId.get(t.brainrotId) : null;
+                return (
+                  <li key={`${t.at}-${i}`}>
+                    <i data-tone={['sun', 'stone', 'orange'][i] ?? 'grape'}>{i + 1}</i>
+                    {b && <BrainrotThumb brainrot={b} size={38} />}
+                    <span>
+                      <b>{t.name}</b>
+                      <small>{t.mines} мин · {t.picks} кл. · {mult(t.multiplier)}</small>
+                    </span>
+                    <em><Coin size={14} /> {formatCoins(t.value)}</em>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+
+        <div className="mf-fair">
+          <Glyph name="shield" size={30} />
+          <p>
+            <b>Честная игра</b>
+            <span>Мины спрятаны до ставки. Хэш {active ? 'раунда' : 'следующего раунда'}: <code>{(active ? run.hash : state.data?.nextHash ?? '').slice(0, 12)}…</code></span>
+            {over && run.seed && (
+              <span>
+                Ключ прошлого: <code>{run.seed.slice(0, 8)}…</code>{' '}
+                {verified === true && <strong className="is-ok">хэш совпал</strong>}
+                {verified === false && <strong className="is-bad">хэш не совпал</strong>}
+              </span>
+            )}
+          </p>
+        </div>
+      </div>
+
+      <Dock className="mf-dock">
+        {active ? (
+          <>
+            <button type="button" className="btn btn--ghost btn--lg mf-random" disabled={busy || !!problem} onClick={pickRandom}>
+              <span>Случайная</span>
+              <small>{problem === 'limit' ? 'лимит' : `→ ${mult(nextMult)}`}</small>
+            </button>
+            <button type="button" className="btn btn--gold btn--lg gm-go mf-cash" disabled={busy || opened < 1} onClick={cashout}>
+              <span>{opened < 1 ? 'Открой клетку' : 'Забрать'}</span>
+              {opened > 0 && <small data-private="stakes">{formatCoins(nowWin)} B · {mult(minesMultiplier(count, opened))}</small>}
+            </button>
+          </>
+        ) : over ? (
+          <button type="button" className="btn btn--primary btn--lg gm-go mf-wide" onClick={reset}>Новый раунд</button>
+        ) : usable || frozen ? (
+          <>
+            {startProblem && pickedItems.length > 0 && <p className="gm-err" role="alert">{startProblem}</p>}
+            <BetSlot className="mf-slot" items={pickedItems.map((p) => p.b)} demo={pickedItems.some((p) => p.item.demo)} value={stakeValue} onClick={() => setSheet(true)} disabled={busy || frozen} />
+            {pickedItems.length || frozen ? (
+              <button type="button" className="btn btn--primary btn--lg gm-go mf-start" disabled={!!startProblem || busy} onClick={start}>{pending === 'start' ? 'Секунду…' : frozen ? 'Заморожен' : 'Начать'}</button>
+            ) : (
+              <button type="button" className="btn btn--primary btn--lg gm-go mf-start" onClick={() => setSheet(true)}>Выбрать</button>
+            )}
+          </>
+        ) : (
+          <a className="btn btn--primary btn--lg gm-go mf-wide" href="#/">Ставить нечего — к кейсам</a>
+        )}
+      </Dock>
+
+      <Sheet open={help} onClose={() => setHelp(false)} title="Как играть">
+        <ol className="mf-rules">
+          <li>Выбери, сколько мин спрятать под травой, и поставь брейнротов (до {MAX_MINES_ITEMS}).</li>
+          <li>Открывай клетки. Чистая поднимает множитель, мина сжигает ставку.</li>
+          <li>Забирай после любой клетки: получишь самый дорогой брейнрот, который влезает в ставку × множитель, и сдачу монетами.</li>
+        </ol>
+        <p className="mf-rules__more">Картинки под травой — просто украшение. Больше мин — множитель растёт быстрее. Выигрыш — до {formatCoins(MAX_MINES_PAYOUT)} B и до x{MAX_MINES_MULT}. Брошенный раунд закроется сам через 30 минут.</p>
+      </Sheet>
       <StakeSheet open={sheet} onClose={() => setSheet(false)} picked={pickedItems.map((p) => p.item.id)} max={MAX_MINES_ITEMS} onToggle={toggle} />
       {big && fx && <Confetti key={fx.key} count={70} />}
     </section>

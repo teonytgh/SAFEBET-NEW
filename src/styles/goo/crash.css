@@ -65,22 +65,6 @@
 .cr-chute .krash { width: 62%; margin: -6% auto 0; }
 @keyframes cr-chute { from { opacity: 0; transform: translate(-60%, -30%) scale(0.3) rotate(-20deg); } 14% { opacity: 1; } }
 
-/* what my bet came to: a slip hanging from the stage's rim, over the past rounds */
-.cr-slip { position: relative; z-index: 4; display: grid; justify-items: center; height: 0; pointer-events: none; }
-.cr-slip__card { position: relative; height: 62px; margin-top: -14px; display: flex; align-items: center; gap: 9px; max-width: 100%; min-height: 56px; padding: 4px 14px 8px 8px; color: var(--ink); background: var(--t); border: var(--ol) solid var(--ink); border-radius: 16px; box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -4px 0 var(--t-lo), var(--drop); animation: g-pop 0.4s var(--squish); }
-.cr-slip__krash { flex: none; width: 54px; margin: -12px 0 -2px; }
-.cr-slip__text { display: grid; gap: 2px; min-width: 0; }
-.cr-slip__text b { font: 400 17px/1.1 var(--font-display); white-space: nowrap; }
-.cr-slip__text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
-.cr-slip__card > img { flex: none; width: 48px; height: 48px; object-fit: contain; }
-
-/* past rounds: little luggage tags */
-.cr-hist { display: flex; gap: 7px; margin: 0 calc(var(--gutter) * -1); padding: 11px var(--gutter) 8px; overflow-x: auto; scrollbar-width: none; }
-.cr-hist::-webkit-scrollbar { display: none; }
-.cr-hist__empty { font-size: 13px; color: var(--text-2); }
-.cr-flag { position: relative; flex: none; padding: 5px 10px 7px 20px; font: 800 13.5px/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--t); border: 2px solid var(--ink); border-radius: 12px 7px 7px 12px; box-shadow: inset 0 -3px 0 var(--t-lo); }
-.cr-flag::before { content: ''; position: absolute; left: 7px; top: 8px; width: 7px; height: 7px; background: var(--well); border-radius: 50%; }
-.cr-flag:first-child { animation: g-pop 0.4s var(--squish); }
 .cr-prev { display: flex; align-items: center; gap: 9px; margin: 2px 0 0; font-size: 13.5px; line-height: 1.3; color: var(--text-2); }
 .cr-prev img:not(.coin) { flex: none; width: 38px; height: 38px; object-fit: contain; }
 .cr-prev b { color: #fff; }
@@ -107,10 +91,6 @@
 .cr-bets__none { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 0 12px; background: var(--panel-deep); border: var(--ol) dashed var(--grape-lo); border-radius: 18px; }
 .cr-bets__none .krash { flex: none; width: 86px; align-self: flex-end; }
 .cr-bets__none p { margin: 10px 0; font-size: 13.5px; color: var(--text-2); }
-.cr-fair { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 6px 12px; text-align: left; color: #fff; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
-.cr-fair span { flex: 1; }
-.cr-fair b { display: block; font-size: 14.5px; }
-.cr-fair small { font-size: 12.5px; color: var(--text-2); }
 
 /* dock: the stake and the auto cash-out above one giant button */
 .cr-dock .gdock__in { flex-wrap: wrap; }
@@ -132,7 +112,7 @@
 
 :root[data-layout='pc'] .cr { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr); gap: 22px; align-items: start; }
 :root[data-layout='pc'] .cr-stage { height: clamp(360px, 62vh, 560px); margin: 0; border: var(--ol) solid var(--ink); border-radius: 30px; box-shadow: var(--drop); }
-:root[data-layout='pc'] .cr-hist { margin: 0; padding-inline: 4px; }
+:root[data-layout='pc'] .gm-hist { margin: 0; padding-inline: 4px; }
 :root[data-layout='pc'] .cr-side { margin-top: 0; }
-@media (prefers-reduced-motion: reduce) { .cr-stage *, .cr-flag:first-child { animation: none !important; } }
-[data-lite] .cr-num, [data-lite] .cr-chute, [data-lite] .cr-bang, [data-lite] .cr-slip__card { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .cr-stage *, .gm-flag:first-child { animation: none !important; } }
+[data-lite] .cr-num, [data-lite] .cr-chute, [data-lite] .cr-bang, [data-lite] .gm-slip__card { animation: none !important; }

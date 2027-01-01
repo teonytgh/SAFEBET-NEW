@@ -22,6 +22,7 @@ import { cx, formatCoins, sleep } from '../lib/format';
 import { sfx, startEngine } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { toast } from '../store/toast';
+import '../styles/goo/gm.css';
 import '../styles/goo/crash.css';
 
 const mult = (v: number) => `x${v.toFixed(2)}`;
@@ -243,20 +244,20 @@ export function Crash() {
           <h1 id="crash-title" className="cr-title">Краш</h1>
           <span className="cr-round">Раунд #{view?.k ?? '…'}<small>шанс x2 ≈ 48%</small></span>
         </CrashStage>
-        <div className="cr-slip" role="status">
+        <div className="gm-slip" role="status">
           {outcome && (
-            <div className="cr-slip__card" data-tone={won ? 'lime' : 'red'} key={`${outcome.status}${outcome.cashedAt ?? outcome.crashPoint}`}>
-              <Krash pose="face" mood={won ? 'win' : 'sad'} className="cr-slip__krash" />
+            <div className="gm-slip__card" data-tone={won ? 'lime' : 'red'} key={`${outcome.status}${outcome.cashedAt ?? outcome.crashPoint}`}>
+              <Krash pose="face" mood={won ? 'win' : 'sad'} className="gm-slip__krash" />
               {won ? (
                 <>
-                  <span className="cr-slip__text">
+                  <span className="gm-slip__text">
                     <b>Забрал {mult(won.cashedAt!)}</b>
                     <small>{[wonItem?.name, won.payout?.coins ? `${formatCoins(won.payout.coins)} B` : null].filter(Boolean).join(' + ')}</small>
                   </span>
                   {wonItem && <img src={wonItem.image} alt="" />}
                 </>
               ) : (
-                <span className="cr-slip__text">
+                <span className="gm-slip__text">
                   <b>Бабах на {mult(outcome.crashPoint)}</b>
                   <small>Ставка сгорела</small>
                 </span>
@@ -266,11 +267,11 @@ export function Crash() {
           )}
         </div>
 
-        <div className="cr-hist" aria-label="Последние раунды">
+        <div className="gm-hist" aria-label="Последние раунды">
           {(view?.history ?? []).length === 0 ? (
-            <span className="cr-hist__empty">Здесь появятся множители прошлых раундов</span>
+            <span className="gm-hist__empty">Здесь появятся множители прошлых раундов</span>
           ) : (
-            view!.history.map((m, i) => <span key={`${view!.k}-${i}`} className="cr-flag" data-tone={heat(m)}>{mult(m)}</span>)
+            view!.history.map((m, i) => <span key={`${view!.k}-${i}`} className="gm-flag" data-tone={heat(m)}>{mult(m)}</span>)
           )}
         </div>
 
@@ -288,7 +289,7 @@ export function Crash() {
       <div className="cr-side">
         <BetList title="Пассажиры" bets={view?.bets ?? []} empty="В этом раунде никто не поставил — Крашик летит один" />
         {(view?.next.length ?? 0) > 0 && <BetList title="Следующий рейс" bets={view!.next} empty="" />}
-        <button type="button" className="cr-fair" onClick={() => openSheet('fair')}>
+        <button type="button" className="gm-fair" onClick={() => openSheet('fair')}>
           <Glyph name="shield" size={30} />
           <span><b>Честная игра</b><small>Точка взрыва выбрана до старта</small></span>
           <Glyph name="chevron" size={15} />
