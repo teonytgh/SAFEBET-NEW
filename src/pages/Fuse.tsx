@@ -1,63 +1,52 @@
 import { useQuery } from '@tanstack/react-query';
-import { Countdown, useReached } from '../lib/useNow';
-import { formatCountdown } from '../lib/format';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { BrainrotThumb } from '../components/BrainrotCard';
 import { Coin } from '../components/Coin';
-import { Burst, Confetti } from '../components/Fx';
-import { Icon } from '../components/Icon';
+import { DemoTag } from '../components/DemoTag';
 import { EventBanner, useEvents } from '../components/Events';
-import { InventoryGrid, type InventoryItem } from '../components/InventoryGrid';
+import { Burst, Confetti } from '../components/Fx';
+import { Glyph } from '../components/Glyph';
+import { Dock } from '../components/goo/Dock';
+import { FuseMachine, JarArt, LeverArt, ReactorGlass } from '../components/goo/FuseArt';
+import { FairLine, FameBoard, GameHead, RunChips, reduced } from '../components/goo/G2Bits';
+import { Krash, type KrashMood } from '../components/goo/Krash';
+import type { InventoryItem } from '../components/InventoryGrid';
 import { Sheet } from '../components/Sheet';
+import { StakeSheet } from '../components/StakeSheet';
 import { FastToggle } from '../components/Toggle';
 import { api, errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, useMe, type Me } from '../api/queries';
 import { MAX_FUSE_ITEMS, MIN_FUSE_ITEMS, fuseMessage, fuseOutcome, fuseTable, pickFuse, type FuseResult, type FuseState } from '../../shared/fuse';
 import { round2 } from '../../shared/money';
 import type { Brainrot } from '../../shared/types';
-import layout from '../lib/fuse-layout.json';
-import { useNow } from '../lib/useNow';
-import { cx, formatCoins } from '../lib/format';
+import { Countdown, useNow, useReached } from '../lib/useNow';
+import { cx, formatCoins, formatCountdown, plural } from '../lib/format';
 import { sha256Hex, sleep } from '../lib/halloween';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { tierOf } from '../lib/tier';
 import { toast } from '../store/toast';
 import { MIXED_DEMO, mixesDemo } from '../lib/demo';
+import '../styles/goo/fuse.css';
 
 const STATE_KEY = ['fuse'] as const;
-const pt = (p: number[]) => ({ x: `${p[0]}%`, y: `${p[1]}%` });
-const poly = (points: number[][]) => `polygon(${points.map((p) => `${p[0]}% ${p[1]}%`).join(', ')})`;
-const MOUTH_CLIP = poly(layout.mouth);
-/** The tongue shows inside the mouth and anywhere in front of (below) the lower lip, never over the walls. */
-const [MTL, MTR, MBR, MBL] = layout.mouth as [number[], number[], number[], number[]];
-const TONGUE_CLIP = poly([MTL, MTR, MBR, [100, MBR[1]!], [100, 100], [0, 100], [0, MBL[1]!], MBL]);
-/** Each eye window: its outline (for the clip) and its box (where the lid wipes down to blink). */
-const EYES = layout.eyePolys.map((points, i) => {
-  const xs = points.map((p) => p[0]!);
-  const ys = points.map((p) => p[1]!);
-  const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
-  return {
-    clip: poly(points),
-    // Pupils dilate and roll around their own window, not the middle of the picture.
-    center: { '--ex': `${layout.eyes[i]![0]}%`, '--ey': `${layout.eyes[i]![1]}%` } as CSSProperties,
-    lid: { left: `${x0}%`, top: `${y0}%`, width: `${Math.max(...xs) - x0}%`, height: `${Math.max(...ys) - y0}%` } as CSSProperties,
-  };
-});
-/** How far the door slides up to open the mouth fully, in % of the picture. */
-const DOOR_LIFT = Math.max(...layout.mouth.map((p) => p[1]!)) - Math.min(...layout.mouth.map((p) => p[1]!));
+const openDay = (at: number) => new Date(at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
 
 type Phase = 'idle' | 'open' | 'grab' | 'feed' | 'gulp' | 'chew' | 'spit' | 'done';
 
 const STATUS: Partial<Record<Phase, string>> = {
-  open: 'Дом раскрывает пасть…',
-  grab: 'Язык тянется к набору…',
-  feed: 'Глотает…',
+  open: 'Крашик открывает рот…',
+  grab: 'Трубы гудят…',
+  feed: 'Набор летит по трубам…',
   gulp: 'Ам!',
   chew: 'Переваривает набор…',
   spit: 'Тьфу! Дроп!',
 };
+const MOOD: Record<Exclude<Phase, 'idle' | 'done'>, KrashMood> = { open: 'wow', grab: 'wow', feed: 'wow', gulp: 'win', chew: 'sleep', spit: 'wow' };
 
+/**
+ * Winter Fuse (rules in shared/fuse.ts): 3–4 brainrots in, one random out. «Goo Park» (2027-01): Крашик's fusion lab — the jars are
+ * the stake, the lever starts it, Крашик in the reactor eats the set and the hatch gives the prize.
+ */
 export function Fuse() {
   const me = useMe();
   const catalog = useCatalog();
@@ -71,11 +60,11 @@ export function Fuse() {
   const [pending, setPending] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [feeding, setFeeding] = useState<{ key: number; images: string[] } | null>(null);
-  const [tongue, setTongue] = useState(false);
   const [poked, setPoked] = useState(false);
   const lastPoke = useRef(0);
   const [drop, setDrop] = useState<{ result: FuseResult; key: number; from: Brainrot[] } | null>(null);
   const [sheet, setSheet] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [selling, setSelling] = useState(false);
   const [pace, setPace] = useState(1);
   const [verified, setVerified] = useState<boolean | null>(null);
@@ -138,7 +127,7 @@ export function Fuse() {
     }
     if (pickedItems.length >= MAX_FUSE_ITEMS) {
       sfx.error();
-      toast(`В фьюз — до ${MAX_FUSE_ITEMS} брейнротов. Нажми на слот, чтобы убрать`);
+      toast(`В фьюз — до ${MAX_FUSE_ITEMS} брейнротов. Нажми на банку, чтобы убрать`);
       return;
     }
     sfx.tap();
@@ -193,7 +182,7 @@ export function Fuse() {
     }
     const res = r.result;
     unapplied.current = r.me;
-    // The set stays on the slime pad (now as the plate being eaten) while the stake slots empty.
+    // The set stays in the jars (now as what is being eaten) while the stake empties.
     setFeeding({ key: Date.now(), images: from.map((b) => b.image) });
     setPending(false);
     setPicked([]);
@@ -201,26 +190,24 @@ export function Fuse() {
     setDrop(null);
     queryClient.setQueryData<FuseState>(STATE_KEY, (old) => (old ? { ...old, nextHash: res.nextHash } : old));
     const top = scene.current?.getBoundingClientRect().top ?? 0;
-    if (top < 56 || top > window.innerHeight * 0.4) window.scrollBy({ top: top - 72, behavior: 'smooth' });
+    if (top < 56 || top > window.innerHeight * 0.4) window.scrollBy({ top: top - 72, behavior: reduced() ? 'auto' : 'smooth' });
 
     const pace = fast ? 0.45 : 1;
     setPace(pace);
     haptic('tap');
-    // The jaw opens, the eyes lock on the set…
+    // Крашик opens his mouth…
     setPhase('open');
     sfx.creak();
     await sleep(460 * pace);
-    // …the tongue shoots out under it…
+    // …the pipes start to hum…
     setPhase('grab');
-    setTongue(true);
     sfx.slurp();
     await sleep(440 * pace);
-    // …and drags it in.
+    // …and the set flies down to him.
     setPhase('feed');
-    setTongue(false);
     for (let k = 0; k < from.length; k++) setTimeout(() => sfx.absorb(), (180 + k * 90) * pace);
     await sleep((480 + from.length * 90) * pace);
-    // Gulp: the jaw slams and the whole house swallows.
+    // Gulp!
     setPhase('gulp');
     setFeeding(null);
     sfx.gulp();
@@ -230,16 +217,14 @@ export function Fuse() {
     sfx.knock();
     setTimeout(() => sfx.ghost(), 260 * pace);
     await sleep(1300 * pace);
-    // Spit: the tongue throws the drop out onto the pad.
+    // Spit: the hatch throws the drop out.
     setPhase('spit');
-    setTongue(true);
     sfx.slurp();
     sfx.flash();
     const won = catalog.byId.get(res.brainrotId);
     const rare = !!won && ['legendary', 'secret'].includes(tierOf(won.price));
     setDrop({ result: res, key: Date.now(), from });
     await sleep(380 * pace);
-    setTongue(false);
     if (res.value >= res.stakeValue) {
       if (res.multiplier >= 1.5 || rare) sfx.bigWin();
       else sfx.win();
@@ -259,7 +244,7 @@ export function Fuse() {
     if (res.value > res.stakeValue) void queryClient.invalidateQueries({ queryKey: STATE_KEY });
   }
 
-  /** Poke the house while it rests: it growls, its eyes flare and it shudders. */
+  /** Poke Крашик while he rests: he growls and shudders. */
   function poke() {
     if (busy || Date.now() - lastPoke.current < 900) return;
     lastPoke.current = Date.now();
@@ -297,276 +282,230 @@ export function Fuse() {
   const profit = !!r && r.value >= r.stakeValue;
   const mine = state.data?.mine ?? [];
   const top = state.data?.top ?? [];
-  const slots = Array.from({ length: MAX_FUSE_ITEMS }, (_, k) => pickedItems[k] ?? null);
-  // What sits on the slime pad: the set being eaten, or the one being picked (the house stares at it hungrily).
-  const plate = feeding?.images ?? (phase === 'idle' || (phase === 'done' && !drop) ? pickedItems.map((p) => p.b.image) : []);
+  const nothing = free.length < MIN_FUSE_ITEMS;
+  const closed = soon > 0 && !me.user.isAdmin;
+  // What stands in the jars: the set being eaten, or the one being picked.
+  const jars = Array.from({ length: MAX_FUSE_ITEMS }, (_, k) => pickedItems[k] ?? null);
+  const eaten = feeding?.images ?? [];
+  const count = feeding ? eaten.length : pickedItems.length;
+  const mood: KrashMood =
+    phase === 'done' ? (profit ? 'win' : 'sad') : phase !== 'idle' ? MOOD[phase] : poked ? 'wow' : closed ? 'sleep' : !pickedItems.length ? 'idle' : problem ? 'sly' : 'win';
+  const status =
+    STATUS[phase] ??
+    (phase === 'done' && prize ? `${prize.name} · ${formatCoins(r!.value)} B` : closed ? 'Крашик копит аппетит' : !pickedItems.length ? 'Крашик голодный' : problem && !frozen && table ? 'Мало! Ещё хочет' : problem ? 'Такое не съест' : 'Дёргай рычаг!');
+  const openPick = () => {
+    if (busy) return;
+    sfx.tap();
+    setPicking(true);
+  };
 
   return (
-    <section className={cx('game fuse', fuseEvent && 'is-event')} aria-labelledby="fuse-title">
-      <EventBanner id="fuse" />
-      <div className="pk-head">
-        <div className="fuse-title">
-          <span className="fuse-title__new">Новый режим</span>
-          <h1 id="fuse-title" className="page-title">
-            Winter Fuse
-          </h1>
-        </div>
-        <FastToggle on={fast} onChange={setFast} disabled={busy} />
-      </div>
-      <p className="fuse-lead">Положи 3–4 брейнрота — машина переплавит их в одного случайного. Чем дороже набор, тем дороже может выпасть.</p>
-      {/* Closed until 1 December (2026-11-17, the owner): the machine stands there, a timer says when it opens. */}
-      {soon > 0 && (
-        <div className="fuse-soon" role="status">
-          <span className="fuse-soon__kicker">Coming in</span>
-          <b className="fuse-soon__timer">
-            <Countdown to={soon} format={(ms) => { const d = Math.floor(ms / 86400000); return (d > 0 ? d + 'д ' : '') + formatCountdown(ms % 86400000); }} />
-          </b>
-          <span className="fuse-soon__note">Winter Fuse откроется 1 декабря{me.user.isAdmin ? ' · админам открыто для теста' : ''}</span>
-        </div>
-      )}
-
-      <div
-        className={cx(
-          'pk-scene',
-          'fuse-scene',
-          `is-${phase}`,
-          profit && phase !== 'idle' && 'is-profit',
-          (phase === 'idle' || phase === 'done') && pickedItems.length > 0 && 'is-hungry',
-          poked && 'is-poked',
-        )}
-        style={{ '--pace': pace } as CSSProperties}
-        ref={scene}
+    <section className={cx('g2-game fus', fuseEvent && 'is-event')} aria-labelledby="fuse-title">
+      <GameHead
+        id="fuse-title"
+        title="Winter Fuse"
+        how="Как фьюзить"
+        steps={[
+          { icon: 'bag', title: 'Заполни банки', text: 'Любые 3–4 брейнрота из инвентаря. Их суммарная цена и есть ставка.' },
+          { icon: 'fuse', title: 'Дёрни рычаг', text: 'Крашик съест набор и выплюнет одного случайного брейнрота — от дешёвого до двух ставок.' },
+          { icon: 'bonus', title: 'Забери или продай', text: 'Дроп сразу в инвентаре: оставь, продай или зафьюзь снова.' },
+        ]}
+        note={
+          <>
+            Чаще выпадает брейнрот <b>дешевле набора</b>, иногда — дороже, но не больше x2. Разброс «Может выпасть» считается по настоящему каталогу: чего там нет, то и не выпадет.
+          </>
+        }
       >
-        <div
-          className="fuse-house"
-          onPointerDown={poke}
-          style={
-            {
-              '--mx': pt(layout.mouthCenter).x,
-              '--my': pt(layout.mouthCenter).y,
-              '--px': pt(layout.pad).x,
-              '--py': pt(layout.pad).y,
-              '--cx': pt(layout.chimney).x,
-              '--cy': pt(layout.chimney).y,
-              '--rx': pt(layout.tongueRoot).x,
-              '--ry': pt(layout.tongueRoot).y,
-              '--tx': `${layout.tongueRoot[0]! - layout.tongueTip[0]!}%`,
-              '--ty': `${layout.tongueRoot[1]! - layout.tongueTip[1]!}%`,
-              '--tx2': pt(layout.tongueTip).x,
-              '--ty2': pt(layout.tongueTip).y,
-              '--lift': `${-DOOR_LIFT}%`,
-            } as CSSProperties
-          }
-        >
-          {/* 2026-11-17 (the owner: «новогодний FUSE через блендер, смотрит прямо, не живой»): our own Christmas machine
-              (scripts/blender/xmas_fuse.py); the old living house stays for the older looks. */}
-          <img className="fuse-machine" src="/fuse/xmas/machine.webp" alt="Новогодняя машина FUSE" />
-          <div className="fuse-sway">
-            <div className="fuse-rig">
-              <img className="fuse-house__body" src="/fuse/house.webp" alt="Живой дом-фьюз: глаза-окна, пасть-ворота и длинный язык" />
-              <span className="fuse-house__lava" aria-hidden="true" />
-              <span className="fuse-house__door" style={{ clipPath: MOUTH_CLIP }} aria-hidden="true">
-                <img src="/fuse/door.webp" alt="" />
-              </span>
-              <img className="fuse-house__mouth" src="/fuse/mouth.webp" alt="" aria-hidden="true" />
-              <span className={cx('fuse-tongue', tongue && 'is-out')} style={{ clipPath: TONGUE_CLIP }} aria-hidden="true">
-                <img src="/fuse/tongue.webp" alt="" />
-              </span>
-              {EYES.map((eye, i) => (
-                <span key={i} className={`fuse-eye fuse-eye--${i}`} style={{ clipPath: eye.clip, ...eye.center }} aria-hidden="true">
-                  <img className="fuse-eye__glow" src="/fuse/eyes.webp" alt="" />
-                  <img className="fuse-eye__pupil" src="/fuse/pupils.webp" alt="" />
-                  <span className="fuse-eye__lid" style={eye.lid} />
-                </span>
-              ))}
-              <span className="fuse-smoke" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-            </div>
+        <FastToggle on={fast} onChange={setFast} disabled={busy} />
+      </GameHead>
+
+      <div className="fus-main">
+        <EventBanner id="fuse" />
+        <div className={cx('fus-scene', `is-${phase}`, profit && phase !== 'idle' && 'is-profit', poked && 'is-poked', closed && 'is-closed', !closed && !problem && !busy && 'is-ready')} style={{ '--pace': pace, '--n': count } as CSSProperties} ref={scene}>
+          <FuseMachine />
+          <span className="fus-needle" aria-hidden="true" />
+          <div className="fus-jars">
+            {jars.map((p, k) => (
+              <button
+                key={k}
+                type="button"
+                className={cx('fus-jar', p && !feeding && 'is-full')}
+                onClick={() => (p ? toggle(p.item) : openPick())}
+                disabled={busy || closed || frozen}
+                aria-label={p ? `Убрать ${p.b.name}` : `Банка ${k + 1}: положить брейнрота`}
+              >
+                <JarArt />
+                {p && !feeding ? (
+                  <span key={p.item.id} className="fus-jar__in" data-private="stakes">
+                    <img src={p.b.image} alt="" decoding="async" draggable={false} />
+                    <small>{formatCoins(p.b.price)}</small>
+                    {p.item.demo && <DemoTag corner />}
+                  </span>
+                ) : busy ? null : (
+                  <span className="fus-jar__plus">{k < MIN_FUSE_ITEMS ? <Glyph name="plus" size={24} /> : <small>можно и 4</small>}</span>
+                )}
+              </button>
+            ))}
           </div>
-          {plate.length > 0 && (
-            <span key={feeding?.key ?? 'picked'} className={cx('fuse-plate', phase === 'feed' && 'is-pulled', !feeding && 'is-wobble')} aria-hidden="true">
-              {plate.map((src, i) => (
-                <img key={`${i}-${src}`} src={src} alt="" style={{ '--i': i, '--n': plate.length } as CSSProperties} />
-              ))}
+          {eaten.map((src, i) => (
+            <img key={`${feeding!.key}-${i}`} className={cx('fus-fly', (phase === 'feed' || phase === 'gulp') && 'is-going')} src={src} alt="" style={{ '--i': i, '--dx': 1.5 - i } as CSSProperties} />
+          ))}
+
+          <button type="button" className="fus-core" onPointerDown={poke} aria-label="Потыкать Крашика" disabled={busy}>
+            <span className="fus-core__krash">
+              <Krash pose="face" mood={mood} />
+            </span>
+            <ReactorGlass />
+          </button>
+          <span className="fus-steam" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="fus-door" aria-hidden="true">
+            <i />
+          </span>
+          <button type="button" className="fus-lever" onClick={() => void go()} disabled={!!problem || busy || closed} aria-label="Дёрнуть рычаг — зафьюзить">
+            <LeverArt />
+          </button>
+          {drop && prize && (phase === 'spit' || phase === 'done') && (
+            <span key={drop.key} className={cx('fus-drop', `tier-${tierOf(prize.price)}`)} aria-hidden="true">
+              <img src={prize.image} alt="" />
+              <Burst count={profit ? 24 : 10} spread={profit ? 1.1 : 0.7} />
             </span>
           )}
-          {drop && prize && (phase === 'spit' || phase === 'done') && (
-            <span key={drop.key} className={cx('fuse-drop', profit && 'is-profit')} aria-hidden="true">
-              <span className="fuse-drop__rays" />
-              <img src={prize.image} alt="" />
-              <Burst count={profit ? 30 : 14} spread={profit ? 1.2 : 0.8} />
-            </span>
+          <p className="fus-status" role="status">
+            <span key={status}>{status}</span>
+          </p>
+          {/* Closed until the day the setting names: a sign hangs on the reactor, the timer says when it opens. */}
+          {soon > 0 && (
+            <div className="fus-soon" role="status">
+              <small>Откроется через</small>
+              <b>
+                <Countdown
+                  to={soon}
+                  format={(ms) => {
+                    const d = Math.floor(ms / 86400000);
+                    return (d > 0 ? d + 'д ' : '') + formatCountdown(ms % 86400000);
+                  }}
+                />
+              </b>
+              <small>
+                {openDay(soon)}
+                {me.user.isAdmin ? ' · админам уже можно' : ''}
+              </small>
+            </div>
           )}
         </div>
-        <p className="fuse-status" role="status">
-          <span key={phase}>{STATUS[phase] ?? (phase === 'done' && prize ? `${prize.name} · ${formatCoins(r!.value)} B` : 'Winter Fuse ждёт набор')}</span>
-        </p>
-        <span className="pk-fog pk-fog--front" />
       </div>
 
-      <div className="panel fuse-stake">
-        <div className="fuse-stake__head">
-          <span>Ставка</span>
-          <b className={cx(pickedItems.length >= MIN_FUSE_ITEMS && 'is-ready')}>
-            {pickedItems.length}/{MAX_FUSE_ITEMS}
-          </b>
-        </div>
-        <div className="fuse-slots">
-          {slots.map((p, k) =>
-            p ? (
-              <button key={p.item.id} type="button" className={cx('fuse-slot', 'is-filled', `tier-${tierOf(p.b.price)}`)} onClick={() => toggle(p.item)} disabled={busy} aria-label={`Убрать ${p.b.name}`}>
-                <BrainrotThumb brainrot={p.b} size={46} />
-                <small>{formatCoins(p.b.price)}</small>
-              </button>
-            ) : (
-              <span key={`empty-${k}`} className="fuse-slot">
-                {k + 1}
-              </span>
-            ),
-          )}
-        </div>
-        <p className="hint">{pickedItems.length ? 'Нажми на слот, чтобы убрать.' : 'Выбери набор ниже или нажми «Автоподбор».'}</p>
-        <div className="fuse-tools">
-          <button type="button" className="btn btn--ghost fuse-auto" onClick={() => autoPick()} disabled={busy}>
-            <Icon name="bolt" size={18} /> Автоподбор
-          </button>
-          <button type="button" className="btn btn--ghost fuse-clear" onClick={clear} disabled={busy || !pickedItems.length} aria-label="Очистить набор">
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-        <dl className="fuse-sum">
-          <div>
-            <dt>Сумма набора</dt>
-            <dd>
-              {formatCoins(stakeValue)} <Coin size={14} />
-            </dd>
+      <div className="g2-side">
+        <div className="fus-sum">
+          <dl data-private="stakes">
+            <div>
+              <dt>Сумма набора</dt>
+              <dd>
+                <Coin size={17} /> {formatCoins(stakeValue)}
+              </dd>
+            </div>
+            <div className="is-range">
+              <dt>Может выпасть</dt>
+              <dd>{table ? `${formatCoins(table.min)} – ${formatCoins(table.max)}` : '—'}</dd>
+            </div>
+          </dl>
+          <div className="fus-sum__tools">
+            <button type="button" className="btn btn--sm" data-tone="sky" onClick={() => autoPick()} disabled={busy || closed || frozen || nothing || pickedItems.length >= MAX_FUSE_ITEMS}>
+              <Glyph name="bolt" size={20} /> Автоподбор
+            </button>
+            <button type="button" className="btn btn--sm" onClick={clear} disabled={busy || !pickedItems.length}>
+              Очистить
+            </button>
           </div>
-          <div>
-            <dt>Может выпасть</dt>
-            <dd className="is-green">
-              {table ? (
-                <>
-                  {formatCoins(table.min)} – {formatCoins(table.max)} <Coin size={14} />
-                </>
-              ) : (
-                '—'
-              )}
-            </dd>
-          </div>
-        </dl>
-        <button type="button" className="btn btn--primary btn--lg btn--block fuse-go" disabled={!!problem || busy || (soon > 0 && !me.user.isAdmin)} onClick={go}>
-          {pending ? 'Секунду…' : busy ? 'Фьюзим…' : problem ?? (
+        </div>
+        <RunChips label="Мои фьюзы" runs={mine.map((m, i) => ({ key: `${m.at}-${i}`, up: m.value >= m.stakeValue, text: `x${fuseOutcome(m.stakeValue, m.value).multiplier.toFixed(2)}` }))} />
+        <FairLine>
+          {r && phase === 'done' ? (
             <>
-              <Icon name="fuse" size={20} /> Зафьюзить
+              Ключ фьюза <code>{r.seed.slice(0, 10)}…</code> {verified === true && <span className="is-ok">совпал с хэшем</span>}
+              {verified === false && <span className="is-bad">не совпадает</span>}
+            </>
+          ) : (
+            <>
+              Следующий фьюз уже решён, хэш <code>{(state.data?.nextHash ?? '').slice(0, 10)}…</code>
             </>
           )}
-        </button>
+        </FairLine>
+        <FameBoard
+          id="fuse-top-title"
+          title="Лучшие фьюзы"
+          empty="Пока пусто. Первый удачный фьюз займёт эту доску."
+          rows={top.map((t, i) => ({ key: `${t.at}-${i}`, name: t.name, sub: `набор ${formatCoins(t.stakeValue)} · x${t.multiplier.toFixed(2)}`, value: t.value, b: catalog.byId.get(t.brainrotId) }))}
+        />
       </div>
 
-      <h2 className="section-title">Твои брейнроты</h2>
-      <InventoryGrid items={free} selected={pickedItems.map((p) => p.item.id)} disabled={busy} onPick={toggle} sortable />
-
-      <ol className="fuse-steps">
-        <li>
-          <b>1</b>
-          <span>
-            <strong>Выбери набор</strong> Любые 3–4 брейнрота из инвентаря. Их суммарная цена и есть ставка.
-          </span>
-        </li>
-        <li>
-          <b>2</b>
-          <span>
-            <strong>Зафьюзь</strong> Дом проглотит набор и выплюнет одного случайного брейнрота — от дешёвого до двух ставок.
-          </span>
-        </li>
-        <li>
-          <b>3</b>
-          <span>
-            <strong>Забери или продай</strong> Дроп сразу в инвентаре: оставь, продай или зафьюзь снова.
-          </span>
-        </li>
-      </ol>
-
-      <p className="pk-fair hw-fair">
-        <Icon name="shield" size={14} /> Честная игра · следующий фьюз: хэш <code>{(state.data?.nextHash ?? '').slice(0, 12)}…</code>
-        {r && phase === 'done' && (
-          <>
-            {' '}
-            · ключ прошлого <code>{r.seed.slice(0, 8)}…</code> {verified === true && <span className="pk-fair__ok">совпадает ✓</span>}
-            {verified === false && <span className="pk-fair__bad">не совпадает</span>}
-          </>
+      <Dock>
+        {frozen ? (
+          <button type="button" className="btn btn--lg" disabled>
+            {problem}
+          </button>
+        ) : closed ? (
+          <button type="button" className="btn btn--lg" disabled>
+            <Glyph name="clock" size={26} /> Откроется {openDay(soon)}
+          </button>
+        ) : nothing && !busy ? (
+          <a className="btn btn--primary btn--lg" href="#/">
+            <Glyph name="cases" size={28} /> Нужно {MIN_FUSE_ITEMS} брейнрота — открыть кейс
+          </a>
+        ) : !busy && pickedItems.length < MIN_FUSE_ITEMS ? (
+          <button type="button" className="btn btn--primary btn--lg" onClick={openPick}>
+            <Glyph name="plus" size={24} />{' '}
+            {pickedItems.length
+              ? `Добавить ещё ${MIN_FUSE_ITEMS - pickedItems.length} ${plural(MIN_FUSE_ITEMS - pickedItems.length, 'брейнрота', 'брейнротов', 'брейнротов')}`
+              : 'Выбрать набор'}
+          </button>
+        ) : (
+          <button type="button" className="btn btn--primary btn--lg" disabled={!!problem || busy} onClick={() => void go()}>
+            {pending ? 'Секунду…' : busy ? 'Фьюзим…' : problem ? problem : (
+              <>
+                <Glyph name="fuse" size={28} /> Зафьюзить
+              </>
+            )}
+          </button>
         )}
-      </p>
+      </Dock>
 
-      {mine.length > 0 && (
-        <div className="history" aria-label="Мои фьюзы">
-          {mine.map((m, i) => (
-            <span key={`${m.at}-${i}`} className={cx('history__chip', m.value >= m.stakeValue ? 'is-high' : 'is-low')}>
-              x{fuseOutcome(m.stakeValue, m.value).multiplier.toFixed(2)}
-            </span>
-          ))}
-        </div>
-      )}
+      <StakeSheet open={picking} onClose={() => setPicking(false)} picked={pickedItems.map((p) => p.item.id)} max={MAX_FUSE_ITEMS} onToggle={toggle} />
 
-      {top.length > 0 && (
-        <section className="panel hw-top" aria-labelledby="fuse-top-title">
-          <h2 id="fuse-top-title" className="panel__title">
-            Лучшие фьюзы
-          </h2>
-          <ol className="hw-top__list">
-            {top.map((t, i) => {
-              const b = catalog.byId.get(t.brainrotId);
-              return (
-                <li key={`${t.at}-${i}`} className={cx('hw-top__row', i < 3 && 'is-podium')}>
-                  <span className="hw-top__rank">{i + 1}</span>
-                  <span className="hw-top__who">
-                    <b>{t.name}</b>
-                    <small>
-                      {formatCoins(t.stakeValue)} B → x{t.multiplier.toFixed(2)}
-                    </small>
-                  </span>
-                  {b && <BrainrotThumb brainrot={b} size={30} />}
-                  <span className="hw-top__value">
-                    <Coin size={13} /> {formatCoins(t.value)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
-
-      <Sheet open={sheet && !!r && !!prize} onClose={() => setSheet(false)} title="Твой дроп" className="fuse-result">
+      <Sheet open={sheet && !!r && !!prize} onClose={() => setSheet(false)} title={profit ? 'Окуп!' : 'Дешевле набора'}>
         {r && prize && outcome && (
-          <div className={cx('fuse-card', `tier-${tierOf(prize.price)}`, profit && 'is-profit')}>
-            <span className="fuse-card__rays" aria-hidden="true" />
-            <img className="fuse-card__img" src={prize.image} alt="" />
-            <p className="fuse-card__name">{prize.name}</p>
-            <p className="fuse-card__price">
-              {formatCoins(r.value)} <Coin size={22} />
-            </p>
-            <p className="fuse-card__chips">
-              <span className={cx('chip chip--sm', 'fuse-card__x', profit ? 'is-up' : 'is-down')}>x{outcome.multiplier.toFixed(2)}</span>
-              <span className="chip chip--sm">
-                {outcome.percent >= 0 ? '+' : '−'}
-                {Math.abs(Math.round(outcome.percent))}% к ставке
+          <div className={cx('fus-card', `tier-${tierOf(prize.price)}`, profit && 'is-profit')}>
+            <div className="fus-card__art">
+              <span className="g-rays" aria-hidden="true" />
+              <img src={prize.image} alt="" />
+              <span className="fus-card__krash" aria-hidden="true">
+                <Krash pose="face" mood={profit ? 'win' : 'sad'} />
               </span>
-              <span className="chip chip--sm">Ставка {formatCoins(r.stakeValue)} B</span>
+              <b className="fus-card__x">x{outcome.multiplier.toFixed(2)}</b>
+            </div>
+            <h3>{prize.name}</h3>
+            <p className="fus-card__price">
+              <Coin size={24} /> {formatCoins(r.value)}
             </p>
-            <div className="fuse-card__actions">
-              <button type="button" className="btn btn--primary" onClick={() => setSheet(false)}>
+            <p className="fus-card__vs">
+              Набор стоил {formatCoins(r.stakeValue)} · {outcome.percent >= 0 ? '+' : '−'}
+              {Math.abs(Math.round(outcome.percent))}%
+            </p>
+            <div className="fus-card__actions">
+              <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => setSheet(false)}>
                 Забрать
               </button>
-              <button type="button" className="btn btn--ghost" onClick={() => void sell()} disabled={selling}>
-                Продать за {formatCoins(r.value)} B
+              <button type="button" className="btn btn--gold" onClick={() => void sell()} disabled={selling}>
+                Продать за {formatCoins(r.value)}
+              </button>
+              <button type="button" className="btn" onClick={again}>
+                Похожий набор
               </button>
             </div>
-            <button type="button" className="btn btn--ghost btn--block" onClick={again}>
-              Повторить похожий набор
-            </button>
           </div>
         )}
       </Sheet>

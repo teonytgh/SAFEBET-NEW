@@ -1,0 +1,99 @@
+/* Winter Fuse: Крашик's fusion lab. All positions are % of the machine's 360 × 392 box. */
+.fus-main { display: grid; gap: 12px; min-width: 0; }
+.fus-scene { --u: calc(min(100vw - 28px, 440px) / 360); position: relative; justify-self: center; width: calc(360 * var(--u)); height: calc(392 * var(--u)); }
+.fus-machine { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fus-needle { position: absolute; left: calc(40 * var(--u)); top: calc(232 * var(--u)); width: calc(4 * var(--u)); height: calc(20 * var(--u)); background: var(--ink); border-radius: 3px; transform-origin: 50% 90%; transform: rotate(calc(-72deg + var(--n) * 36deg)); transition: transform 0.45s var(--squish); }
+
+.fus-jars { position: absolute; z-index: 2; left: calc(3 * var(--u)); right: calc(3 * var(--u)); top: 0; display: flex; justify-content: space-between; }
+.fus-jar { position: relative; width: calc(84 * var(--u)); height: calc(100 * var(--u)); padding: 0; background: none; border: 0; cursor: pointer; transition: transform 0.18s var(--squish); -webkit-tap-highlight-color: transparent; }
+.fus-jar:active:not(:disabled) { transform: translateY(4px); transition-duration: 0s; }
+.fus-jar:disabled { cursor: default; }
+.fus-jar__art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fus-jar__plus { position: absolute; left: 0; right: 0; top: 22%; bottom: 14%; display: grid; place-items: center; }
+.fus-jar__plus small { max-width: 50px; margin-left: 12px; font: 800 12.5px/1.1 var(--font-body); text-align: center; color: var(--text-2); }
+.fus-jar__in { position: absolute; left: 0; right: 0; top: 19%; bottom: 0; display: grid; justify-items: center; align-content: start; animation: fus-in 0.34s var(--squish) backwards; }
+@keyframes fus-in { from { transform: translateY(-34px) scale(0.7); opacity: 0; } }
+.fus-jar__in img:not(.coin) { width: calc(60 * var(--u)); height: calc(54 * var(--u)); object-fit: contain; }
+.fus-jar__in small { position: relative; margin-top: -2px; padding: 3px 7px; font: 800 12.5px/1 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; color: #fff; background: var(--ink); border-radius: 8px; }
+.fus-jar__in .demo-tag { position: absolute; right: 4px; top: 0; }
+
+/* the eaten set: each falls through its jar, along the pipe and into the reactor */
+.fus-fly { position: absolute; z-index: 1; left: calc((45 + var(--i) * 90 - 28) * var(--u)); top: calc(24 * var(--u)); width: calc(56 * var(--u)); height: calc(54 * var(--u)); object-fit: contain; }
+.fus-fly.is-going { animation: fus-fly calc(0.46s * var(--pace)) cubic-bezier(0.5, 0, 0.7, 0.4) calc(var(--i) * 90ms * var(--pace)) both; }
+@keyframes fus-fly { 45% { transform: translate(0, calc(74 * var(--u))) scale(0.5); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(calc(var(--dx) * 90 * var(--u)), calc(172 * var(--u))) scale(0.34); opacity: 0; } }
+
+.fus-core { position: absolute; left: calc(114 * var(--u)); top: calc(154 * var(--u)); width: calc(132 * var(--u)); height: calc(132 * var(--u)); padding: 0; overflow: hidden; background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.fus-core__krash { position: absolute; left: 10%; top: 15%; width: 80%; }
+.fus-core__krash .krash { width: 100%; display: block; }
+.fus-glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.is-poked .fus-core__krash { animation: fus-shake 0.5s var(--ease-out); }
+.is-open .fus-core__krash, .is-grab .fus-core__krash { transform: scale(1.12) translateY(-3%); transition: transform 0.3s var(--squish); }
+.is-feed .fus-core__krash { transform: scale(1.14); }
+.is-gulp .fus-core__krash { animation: fus-gulp calc(0.6s * var(--pace)) var(--ease-out); }
+.is-chew .fus-core__krash { animation: fus-chew calc(1.25s * var(--pace)) linear; }
+.is-chew .fus-machine, .is-chew .fus-jars { animation: fus-rattle calc(1.25s * var(--pace)) linear; }
+.is-spit .fus-core__krash { animation: fus-gulp calc(0.5s * var(--pace)) var(--ease-out) reverse; }
+@keyframes fus-shake { 20% { transform: translateX(-6px) rotate(-5deg); } 45% { transform: translateX(6px) rotate(5deg); } 70% { transform: translateX(-3px); } }
+@keyframes fus-gulp { 25% { transform: scale(1.25, 0.8); } 60% { transform: scale(0.88, 1.15); } }
+@keyframes fus-chew { 12%, 37%, 62%, 87% { transform: scale(1.16, 0.86) translateY(5%); } 25%, 50%, 75% { transform: scale(0.94, 1.08); } }
+@keyframes fus-rattle { 10%, 30%, 50%, 70%, 90% { transform: translateX(-1.5px) rotate(-0.25deg); } 20%, 40%, 60%, 80% { transform: translateX(1.5px) rotate(0.25deg); } }
+
+.fus-steam { position: absolute; left: calc(180 * var(--u)); top: calc(118 * var(--u)); }
+.fus-steam i { position: absolute; left: -15px; width: 30px; height: 30px; background: #fff; border: var(--ol) solid var(--ink); border-radius: 50%; opacity: 0; }
+.is-chew .fus-steam i { animation: fus-puff calc(0.95s * var(--pace)) var(--ease-out) calc(0.15s * var(--pace)); }
+.is-chew .fus-steam i:nth-child(2) { --x: -46px; animation-delay: calc(0.3s * var(--pace)); }
+.is-chew .fus-steam i:nth-child(3) { --x: 44px; animation-delay: calc(0.42s * var(--pace)); }
+@keyframes fus-puff { from { transform: scale(0.2); opacity: 1; } 70% { opacity: 1; } to { transform: translate(var(--x, 0), -64px) scale(1.15); opacity: 0; } }
+
+.fus-door { position: absolute; left: calc(131.5 * var(--u)); top: calc(310.5 * var(--u)); width: calc(97 * var(--u)); height: calc(41 * var(--u)); overflow: hidden; border-radius: calc(8 * var(--u)); }
+.fus-door i { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, #8f6ee0 0 7px, #5d3ea4 7px 10px); transition: transform 0.28s var(--ease-out); }
+.is-spit .fus-door i, .is-done .fus-door i { transform: translateY(-101%); }
+
+.fus-lever { position: absolute; right: calc(-4 * var(--u)); top: calc(190 * var(--u)); width: calc(78 * var(--u)); padding: 0; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fus-lever svg { display: block; width: 100%; overflow: visible; }
+.fus-lever:disabled { cursor: default; }
+.fus-lever__arm { transform-origin: 42px 90px; transform: rotate(-28deg); transition: transform 0.35s var(--squish); }
+.is-ready .fus-lever__arm { animation: fus-nudge 0.7s var(--squish) 0.15s; }
+.is-open .fus-lever__arm, .is-grab .fus-lever__arm, .is-feed .fus-lever__arm, .is-gulp .fus-lever__arm, .is-chew .fus-lever__arm { transform: rotate(-82deg); }
+@keyframes fus-nudge { 40% { transform: rotate(-4deg); } }
+
+.fus-drop { position: absolute; z-index: 3; left: 50%; top: calc(266 * var(--u)); width: calc(118 * var(--u)); height: calc(118 * var(--u)); margin-left: calc(-59 * var(--u)); display: grid; place-items: center; background: repeating-conic-gradient(from 6deg at 50% 50%, rgb(255 255 255 / 0.2) 0 12deg, transparent 12deg 24deg), var(--t); border: 3px solid var(--ink); border-radius: 30px; box-shadow: inset 0 4px 0 var(--t-hi), inset 0 -6px 0 var(--t-lo), var(--drop); animation: fus-pop 0.5s var(--squish) backwards; }
+.fus-drop img { width: 84%; height: 84%; object-fit: contain; }
+@keyframes fus-pop { from { transform: translateY(20px) scale(0.2); } 55% { transform: translateY(-22px) scale(1.1); } }
+
+.fus-status { position: absolute; z-index: 2; left: 50%; top: calc(281 * var(--u)); max-width: 92%; width: max-content; margin: 0; transform: translateX(-50%); }
+.fus-status span { display: block; padding: 6px 13px 8px; font: 800 14px/1.15 var(--font-body); text-align: center; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 13px; box-shadow: 0 3px 0 var(--ink); animation: g-pop 0.28s var(--squish) backwards; }
+.is-spit .fus-status, .is-done .fus-status { top: calc(246 * var(--u)); z-index: 4; }
+
+.fus-soon { position: absolute; z-index: 4; left: 50%; top: calc(150 * var(--u)); display: grid; justify-items: center; gap: 2px; width: max-content; min-width: 210px; padding: 11px 18px 15px; color: var(--ink); background: var(--sun); border: 3px solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 var(--sun-hi), inset 0 -5px 0 var(--sun-lo), var(--drop); transform: translateX(-50%) rotate(-4deg); }
+.fus-soon small { font: 800 13.5px/1.2 var(--font-body); }
+.fus-soon b { font: 400 23px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+
+.fus-sum { padding: 11px 13px 15px; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.17), inset 0 -5px 0 #33205f, var(--drop); }
+.fus-sum dl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin: 0; }
+.fus-sum dt { font-size: 13px; color: var(--text-2); }
+.fus-sum dd { display: flex; align-items: center; gap: 5px; margin: 2px 0 0; font: 800 18px/1.15 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fus-sum .is-range { text-align: right; }
+.fus-sum .is-range dd { justify-content: flex-end; color: var(--lime); }
+.fus-sum__tools { display: flex; gap: 9px; margin-top: 11px; }
+.fus-sum__tools .btn { flex: 1; min-height: 44px; }
+
+.fus-card { text-align: center; }
+.fus-card__art { position: relative; display: grid; place-items: center; height: 218px; overflow: hidden; background: var(--t); border: 3px solid var(--ink); border-radius: 26px; box-shadow: inset 0 4px 0 var(--t-hi), inset 0 -8px 0 var(--t-lo); }
+.fus-card__art > img { position: relative; width: 176px; height: 176px; object-fit: contain; animation: g-pop 0.5s var(--squish) backwards; }
+.fus-card__krash { position: absolute; left: 6px; bottom: -8px; width: 78px; }
+.fus-card__krash .krash { width: 100%; }
+.fus-card__x { position: absolute; right: 12px; top: 12px; padding: 7px 13px 9px; font: 400 21px/1 var(--font-display); color: var(--ink); background: var(--red); border: var(--ol) solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); transform: rotate(5deg); }
+.fus-card.is-profit .fus-card__x { background: var(--lime); }
+.fus-card h3 { margin: 13px 0 0; font-size: 20px; }
+.fus-card__price { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 5px 0 0; font: 800 27px/1.1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--sun); }
+.fus-card__vs { margin: 4px 0 0; font-size: 14.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fus-card__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.fus-card__actions .btn--block { grid-column: 1 / -1; }
+.fus-card__actions .btn { min-width: 0; white-space: normal; }
+
+@media (prefers-reduced-motion: reduce) { .fus-scene *, .fus-card * { animation: none !important; transition: none !important; } .fus-fly { opacity: 0; } }
+[data-lite] .fus-scene *, [data-lite] .fus-card * { animation: none !important; transition: none !important; }
+[data-lite] .fus-fly { opacity: 0; }
+
+.g2-head .fast-toggle { min-width: 46px; width: 46px; min-height: 46px; height: 46px; padding: 0; }

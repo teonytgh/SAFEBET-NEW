@@ -41,12 +41,14 @@ export function ButtonBox() {
 export function ButtonCap() {
   return (
     <svg className="btg-cap" viewBox="0 0 240 150" aria-hidden="true">
+      <g transform="translate(120 139) scale(1.07 .74) translate(-120 -139)">
       <path d="M56 66 C56 34 84 20 120 20 C156 20 184 34 184 66 V118 C184 130 156 139 120 139 C84 139 56 130 56 118 Z" fill="#ff5f63" stroke={INK} strokeWidth="5.5" strokeLinejoin="round" />
       <path d="M165 84 Q181 78 181 66 V118 C181 127 158 136 120 136 C82 136 59 127 59 118 V104 C66 118 92 124 120 124 C150 124 163 108 165 84 Z" fill="#c92b45" />
       <path d="M59 66 C59 37 86 23 120 23 C154 23 181 37 181 66 C181 84 153 92 120 92 C87 92 59 84 59 66 Z" fill="#ff7f80" />
       <path d="M67 64 C67 44 90 32 120 32 C150 32 173 44 173 64 C173 77 149 84 120 84 C91 84 67 77 67 64 Z" fill="#ff5f63" />
       <path d="M78 58 C80 46 94 39 108 37" stroke="#fff" strokeWidth="8" strokeLinecap="round" fill="none" />
       <circle cx="122" cy="36" r="4" fill="#fff" />
+      </g>
     </svg>
   );
 }
@@ -54,7 +56,7 @@ export function ButtonCap() {
 /** Over the button before a round; on Крашик's head while it runs. */
 export function GlassDome() {
   return (
-    <svg className="btg-dome" viewBox="0 0 220 176" aria-hidden="true">
+    <svg className="btg-dome" viewBox="0 0 220 176" preserveAspectRatio="none" aria-hidden="true">
       <circle cx="110" cy="17" r="12" fill="#ffd23f" stroke={INK} strokeWidth="5" />
       <path d="M104 13 Q107 9 112 10" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" fill="none" />
       <path d="M14 152 C10 66 52 28 110 28 C168 28 210 66 206 152 Z" fill="#b9ebff" fillOpacity=".24" stroke={INK} strokeWidth="5.5" strokeLinejoin="round" />

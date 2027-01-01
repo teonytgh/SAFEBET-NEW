@@ -267,7 +267,7 @@ export function ButtonGame() {
   };
   const mood: KrashMood = busted ? 'sad' : cashed ? 'win' : active ? (held > 2 ? 'wow' : held > 0 ? 'win' : 'sly') : ready ? 'sly' : 'idle';
   const say = busted
-    ? `Шаг ${run.held + 1} не удержался`
+    ? `Ой. Шаг ${run.held + 1}…`
     : cashed
       ? 'Вовремя забрал!'
       : active
@@ -275,9 +275,9 @@ export function ButtonGame() {
           ? 'Выше некуда!'
           : held === 0
             ? 'Я в домике. Жми!'
-            : 'Держит! Ещё или забираешь?'
+            : 'Держит! Ещё?'
         : ready
-          ? 'Ставка принята. Начнём?'
+          ? 'Ставка есть. Жми!'
           : 'Рискнёшь нажать?';
 
   return (
@@ -313,7 +313,7 @@ export function ButtonGame() {
           </button>
           <span className="btg-plate">
             <b>{CHANCE}%</b>
-            <small>шанс каждого шага</small>
+            <small>шанс шага</small>
           </span>
           <GlassDome />
           {busted && fx?.kind === 'bust' && <Bang key={fx.key} text="БАБАХ!" />}
