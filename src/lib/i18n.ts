@@ -1,5 +1,3 @@
-import UK from './i18n-uk.json';
-
 /**
  * Українська (2026-11-17, the owner: «добавь украинский язык»). No ready translation of our app exists, so this is our
  * own dictionary (src/lib/i18n-uk.json, keyed by the Russian text) applied to the rendered page: a MutationObserver
@@ -28,7 +26,19 @@ export function setLang(lang: Lang) {
   location.reload();
 }
 
-const DICT = new Map<string, string>(Object.entries(UK as Record<string, string>));
+const DICT = new Map<string, string>();
+/** «Осталось 5 из 60» is found as «Осталось # из #»: a key with numbers stands for the same words with any numbers. */
+const SHAPES = new Map<string, string>();
+const NUM = /\d+(?:[\s.,:]\d+)*/g;
+
+function fill(dict: Record<string, string>) {
+  for (const [ru, uk] of Object.entries(dict)) {
+    DICT.set(ru, uk);
+    const a = ru.match(NUM);
+    // Only when the numbers stand in the same order in both languages.
+    if (a && a.join('|') === (uk.match(NUM) ?? []).join('|')) SHAPES.set(ru.replace(NUM, '#'), uk.replace(NUM, '#'));
+  }
+}
 const PREFIXES: [string, string][] = [
   ['Открыть за ', 'Відкрити за '],
   ['Пополнить — не хватает ', 'Поповнити — бракує '],
@@ -47,6 +57,12 @@ function tr(raw: string): string | null {
   if (!t || !/[А-Яа-яЁё]/.test(t)) return null;
   const hit = DICT.get(t);
   if (hit != null) return raw.replace(t, hit);
+  const nums = t.match(NUM);
+  const shape = nums && SHAPES.get(t.replace(NUM, '#'));
+  if (shape) {
+    let i = 0;
+    return raw.replace(t, () => shape.replace(/#/g, () => nums[i++] ?? ''));
+  }
   for (const [ru, uk] of PREFIXES) if (t.startsWith(ru)) return raw.replace(ru, uk);
   return null;
 }
@@ -75,6 +91,14 @@ function walk(root: Node) {
 export function installI18n() {
   if (getLang() !== 'uk' || typeof MutationObserver === 'undefined') return;
   document.documentElement.lang = 'uk';
+  // A chunk of its own: players who read Russian never download it.
+  void import('./i18n-uk.json').then(({ default: dict }) => {
+    fill(dict as Record<string, string>);
+    watch();
+  });
+}
+
+function watch() {
   walk(document.body);
   new MutationObserver((list) => {
     for (const m of list) {
