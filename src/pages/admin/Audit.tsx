@@ -18,6 +18,7 @@ const GAME: Record<string, string> = {
   halloween: 'Забег',
   trick: 'Сладость или гадость',
   pumpkins: 'Тыквы',
+  machine: 'Автоматы',
 };
 
 const SOURCE: Record<string, string> = {
@@ -36,6 +37,7 @@ const SOURCE: Record<string, string> = {
   deposit: 'пополнение брейнротами',
   mines_refund: 'возврат мин',
   road_refund: 'возврат дороги',
+  machine: 'автоматы',
 };
 
 /**

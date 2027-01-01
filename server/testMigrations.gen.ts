@@ -113,6 +113,7 @@ import m109 from '../netlify/database/migrations/20261229300000_test_case_art_v2
 import m110 from '../netlify/database/migrations/20261229400000_test_case_art_v3.sql';
 import m111 from '../netlify/database/migrations/20261229500000_test_owner_style_cases.sql';
 import m112 from '../netlify/database/migrations/20261229600000_test_owner_style_cases2.sql';
+import m113 from '../netlify/database/migrations/20270101100000_machines.sql';
 
 export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261017150000_schema.sql', sql: m0 },
@@ -228,4 +229,5 @@ export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261229400000_test_case_art_v3.sql', sql: m110 },
   { name: '20261229500000_test_owner_style_cases.sql', sql: m111 },
   { name: '20261229600000_test_owner_style_cases2.sql', sql: m112 },
+  { name: '20270101100000_machines.sql', sql: m113 },
 ];
