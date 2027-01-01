@@ -163,9 +163,36 @@ export function setMe(me: Me) {
   queryClient.setQueryData<Me>(meQuery.queryKey, (cur) => newest(me, cur));
 }
 
+/**
+ * «Осталось N» of limited cases, put straight into the cached catalog: from the live socket (src/lib/live.ts), and from the
+ * answer to one's own opening — or its «Кейс разобрали» refusal. The catalog itself is not refetched.
+ */
+export function patchCaseLimits(left: Record<string, number>) {
+  const state = queryClient.getQueryState<CatalogResponse>(catalogQuery.queryKey);
+  const moved = (c: CaseDef) => !!c.limit && left[c.id] !== undefined && left[c.id] !== c.limit.left;
+  if (!state?.data?.cases.some(moved)) return;
+  queryClient.setQueryData<CatalogResponse>(
+    catalogQuery.queryKey,
+    (cur) => cur && { ...cur, cases: cur.cases.map((c) => (moved(c) ? { ...c, limit: { total: c.limit!.total, left: left[c.id]! } } : c)) },
+    // Not a fresh read of everything else: the catalog's own age stays.
+    { updatedAt: state.dataUpdatedAt },
+  );
+}
+
 /** A game/economy action: the server answers with the result and the fresh player state. */
-export function act<T>(path: string, body: unknown = {}) {
-  return api<{ result: T; me: Me }>(path, { body });
+export async function act<T>(path: string, body: unknown = {}) {
+  const limited = (left: unknown) => {
+    const caseId = (body as { caseId?: unknown }).caseId;
+    if (path === '/api/case/open' && typeof caseId === 'string' && typeof left === 'number') patchCaseLimits({ [caseId]: left });
+  };
+  try {
+    const r = await api<{ result: T; me: Me }>(path, { body });
+    limited((r.result as { left?: unknown } | null)?.left);
+    return r;
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'sold_out') limited(e.data.left);
+    throw e;
+  }
 }
 
 export function refreshCatalog() {

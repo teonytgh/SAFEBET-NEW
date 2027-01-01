@@ -593,8 +593,10 @@ export async function createUserPromo(v: Viewer, body: Body) {
       unit = int(body.amount, 'монет за активацию', 1, 10_000);
     } else {
       caseId = str(body.caseId, 'кейс', 1, 80);
-      const { rows } = await c.query<{ price: string }>(`SELECT price FROM cases WHERE id = $1 AND kind = 'paid' AND status = 'active'`, [caseId]);
+      const { rows } = await c.query<{ price: string; limit_total: number | null }>(`SELECT price, limit_total FROM cases WHERE id = $1 AND kind = 'paid' AND status = 'active'`, [caseId]);
       if (!rows[0]) throw notFound('Кейс недоступен');
+      // A key bought today could find the run sold out tomorrow.
+      if (rows[0].limit_total !== null) throw bad('limited_case', 'Лимитированный кейс нельзя дарить промокодом — выбери другой');
       unit = num(rows[0].price);
     }
     const cost = round2(unit * uses);

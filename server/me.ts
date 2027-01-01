@@ -5,6 +5,7 @@ import { currentPromo } from '../shared/promo';
 import type { Viewer } from './auth';
 import type { UserRow } from './users';
 import { resolveStaleCrash } from './crash';
+import { countDay } from './streak';
 import { SETTINGS_COLUMNS, luckState, settingsFromRow, type SettingsRow } from './settings';
 
 export interface TitleView {
@@ -55,10 +56,6 @@ interface MeRow {
   keys: { case_id: string; count: number; demo?: number }[];
   consolations: number[];
   mail: { unread: number; gifts: number } | null;
-  /** Days in a row in the app (MSK), 2027-01; cosmetic only — it opens avatar frames (shared/frames.ts). */
-  streak?: { days: number; best: number } | null;
-  /** The worn avatar frame's id (shared/frames.ts). */
-  frame?: string | null;
   settings: SettingsRow;
   rev: number;
 }
@@ -93,7 +90,8 @@ const ME_SQL = `
     (extract(epoch FROM clock_timestamp()) * 1000)::float8 AS rev
   FROM users u WHERE u.id = $1`;
 
-export async function buildMe(v: Viewer) {
+/** `visit`: GET /api/me itself (the app was opened or came back) — the one that counts a day of the streak. */
+export async function buildMe(v: Viewer, opts: { visit?: boolean } = {}) {
   const promo = currentPromo();
   const load = () => one<MeRow>(ME_SQL, [v.id, promo.windowIndex]);
   // The settings ride in the same statement: a second query in parallel would open a second connection to the
@@ -123,6 +121,7 @@ export async function buildMe(v: Viewer) {
   const keys = row?.keys ?? [];
   const consolations = (row?.consolations ?? []).map((id) => ({ id }));
   if (!user) throw new Error('user vanished');
+  const streak = await countDay(v, user, opts.visit === true);
   return {
     user: {
       id: num(user.id),
@@ -169,7 +168,13 @@ export async function buildMe(v: Viewer) {
       titles,
       /** Настройки → «Скрыть свою статистику». */
       hideStats: user.hide_stats === true,
+      /** The worn avatar frame (shared/frames.ts): <Avatar user={me.user}> draws it by itself. */
+      frame: user.frame ?? null,
     },
+    /** Days in a row in the app (MSK), 2027-01; cosmetic only — the best run opens avatar frames (shared/frames.ts). */
+    streak,
+    /** The worn avatar frame's id, or null. */
+    frame: user.frame ?? null,
     /** `withdrawalId`: the item is locked on that withdrawal («НА ВЫВОДЕ»); `demo`: «ДЕМО», never withdrawn. */
     inventory: inventory.map((i) => ({
       id: num(i.id),

@@ -20,6 +20,8 @@ interface Scope {
   background: Promise<unknown>[];
   /** Winning drops recorded here, for the «LIVE» feed of every open app. */
   drops: number[];
+  /** Limited cases whose new number goes to every open app (server/limits.ts). */
+  limits: Map<string, number>;
 }
 
 const scope = new AsyncLocalStorage<Scope>();
@@ -41,6 +43,11 @@ export function broadcast(...topics: LiveTopic[]) {
 /** A new winning drop: every open app gets it in its «LIVE» feed once the request is over. */
 export function noteDrop(dropId: number) {
   scope.getStore()?.drops.push(dropId);
+}
+
+/** «Осталось N» of a limited case, after the opening has committed: every open app puts the number in, nothing is refetched. */
+export function noteLimit(caseId: string, left: number) {
+  scope.getStore()?.limits.set(caseId, left);
 }
 
 /** The authenticated player of this request (their own changes come back in the response). */
@@ -71,7 +78,7 @@ export interface LivePush {
  * out right after the answer); settle() waits for the background work and lists what it added.
  */
 export async function withLiveScope<T>(fn: () => Promise<T>) {
-  const s: Scope = { touched: new Map(), everyone: new Set(), viewer: null, background: [], drops: [] };
+  const s: Scope = { touched: new Map(), everyone: new Set(), viewer: null, background: [], drops: [], limits: new Map() };
   const sent = new Map<number, Set<LiveTopic>>();
   const sentToAll = new Set<LiveTopic>();
   const result = await scope.run(s, fn);
@@ -102,6 +109,13 @@ export async function withLiveScope<T>(fn: () => Promise<T>) {
     },
     /** The drop ids recorded so far (each handed out once). */
     takeDrops: (): number[] => s.drops.splice(0),
+    /** {caseId: left} of the limited cases to tell about (handed out once), or null. */
+    takeLimits: (): Record<string, number> | null => {
+      if (!s.limits.size) return null;
+      const out = Object.fromEntries(s.limits);
+      s.limits.clear();
+      return out;
+    },
   };
 }
 
