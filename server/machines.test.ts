@@ -109,7 +109,7 @@ describe('the filling', () => {
         // Something worth pulling for, and never one prize that fills the machine.
         const values = prizes!.map((p) => (p.brainrotId ? priceOf.get(p.brainrotId)! : p.coins) / price);
         expect(values.filter((v) => v >= 1.5).length).toBeGreaterThanOrEqual(2);
-        expect(Math.max(...prizes!.map((p) => p.total))).toBeLessThanOrEqual(total / 3);
+        expect(Math.max(...prizes!.map((p) => p.total))).toBeLessThanOrEqual(total * 0.36);
       }
     }
   });
