@@ -1,0 +1,95 @@
+/* «Новый год» — lanterns on a wire, the advent house with a snowy roof, the shop's stall, the raffle drum. */
+.wn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.wn .wf, .gdock .wf { display: inline-block; flex: none; vertical-align: -4px; }
+.wn__purse { display: inline-flex; align-items: center; gap: 8px; padding: 5px 13px 7px 8px; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 14px; box-shadow: inset 0 -3px 0 #cfe3ff, 0 3px 0 var(--ink); }
+.wn__purse b { display: block; font: 400 21px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.wn__purse small { display: block; font-size: 12px; font-weight: 600; line-height: 1.1; }
+.wn .wn__clock { padding: 4px 9px 5px; font-size: 12.5px; background: var(--ink); border-radius: 10px; text-shadow: none; }
+.wn .wn__clock b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+.wn-soon, .wn-earn { padding: 15px 15px 17px; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 22px; box-shadow: inset 0 -6px 0 #cfe3ff, var(--drop); }
+.wn-soon h2, .wn-earn h2 { font-size: 20px; color: var(--ink); text-shadow: none; }
+.wn-soon ul { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.wn-soon li { display: flex; align-items: center; gap: 11px; font-size: 15px; line-height: 1.35; }
+
+.wn-streak { position: relative; padding: 14px 10px 15px; background: #2c53b4; border: var(--ol) solid var(--ink); border-radius: 22px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.3), var(--drop); }
+.wn-streak h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-size: 20px; text-shadow: var(--contour-sm); }
+.wn-streak h2 .g-tag { text-shadow: none; }
+.wn-streak ol { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 15px 0 0; padding: 0; list-style: none; }
+.wn-streak ol::before { content: ''; position: absolute; left: -10px; right: -10px; top: 3px; height: 3px; background: var(--ink); }
+.wn-streak li { position: relative; display: grid; justify-items: center; gap: 3px; min-width: 0; }
+.wn-streak li img { width: min(42px, 100%); height: auto; }
+.wn-streak li.is-now img { transform: scale(1.16); transform-origin: 50% 0; }
+.wn-streak li b { margin-top: 2px; font: 800 14.5px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.wn-streak li small { display: grid; place-items: center; min-width: 23px; height: 23px; font: 800 12.5px/1 var(--font-body); color: var(--text-2); background: var(--ink); border-radius: 99px; }
+.wn-streak li.is-got small { color: var(--ink); background: var(--lime); }
+.wn-streak li.is-now small { color: var(--ink); background: var(--sun); }
+.wn-streak p { margin: 12px 4px 0; font-size: 14px; line-height: 1.4; }
+.wn-streak__go { display: grid; gap: 8px; margin-top: 13px; }
+
+.wn-house { position: relative; margin-top: 4px; }
+.wn-house__roof { position: relative; z-index: 2; display: block; width: calc(100% + 16px); max-width: none; height: auto; margin: 0 -8px -14px; }
+.wn-house__wall { margin: 0 9px; padding: 24px 11px 15px; background: repeating-linear-gradient(0deg, rgb(28 13 49 / 0.3) 0 2.500px, transparent 2.500px 23px), #c9813f; border: var(--ol) solid var(--ink); border-bottom: 0; }
+.wn-house h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 18px; text-shadow: var(--contour-sm); }
+.wn-house h2 span { padding: 4px 9px 5px; font: 800 14px/1 var(--font-body); color: #fff; background: var(--ink); border-radius: 9px; text-shadow: none; }
+.wn-house ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin: 12px 0 0; padding: 0; list-style: none; }
+.wdoor { position: relative; }
+.wdoor button { --w: #7f43d6; --w-hi: #b57bff; position: relative; display: grid; place-items: center; width: 100%; height: 62px; padding: 0; color: #fff; background: var(--w); border: var(--ol) solid var(--ink); border-radius: 26px 26px 7px 7px; box-shadow: inset 0 3px 0 var(--w-hi), inset 0 0 0 5px rgb(28 13 49 / 0.16); cursor: default; transition: transform 0.16s var(--squish); }
+.wdoor:nth-child(3n + 1) button { --w: #cc2f42; --w-hi: #ff5f63; }
+.wdoor:nth-child(3n + 2) button { --w: #2a8fd8; --w-hi: #5cc8ff; }
+.wdoor button:disabled { opacity: 1; }
+.wdoor b { font: 400 20px/1 var(--font-display); text-shadow: var(--contour-sm); }
+.wdoor i { position: absolute; right: 9px; bottom: 14px; width: 7px; height: 7px; background: var(--sun); border: 1.5px solid var(--ink); border-radius: 50%; }
+.wdoor .icon { position: absolute; left: 50%; bottom: 7px; margin-left: -6px; opacity: 0.85; }
+.wdoor.is-locked b { margin-bottom: 14px; }
+.wdoor button > * { grid-area: 1 / 1; }
+.wdoor.is-locked button { --w: #5d3ea4; --w-hi: #8a6cc9; }
+.wdoor.is-opened button { background: radial-gradient(circle at 50% 55%, #fff6cf 0 45%, var(--sun) 46%); box-shadow: inset 7px 0 0 #8c4f22; }
+.wdoor.is-opened img { object-fit: contain; }
+.wdoor.is-ready button { cursor: pointer; outline: 3px solid var(--lime); outline-offset: 0; }
+.wdoor.is-ready button:active { transform: scale(0.94); transition-duration: 0s; }
+.wdoor.is-missed:not(.is-ready) button { --w: #6a5a86; --w-hi: #8e80b4; }
+.wdoor.is-25 button { --w: #ee9f1b; --w-hi: #fff0a3; }
+.wn-house__super { display: flex; align-items: center; gap: 11px; margin: 14px 0 0; padding: 7px 12px 9px 8px; font-size: 14px; line-height: 1.35; color: var(--ink); background: #fff7e0; border: var(--ol) solid var(--ink); border-radius: 15px; }
+.wn-house__super img { flex: none; object-fit: contain; }
+.wn-house__super b { display: block; font-size: 15.5px; }
+.wn-house__porch { position: relative; padding: 30px 14px 16px; color: var(--ink); background: url('/goo/rewards/icicles.svg') 0 -1px / 80px 26px repeat-x, #cfe3ff; border: var(--ol) solid var(--ink); border-radius: 12px 12px 24px 24px; box-shadow: var(--drop); }
+.wn-house__porch h3 { color: var(--ink); text-shadow: none; font: 400 17px/1.15 var(--font-display); }
+.wn-house__porch p { margin: 13px 0 0; font-size: 14px; line-height: 1.42; }
+.wn-house__today { display: grid; gap: 6px; padding: 10px 12px 11px; background: #fff; border: var(--ol) solid var(--ink); border-radius: 14px; }
+.wn-house__today span:first-child { font-weight: 700; }
+.wn-house__today small { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.wn-shop { position: relative; margin-top: 10px; padding: 42px 12px 16px; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 15px 15px 22px 22px; box-shadow: var(--drop); }
+.wn-shop__roof { position: absolute; left: -7px; right: -7px; top: -11px; height: 42px; background: url('/goo/rewards/awning-red.svg') 0 0 / 40px 42px; background-repeat: round no-repeat; }
+.wn-shop h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 21px; text-shadow: var(--contour-sm); }
+.wn-shop h2 span { display: inline-flex; align-items: center; gap: 5px; font: 800 17px/1 var(--font-body); font-variant-numeric: tabular-nums; text-shadow: none; }
+.wn-shop ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 11px; margin: 20px 0 0; padding: 0; list-style: none; }
+.wn-shop li { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 8px 9px 11px; color: var(--ink); background: #fff; border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 -5px 0 #cfe3ff, 0 4px 0 var(--ink); }
+.wn-shop li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.wn-shop__art { display: grid; place-items: center; height: 84px; margin-top: -18px; }
+.wn-shop__art img { object-fit: contain; }
+.wn-shop li > b { font: 400 15.5px/1.15 var(--font-display); overflow-wrap: anywhere; }
+.wn-shop li p { flex: 1; margin: 0; font-size: 13px; line-height: 1.32; color: #4a3768; }
+
+.wn-raffle { display: grid; gap: 11px; }
+.wn-raffle__me { display: flex; align-items: center; gap: 12px; padding: 9px 14px 12px 8px; color: var(--ink); background: var(--pink); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 var(--pink-hi), inset 0 -5px 0 var(--pink-lo), var(--drop); }
+.wn-raffle__me img { flex: none; margin-top: -18px; }
+.wn-raffle__me p { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.35; }
+.wn-raffle__me small { display: block; font-size: 13px; font-weight: 700; }
+.wn-raffle__me b { display: block; margin: 1px 0 3px; font: 400 17px/1.15 var(--font-display); }
+.wn-raffle__prizes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wn-raffle__prizes li { display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 4px 13px 6px 9px; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), 0 3px 0 var(--ink); }
+.wn-raffle__prizes i { display: grid; place-items: center; width: 32px; height: 32px; font: 400 15px/1 var(--font-display); font-style: normal; color: var(--ink); background: var(--stone); border: 2px solid var(--ink); border-radius: 50%; }
+.wn-raffle__prizes li:first-child i { background: var(--sun); }
+.wn-raffle__prizes li:nth-child(3) i { background: #e8965a; }
+.wn-raffle__prizes img { object-fit: contain; }
+.wn-raffle__prizes b { flex: 1; min-width: 0; font-size: 15px; line-height: 1.2; }
+.wn-raffle__won { display: grid; gap: 6px; margin: 0; padding: 12px 15px; font-size: 15px; list-style: none; color: var(--ink); background: var(--lime); border: var(--ol) solid var(--ink); border-radius: 16px; }
+.wn-earn ul { display: grid; gap: 9px; margin: 12px 0 0; padding: 0; list-style: none; }
+.wn-earn li { display: flex; align-items: center; gap: 11px; font-size: 14.5px; line-height: 1.3; }
+.wn-earn li b { flex: none; display: grid; place-items: center; width: 108px; min-height: 34px; font: 800 14px/1 var(--font-body); background: var(--sky-hi); border: 2px solid var(--ink); border-radius: 11px; }
+.wn-earn li span { flex: 1; min-width: 0; }
+.wn-earn p { margin: 13px 0 0; font-size: 14px; color: #4a3768; }
+:root[data-layout='pc'] .wn { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 26px; }
+:root[data-layout='pc'] .wn > .scene { grid-column: 1 / -1; }
+:root[data-layout='pc'] .wn-house { grid-row: span 3; }

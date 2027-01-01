@@ -1,18 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Coin } from '../components/Coin';
+import { EmptyState } from '../components/EmptyState';
+import { Glyph } from '../components/Glyph';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import { Ticket } from '../components/Ticket';
 import { DemoTag } from '../components/DemoTag';
+import { Dock } from '../components/goo/Dock';
+import { Scene } from '../components/goo/Scene';
 import { api, errorMessage } from '../api/client';
 import { queryClient, setMe, type Me } from '../api/queries';
 import { MAIL_FROM, giftDescription, giftLine, type MailGift, type MailItem } from '../../shared/mail';
 import { cx } from '../lib/format';
-import { routeHref } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { toast } from '../store/toast';
+import '../styles/goo/mail.css';
 
 type MailList = { from: typeof MAIL_FROM; list: MailItem[] };
 export const MAIL_KEY = ['mail'] as const;
@@ -22,8 +26,8 @@ const when = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', 
 const waiting = (m: MailItem) => m.gifts.length > 0 && !m.claimed && !m.expired;
 
 /**
- * «Почта» (2026-11-12, the owner): letters from Sammyni Fatini. A letter with gifts waiting glows; the letter opens in
- * a sheet with the text and a card per gift (what it is, how much, what it does) and one «Забрать».
+ * «Почта» (2026-11-12, the owner): letters from Sammyni Fatini. Every letter is an envelope with his wax stamp
+ * (an opened one has its flap torn); it unfolds in a sheet with the text and a card per gift and one «Забрать».
  */
 export function Mail() {
   const q = useQuery({ queryKey: MAIL_KEY, queryFn: () => api<MailList>('/api/mail'), staleTime: 10_000 });
@@ -50,69 +54,52 @@ export function Mail() {
     }
   }
 
+  const gift = list.find(waiting);
   return (
-    <div className="mailp">
-      <header className="mailp__hero">
-        <img className="mailp__mascot" src={MAIL_FROM.image} alt="" width={96} height={96} />
-        <div className="mailp__hero-body">
-          <small>Почта</small>
-          <h1>Письма от {MAIL_FROM.name}</h1>
-          <p>{giftsWaiting ? `Тебя ждут подарки: ${giftsWaiting}` : 'Здесь появляются новости, подарки и сюрпризы.'}</p>
-        </div>
-      </header>
-
-      {giftsWaiting > 1 && (
-        <button type="button" className="btn btn--primary btn--block btn--lg mailp__all" onClick={() => void claimAll()} disabled={busy} aria-busy={busy}>
-          <Icon name="gift" size={18} /> Забрать всё ({giftsWaiting})
-        </button>
-      )}
+    <section className="post" aria-labelledby="mail-title">
+      <Scene art="mail" krash={{ x: 745, y: 22, w: 108, mood: giftsWaiting ? 'wow' : 'idle' }}>
+        <h1 id="mail-title">Почта</h1>
+        {giftsWaiting > 0 ? (
+          <span className="g-tag" data-tone="lime">
+            Подарков ждёт: {giftsWaiting}
+          </span>
+        ) : (
+          <p>Письма от {MAIL_FROM.name}</p>
+        )}
+      </Scene>
 
       {q.isLoading ? (
-        <div className="mailp__list" aria-busy="true">
+        <div className="post__list" aria-busy="true">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="mail-row mail-row--skeleton" />
+            <div key={i} className="env env--wait" />
           ))}
         </div>
+      ) : q.isError ? (
+        <EmptyState icon="mail" title="Письма не загрузились" text={errorMessage(q.error)} />
       ) : list.length === 0 ? (
-        <div className="mailp__empty">
-          <span className="mailp__empty-icon" aria-hidden="true">
-            <Icon name="mail" size={34} />
-          </span>
-          <b>Пока пусто</b>
-          <p>Когда {MAIL_FROM.name} что-нибудь пришлёт — письмо будет здесь, а бот напомнит о подарке.</p>
-          <a className="btn btn--ghost" href={routeHref('home')}>
-            На главную
-          </a>
-        </div>
+        <EmptyState icon="mail" title="Пока пусто" text={`Когда ${MAIL_FROM.name} что-нибудь пришлёт — письмо будет здесь, а бот напомнит о подарке.`} />
       ) : (
-        <ul className="mailp__list">
+        <ul className="post__list">
           {list.map((m) => (
             <li key={m.id}>
-              <button type="button" className={cx('mail-row', !m.read && 'is-unread', waiting(m) && 'has-gift', m.expired && 'is-expired')} onClick={() => setOpenId(m.id)}>
-                <img className="mail-row__from" src={MAIL_FROM.image} alt="" width={44} height={44} loading="lazy" />
-                <span className="mail-row__body">
-                  <span className="mail-row__top">
-                    <b>{m.title}</b>
-                    <time>{when.format(m.at)}</time>
+              <button type="button" className={cx('env', !m.read && 'is-new', waiting(m) && 'has-gift', m.read && !waiting(m) && 'is-old')} onClick={() => setOpenId(m.id)}>
+                <span className="env__flap" aria-hidden="true">
+                  <span className="env__seal">
+                    <img src={MAIL_FROM.image} alt="" width={34} height={34} loading="lazy" decoding="async" />
                   </span>
-                  <span className="mail-row__text">{m.body || m.gifts.map(giftLine).join(', ')}</span>
-                  {m.gifts.length > 0 && (
-                    <span className="mail-row__gifts">
-                      {waiting(m) ? (
-                        <span className="mail-tag mail-tag--gift">
-                          <Icon name="gift" size={12} /> Подарок
-                        </span>
-                      ) : m.claimed ? (
-                        <span className="mail-tag">
-                          <Icon name="check" size={12} /> Забрано
-                        </span>
-                      ) : (
-                        <span className="mail-tag mail-tag--off">Срок вышел</span>
-                      )}
-                    </span>
-                  )}
                 </span>
-                {!m.read && <span className="mail-row__dot" aria-label="Новое" />}
+                <span className="env__what">
+                  <b>{m.title}</b>
+                  <span>{m.body || m.gifts.map(giftLine).join(', ')}</span>
+                  <small>
+                    <time>{when.format(m.at)}</time>
+                    {m.gifts.length > 0 && (waiting(m) ? <i className="is-gift">Подарок внутри</i> : m.claimed ? <i>Забрано</i> : <i>Срок вышел</i>)}
+                  </small>
+                </span>
+                <span className="env__stamp" aria-hidden="true">
+                  <Glyph name={m.gifts.length ? 'bonus' : 'star'} size={28} />
+                </span>
+                {!m.read && <span className="env__new">Новое</span>}
               </button>
             </li>
           ))}
@@ -120,7 +107,20 @@ export function Mail() {
       )}
 
       <Letter item={open} onClose={() => setOpenId(null)} />
-    </div>
+      {gift && (
+        <Dock>
+          {giftsWaiting > 1 ? (
+            <button type="button" className="btn btn--primary btn--lg" onClick={() => void claimAll()} disabled={busy} aria-busy={busy}>
+              <Glyph name="bonus" size={28} /> {busy ? 'Забираем…' : `Забрать всё · ${giftsWaiting}`}
+            </button>
+          ) : (
+            <button type="button" className="btn btn--primary btn--lg" onClick={() => setOpenId(gift.id)}>
+              <Glyph name="bonus" size={28} /> Открыть подарок
+            </button>
+          )}
+        </Dock>
+      )}
+    </section>
   );
 }
 
@@ -171,28 +171,30 @@ function Letter({ item, onClose }: { item: MailItem | null; onClose: () => void 
 
   const can = item ? waiting(item) : false;
   return (
-    <Sheet open={!!item} onClose={onClose} title="Письмо" className="letter-sheet">
+    <Sheet open={!!item} onClose={onClose} title="Письмо" className="ltr-sheet">
       {item && (
-        <article className={cx('letter', justClaimed && 'is-claimed')}>
-          <header className="letter__from">
-            <img src={MAIL_FROM.image} alt="" width={52} height={52} />
+        <article className={cx('ltr', justClaimed && 'is-claimed')}>
+          <header className="ltr__from">
+            <span className="ltr__wax">
+              <img src={MAIL_FROM.image} alt="" width={44} height={44} />
+            </span>
             <span>
               <b>{MAIL_FROM.name}</b>
               <small>{when.format(item.at)}</small>
             </span>
           </header>
-          <h3 className="letter__title">{item.title}</h3>
-          {item.body && <p className="letter__body">{item.body}</p>}
+          <h3 className="ltr__title">{item.title}</h3>
+          {item.body && <p className="ltr__body">{item.body}</p>}
           {item.gifts.length > 0 && (
-            <section className="letter__gifts" aria-label="Подарки">
+            <section className="ltr__gifts" aria-label="Подарки">
               <h4>
-                <Icon name="gift" size={15} /> {item.gifts.length > 1 ? 'Подарки' : 'Подарок'}
+                {item.gifts.length > 1 ? 'Подарки' : 'Подарок'}
               </h4>
               <ul>
                 {item.gifts.map((g, i) => (
-                  <li key={i} className={cx('gift-card', `gift-card--${g.kind}`)} style={{ animationDelay: `${120 + i * 70}ms` }}>
+                  <li key={i} className={cx('ltr-gift', `ltr-gift--${g.kind}`)} style={{ animationDelay: `${120 + i * 70}ms` }}>
                     <GiftArt gift={g} />
-                    <span className="gift-card__body">
+                    <span className="ltr-gift__body">
                       <b>
                         {giftLine(g)}
                         {g.demo && <DemoTag />}
@@ -202,16 +204,16 @@ function Letter({ item, onClose }: { item: MailItem | null; onClose: () => void 
                   </li>
                 ))}
               </ul>
-              {item.expiresAt && !item.claimed && !item.expired && <p className="letter__expires">Забрать до {when.format(item.expiresAt)} (МСК)</p>}
+              {item.expiresAt && !item.claimed && !item.expired && <p className="ltr__expires">Забрать до {when.format(item.expiresAt)} (МСК)</p>}
             </section>
           )}
-          <footer className="letter__actions">
+          <footer className="ltr__actions">
             {can ? (
-              <button type="button" className="btn btn--primary btn--lg btn--block letter__claim" onClick={() => void claim()} disabled={busy} aria-busy={busy}>
-                <Icon name="gift" size={18} /> {busy ? 'Забираем…' : item.gifts.length > 1 ? 'Забрать подарки' : 'Забрать подарок'}
+              <button type="button" className="btn btn--primary btn--lg btn--block ltr__claim" onClick={() => void claim()} disabled={busy} aria-busy={busy}>
+                <Glyph name="bonus" size={28} /> {busy ? 'Забираем…' : item.gifts.length > 1 ? 'Забрать подарки' : 'Забрать подарок'}
               </button>
             ) : item.gifts.length > 0 ? (
-              <p className={cx('letter__state', item.claimed && 'is-ok')}>
+              <p className={cx('ltr__state', item.claimed && 'is-ok')}>
                 {item.claimed ? (
                   <>
                     <Icon name="check" size={16} /> {justClaimed ? 'Готово — подарки уже у тебя!' : 'Подарки забраны'}
@@ -222,7 +224,7 @@ function Letter({ item, onClose }: { item: MailItem | null; onClose: () => void 
               </p>
             ) : null}
             {!can && (
-              <button type="button" className="btn btn--ghost btn--sm letter__delete" onClick={() => void remove()}>
+              <button type="button" className="btn btn--ghost btn--sm ltr__delete" onClick={() => void remove()}>
                 <Icon name="trash" size={15} /> Удалить письмо
               </button>
             )}
@@ -236,20 +238,20 @@ function Letter({ item, onClose }: { item: MailItem | null; onClose: () => void 
 function GiftArt({ gift }: { gift: MailGift }) {
   const icon =
     gift.kind === 'coins' ? (
-      <Coin size={30} />
+      <Coin size={40} />
     ) : gift.kind === 'tickets' ? (
-      <Ticket size={30} />
+      <Ticket size={42} />
     ) : gift.kind === 'mc' ? (
-      <b className="gift-card__mc">MC</b>
+      <b className="ltr-gift__mc">MC</b>
     ) : gift.image ? (
       <img src={gift.image} alt="" loading="lazy" />
     ) : (
-      <Icon name="gift" size={26} />
+      <Glyph name="bonus" size={40} />
     );
   return (
-    <span className="gift-card__art" aria-hidden="true">
+    <span className="ltr-gift__art" aria-hidden="true">
       {icon}
-      {gift.amount > 1 && (gift.kind === 'brainrot' || gift.kind === 'case') && <i className="gift-card__count">×{gift.amount}</i>}
+      {gift.amount > 1 && (gift.kind === 'brainrot' || gift.kind === 'case') && <i className="ltr-gift__count">×{gift.amount}</i>}
     </span>
   );
 }
