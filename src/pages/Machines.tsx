@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { MACHINE_COUNTS, type MachinePrizeLeft, type MachinePull, type MachineView } from '../../shared/machines';
 import { round2 } from '../../shared/money';
 import type { Brainrot } from '../../shared/types';
@@ -335,7 +335,7 @@ function Hall({ machines }: { machines: MachineView[] }) {
             <div className="mach-tray">{run?.tray.map((c, i) => <Capsule key={i} cap={c} className="mach-tray__cap" />)}</div>
             {!open && (
               <div className="mach-sold" role="status">
-                <b>Разобрали!</b>
+                <b>{m.past[0] && m.past[0].taken < m.past[0].total ? 'Меняем призы' : 'Разобрали!'}</b>
                 <span>Засыпаем новые капсулы</span>
               </div>
             )}
@@ -383,7 +383,7 @@ function Hall({ machines }: { machines: MachineView[] }) {
 }
 
 /** The whole truth about the machine: every prize, how many of it are left and its chance right now. */
-function Prizes({ m, byId }: { m: MachineView; byId: Map<string, Brainrot> }) {
+const Prizes = memo(function Prizes({ m, byId }: { m: MachineView; byId: Map<string, Brainrot> }) {
   const valueOf = (p: MachinePrizeLeft) => (p.brainrotId ? (byId.get(p.brainrotId)?.price ?? 0) : p.coins);
   // Gone prizes step back to the end.
   const list = [...m.prizes].sort((a, b) => Number(b.left > 0) - Number(a.left > 0) || valueOf(b) - valueOf(a));
@@ -408,4 +408,4 @@ function Prizes({ m, byId }: { m: MachineView; byId: Map<string, Brainrot> }) {
       })}
     </ul>
   );
-}
+});

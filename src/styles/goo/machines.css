@@ -64,7 +64,7 @@
 .mach-prize.is-gone .mach-prize__odds b { font: 700 13px/1 var(--font-body); }
 
 /* ---------- dock ---------- */
-.mach-dock .gdock__in { gap: 7px; }
+.mach-dock .gdock__in { gap: 7px; align-items: center; }
 .mach-count { flex: none; width: auto; }
 .mach-count .segmented__opt { min-width: 44px; padding-inline: 6px; font-weight: 800; }
 .mach-dock .btn { min-width: 0; padding-inline: 10px; white-space: nowrap; font-size: 15.5px; }
@@ -102,8 +102,15 @@
 .mach-win__cell.is-sold .mach-win__pic { opacity: 0.45; }
 .mach-win__many .mach-win__krash { top: -70px; right: auto; left: 50%; margin-left: -55px; }
 
+@media (max-height: 780px) {
+  .mach-win__in { gap: 13px; padding-block: 14px; }
+  .mach-win__pic { height: 76px; }
+  .mach-win__pic img:not(.coin) { width: 72px; height: 72px; }
+  .mach-win__act { gap: 8px; }
+}
+
 /* ---------- rules ---------- */
-.mach-rules p { margin: 0; }
+.mach-rules p { margin: 0; text-align: left; }
 .mach-rules__h { font-size: 18px; text-shadow: var(--contour-sm); }
 .mach-steps { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
 .mach-steps li { counter-increment: s; position: relative; padding: 11px 12px 12px 54px; line-height: 1.35; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 16px; }
@@ -135,3 +142,7 @@
 }
 [data-lite] .mach-stick b, [data-lite] .mach-stage .mach-cab__heap, [data-lite] .mach-tray__cap, [data-lite] .mach-win__rays, [data-lite] .mach-win__krash { animation: none; }
 [data-lite] .mach-win__half { display: none; }
+@media (max-width: 345px) {
+  .mach-count .segmented__opt { min-width: 34px; font-size: 13px; }
+  .mach-dock .btn { gap: 4px; font-size: 12.5px; padding-inline: 4px; }
+}

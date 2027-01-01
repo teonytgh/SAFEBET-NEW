@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { machineMessage, orderFromDigests, type MachineProof, type MachineView } from '../../../shared/machines';
 import { api, errorMessage } from '../../api/client';
 import { copyText } from '../../lib/copy';
-import { plural } from '../../lib/format';
+import { formatCoins, plural } from '../../lib/format';
 import { toast } from '../../store/toast';
 
 const enc = new TextEncoder();
@@ -55,7 +55,7 @@ export function MachineRules({ m }: { m: MachineView }) {
         <li><b>Закончились капсулы</b> — через несколько секунд засыпаем новые.</li>
       </ol>
       <p className="hint">
-        Все призы полного автомата стоят 84–88% от цены всех его капсул{m.ratio > 0 && <> (в этом — {Math.round(m.ratio * 1000) / 10}%)</>}: остальное — доля парка. Цвет капсул ничего не значит. Платить можно только своими монетами.
+        Все призы полного автомата стоят 84–88% от цены всех его капсул{m.ratio > 0 && <> (в этом — {formatCoins(Math.round(m.ratio * 1000) / 10)}%)</>}: остальное — доля парка. Цвет капсул ничего не значит. Платить можно только своими монетами.
       </p>
       <h3 className="mach-rules__h">Честность</h3>
       <p className="hint">
