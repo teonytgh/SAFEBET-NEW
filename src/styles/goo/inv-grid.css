@@ -1,0 +1,4 @@
+/* The stake pickers' grid of own brainrots: sort chips and the tape over a brainrot on its way out. */
+.invs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.invs .chip { min-height: 40px; }
+.inv-tape { display: inline-block; padding: 3px 8px; font: 800 11.5px/1.1 var(--font-body); color: var(--ink); background: repeating-linear-gradient(-45deg, var(--sun) 0 8px, var(--sun-hi) 8px 16px); border: 2px solid var(--ink); border-radius: 5px; transform: rotate(-3deg); }
