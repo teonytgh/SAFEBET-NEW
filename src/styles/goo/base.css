@@ -30,7 +30,8 @@ h1::before, h1::after, .page-title::before, .page-title::after, h2::before, h2::
 /* a white gloss blob in the upper left corner */
 .g-gloss::after { content: ''; position: absolute; left: 9px; top: 6px; width: 20px; height: 7px; border-radius: 9px; background: rgb(255 255 255 / 0.75); transform: rotate(-9deg); pointer-events: none; }
 /* a tag / count / price sticker */
-.g-tag { --t: var(--surface-3); display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 24px; padding: 1px 8px; font: 800 12px/1 var(--font-body); color: #fff; background: var(--t); border: 2px solid var(--ink); border-radius: 9px; white-space: nowrap; }
+.g-tag:not([data-tone]) { --t: var(--surface-3); }
+.g-tag { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 24px; padding: 1px 8px; font: 800 12px/1 var(--font-body); color: #fff; background: var(--t); border: 2px solid var(--ink); border-radius: 9px; white-space: nowrap; }
 .g-tag[data-tone] { color: var(--ink); }
 .g-price { display: inline-flex; align-items: center; gap: 5px; font: 800 15px/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--sun); white-space: nowrap; }
 .g-num { font-family: var(--font-display); font-variant-numeric: tabular-nums; text-shadow: var(--contour-sm); }
