@@ -38,7 +38,7 @@ function Picker({ onClose }: { onClose: () => void }) {
     },
     onError: (e) => toast(errorMessage(e), 'error'),
   });
-  const days = (n: number) => `${n}${' '}${plural(n, 'день', 'дня', 'дней')}`;
+  const days = (n: number) => `${n} ${plural(n, 'день', 'дня', 'дней')}`;
   return (
     <div className="frames">
       <div className="frames__stage" aria-live="polite">

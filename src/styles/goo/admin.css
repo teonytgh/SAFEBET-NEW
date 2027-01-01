@@ -85,9 +85,9 @@ html[data-route='admin'] .snowfall, html[data-route='media'] .snowfall { display
 .is-armed { animation: none; outline: 3px solid var(--sun); outline-offset: 2px; }
 
 /* A save button that can be pressed never leaves the screen while its form is on it (a grey one stays in its place, off the fields): above the bottom bar on a page, at the edge in a sheet. */
-.adm .aform > .btn--primary.btn--block:not(:disabled), .adm .aform > .btn--danger.btn--block[type='submit']:not(:disabled) { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); z-index: 4; }
-.adm .sheet .aform > .btn--primary.btn--block:not(:disabled) { bottom: 8px; }
-:root[data-layout='pc'] .adm .admin__body .aform > .btn--primary.btn--block:not(:disabled) { bottom: 14px; }
+.adm .aform:has(> :nth-child(5)) > :is(.btn--primary, .btn--danger[type='submit']).btn--block:not(:disabled) { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); z-index: 4; }
+.adm .sheet .aform:has(> :nth-child(5)) > .btn--primary.btn--block:not(:disabled) { bottom: 8px; }
+:root[data-layout='pc'] .adm .admin__body .aform:has(> :nth-child(5)) > .btn--primary.btn--block:not(:disabled) { bottom: 14px; }
 
 /* ---- lists */
 .adm .alist { gap: 7px; }
@@ -170,3 +170,5 @@ html[data-route='admin'] .snowfall, html[data-route='media'] .snowfall { display
 .adm :is(input, textarea, select) { scroll-margin-block: 96px 120px; }
 .adm .sheet__title { font-family: 'Dela Gothic One', var(--font-body); }
 .adm .aform > .btn--primary.btn--block:not(:disabled) { box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -5px 0 var(--t-lo), var(--drop), 0 6px 0 9px var(--surface-1); }
+.adm .aimage { flex-wrap: wrap; }
+.adm .ainput :is(input, select), .adm .ainput :is(input, select):focus-visible { outline: none; box-shadow: none; border-radius: 0; }

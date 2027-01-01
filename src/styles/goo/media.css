@@ -150,3 +150,8 @@
 .gmedia .section-title::before, .gmedia .section-title::after { content: none; }
 /* 24 demo brainrots scroll in their own box: the tabs below stay a thumb away */
 .gmedia .mdemo__grid { max-height: 330px; overflow-y: auto; padding: 2px; overscroll-behavior: auto; }
+.gmedia .mdemo__grid { grid-auto-rows: max-content; }
+.gmedia .media-post { grid-template-columns: minmax(0, 1fr); }
+.media-post__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.media-post__actions .btn { padding-inline: 8px; }
+.mwallet__chat { padding-inline: 10px; font-size: 15px; white-space: normal; }
