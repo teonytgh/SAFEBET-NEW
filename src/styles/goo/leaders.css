@@ -9,7 +9,7 @@
 .lstage p { position: relative; margin: 5px 0 0; font-size: 14px; font-weight: 600; }
 .lstage__steps { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1.12fr 1fr; align-items: end; width: min(100% - 46px, 540px); margin: 14px auto 0; }
 .lstage__place { --s: var(--stone); --s-hi: var(--stone-hi); --s-lo: var(--stone-lo); display: grid; min-width: 0; padding: 0; color: #fff; background: none; border: 0; cursor: pointer; animation: g-rise 0.5s var(--squish) var(--d) backwards; }
-.lstage__place:disabled { cursor: default; }
+.lstage__place:disabled { opacity: 1; cursor: default; }
 .lstage__place.is-1 { --s: var(--sun); --s-hi: var(--sun-hi); --s-lo: var(--sun-lo); }
 .lstage__place.is-3 { --s: #e8965a; --s-hi: #ffc79c; --s-lo: #b5652e; }
 .lstage__who { display: grid; justify-items: center; align-content: end; gap: 6px; min-width: 0; padding: 0 3px 8px; }

@@ -80,7 +80,7 @@
 .show-none { margin: 0; padding: 22px 14px; text-align: center; font-weight: 600; color: var(--text-2); background: var(--well); border: var(--ol) dashed var(--surface-3); border-radius: 17px; }
 .rank-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: 0; padding: 0; list-style: none; }
 .rank-row { --r: var(--surface-1); display: flex; align-items: center; gap: 10px; width: 100%; min-height: 62px; padding: 6px 12px 8px 8px; text-align: left; color: #fff; background: var(--r); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), 0 3px 0 var(--ink); cursor: pointer; }
-.rank-row:disabled { cursor: default; }
+.rank-row:disabled { opacity: 1; cursor: default; }
 .rank-row:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
 .rank-row__place { flex: none; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 5px; font: 400 15px/1 var(--font-display); font-variant-numeric: tabular-nums; color: #fff; background: var(--ink); border-radius: 11px; }
 .rank-row.is-1 .rank-row__place { color: var(--ink); background: var(--sun); }
