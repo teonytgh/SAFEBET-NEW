@@ -128,7 +128,7 @@
 .upg-ready__none { flex: 1; display: grid; place-items: center; margin: 0; padding: 0 18px; font: 600 13.5px/1.35 var(--font-body); text-align: center; color: var(--text-2); background: var(--well); border: var(--ol) dashed #6a4bb2; border-radius: 15px; }
 .upg-slide { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 700 14px/1 var(--font-body); color: var(--text-2); }
 .upg-slide b { flex: none; min-width: 3em; text-align: right; font: 400 16px/1 var(--font-display); color: #fff; font-variant-numeric: tabular-nums; }
-.upg-slide input { flex: 1; min-width: 0; height: 44px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }
+.upg-slide input[type] { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }
 .upg-slide input::-webkit-slider-runnable-track { height: 18px; border: var(--ol) solid var(--ink); border-radius: 99px; background: linear-gradient(180deg, var(--lime-hi) 0 4px, var(--lime) 4px) 0 0 / calc(14px + (100% - 28px) * var(--f)) 100% no-repeat var(--well); }
 .upg-slide input::-moz-range-track { height: 13px; border: var(--ol) solid var(--ink); border-radius: 99px; background: linear-gradient(var(--lime), var(--lime)) 0 0 / calc(100% * var(--f)) 100% no-repeat var(--well); }
 .upg-slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -9px; background: var(--red); border: var(--ol) solid var(--ink); border-radius: 50%; box-shadow: inset 0 3px 0 var(--red-hi), inset 0 -3px 0 var(--red-lo), 0 2px 0 var(--ink); }

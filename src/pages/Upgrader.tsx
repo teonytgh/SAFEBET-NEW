@@ -589,7 +589,7 @@ export function Upgrader() {
                   onBlur={() => setSliderPct(null)}
                   aria-label="Выбрать шанс апгрейда"
                 />
-                <b>{sliderPct ?? (liveChance !== null ? Math.round(liveChance * 100) : '—')}%</b>
+                <b>{sliderPct !== null || liveChance !== null ? `${sliderPct ?? Math.round((liveChance ?? 0) * 100)}%` : '—'}</b>
               </label>
             </>
           )}
