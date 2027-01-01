@@ -1,0 +1,51 @@
+/* #/games — the park's map: terraces, a sand path, an attraction per game. Art: public/goo/games1 (scripts/goo/games1.mjs). */
+.pm { display: block; margin: 0 calc(var(--gutter) * -1); }
+.pm-head { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 6px; padding: 0 var(--gutter); }
+.pm-head > div { flex: 1; min-width: 0; padding: 4px 0 14px; }
+.pm-head p { margin: 2px 0 0; max-width: 30ch; font-size: 13.5px; line-height: 1.35; color: var(--text-2); }
+.pm-head__krash { flex: none; width: 104px; margin: -4px 2px -9px 0; }
+
+.pm-live { position: relative; z-index: 2; display: grid; gap: 10px; padding: 0 var(--gutter) 14px; }
+.pm-live__flag { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px 9px; color: var(--ink); text-decoration: none; background: var(--pink); border: var(--ol) solid var(--ink); border-radius: 12px 24px 24px 12px; box-shadow: inset 0 3px 0 var(--pink-hi), inset 0 -5px 0 var(--pink-lo), var(--drop); }
+.pm-live__flag span { flex: 1; min-width: 0; }
+.pm-live__flag b { display: block; font: 400 16px/1.15 var(--font-display); }
+.pm-live__flag small { font-size: 12.5px; font-weight: 700; }
+
+.pm-map { position: relative; overflow-x: clip; margin-bottom: calc((var(--nav-h) + 26px) * -1); padding-bottom: calc(var(--nav-h) + 26px); box-sizing: content-box; }
+.pm-ground { position: absolute; inset: 0; overflow: hidden; }
+.pm-ground svg { display: block; width: 100%; }
+.pm-ground .is-a, .pm-ground .is-b { stroke: var(--ink); stroke-width: 4px; }
+.pm-ground .is-a { fill: var(--surface-3); }
+.pm-ground .is-b { fill: var(--surface-2); }
+.pm-path--ink { stroke: var(--ink); stroke-width: 44px; }
+.pm-path--sand { stroke: var(--orange-hi); stroke-width: 35px; }
+.pm-path--dash { stroke: #fff; stroke-width: 4px; stroke-dasharray: 2 17; opacity: 0.9; }
+.pm-decor { position: absolute; transform: translateX(-50%); pointer-events: none; }
+
+.pm-stops { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.pm-stops li { position: absolute; transform: translateX(-50%); animation: pm-in 0.42s var(--squish) var(--d, 0s) backwards; }
+@keyframes pm-in { from { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.86); } }
+.pm-stop { position: relative; display: block; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform 0.2s var(--squish); transform-origin: 50% 90%; }
+.pm-stop:active { transform: scale(0.95); transition-duration: 0s; }
+.pm-stop__art { display: block; width: 100%; height: auto; }
+.pm-stop__art--icon { display: grid; place-items: center; }
+/* the name board stands on the lawn */
+.pm-sign { position: relative; display: block; width: max-content; max-width: calc(100% + 26px); min-height: 46px; margin: -16px auto 0; left: 50%; transform: translateX(-50%); padding: 5px 11px 8px; text-align: center; background: var(--t); border: var(--ol) solid var(--ink); border-radius: 13px; box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -4px 0 var(--t-lo), 0 3px 0 var(--ink); }
+.pm-sign::before, .pm-sign::after { content: ''; position: absolute; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: var(--ink); }
+.pm-sign::before { left: 6px; }
+.pm-sign::after { right: 6px; }
+.pm-sign b { display: block; padding: 0 6px; font: 400 15.5px/1.15 var(--font-display); white-space: nowrap; }
+.pm-sign small { display: block; margin-top: 1px; font-size: 11.5px; line-height: 1.15; font-weight: 700; }
+@media (max-width: 374px) { .pm-sign { padding-inline: 8px; } .pm-sign b { font-size: 14.5px; } .pm-sign small { font-size: 11px; } }
+
+:root[data-layout='pc'] .pm { margin: 0; }
+:root[data-layout='pc'] .pm-head { padding: 0 8px; }
+:root[data-layout='pc'] .pm-head p { max-width: none; font-size: 15px; }
+:root[data-layout='pc'] .pm-head__krash { width: 128px; margin-right: 60px; }
+:root[data-layout='pc'] .pm-map { overflow: hidden; margin-bottom: 0; padding-bottom: 0; border: var(--ol) solid var(--ink); border-radius: 34px; box-shadow: var(--drop); background: var(--surface-1); }
+:root[data-layout='pc'] .pm-live { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 0; }
+:root[data-layout='pc'] .pm-sign b { font-size: 18px; }
+:root[data-layout='pc'] .pm-sign small { font-size: 13px; }
+@media (hover: hover) { .pm-stop:hover { transform: translateY(-5px) scale(1.03); } .pm-stop:active { transform: scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .pm-stops li { animation: none; } .pm-stop { transition: none; } }
+[data-lite] .pm-stops li { animation: none; }
