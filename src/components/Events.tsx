@@ -10,6 +10,7 @@ import { bgMusic } from '../lib/bgMusic';
 import { haptic } from '../lib/telegram';
 import { useNow } from '../lib/useNow';
 import { Icon } from './Icon';
+import '../styles/goo/gates.css';
 
 /**
  * The events admins switch on in «Ивенты» (or all at once with «Щелчок»). The FUSE and upgrader events are the look
@@ -38,21 +39,15 @@ export function EventBanner({ id }: { id: EventId }) {
   if (!ev) return null;
   const info = EVENT_INFO[id];
   return (
-    <div className={cx('ev-banner', `ev-banner--${id}`)}>
+    <div className={cx('evb', `evb--${id}`)}>
       <img src={info.icon} alt="" />
       <span>
-        <b className="ev-banner__title">{info.name}</b>
+        <b className="evb__title">{info.name}</b>
         <small>{LINES[id]}</small>
       </span>
-      <span className="ev-banner__time">
+      <span className="evb__time">
         <Icon name="clock" size={12} /> {timeLeft(ev.endsAt - now)}
       </span>
-      <i className="ev-banner__sparks" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </i>
     </div>
   );
 }
@@ -102,8 +97,10 @@ export function EventsHud({ phone }: { phone: boolean }) {
     const body = (
       <>
         <img src={info.icon} alt="" />
-        <b>{left}</b>
-        <small>{SHORT[e.id]}</small>
+        <span>
+          <b>{left}</b>
+          <small>{SHORT[e.id]}</small>
+        </span>
       </>
     );
     if (e.id === 'tacos') {
@@ -111,20 +108,20 @@ export function EventsHud({ phone }: { phone: boolean }) {
         <button
           key={e.id}
           type="button"
-          className={cx('ev-hud__chip', 'ev-hud__chip--tacos', music.muted && 'is-muted', music.playing && 'is-playing')}
+          className={cx('evh__chip', 'evh__chip--tacos', music.muted && 'is-muted', music.playing && 'is-playing')}
           onClick={() => tacosMusic.toggleMute()}
           aria-pressed={!music.muted}
           aria-label={`${info.name}, ещё ${left}. ${music.muted ? 'Включить музыку' : 'Выключить музыку'}`}
         >
           {body}
-          <span className="ev-hud__sound" aria-hidden="true">
+          <span className="evh__sound" aria-hidden="true">
             <Icon name={music.muted ? 'volumeOff' : 'volume'} size={11} />
           </span>
         </button>
       );
     }
     return (
-      <a key={e.id} className={cx('ev-hud__chip', `ev-hud__chip--${e.id}`)} href={routeHref(info.route as RouteName)} aria-label={`${info.name}, ещё ${left}`}>
+      <a key={e.id} className={cx('evh__chip', `evh__chip--${e.id}`)} href={routeHref(info.route as RouteName)} aria-label={`${info.name}, ещё ${left}`}>
         {body}
       </a>
     );
@@ -133,10 +130,12 @@ export function EventsHud({ phone }: { phone: boolean }) {
   if (skyOn) {
     const left = clock(sky.endsAt - now);
     chips.unshift(
-      <a key="sky" className="ev-hud__chip ev-hud__chip--sky" href={routeHref('sky')} aria-label={`Небо Meowl, ещё ${left}`}>
+      <a key="sky" className="evh__chip evh__chip--sky" href={routeHref('sky')} aria-label={`Небо Meowl, ещё ${left}`}>
         <img src="/sky/meowl-face.webp" alt="" />
-        <b>{left}</b>
-        <small>Небо</small>
+        <span>
+          <b>{left}</b>
+          <small>Небо</small>
+        </span>
       </a>,
     );
   }
@@ -146,22 +145,24 @@ export function EventsHud({ phone }: { phone: boolean }) {
     chips.unshift(
       <a
         key="squid"
-        className="ev-hud__chip ev-hud__chip--squid"
+        className="evh__chip evh__chip--squid"
         href={routeHref('squid')}
         aria-label={lobby ? `Игра Кальмара, вход ещё ${clock(squid.lobbyUntil - now)}` : 'Игра Кальмара идёт'}
       >
         <img src="/squid/watcher-red.webp" alt="" />
-        <b>{lobby ? clock(squid.lobbyUntil - now) : 'LIVE'}</b>
-        <small>Кальмар</small>
+        <span>
+          <b>{lobby ? clock(squid.lobbyUntil - now) : 'LIVE'}</b>
+          <small>Кальмар</small>
+        </span>
       </a>,
     );
   }
   const half = phone ? Math.ceil(chips.length / 2) : chips.length;
   return (
     // A group, not a live region: the timers tick every second and would chatter in a screen reader.
-    <div className={cx('ev-hud', phone && 'ev-hud--phone')} role="group" aria-label="Идут ивенты">
-      <div className="ev-hud__side">{chips.slice(0, half)}</div>
-      {phone && <div className="ev-hud__side ev-hud__side--right">{chips.slice(half)}</div>}
+    <div className={cx('evh', phone && 'evh--phone')} role="group" aria-label="Идут ивенты">
+      <div className="evh__side">{chips.slice(0, half)}</div>
+      {phone && <div className="evh__side evh__side--right">{chips.slice(half)}</div>}
     </div>
   );
 }
@@ -273,12 +274,12 @@ export function SnapOverlay() {
 
   const left = Math.max(0, snap.endsAt - now);
   return (
-    <div className={cx('snap', `snap--${stage}`)} role="dialog" aria-modal="true" aria-label="Щелчок — ивенты включены">
+    <div className={cx('snapv', `snapv--${stage}`)} role="dialog" aria-modal="true" aria-label="Щелчок — ивенты включены">
       {stage !== 'card' && (
         <>
           <video
             ref={video}
-            className="snap__video"
+            className="snapv__video"
             autoPlay
             muted
             playsInline
@@ -303,24 +304,24 @@ export function SnapOverlay() {
             <source src="/events/snap.mp4" type="video/mp4" />
           </video>
           {stage === 'loading' && (
-            <span className="snap__loading" aria-hidden="true">
+            <span className="snapv__loading" aria-hidden="true">
               <Icon name="bolt" size={40} />
             </span>
           )}
-          <button type="button" className="snap__skip" onClick={toCard}>
+          <button type="button" className="snapv__skip" onClick={toCard}>
             Пропустить <Icon name="chevronRight" size={14} />
           </button>
         </>
       )}
       {stage === 'card' && (
-        <div className="snap-card">
-          <span className="snap-card__burst" aria-hidden="true" />
-          <p className="snap-card__kicker">⚡ Щелчок!</p>
-          <h2 className="snap-card__title">Ивенты включены</h2>
-          <p className="snap-card__time">
+        <div className="snapc">
+          <span className="snapc__burst" aria-hidden="true" />
+          <p className="snapc__kicker">⚡ Щелчок!</p>
+          <h2 className="snapc__title">Ивенты включены</h2>
+          <p className="snapc__time">
             ещё <b>{timeLeft(left)}</b>
           </p>
-          <ul className="snap-card__list">
+          <ul className="snapc__list">
             {snap.events.map((id, i) => (
               <li key={id} style={{ animationDelay: `${0.15 + i * 0.08}s` }}>
                 <img src={EVENT_INFO[id].icon} alt="" />
@@ -331,7 +332,7 @@ export function SnapOverlay() {
               </li>
             ))}
           </ul>
-          <div className="snap-card__actions">
+          <div className="snapc__actions">
             <button type="button" className="btn btn--primary btn--lg btn--block" onClick={close}>
               Играть
             </button>

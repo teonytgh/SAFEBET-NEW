@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { BrandMark, Logo } from './Logo';
+import { Logo } from './Logo';
 import { Sheet } from './Sheet';
+import { useHat } from './goo/hat';
+import { Krash } from './goo/Krash';
 import { errorMessage } from '../api/client';
 import { act, setMe, useMe } from '../api/queries';
 import { MIN_AGE, TERMS_VERSION } from '../../shared/legal';
@@ -8,6 +10,7 @@ import { cx } from '../lib/format';
 import { PRIVACY, TERMS, type LegalDoc } from '../lib/legalDocs';
 import { sfx } from '../lib/sound';
 import { toast } from '../store/toast';
+import '../styles/goo/gates.css';
 
 /** One document: the title, the date, then the numbered sections. */
 export function LegalText({ doc }: { doc: LegalDoc }) {
@@ -37,6 +40,7 @@ export function ConsentScreen() {
   const [doc, setDoc] = useState<LegalDoc | null>(null);
   const [busy, setBusy] = useState(false);
   const me = useMe();
+  const hat = useHat();
   const ready = adult && agree;
 
   async function accept() {
@@ -55,31 +59,33 @@ export function ConsentScreen() {
   }
 
   return (
-    <main className="gate consent">
-      <div className="gate__logo">
+    <main className="lobby lobby--consent">
+      <div className="lobby__logo">
         <Logo />
       </div>
-      <span className="consent__age" aria-hidden="true">
-        {MIN_AGE}+
-      </span>
-      <h1 className="gate__title">Добро пожаловать в BrainrotCrash</h1>
-      <p className="gate__text">
+      <div className="lobby__scene" aria-hidden="true">
+        <span className="lobby__sign">{MIN_AGE}+</span>
+        <Krash pose="stand" mood={ready ? 'win' : adult || agree ? 'wow' : 'idle'} hat={hat} />
+      </div>
+      <div className="lobby__board">
+      <h1>Добро пожаловать в Слайм-парк</h1>
+      <p>
         Кейсы, апгрейды и игры на брейнротах — только для взрослых. Монеты и брейнроты здесь для развлечения, это не способ заработать.
       </p>
       {me.user.termsUpdated && (
-        <p className="consent__news" role="status">
+        <p className="lobby__reason" role="status">
           Соглашение обновлено (п. 2): перед выводом пополнения и бонусы нужно отыграть — поставить их в играх. Сколько осталось, видно в окне вывода.
         </p>
       )}
-      <div className="consent__checks">
-        <label className={cx('consent__check', adult && 'is-on')}>
+      <div className="oath">
+        <label className={cx('oath__row', adult && 'is-on')}>
           <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
-          <span className="consent__box" aria-hidden="true" />
+          <span className="oath__box" aria-hidden="true" />
           <span>Мне исполнилось {MIN_AGE} лет</span>
         </label>
-        <label className={cx('consent__check', agree && 'is-on')}>
+        <label className={cx('oath__row', agree && 'is-on')}>
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-          <span className="consent__box" aria-hidden="true" />
+          <span className="oath__box" aria-hidden="true" />
           <span>
             Я принимаю{' '}
             <button type="button" className="link-btn" onClick={() => setDoc(TERMS)}>
@@ -92,12 +98,13 @@ export function ConsentScreen() {
           </span>
         </label>
       </div>
-      <button type="button" className="btn btn--primary btn--lg btn--block consent__go" disabled={!ready || busy} onClick={accept}>
-        {busy ? 'Секунду…' : ready ? 'Войти' : 'Отметь оба пункта'}
-      </button>
-      <p className="gate__hint">
-        <BrandMark height={14} /> Играй ради удовольствия и только тем, что готов потерять.
-      </p>
+      </div>
+      <div className="lobby__act">
+        <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!ready || busy} onClick={accept}>
+          {busy ? 'Секунду…' : ready ? 'Войти в парк' : 'Отметь оба пункта'}
+        </button>
+        <p className="lobby__small">Играй ради удовольствия и только тем, что готов потерять.</p>
+      </div>
       <Sheet open={!!doc} onClose={() => setDoc(null)} title={doc?.title ?? ''}>
         {doc && <LegalText doc={doc} />}
       </Sheet>
