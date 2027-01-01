@@ -3,6 +3,7 @@ import { api, errorMessage } from '../api/client';
 import { setMe, useCatalog, type Me } from '../api/queries';
 import { sfx } from '../lib/sound';
 import { toast } from '../store/toast';
+import '../styles/goo/gates.css';
 
 /**
  * Тест-сервер (2026-11-13): a strip on top of every page so nobody mistakes it for the real site, with the test-coin
@@ -28,7 +29,7 @@ export function TestStrip() {
   }
 
   return (
-    <div className="test-strip" role="status">
+    <div className="tstrip" role="status">
       <b>ТЕСТ-СЕРВЕР</b>
       <span>деньги не настоящие</span>
       <button type="button" onClick={() => void coins()} disabled={busy}>

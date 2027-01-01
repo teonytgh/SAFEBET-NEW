@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Glyph } from './Glyph';
-import { Icon } from './Icon';
+import { Poster } from './goo/Poster';
 import { NEWS_URL } from '../../shared/links';
 import { openTelegramLink } from '../lib/telegram';
 
@@ -28,27 +28,19 @@ export function ChannelStrip() {
     }
   };
   return (
-    <section className="channel-strip" aria-label="Наш Telegram-канал">
-      <span className="channel-strip__icon" aria-hidden="true">
-        <Glyph name="send" size={34} />
-      </span>
-      <span className="channel-strip__body">
-        <b>Промокоды и раздачи — первыми</b>
-        <small>Подпишись на канал: новые коды, ивенты и розыгрыши брейнротов</small>
-      </span>
-      <button
-        type="button"
-        className="btn btn--primary btn--sm"
-        onClick={() => {
-          openTelegramLink(NEWS_URL);
-          hide();
-        }}
-      >
-        Подписаться
-      </button>
-      <button type="button" className="channel-strip__close" aria-label="Скрыть" onClick={hide}>
-        <Icon name="close" size={14} />
-      </button>
-    </section>
+    <Poster
+      kind="news"
+      tone="grape"
+      kicker="Наш канал"
+      title="Коды и раздачи — первым"
+      text="Промокоды, ивенты и розыгрыши брейнротов"
+      go="Подписаться"
+      onClick={() => {
+        openTelegramLink(NEWS_URL);
+        hide();
+      }}
+      onClose={hide}
+      art={<Glyph name="megaphone" size={78} />}
+    />
   );
 }

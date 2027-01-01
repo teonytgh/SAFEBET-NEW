@@ -33,6 +33,8 @@ export async function publicProfile(publicId: string) {
     // Other players never get the @username — only the name the player set in Telegram.
     name: publicName(user),
     photoUrl: user.photo_url,
+    /** The worn avatar frame (shared/frames.ts), cosmetic. */
+    frame: user.frame ?? null,
     media: user.media_platform,
     titles,
     joinedAt: ms(user.created_at)!,

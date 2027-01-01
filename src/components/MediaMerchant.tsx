@@ -9,13 +9,13 @@ import { haptic } from '../lib/telegram';
 import { toast } from '../store/toast';
 import type { MerchantItem } from '../../shared/mediaCoins';
 
-/** The MC mark: a small red play button (our own drawing). */
+/** The MC mark: a small red play button in the park's ink (our own drawing). */
 export function McIcon({ size = 14 }: { size?: number }) {
   return (
     <svg className="mc-icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="11" fill="#ff3b3b" />
-      <circle cx="12" cy="12" r="8.5" fill="#d61f1f" />
-      <path d="M10 8v8l6.5-4z" fill="#fff" />
+      <circle cx="12" cy="12" r="10.6" fill="#ff5f63" stroke="#1c0d31" strokeWidth="2" />
+      <path d="M4.6 12a7.4 7.4 0 0 1 7.4-7.4" fill="none" stroke="#ffaba6" strokeWidth="2" strokeLinecap="round" />
+      <path d="M10 8v8l6.5-4z" fill="#fff" stroke="#1c0d31" strokeWidth="1.4" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -99,7 +99,7 @@ function Shop({ balance, onClose }: { balance: number; onClose: () => void }) {
           return (
             <div key={it.id} className={cx('mshop__tile', out && 'is-out')}>
               <span className="mshop__value">≈ {formatCoins(it.value)} B</span>
-              <span className={cx('mshop__stock', out && 'is-out')}>{out ? 'SOLD OUT' : left === null ? '∞' : `${left} left`}</span>
+              <span className={cx('mshop__stock', out && 'is-out')}>{out ? 'Разобрали' : left === null ? '∞' : `Осталось ${left}`}</span>
               <img src={it.image} alt="" />
               <b className="mshop__name">{it.name}</b>
               <button type="button" className="mshop__price" disabled={out || short || busy !== null} onClick={() => void buy(it)} title={short ? 'Не хватает медиа-койнов' : undefined}>

@@ -4,6 +4,7 @@ import { routeHref } from '../lib/router';
 import { Countdown } from '../lib/useNow';
 import { bfNext } from '../lib/winter';
 import { openSheet } from '../store/ui';
+import { Poster } from './goo/Poster';
 
 const hms = (ms: number) => {
   const d = Math.floor(ms / 86_400_000);
@@ -14,7 +15,7 @@ const hms = (ms: number) => {
 };
 
 /**
- * Home's season banners (2026-11-28): the Black Friday strip while one runs, and the «Новый год» card — the ❄ balance and
+ * The season's posters (2026-11-28; home and «Бонусы»): Black Friday while one runs, and «Новый год» — the ❄ balance and
  * the way to the calendar, the streak and the shop — from three days before the season until it ends.
  */
 export function WinterBanner({ bf, snow }: { bf: [number, number] | null; snow: number }) {
@@ -27,39 +28,40 @@ export function WinterBanner({ bf, snow }: { bf: [number, number] | null; snow: 
   return (
     <>
       {bf && (
-        <section className="bf-strip" aria-label="Чёрная пятница">
-          <span className="bf-strip__tag">BLACK FRIDAY</span>
-          <span className="bf-strip__text">
-            <b>+{w.bf.depositPercent}%</b> к пополнению · <b>×{w.bf.snowMult}</b> снежинок · Чёрный кейс
-          </span>
-          <span className="bf-strip__clock">
-            <Countdown to={bf[1]} format={hms} />
-          </span>
-          <button type="button" className="btn btn--bf bf-strip__cta" onClick={() => openSheet('deposit')}>
-            Пополнить
-          </button>
-        </section>
+        <Poster
+          kind="bf"
+          tone="sun"
+          kicker="Чёрная пятница"
+          title={<>+{w.bf.depositPercent}% к пополнению</>}
+          text={<>×{w.bf.snowMult} снежинок и Чёрный кейс, пока идёт таймер</>}
+          time={<Countdown to={bf[1]} format={hms} />}
+          go="Пополнить"
+          onClick={() => openSheet('deposit')}
+          art={<img src="/winter/case-black.webp" alt="" width={104} height={104} decoding="async" />}
+        />
       )}
       {showSeason && (
-        <a className="winter-card" href={routeHref('winter')}>
-          <img className="winter-card__art" src="/winter/case-santa.webp" alt="" width={96} height={96} />
-          <span className="winter-card__body">
-            <span className="winter-card__kicker">{soon ? 'Скоро' : 'Новогодний сезон'}</span>
-            <b className="winter-card__title">{soon ? 'Новый год начинается' : 'Адвент-календарь и Зимняя лавка'}</b>
-            <span className="winter-card__text">
-              {soon ? (
-                <>
-                  Старт через <Countdown to={w.start} format={hms} />
-                </>
-              ) : (
-                <>
-                  <img src="/winter/snow.webp" alt="" width={16} height={16} /> {formatCoins(snow)} · открой сегодняшнее окошко
-                </>
-              )}
-            </span>
-            {!bf && next && !soon && <span className="winter-card__bf">🖤 Чёрная пятница — {new Date(next[0]).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}</span>}
-          </span>
-        </a>
+        <Poster
+          kind="season"
+          tone="sky"
+          kicker={soon ? 'Скоро' : 'Новогодний сезон'}
+          title={soon ? 'Новый год начинается' : 'Адвент и Зимняя лавка'}
+          text={
+            soon ? (
+              <>
+                Старт через <Countdown to={w.start} format={hms} />
+              </>
+            ) : (
+              <>
+                {formatCoins(snow)} ❄ у тебя. Открой сегодняшнее окошко
+                {!bf && next && <> · Чёрная пятница — {new Date(next[0]).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}</>}
+              </>
+            )
+          }
+          go="Открыть"
+          href={routeHref('winter')}
+          art={<img src="/winter/case-santa.webp" alt="" width={104} height={104} decoding="async" />}
+        />
       )}
     </>
   );

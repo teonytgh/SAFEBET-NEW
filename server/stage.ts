@@ -12,6 +12,7 @@
  */
 import { env } from './env';
 import { HttpError, forbidden } from './errors';
+import { limitLeftSql } from './limits';
 import { ms, num, one, q, tx } from './db';
 import type { LiveDrop } from './liveDrops';
 
@@ -127,6 +128,21 @@ export async function prodLive(): Promise<{ drops: LiveDrop[]; topDrop: unknown 
   return data;
 }
 
+/**
+ * How a catalog table's columns travel between the servers: everything as it is, except a limited case's stock. The limit
+ * (`limit_total`) is copied, but what is left is each server's own — testers' openings never eat production's run and the
+ * other way round: the same total keeps its `left`, a new one starts full (server/limits.ts).
+ */
+function copyColumns(table: string, cols: string[], keys: string[]) {
+  const own: Record<string, [insert: string, update: string]> =
+    table === 'cases' ? { limit_left: ['"limit_total"', limitLeftSql('EXCLUDED.limit_total')], limit_told: ['NULL', 'NULL'], limit_told_at: ['NULL', 'NULL'] } : {};
+  return {
+    list: cols.map((x) => `"${x}"`).join(', '),
+    select: cols.map((x) => own[x]?.[0] ?? `"${x}"`).join(', '),
+    set: cols.filter((x) => !keys.includes(x)).map((x) => `"${x}" = ${own[x]?.[1] ?? `EXCLUDED."${x}"`}`).join(', '),
+  };
+}
+
 /** Catalog tables copied from production, parents first. */
 export const MIRROR_TABLES = ['case_sections', 'brainrots', 'cases', 'case_items', 'deposit_items'] as const;
 
@@ -175,7 +191,7 @@ export async function mirrorCatalog(force = false): Promise<string | null> {
           [table],
         )
       ).rows.map((r) => r.attname);
-      const list = cols.map((x) => `"${x}"`).join(', ');
+      const { list, select, set } = copyColumns(table, cols, keys);
       const src = `jsonb_populate_recordset(NULL::${table}, (SELECT j -> '${table}' FROM mirror_json WHERE id = 1))`;
       if (table === 'case_items') {
         await c.query(`DELETE FROM case_items WHERE case_id IN (SELECT DISTINCT case_id FROM ${src})`);
@@ -183,9 +199,8 @@ export async function mirrorCatalog(force = false): Promise<string | null> {
         continue;
       }
       if (!keys.length) continue;
-      const set = cols.filter((x) => !keys.includes(x)).map((x) => `"${x}" = EXCLUDED."${x}"`).join(', ');
       await c.query(
-        `INSERT INTO ${table} (${list}) SELECT ${list} FROM ${src}
+        `INSERT INTO ${table} (${list}) SELECT ${select} FROM ${src}
          ON CONFLICT (${keys.map((k) => `"${k}"`).join(', ')}) DO ${set ? `UPDATE SET ${set}` : 'NOTHING'}`,
       );
     }
@@ -317,8 +332,8 @@ export async function importCasesFromTest(text: string): Promise<{ cases: number
         continue;
       }
       const keys = (await c.query<{ attname: string }>(`SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey) WHERE i.indrelid = $1::regclass AND i.indisprimary`, [table])).rows.map((r) => r.attname);
-      const set = cols.filter((x) => !keys.includes(x)).map((x) => `"${x}" = EXCLUDED."${x}"`).join(', ');
-      const r = await c.query(`INSERT INTO ${table} (${list}) SELECT ${list} FROM ${src(table)} ON CONFLICT (${keys.map((k) => `"${k}"`).join(', ')}) DO ${set ? `UPDATE SET ${set}` : 'NOTHING'}`, [text]);
+      const { select, set } = copyColumns(table, cols, keys);
+      const r = await c.query(`INSERT INTO ${table} (${list}) SELECT ${select} FROM ${src(table)} ON CONFLICT (${keys.map((k) => `"${k}"`).join(', ')}) DO ${set ? `UPDATE SET ${set}` : 'NOTHING'}`, [text]);
       if (table === 'cases') cases = r.rowCount ?? 0;
     }
     const { bumpCatalogVersion } = await import('./catalog');

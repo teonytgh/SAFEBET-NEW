@@ -31,7 +31,7 @@ async function questSet(c: Queryable, kind: QuestKind, p: Period): Promise<Quest
   if (stored) return stored;
   const cases = (
     await c.query<{ id: string; name: string; price: string; image: string }>(
-      `SELECT id, name, price, image FROM cases WHERE status = 'active' AND kind = 'paid' AND bonus IS NULL AND price > 0`,
+      `SELECT id, name, price, image FROM cases WHERE status = 'active' AND kind = 'paid' AND bonus IS NULL AND price > 0 AND limit_total IS NULL`,
     )
   ).rows.map((r): QuestCase => ({ id: r.id, name: r.name, price: num(r.price), image: r.image }));
   const built = buildQuestSet(kind, p.index, cases);

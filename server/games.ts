@@ -15,7 +15,8 @@ import { assertFreeGate } from './freeGate';
 import { grantConsolation, nickTagOk, takeNickCase } from './bonuses';
 import { bindReferral, notifyBound, referrerByCode } from './referrals';
 import { bad, notFound } from './errors';
-import { afterResponse } from './live';
+import { soldOut, takeLimit } from './limits';
+import { afterResponse, noteLimit } from './live';
 import { ids, int, oneOf, str, type Body } from './validate';
 
 /** Up to this many brainrots go into one upgrade (brainrots only, no coins). */
@@ -109,6 +110,8 @@ type OpenResult = {
   drops: { brainrotId: string; itemId: number | null; coins: number }[];
   /** Paid with demo coins or a demo key: the drops are «ДЕМО». */
   demo?: boolean;
+  /** A limited case: openings left for everybody right after this one. */
+  left?: number;
 };
 
 /** The app's id for one press of «Открыть»: letters, digits, «-» and «_». */
@@ -179,9 +182,12 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
     // «Кейс за ник»: the tag is checked against the name Telegram shows right now, on every opening.
     if (pre?.bonus === 'nick') nickTagged = await nickTagOk(v.id);
   }
-  return tx(async (c) => {
+  let tell = false;
+  const opened = await tx(async (c) => {
     const table = await caseDropTable(c, caseId);
     if (!table) throw notFound('Кейс недоступен');
+    // Sold out (or fewer left than asked for): said before anything is paid; `takeLimit` below is what guards the stock.
+    if (table.limit && table.limit.left < count) throw soldOut(table.limit.left);
     if (!table.items.length) throw bad('empty_case', 'В кейсе пока нет предметов');
     if (table.losing) throw rebalancing();
     if (count > 1 && (table.kind !== 'paid' || table.bonus)) throw bad('invalid', 'Этот кейс открывается по одному');
@@ -263,10 +269,18 @@ async function openCaseOnce(v: Viewer, body: Body, requestId: string | null): Pr
     }
     await c.query('UPDATE users SET cases_opened = cases_opened + $2 WHERE id = $1', [v.id, count]);
     const result: OpenResult = { ...drops[0]!, drops, demo: demo || undefined };
+    // Gift keys take stock too. Last, so the case's row is locked for the shortest time; a repeated press rolls it back below.
+    if (table.limit) {
+      const stock = await takeLimit(c, caseId, count);
+      result.left = stock.left;
+      tell = stock.tell;
+    }
     // In the same transaction: committed together with the opening, or not at all.
     if (requestId) await c.query('INSERT INTO case_open_results (user_id, request_id, result) VALUES ($1, $2, $3::jsonb)', [v.id, requestId, JSON.stringify(result)]);
     return result;
   });
+  if (tell && opened.left !== undefined) noteLimit(caseId, opened.left);
+  return opened;
 }
 
 export async function buy(v: Viewer, body: Body) {

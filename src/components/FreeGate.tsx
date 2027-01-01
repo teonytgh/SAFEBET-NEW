@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Icon } from './Icon';
+import { Glyph } from './Glyph';
 import { api, errorMessage } from '../api/client';
 import { queryClient } from '../api/queries';
 import { cx } from '../lib/format';
@@ -150,14 +150,21 @@ export function useFreeShare(needed: boolean): FreeShare {
   return { sharing, run };
 }
 
-/** «Условия бесплатного кейса»: subscribe to the channel (once, unless they leave) and share before every opening. */
-export function FreeGate({ gate, share: shareStep }: { gate: FreeGateState; share: FreeShare }) {
+export interface ChannelStep {
+  done: boolean;
+  checking: boolean;
+  /** «check» once the player went to the channel and the bot still doesn't see them there. */
+  next: 'subscribe' | 'check' | null;
+  act(): void;
+}
+
+/** The subscription step, shared by its ticket and the page's big button. */
+export function useChannelStep(gate: FreeGateState | undefined): ChannelStep {
   const [checking, setChecking] = useState(false);
   const [, rerender] = useState(0);
-  const ch = gate.channel;
-  const channelDone = channelReady(gate);
-  const wentToChannel = !!ch && visited(ch.username);
-  const shareDone = !gate.share || gate.share.done;
+  const ch = gate?.channel ?? null;
+  const done = !!gate && channelReady(gate);
+  const next = !ch || done ? null : visited(ch.username) && ch.status === 'missing' ? 'check' : 'subscribe';
 
   function subscribe() {
     if (!ch) return;
@@ -185,55 +192,55 @@ export function FreeGate({ gate, share: shareStep }: { gate: FreeGateState; shar
     }
   }
 
+  return { done, checking, next, act: () => (next === 'check' ? void check() : subscribe()) };
+}
+
+/** «Условия бесплатного кейса» as two tear-off tickets: subscribe to the channel (once, unless they leave), share before every opening. */
+export function FreeGate({ gate, channel, share: shareStep }: { gate: FreeGateState; channel: ChannelStep; share: FreeShare }) {
+  const ch = gate.channel;
+  const shareDone = !gate.share || gate.share.done;
+
   return (
-    <div className="free-gate" aria-label="Условия бесплатного кейса" data-tour="free-gate">
-      <p className="free-gate__title">
-        <Icon name="gift" size={18} /> Чтобы открыть бесплатно
-      </p>
-      <ol className="free-gate__steps">
-        {ch && (
-          <li className={cx('free-step', channelDone && 'is-done')}>
-            <span className="free-step__n" aria-hidden="true">
-              {channelDone ? <Icon name="check" size={16} /> : 1}
-            </span>
-            <span className="free-step__text">
-              <b>Подпишись на {ch.username}</b>
-              <small>{channelDone ? 'Подписка есть — спасибо!' : 'Новости, раздачи и промокоды — подписаться нужно один раз'}</small>
-            </span>
-            {!channelDone &&
-              (wentToChannel && ch.status === 'missing' ? (
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => void check()} disabled={checking}>
-                  {checking ? '…' : 'Проверить'}
-                </button>
-              ) : (
-                <button type="button" className="btn btn--primary btn--sm" onClick={subscribe}>
-                  Подписаться
-                </button>
-              ))}
-          </li>
-        )}
-        {gate.share && (
-          <li className={cx('free-step', shareDone && 'is-done')}>
-            <span className="free-step__n" aria-hidden="true">
-              {shareDone ? <Icon name="check" size={16} /> : ch ? 2 : 1}
-            </span>
-            <span className="free-step__text">
-              <b>Поделись с другом</b>
-              <small>{shareDone ? 'Готово — можно открывать' : 'Отправь BrainrotCrash в любой чат — перед каждым открытием'}</small>
-            </span>
-            {!shareDone && (
-              <button
-                type="button"
-                className="btn btn--primary btn--sm"
-                onClick={() => void shareStep.run().then((ok) => ok && toast('Готово! Теперь открывай кейс', 'success'))}
-                disabled={shareStep.sharing || !channelDone}
-              >
-                {shareStep.sharing ? '…' : 'Поделиться'}
-              </button>
-            )}
-          </li>
-        )}
-      </ol>
+    <div className="ctix" role="group" aria-label="Условия бесплатного кейса" data-tour="free-gate">
+      {ch && (
+        <div className={cx('ctix__one', channel.done && 'is-done')} data-tone="sky">
+          <span className="ctix__stub" aria-hidden="true">
+            <Glyph name="megaphone" size={34} />
+          </span>
+          <span className="ctix__text">
+            <b>
+              <span>Подпишись на</span> {ch.username}
+            </b>
+            <small>{channel.done ? 'Подписка есть — спасибо!' : 'Один раз: новости, раздачи и промокоды'}</small>
+          </span>
+          {!channel.done && (
+            <button type="button" className="btn btn--sm" onClick={channel.act} disabled={channel.checking}>
+              {channel.checking ? '…' : channel.next === 'check' ? 'Проверить' : 'Подписаться'}
+            </button>
+          )}
+        </div>
+      )}
+      {gate.share && (
+        <div className={cx('ctix__one', shareDone && 'is-done')} data-tone="pink">
+          <span className="ctix__stub" aria-hidden="true">
+            <Glyph name="friends" size={34} />
+          </span>
+          <span className="ctix__text">
+            <b>Поделись с другом</b>
+            <small>{shareDone ? 'Готово — можно открывать' : 'Отправь игру в любой чат — перед каждым открытием'}</small>
+          </span>
+          {!shareDone && (
+            <button
+              type="button"
+              className="btn btn--sm"
+              onClick={() => void shareStep.run().then((ok) => ok && toast('Готово! Теперь открывай кейс', 'success'))}
+              disabled={shareStep.sharing || !channel.done}
+            >
+              {shareStep.sharing ? '…' : 'Поделиться'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

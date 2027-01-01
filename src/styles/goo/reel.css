@@ -1,0 +1,24 @@
+/* The prize reel («Goo Park»): plates, lanes and the goo flapper. Shared by the case machine and the battles. */
+.gplate { position: relative; flex: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; width: var(--pw); height: var(--ph); overflow: hidden; color: #fff; background: url('/goo/case/rays.webp') center 42% / 210px 210px no-repeat var(--t); border: var(--ol) solid var(--ink); border-radius: 16px; }
+.gplate::after { content: ''; position: absolute; left: 7px; top: 5px; width: 16px; height: 6px; border-radius: 9px; background: rgb(255 255 255 / 0.75); transform: rotate(-9deg); }
+.gplate img { flex: 1 1 0; min-height: 0; width: 88%; padding: 5px 0 3px; object-fit: contain; }
+.gplate span { flex: none; display: grid; place-items: center; width: 100%; height: 34px; padding: 1px 5px 3px; overflow: hidden; font: 700 11.5px/1.1 var(--font-body); text-align: center; background: var(--t-lo); border-top: var(--ol) solid var(--ink); text-shadow: 0 1px 0 rgb(28 13 49 / 0.7); }
+.gplate--q { --t: var(--grape-lo); background-size: 210px 210px; }
+.gplate--q b { font: 400 calc(var(--ph) * 0.5)/1 var(--font-display); color: var(--sun); text-shadow: var(--contour); }
+.gplate.is-flipped { animation: gplate-flip 0.34s var(--ease-out); }
+@keyframes gplate-flip { from { transform: scaleX(0.05); } }
+
+.glane { position: relative; overflow: hidden; height: var(--ph); }
+.glane__track { display: flex; gap: var(--pg); width: max-content; padding-left: calc(var(--pg) / 2); will-change: transform; }
+.glane--still { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.glane--still::-webkit-scrollbar { display: none; }
+.glane--still .glane__track { padding: 0 var(--pg); will-change: auto; }
+
+.gflap { position: absolute; left: 50%; top: 0; z-index: 4; width: 44px; height: 52px; margin-top: -20px; transform: translateX(-50%); transform-origin: 50% 14px; pointer-events: none; }
+.gflap svg { display: block; overflow: visible; }
+
+.greelbox { position: relative; padding: 9px 0; background: var(--well); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 5px 0 rgb(0 0 0 / 0.3); }
+.greelbox .glane { border-radius: 14px; }
+/* out of the flow: the long strip must not widen a grid or flex parent */
+.greelbox .glane__track { position: absolute; left: 0; top: 0; }
+@media (prefers-reduced-motion: reduce) { .gplate.is-flipped { animation: none; } }

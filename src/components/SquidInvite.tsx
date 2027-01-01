@@ -5,6 +5,7 @@ import { navigate, useRoute } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { useNow } from '../lib/useNow';
+import '../styles/goo/gates.css';
 
 const SEEN_KEY = 'brainrotcrash:squid-seen';
 
@@ -44,18 +45,18 @@ export function SquidInvite() {
   };
   const left = Math.max(0, Math.ceil((game.lobbyUntil - now) / 1000));
   return (
-    <div className="squid-invite" role="alertdialog" aria-labelledby="squid-invite-title" aria-describedby="squid-invite-text">
-      <img className="squid-invite__watcher" src="/squid/watcher-red.webp" alt="" />
-      <div className="squid-invite__body">
+    <div className="callup" role="alertdialog" aria-labelledby="squid-invite-title" aria-describedby="squid-invite-text">
+      <img className="callup__watcher" src="/squid/watcher-red.webp" alt="" />
+      <div className="callup__body">
         <b id="squid-invite-title">Игра Кальмара начинается!</b>
         <span id="squid-invite-text">
           4 испытания, призы за {game.prizes.length > 1 ? `первые ${game.prizes.length} места` : 'первое место'}. Вход ещё{' '}
-          <span className={cx('squid-invite__time', left <= 30 && 'is-hot')}>
+          <span className={cx('callup__time', left <= 30 && 'is-hot')}>
             {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
           </span>
         </span>
       </div>
-      <div className="squid-invite__actions">
+      <div className="callup__actions">
         <button
           type="button"
           className="btn btn--primary btn--sm"
