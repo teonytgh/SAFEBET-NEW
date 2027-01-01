@@ -127,8 +127,11 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame, auto = nul
       if (pad) pad.style.width = `${Math.round(1100 * k)}px`;
       deck = h - 64 * k;
       // The nozzle ends its climb on the screen here; from then on the sky moves instead.
-      room = Math.max(20, deck - (h * 0.6 + rw * 0.52));
-      if (flyRef.current) flyRef.current.style.width = `${rw}px`;
+      room = Math.max(20, deck - (h * 0.545 + rw * 0.52));
+      if (flyRef.current) {
+        flyRef.current.style.width = `${rw}px`;
+        flyRef.current.style.setProperty('--bw', `${Math.round(rw * 0.36)}px`);
+      }
       if (before !== k || !artReady) bake();
       dirty = true;
     };
@@ -150,7 +153,7 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame, auto = nul
     const pose = (t: number): [number, number, number, number] => {
       if (t <= 0) return [w / 2, deck, 0, 0];
       const alt = altitude(t) * k;
-      const rise = room * (1 - Math.exp(-alt / (room * 1.1)));
+      const rise = room * (1 - Math.exp(-alt / (room * 1.3)));
       const grip = Math.min(1, t / 3);
       const shake = t < 1.1 ? Math.sin(t * 70) * 1.6 : 0;
       return [w / 2 + Math.sin(t * 0.85) * grip * Math.min(26, w * 0.05) + shake, deck - rise, grip * (5 + Math.cos(t * 0.85) * 7), alt - rise];
@@ -164,7 +167,7 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame, auto = nul
       ctx.drawImage(art, sx * q, sy * q, sw * q, sh * q, x - dw / 2, y - dh / 2, dw, dh);
     };
 
-    const paint = (t: number, cam: number, x: number, y: number) => {
+    const paint = (t: number, cam: number, y: number) => {
       const up = cam / k;
       let i = 1;
       while (i < SKY.length - 1 && SKY[i]![0] < up) i++;
@@ -309,7 +312,7 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame, auto = nul
         setLevel(lv);
       }
       if (ph === 'flying') L.onFrame?.(m);
-      const t = ph === 'betting' ? 0 : still ? (ph === 'crashed' ? 0 : 0) : msToReach(Math.max(1, m)) / 1000;
+      const t = ph === 'betting' ? 0 : still ? 0 : msToReach(Math.max(1, m)) / 1000;
       // Nothing moves between flights: one picture is enough. Weak phones redraw the sky every other frame.
       if (ph !== 'flying' && !dirty && lastTf) return;
       const [x, y, tilt, cam] = pose(t);
@@ -322,7 +325,7 @@ export function CrashStage({ phase, flightStart, crashPoint, onFrame, auto = nul
         if (!gone) padRef.current.style.transform = `translate3d(-50%,${cam.toFixed(1)}px,0)`;
       }
       if (lite && ph === 'flying' && odd++ % 2) return;
-      paint(ph === 'crashed' ? 0 : t, cam, x, y);
+      paint(ph === 'crashed' ? 0 : t, cam, y);
       dirty = false;
     };
     frame = requestAnimationFrame(draw);

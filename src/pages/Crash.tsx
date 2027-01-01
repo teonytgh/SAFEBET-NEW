@@ -2,10 +2,14 @@ import { openSheet } from '../store/ui';
 import { GameHistory } from '../components/GameHistory';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Avatar } from '../components/Avatar';
-import { BrainrotThumb } from '../components/BrainrotCard';
+import { DemoTag } from '../components/DemoTag';
+import { Glyph } from '../components/Glyph';
+import { BetSlot } from '../components/goo/BetSlot';
+import { Dock } from '../components/goo/Dock';
+import { Krash } from '../components/goo/Krash';
+import { SectionHead } from '../components/goo/SectionHead';
 import { Coin } from '../components/Coin';
 import { CrashStage, type CrashPhase } from '../components/CrashStage';
-import { Icon } from '../components/Icon';
 import { InventoryPicker } from '../components/InventoryPicker';
 import { Switch } from '../components/Toggle';
 import { ApiError, api, errorMessage } from '../api/client';
@@ -14,10 +18,15 @@ import type { CrashResult } from '../../server/crash';
 import type { crashRoundView } from '../../server/crashRound';
 import { AUTO_MIN, CRASH_MAX, floor2, multiplierAt, parseAutoCashout } from '../../shared/crash';
 import { payoutFor } from '../../shared/payout';
-import { cx, formatCoins, formatMultiplier, sleep } from '../lib/format';
+import { cx, formatCoins, sleep } from '../lib/format';
 import { sfx, startEngine } from '../lib/sound';
 import { haptic } from '../lib/telegram';
 import { toast } from '../store/toast';
+import '../styles/goo/crash.css';
+
+const mult = (v: number) => `x${v.toFixed(2)}`;
+/** How loud a multiplier is coloured: the same steps as the stage's digits. */
+const heat = (v: number) => (v >= 10 ? 'sun' : v >= 2 ? 'lime' : v >= 1.5 ? 'sky' : 'stone');
 
 type View = Awaited<ReturnType<typeof crashRoundView>>;
 type Bet = View['bets'][number];
@@ -47,6 +56,8 @@ export function Crash() {
   const [autoError, setAutoError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Was my last bet a demo one (the running round doesn't say). */
+  const [demoBet, setDemoBet] = useState(false);
   const engine = useRef<ReturnType<typeof startEngine> | null>(null);
   const watching = useRef<number | null>(null);
 
@@ -87,6 +98,8 @@ export function Crash() {
     const was = lastPhase.current;
     lastPhase.current = phase;
     if (phase === 'flying') {
+      // The last round's slip leaves with the next lift-off.
+      if (was === 'betting') setOutcome(null);
       engine.current?.stop();
       engine.current = startEngine();
     } else {
@@ -159,6 +172,7 @@ export function Crash() {
     try {
       const r = await act<{ roundId: number; round: number }>('/api/crash/start', { itemId: stakeItem.id, auto });
       setMe(r.me);
+      setDemoBet(stakeItem.demo);
       setStakeUid(null);
       haptic('tap');
       sfx.whoosh();
@@ -198,89 +212,116 @@ export function Crash() {
     }
   }
 
-  function describe(o: Outcome): string {
-    if (o.status === 'crashed') return `Ракета взорвалась на ${formatMultiplier(o.crashPoint)} — ставка сгорела`;
-    const name = o.payout?.brainrotId ? catalog.byId.get(o.payout.brainrotId)?.name : null;
-    const parts = [name, o.payout?.coins ? `${formatCoins(o.payout.coins)} B` : null].filter(Boolean);
-    return `Забрал на ${formatMultiplier(o.cashedAt!)}${parts.length ? `: ${parts.join(' + ')}` : ''}`;
-  }
+  // The server settles my bet at the start of the next poll; the button must wake up at the lift-off itself.
+  const [, wake] = useState(0);
+  useEffect(() => {
+    if (myStart === null) return;
+    const wait = myStart - (Date.now() + offset);
+    if (wait <= 0) return;
+    const t = setTimeout(() => wake((n) => n + 1), wait + 30);
+    return () => clearTimeout(t);
+  }, [myStart, offset]);
 
+  const usable = me.inventory.some((i) => !i.withdrawalId && catalog.byId.has(i.brainrotId));
+  const won = outcome?.status === 'cashed' ? outcome : null;
+  const wonItem = won?.payout?.brainrotId ? catalog.byId.get(won.payout.brainrotId) ?? null : null;
+  const mineItem = mine ? catalog.byId.get(mine.brainrotId) ?? null : null;
   const preview = stake && auto ? payoutFor(stake.price * auto, catalog.targets) : null;
   const flightStart = (view?.flightStart ?? Date.now() + 10_000) - offset;
 
   return (
-    <section className="game crash" aria-labelledby="crash-title">
-      <div className="crash__head">
-        <h1 id="crash-title" className="page-title">
-          Краш
-        </h1>
-        <span className="badge badge--outline">Раунд #{view?.k ?? '…'} · шанс x2 ≈ 48%</span>
-      </div>
+    <section className="cr" aria-labelledby="crash-title">
+      <div className="cr-main">
+        <CrashStage
+          phase={phase}
+          flightStart={flightStart}
+          crashPoint={view?.crashPoint ?? null}
+          onFrame={(m) => engine.current?.set(m)}
+          auto={mine ? mine.auto : null}
+          cheer={!!won}
+        >
+          <h1 id="crash-title" className="cr-title">Краш</h1>
+          <span className="cr-round">Раунд #{view?.k ?? '…'}<small>шанс x2 ≈ 48%</small></span>
+        </CrashStage>
+        <div className="cr-slip" role="status">
+          {outcome && (
+            <div className="cr-slip__card" data-tone={won ? 'lime' : 'red'} key={`${outcome.status}${outcome.cashedAt ?? outcome.crashPoint}`}>
+              <Krash pose="face" mood={won ? 'win' : 'sad'} className="cr-slip__krash" />
+              {won ? (
+                <>
+                  <span className="cr-slip__text">
+                    <b>Забрал {mult(won.cashedAt!)}</b>
+                    <small>{[wonItem?.name, won.payout?.coins ? `${formatCoins(won.payout.coins)} B` : null].filter(Boolean).join(' + ')}</small>
+                  </span>
+                  {wonItem && <img src={wonItem.image} alt="" />}
+                </>
+              ) : (
+                <span className="cr-slip__text">
+                  <b>Бабах на {mult(outcome.crashPoint)}</b>
+                  <small>Ставка сгорела</small>
+                </span>
+              )}
+              {demoBet && <DemoTag />}
+            </div>
+          )}
+        </div>
 
-      <CrashStage phase={phase} flightStart={flightStart} crashPoint={view?.crashPoint ?? null} onFrame={(m) => engine.current?.set(m)} />
+        <div className="cr-hist" aria-label="Последние раунды">
+          {(view?.history ?? []).length === 0 ? (
+            <span className="cr-hist__empty">Здесь появятся множители прошлых раундов</span>
+          ) : (
+            view!.history.map((m, i) => <span key={`${view!.k}-${i}`} className="cr-flag" data-tone={heat(m)}>{mult(m)}</span>)
+          )}
+        </div>
 
-      <div className="history" aria-label="Последние раунды">
-        {(view?.history ?? []).length === 0 ? (
-          <span className="history__empty">Здесь появятся множители прошлых раундов</span>
-        ) : (
-          view!.history.map((m, i) => (
-            <span key={i} className={cx('history__chip', m >= 2 ? 'is-high' : 'is-low')}>
-              {formatMultiplier(m)}
+        {preview && !mine && (
+          <p className="cr-prev">
+            {preview.brainrot && <img src={preview.brainrot.image} alt="" />}
+            <span>
+              При {mult(auto!)} получишь <b>{preview.brainrot?.name ?? 'монеты'}</b>
+              {preview.coins > 0 && <> + <Coin size={13} /> {formatCoins(preview.coins)}</>}
             </span>
-          ))
+          </p>
         )}
       </div>
 
-      <p className={cx('result-line', outcome && (outcome.status === 'cashed' ? 'is-win' : 'is-lose'))} role="status">
-        {outcome ? describe(outcome) : ' '}
-      </p>
+      <div className="cr-side">
+        <BetList title="Пассажиры" bets={view?.bets ?? []} empty="В этом раунде никто не поставил — Крашик летит один" />
+        {(view?.next.length ?? 0) > 0 && <BetList title="Следующий рейс" bets={view!.next} empty="" />}
+        <button type="button" className="cr-fair" onClick={() => openSheet('fair')}>
+          <Glyph name="shield" size={30} />
+          <span><b>Честная игра</b><small>Точка взрыва выбрана до старта</small></span>
+          <Glyph name="chevron" size={15} />
+        </button>
+        <GameHistory game="crash" title="История игр" />
+      </div>
 
-      <div className="bet-panel">
+      <Dock className="cr-dock">
         {mine ? (
-          <div className="crash-mybet">
-            <BrainrotThumb brainrot={catalog.byId.get(mine.brainrotId)!} size={40} />
-            <span>
-              <b>Твоя ставка</b>
-              <small>
-                {myWaiting ? 'ждёт старта' : 'в полёте'}
-                {mine.auto ? ` · авто ${formatMultiplier(mine.auto)}` : ''}
-              </small>
+          <>
+            <BetSlot className="cr-dock__slot" items={mineItem ? [mineItem] : []} value={mine.stakeValue} demo={demoBet} note={myWaiting ? 'Ждёт старта' : 'В полёте'} />
+            <span className="cr-auto cr-auto--set">
+              <small>Авто-вывод</small>
+              <b>{mine.auto ? mult(mine.auto) : 'нет'}</b>
             </span>
             {myWaiting ? (
-              <button type="button" className="btn btn--ghost" onClick={cancel} disabled={busy}>
-                Отменить
-              </button>
+              <button type="button" className="btn btn--lg btn--ghost cr-go" onClick={cancel} disabled={busy}>Отменить ставку</button>
             ) : (
-              <CashButton start={myStart!} offset={offset} auto={mine.auto} onClick={cashOut} disabled={busy || !myFlying} />
+              <CashButton start={myStart!} offset={offset} auto={mine.auto} stake={mine.stakeValue} onClick={cashOut} disabled={busy || !myFlying || phase === 'crashed'} />
             )}
-          </div>
-        ) : (
+          </>
+        ) : usable || frozen ? (
           <>
-            <button type="button" className="select select--wide" onClick={() => setPickerOpen(true)}>
-              {stake ? (
-                <>
-                  <BrainrotThumb brainrot={stake} size={34} />
-                  <span className="select__text">{stake.name}</span>
-                  <span className="select__price">
-                    <Coin size={13} /> {formatCoins(stake.price)}
-                  </span>
-                </>
-              ) : (
-                <span className="select__text">Выбери брейнрота</span>
-              )}
-              <Icon name="chevronDown" size={18} />
-            </button>
-
-            <div className={cx('auto', !autoOn && 'is-off')}>
-              <Switch on={autoOn} onChange={setAutoOn} label="Авто-вывод" />
-              <label className="auto__label" htmlFor="auto-cashout">
-                Авто-вывод на
-              </label>
-              <span className={cx('auto__control', autoError && 'has-error')}>
+            <BetSlot className="cr-dock__slot" items={stake ? [stake] : []} value={stake?.price ?? 0} demo={stakeItem?.demo} onClick={() => setPickerOpen(true)} disabled={frozen} />
+            <div className={cx('cr-auto', !autoOn && 'is-off', autoError && 'has-error')}>
+              <label htmlFor="auto-cashout">Авто</label>
+              <span className="cr-auto__x">
+                x
                 <input
                   id="auto-cashout"
                   inputMode="decimal"
                   autoComplete="off"
+                  aria-label="Авто-вывод на множителе"
                   value={autoText}
                   disabled={!autoOn}
                   aria-invalid={!!autoError}
@@ -294,62 +335,52 @@ export function Crash() {
                     else setAutoText(v.toFixed(2));
                   }}
                 />
-                <span aria-hidden="true">x</span>
               </span>
+              <Switch on={autoOn} onChange={setAutoOn} label="Авто-вывод" />
             </div>
-            {autoError && <p className="field__error">{autoError}</p>}
-            {preview && (
-              <p className="hint hint--left">
-                При {formatMultiplier(auto!)} получишь: <b>{preview.brainrot?.name ?? 'монеты'}</b>
-                {preview.coins > 0 && (
-                  <>
-                    {' '}+ <Coin size={12} /> {formatCoins(preview.coins)}
-                  </>
-                )}
-              </p>
+            {autoError && autoOn && <p className="cr-err" role="alert">{autoError}</p>}
+            {stake || frozen ? (
+              <button type="button" className="btn btn--primary btn--lg cr-go" disabled={!stakeItem || busy || frozen || !view} onClick={place}>
+                {frozen ? 'Аккаунт заморожен' : nextRound ? 'На следующий рейс' : 'Полетели!'}
+              </button>
+            ) : (
+              <button type="button" className="btn btn--primary btn--lg cr-go" onClick={() => setPickerOpen(true)}>Выбрать брейнрота</button>
             )}
-            <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!stakeItem || busy || frozen || !view} onClick={place}>
-              <Icon name="rocket" size={20} /> {nextRound ? 'На следующий раунд' : 'Поставить'}
-            </button>
-            {(frozen || !stakeItem) && <p className="hint">{frozen ? 'Аккаунт заморожен — играть нельзя' : 'Выбери брейнрота для ставки'}</p>}
           </>
+        ) : (
+          <a className="btn btn--primary btn--lg cr-go" href="#/">Ставить нечего — к кейсам</a>
         )}
-      </div>
-
-      <BetList title={`Ставки раунда #${view?.k ?? ''}`} bets={view?.bets ?? []} empty="В этом раунде никто не поставил — ракета летит вхолостую" />
-      {(view?.next.length ?? 0) > 0 && <BetList title="На следующий раунд" bets={view!.next} empty="" />}
-
-      <div className="game-foot">
-        <button type="button" className="menu__chip" onClick={() => openSheet('fair')}>
-          <Icon name="shield" size={16} /> Честная игра
-        </button>
-      </div>
-      <GameHistory game="crash" title="История игр" />
+      </Dock>
 
       <InventoryPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={(i) => setStakeUid(i.id)} selectedUid={stakeUid} />
     </section>
   );
 }
 
-/** «Забрать xN» with the live multiplier — its own little loop, so the page doesn't re-render per frame. */
-function CashButton({ start, offset, auto, onClick, disabled }: { start: number; offset: number; auto: number | null; onClick: () => void; disabled: boolean }) {
+/** «Забрать x1.85» counting with the flight: the text goes straight to the DOM. */
+function CashButton({ start, offset, auto, stake, onClick, disabled }: { start: number; offset: number; auto: number | null; stake: number; onClick: () => void; disabled: boolean }) {
   const text = useRef<HTMLSpanElement>(null);
+  const sum = useRef<HTMLElement>(null);
   useEffect(() => {
     let frame = 0;
     let last = '';
     const loop = () => {
-      let m = multiplierAt(Date.now() + offset - start);
-      if (auto !== null) m = Math.min(m, auto);
-      const s = formatMultiplier(floor2(Math.min(m, CRASH_MAX)));
-      if (s !== last && text.current) text.current.textContent = last = s;
+      const m = floor2(Math.min(auto ?? CRASH_MAX, multiplierAt(Date.now() + offset - start)));
+      const t = mult(m);
+      if (t !== last) {
+        last = t;
+        if (text.current) text.current.textContent = t;
+        if (sum.current) sum.current.textContent = `≈ ${formatCoins(floor2(stake * m))} B`;
+      }
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [start, offset, auto]);
+  }, [start, offset, auto, stake]);
   return (
-    <button type="button" className="btn btn--green" onClick={onClick} disabled={disabled}>
-      Забрать <span ref={text}>x1.00</span>
+    <button type="button" className="btn btn--gold btn--lg cr-go cr-cash" onClick={onClick} disabled={disabled}>
+      <span>Забрать <span ref={text}>x1.00</span></span>
+      <small ref={sum} data-private="stakes" />
     </button>
   );
 }
@@ -357,27 +388,25 @@ function CashButton({ start, offset, auto, onClick, disabled }: { start: number;
 function BetList({ title, bets, empty }: { title: string; bets: Bet[]; empty: string }) {
   const catalog = useCatalog();
   return (
-    <section className="crash-bets" aria-label={title}>
-      <h2 className="section-title">
-        {title} <small>· {bets.length}</small>
-      </h2>
+    <section className="cr-bets" aria-label={title}>
+      <SectionHead icon="ticket" title={title} count={bets.length || undefined} />
       {bets.length === 0 ? (
-        <p className="hint">{empty}</p>
+        <div className="cr-bets__none">
+          <Krash pose="peek" mood="sly" />
+          <p>{empty}</p>
+        </div>
       ) : (
         <ul>
           {bets.map((b) => {
             const br = catalog.byId.get(b.brainrotId);
             return (
-              <li key={b.id} className={cx('crash-bet', b.me && 'is-me', b.cashedAt !== null && 'is-cashed', b.lost && 'is-lost')}>
-                <Avatar user={{ name: b.name, photoUrl: b.photo }} size={28} />
-                <span className="crash-bet__name">{b.me ? 'Ты' : b.name}</span>
-                {br && (
-                  <img src={br.image} alt="" className="crash-bet__img" />
-                )}
-                <span className="crash-bet__stake">
-                  <Coin size={12} /> {formatCoins(b.stake)}
+              <li key={b.id} className={cx('cr-tick', b.me && 'is-me', b.cashedAt !== null && 'is-cashed', b.lost && 'is-lost')}>
+                <span className="cr-tick__art">{br && <img src={br.image} alt="" loading="lazy" decoding="async" />}</span>
+                <span className="cr-tick__who">
+                  <b><Avatar user={{ name: b.name, photoUrl: b.photo }} size={20} /> <span>{b.me ? 'Ты' : b.name}</span></b>
+                  <small data-private={b.me ? 'stakes' : undefined}><Coin size={12} /> {formatCoins(b.stake)}</small>
                 </span>
-                <b className="crash-bet__res">{b.cashedAt !== null ? formatMultiplier(b.cashedAt) : b.lost ? '💥' : '…'}</b>
+                <em>{b.cashedAt !== null ? mult(b.cashedAt) : b.lost ? 'бум' : '…'}</em>
               </li>
             );
           })}
