@@ -43,6 +43,7 @@ import * as games from './games';
 import { adminRitual, getTrial, moveTrial, offerRitual, openTrialChest, ritualView, setRitual } from './ritual';
 import { broadcast, liveTicket, markViewer, publicOnline } from './live';
 import { buildMe } from './me';
+import { wearFrame } from './streak';
 import { recentDrops } from './liveDrops';
 import { publicProfile, searchPlayers } from './players';
 import * as battles from './battles';
@@ -74,7 +75,8 @@ interface Route {
 }
 
 const routes: Route[] = [
-  { method: 'GET', path: '/api/me', access: 'user', handler: ({ v }) => buildMe(v) },
+  { method: 'GET', path: '/api/me', access: 'user', handler: ({ v }) => buildMe(v, { visit: true }) },
+  { method: 'POST', path: '/api/frame', access: 'user', withMe: true, handler: ({ v, body }) => wearFrame(v, body) },
   { method: 'GET', path: '/api/pin', access: 'user', handler: ({ v, req }) => pinStatus(v, req.headers.get('x-pin'), clientIp(req)) },
   { method: 'POST', path: '/api/pin/device', access: 'user', handler: ({ v, req }) => deviceToken(v, req.headers.get('x-pin'), clientIp(req)) },
   { method: 'POST', path: '/api/pin/recover', access: 'user', handler: ({ v, body }) => recoverPin(v, body) },

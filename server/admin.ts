@@ -10,6 +10,7 @@ import { autoPriceMutant, createMutants, deleteMutants, syncMutants } from './mu
 import { ensureSchema } from './autoMigrate';
 import { caseReport, healCases, SYSTEM_ADMIN_ID } from './caseHealth';
 import { priceCycleOf, setPriceCycle } from './floatingPrice';
+import { limitOf, setLimit } from './limits';
 import { kickBroadcast, ANNOUNCE_OPEN, CAPTION_MAX, MESSAGE_MAX, announceHtml, deliver, luckBroadcast, queueBroadcast, recentBroadcasts, stopBroadcast, type Outgoing } from './notifications';
 import { ms, num, one, q, tx, type Queryable } from './db';
 import { addCoins, addWager, giveItems } from './economy';
@@ -1082,6 +1083,8 @@ export async function createCase(admin: Viewer, body: Body) {
     await setBadge(c, id, badge === 'none' ? null : badge === 'redesign' ? 'redesign' : 'new');
     if (kind === 'paid') await setPriceCycle(c, id, priceCycleOf(body.priceCycle));
     await log(c, admin, 'case_create', null, { id, name, price });
+    const limit = body.limit === undefined ? null : limitOf(body.limit);
+    if (limit !== null) await setLimit(c, admin, id, limit, false);
   });
   return { id, healed: await healCases({ caseId: id, adminId: admin.id }) };
 }
@@ -1108,6 +1111,9 @@ export async function updateCase(admin: Viewer, idParam: string, body: Body) {
     if (keys.length) await c.query(`UPDATE cases SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1`, [idParam, ...keys.map((k) => changes[k])]);
     if (body.items !== undefined) await writeCaseItems(c, idParam, caseItems(body.items));
     if (body.priceCycle !== undefined && rows[0].kind === 'paid') await setPriceCycle(c, idParam, priceCycleOf(body.priceCycle));
+    // «Лимит»: a new total (what was opened stays counted), or «Пополнить» = the full number again.
+    const limit = body.limit === undefined ? undefined : limitOf(body.limit);
+    if (limit !== undefined || bool(body.refill)) await setLimit(c, admin, idParam, limit, bool(body.refill));
     // The ribbon: the admin's pick, or — on a new picture, name or composition — «РЕДИЗАЙН» (a fresh «НОВЫЙ» stays).
     const badge = badgeChoice(body.badge);
     if (badge === 'none') await setBadge(c, idParam, null);

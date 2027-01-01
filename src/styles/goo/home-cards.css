@@ -1,0 +1,78 @@
+/* Case pictures, the case card of the home stalls and the floating price's chart. */
+
+/* ---- CaseArt: every size is the parent's; nothing floats or glows */
+.case-art { position: relative; display: grid; place-items: center; aspect-ratio: 1; isolation: isolate; filter: none; animation: none; }
+.case-art__box { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; filter: none; animation: none; }
+.case-art__item { position: absolute; z-index: 0; top: 1%; left: 27%; width: 46%; height: 46%; object-fit: contain; filter: none; animation: none; }
+/* an opaque photo an admin uploaded: a framed sticker instead of a bare rectangle */
+.case-art.is-photo .case-art__box { width: auto; height: 100%; max-width: 100%; aspect-ratio: 1; object-fit: cover; border: var(--ol) solid var(--ink); border-radius: 16%; background: var(--well); }
+/* the art fills its frame and stands on the frame's floor (measured in CaseArt.tsx) */
+.case-art--fit .case-art__box { transform: translate(var(--fit-x, 0), var(--fit-y, 0)) scale(var(--fit, 1)); transform-origin: 50% 50%; }
+.case-art--fit.is-photo .case-art__box { transform: none; }
+
+/* ---- CaseCard */
+.ccard { --pop: 34px; position: relative; display: flex; flex-direction: column; min-width: 0; padding-top: var(--pop); color: #fff; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform 0.16s var(--squish); }
+.ccard__plate { position: absolute; inset: var(--pop) 0 0; overflow: hidden; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 22px; box-shadow: var(--drop); }
+/* the stage: the stall's colour with a sunburst, cut by a slanted floor */
+.ccard__plate::before { content: ''; position: absolute; inset: 0 0 auto; height: 104px; background: radial-gradient(circle at 50% 62%, rgb(255 255 255 / 0.42) 0 26%, transparent 27%), repeating-conic-gradient(from 5deg at 50% 62%, rgb(255 255 255 / 0.2) 0 11.25deg, transparent 11.25deg 22.5deg), var(--t); box-shadow: inset 0 4px 0 var(--t-hi), 0 var(--ol) 0 var(--ink); }
+.ccard__stage { position: relative; display: block; height: 98px; margin: 0 7px; }
+.ccard__art { position: absolute; left: 0; right: 0; bottom: 0; height: calc(100% + var(--pop) - 6px); aspect-ratio: auto; transition: transform 0.24s var(--squish); }
+.ccard__info { position: relative; display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 0; padding: 0 10px 11px; margin-top: -3px; }
+/* the clamp sits on the inner span: with padding on the same box a third line would peek out */
+.ccard__name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; }
+.ccard__name { align-self: center; max-width: calc(100% + 8px); margin: 0 -4px; padding: 5px 11px 6px; font: 400 14.5px/1.14 var(--font-display); text-align: center; color: #fff; background: var(--surface-3); border: var(--ol) solid var(--ink); border-radius: 12px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2), 0 3px 0 var(--ink); transform: rotate(-1.4deg); }
+.ccard:nth-child(even) .ccard__name { transform: rotate(1.2deg); }
+.ccard.is-long .ccard__name { font-size: 13px; }
+.ccard__meta { display: flex; align-items: center; justify-content: space-between; gap: 0 6px; flex-wrap: wrap; height: 26px; overflow: hidden; font: 700 13px/26px var(--font-body); font-variant-numeric: tabular-nums; }
+.ccard__top { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.ccard__top img { flex: none; width: 24px; height: 24px; object-fit: contain; }
+.ccard__count { flex: none; color: var(--text-3); font-weight: 600; font-size: 12.5px; }
+/* the price tag: a sun-coloured label with a punched hole */
+.ccard__price { position: relative; margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 1px 10px 5px 23px; color: var(--ink); background: var(--sun); border: var(--ol) solid var(--ink); border-radius: 22px 13px 13px 22px; box-shadow: inset 0 3px 0 var(--sun-hi), inset 0 -5px 0 var(--sun-lo), 0 3px 0 var(--ink); white-space: nowrap; }
+.ccard__price::before { content: ''; position: absolute; left: 8px; top: 50%; width: 11px; height: 11px; margin-top: -7px; background: var(--surface-1); border: 2px solid var(--ink); border-radius: 50%; }
+.ccard__price b { font: 400 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ccard__price.is-moving { gap: 4px; padding-right: 6px; }
+.ccard__price.is-moving b { font-size: 16px; }
+.ccard__price small { font: 700 12px/1 var(--font-body); }
+.ccard__price--tickets { background: var(--pink); box-shadow: inset 0 3px 0 var(--pink-hi), inset 0 -5px 0 var(--pink-lo), 0 3px 0 var(--ink); }
+/* corner stickers */
+.ccard__ribbon { position: absolute; left: -7px; top: calc(var(--pop) - 14px); z-index: 3; padding: 5px 10px 6px; font: 400 12px/1 var(--font-display); color: var(--ink); background: var(--lime); border: var(--ol) solid var(--ink); border-radius: 9px 9px 9px 3px; box-shadow: inset 0 2px 0 var(--lime-hi), 0 3px 0 var(--ink); transform: rotate(-7deg); }
+.ccard__ribbon--redesign { background: var(--sky); box-shadow: inset 0 2px 0 var(--sky-hi), 0 3px 0 var(--ink); }
+.ccard__keys { position: absolute; right: -6px; top: calc(var(--pop) - 12px); z-index: 3; display: flex; align-items: center; gap: 2px; padding: 2px 8px 2px 4px; font: 800 14px/1 var(--font-body); color: var(--ink); background: var(--lime); border: var(--ol) solid var(--ink); border-radius: 99px; transform: rotate(5deg); }
+/* limited */
+.ccard__limit { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 6px; padding: 5px 8px 7px 6px; margin: 0 -3px; font: 700 12.5px/1.15 var(--font-body); font-variant-numeric: tabular-nums; color: #fff; background: var(--grape-lo); border: var(--ol) solid var(--ink); border-radius: 13px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.25); }
+.ccard__limit > img { grid-row: span 2; }
+.ccard__limit b { color: var(--pink-hi); }
+.ccard__meter { position: relative; display: block; height: 9px; overflow: hidden; background: var(--well); border: 2px solid var(--ink); border-radius: 9px; }
+.ccard__meter i { position: absolute; inset: 0; transform-origin: 0 50%; background: var(--pink); }
+.ccard.is-gone .ccard__art { opacity: 0.38; }
+.ccard.is-gone .ccard__price { background: #a397c4; box-shadow: inset 0 3px 0 #cabfe6, inset 0 -5px 0 #7a6d9f, 0 3px 0 var(--ink); }
+.ccard__stamp { position: absolute; left: 50%; top: 34%; z-index: 2; padding: 7px 12px 8px; font: 400 16px/1 var(--font-display); white-space: nowrap; color: #f0eaff; background: #5b4b82; border: 3px solid #f0eaff; outline: var(--ol) solid var(--ink); border-radius: 10px; transform: translate(-50%, -50%) rotate(-9deg); }
+.ccard__chart { position: absolute; left: 2px; right: 2px; bottom: 34px; width: calc(100% - 4px); height: 46px; opacity: 1; }
+
+.ccard:active { transform: translateY(4px); transition-duration: 0s; }
+.ccard:active .ccard__plate { box-shadow: none; }
+.ccard:active .ccard__art { transform: scale(0.96); transition-duration: 0s; }
+@media (hover: hover) { .ccard:hover .ccard__art { transform: translateY(-5px) scale(1.05); } }
+
+/* a lone card (or the first of an odd shelf on a phone) lies on its side and takes the whole row */
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) { display: grid; grid-template-columns: 47% minmax(0, 1fr); grid-column: 1 / -1; }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__plate::before { inset: 0 auto 0 0; width: 46%; height: auto; box-shadow: inset 0 4px 0 var(--t-hi), var(--ol) 0 0 var(--ink); }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__stage { height: auto; min-height: 132px; margin: 0 2px 9px 7px; }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__info { justify-content: center; gap: 9px; margin: 0; padding: 13px 12px 13px 14px; }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__name { font-size: 17px; margin-left: -24px; }
+:is(:root:not([data-layout='pc']) .stall__grid > .ccard:first-child:nth-last-child(odd), .stall__grid > .ccard:only-child) .ccard__price { margin-top: 0; }
+
+/* ---- PriceChart / PriceTrend (also on the case page) */
+.price-chart { display: block; overflow: visible; animation: none; opacity: 1; }
+.price-chart.price-chart .price-chart__area { fill: rgb(28 13 49 / 0.22); stroke: none; }
+.price-chart.price-chart .price-chart__line { fill: none; stroke: var(--lime); stroke-width: 3px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.price-chart.price-chart .price-chart__dot { stroke: var(--lime); stroke-width: 9px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.price-chart.is-down.is-down .price-chart__line, .price-chart.is-down.is-down .price-chart__dot { stroke: var(--red); }
+.ccard .price-chart .price-chart__line, .ccard .price-chart .price-chart__dot { stroke: var(--ink); }
+.price-trend { font: 800 13px/1 var(--font-body); }
+.price-trend.is-up { color: var(--lime); }
+.price-trend.is-down { color: var(--red-hi); }
+.ccard__price .price-trend { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { .ccard, .ccard__art { transition: none; } }

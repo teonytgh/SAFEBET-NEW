@@ -175,6 +175,9 @@ async function runOnce<T>(env: Env, ctx: ExecutionContext, fn: () => Promise<T>,
         const drops = await db(() => dropsByIds(ids)).catch(() => []);
         if (drops.length) await hub(env).publishDrops(drops);
       }
+      // Limited cases: the new «осталось N» itself, so no app refetches the catalog for it.
+      const limits = scoped.takeLimits();
+      if (limits) await hub(env).publishLimits(limits);
       await pool.end().catch(() => {});
     })(),
   );
@@ -301,6 +304,18 @@ export class LiveHub extends DurableObject<Env> {
   /** The «LIVE» feed: the drops themselves, so no app has to ask the server for them. */
   async publishDrops(drops: LiveDrop[]): Promise<void> {
     const msg = JSON.stringify({ type: 'drops', drops });
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.send(msg);
+      } catch {
+        // Closing socket.
+      }
+    }
+  }
+
+  /** «Осталось N» of limited cases (server/limits.ts). */
+  async publishLimits(limits: Record<string, number>): Promise<void> {
+    const msg = JSON.stringify({ type: 'limits', limits });
     for (const ws of this.ctx.getWebSockets()) {
       try {
         ws.send(msg);

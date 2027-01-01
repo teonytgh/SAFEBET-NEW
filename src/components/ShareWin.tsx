@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Icon } from './Icon';
 import { api, errorMessage } from '../api/client';
 import { cx } from '../lib/format';
 import { sfx } from '../lib/sound';
@@ -9,8 +8,9 @@ import { toast } from '../store/toast';
 /**
  * «Поделиться» after a win: the server prepares a message with the brainrot's card and a «Играть» button on the
  * player's referral link (POST /api/share/win: the latest win of the last 15 minutes), Telegram's chat picker sends it.
+ * `round` = two picture buttons (the case machine's window), else buttons with words.
  */
-export function ShareWinButton({ className }: { className?: string }) {
+export function ShareWinButton({ className, round }: { className?: string; round?: boolean }) {
   const [busy, setBusy] = useState(false);
 
   async function go() {
@@ -50,14 +50,31 @@ export function ShareWinButton({ className }: { className?: string }) {
     }
   }
 
+  const icon = (name: string, size: number) => <img src={`/goo/i/${name}.svg`} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
+
+  if (round) {
+    return (
+      <span className={cx('gshare', className)}>
+        <button type="button" className="gshare__btn" onClick={() => void go()} disabled={busy} aria-busy={busy} aria-label="Поделиться" title="Поделиться">
+          {icon('share', 27)}
+        </button>
+        {canShareStory() && (
+          <button type="button" className="gshare__btn" onClick={() => void story()} disabled={busy} aria-label="В историю" title="В историю">
+            {icon('story', 27)}
+          </button>
+        )}
+      </span>
+    );
+  }
+
   return (
     <span className={cx('share-win-row', className)}>
       <button type="button" className="btn btn--ghost share-win" onClick={() => void go()} disabled={busy} aria-busy={busy}>
-        <Icon name="send" size={18} /> {busy ? 'Готовим…' : 'Поделиться'}
+        {icon('share', 22)} {busy ? 'Готовим…' : 'Поделиться'}
       </button>
       {canShareStory() && (
         <button type="button" className="btn btn--ghost share-win share-win--story" onClick={() => void story()} disabled={busy}>
-          <Icon name="sparkle" size={18} /> В историю
+          {icon('story', 22)} В историю
         </button>
       )}
     </span>

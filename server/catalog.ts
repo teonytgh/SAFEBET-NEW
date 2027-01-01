@@ -67,6 +67,9 @@ interface CaseRow {
   badge?: 'new' | 'redesign' | null;
   badge_until?: string | null;
   price_cycle?: string[] | null;
+  /** Limited cases (2027-01, server/limits.ts). */
+  limit_total?: number | null;
+  limit_left?: number | null;
 }
 
 interface ItemRow {
@@ -143,6 +146,7 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
       badgeUntil: forAdmin && c.badge_until ? new Date(c.badge_until).getTime() : null,
       priceCycle: c.price_cycle?.length ? c.price_cycle.map(num) : null,
       priceHistory: c.price_cycle?.length ? history.filter((h) => h.case_id === c.id).map((h) => num(h.price)) : null,
+      limit: limitView(c),
       items: forAdmin ? table : reelWeights(own, table).map(({ brainrotId, weight }) => ({ brainrotId, weight })),
     };
   });
@@ -150,6 +154,9 @@ export async function allCases(forAdmin: boolean): Promise<CaseDef[]> {
 
 /** Points on the floating-price chart. */
 const PRICE_HISTORY = 12;
+
+/** «Осталось N из M», null = no limit. */
+const limitView = (c: Pick<CaseRow, 'limit_total' | 'limit_left'>): CaseDef['limit'] => (c.limit_total == null ? null : { total: num(c.limit_total), left: num(c.limit_left ?? 0) });
 
 /** «НОВЫЙ» / «РЕДИЗАЙН» while it lasts. */
 const badgeOf = (c: CaseRow): CaseDef['badge'] => (c.badge && c.badge_until && new Date(c.badge_until).getTime() > Date.now() ? c.badge : null);
@@ -182,7 +189,7 @@ export async function caseDropTable(c: Queryable, caseId: string) {
   const droppable = table.filter((i) => i.weight > 0);
   // A floating price («Биткоин») may move while a battle waits: such a case stays out of battles.
   const floating = !!kase.price_cycle?.length;
-  return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, ticketPrice: kase.ticket_price ?? null, mystery: kase.mystery, items: droppable, priceOf, losing, floating };
+  return { id: kase.id, name: kase.name, kind: kase.kind, bonus: kase.bonus, price, ticketPrice: kase.ticket_price ?? null, mystery: kase.mystery, items: droppable, priceOf, losing, floating, limit: limitView(kase) };
 }
 
 /** The best drop of the last day. The player is shown by the name they set in Telegram, never by @username. */
@@ -230,13 +237,23 @@ export const rebalancing = () => bad('case_rebalancing', 'Кейс обновл�
 let cached: { version: string; at: number; value: unknown } | null = null;
 const CATALOG_TTL_MS = 60_000;
 
-export async function cachedCatalog<T>(build: () => Promise<T>): Promise<T> {
-  const row = await one<{ v: string | null }>(`SELECT value::text AS v FROM settings WHERE key = 'catalog_version'`);
+export async function cachedCatalog<T extends { cases: CaseDef[] }>(build: () => Promise<T>): Promise<T> {
+  // The limited cases' current numbers come in the same round trip: openings move them without bumping the version.
+  const row = await one<{ v: string | null; limits: Record<string, [number, number]> | null }>(
+    `SELECT (SELECT value::text FROM settings WHERE key = 'catalog_version') AS v,
+       (SELECT json_object_agg(id, json_build_array(limit_total, limit_left)) FROM cases WHERE limit_total IS NOT NULL) AS limits`,
+  );
   const version = row?.v ?? '0';
-  if (cached && cached.version === version && Date.now() - cached.at < CATALOG_TTL_MS) return cached.value as T;
+  if (cached && cached.version === version && Date.now() - cached.at < CATALOG_TTL_MS) return withLimits(cached.value as T, row?.limits ?? null);
   const value = await build();
   cached = { version, at: Date.now(), value };
   return value;
+}
+
+/** The isolate's copy with today's «осталось N» put in. */
+function withLimits<T extends { cases: CaseDef[] }>(value: T, limits: Record<string, [number, number]> | null): T {
+  if (!limits) return value;
+  return { ...value, cases: value.cases.map((c) => (limits[c.id] ? { ...c, limit: { total: limits[c.id]![0], left: limits[c.id]![1] } } : c)) };
 }
 
 /** Every isolate rebuilds its copy on the next request. */
