@@ -43,3 +43,5 @@
 :root[data-layout='pc'] .ask__topics button:last-child:nth-child(3n + 1) { grid-column: auto; grid-auto-flow: row; }
 :root[data-layout='pc'] .ask__help div { grid-template-columns: repeat(4, 1fr); }
 :root[data-layout='pc'] .doc__paper { padding: 42px 52px 46px; }
+.ask .scene p { max-width: 128px; padding: 4px 9px 5px; background: var(--ink); border-radius: 10px; text-shadow: none; }
+:root[data-layout='pc'] .ask .scene p { max-width: none; }

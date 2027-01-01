@@ -79,18 +79,18 @@
 .show-me.is-win { background: var(--lime); box-shadow: inset 0 2px 0 var(--lime-hi), 0 3px 0 var(--ink); }
 .show-none { margin: 0; padding: 22px 14px; text-align: center; font-weight: 600; color: var(--text-2); background: var(--well); border: var(--ol) dashed var(--surface-3); border-radius: 17px; }
 .rank-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: 0; padding: 0; list-style: none; }
-.rank-row { --r: var(--surface-1); display: flex; align-items: center; gap: 10px; width: 100%; min-height: 62px; padding: 6px 12px 8px 8px; text-align: left; color: #fff; background: var(--r); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), 0 3px 0 var(--ink); cursor: pointer; }
-.rank-row:disabled { opacity: 1; cursor: default; }
-.rank-row:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
-.rank-row__place { flex: none; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 5px; font: 400 15px/1 var(--font-display); font-variant-numeric: tabular-nums; color: #fff; background: var(--ink); border-radius: 11px; }
-.rank-row.is-1 .rank-row__place { color: var(--ink); background: var(--sun); }
-.rank-row.is-2 .rank-row__place { color: var(--ink); background: var(--stone); }
-.rank-row.is-3 .rank-row__place { color: var(--ink); background: #e8965a; }
-.rank-row__who { flex: 1; min-width: 0; }
-.rank-row__who b { display: block; font-size: 15px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank-row__who small { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-2); }
-.rank-row__prize { flex: none; }
-.rank-row.is-me { --r: var(--grape-lo); outline: 2.5px solid var(--lime); outline-offset: 1px; }
+.rrow { --r: var(--surface-1); display: flex; align-items: center; gap: 10px; width: 100%; min-height: 62px; padding: 6px 12px 8px 8px; text-align: left; color: #fff; background: var(--r); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), 0 3px 0 var(--ink); cursor: pointer; }
+.rrow:disabled { opacity: 1; cursor: default; }
+.rrow:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.rrow__place { flex: none; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 5px; font: 400 15px/1 var(--font-display); font-variant-numeric: tabular-nums; color: #fff; background: var(--ink); border-radius: 11px; }
+.rrow.is-1 .rrow__place { color: var(--ink); background: var(--sun); }
+.rrow.is-2 .rrow__place { color: var(--ink); background: var(--stone); }
+.rrow.is-3 .rrow__place { color: var(--ink); background: #e8965a; }
+.rrow__who { flex: 1; min-width: 0; }
+.rrow__who b { display: block; font-size: 15px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rrow__who small { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.rrow__prize { flex: none; }
+.rrow.is-me { --r: var(--grape-lo); outline: 2.5px solid var(--lime); outline-offset: 1px; }
 .show-field { display: flex; align-items: center; gap: 13px; margin: 0; padding: 10px 14px 12px; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 19px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), var(--drop); }
 .show-field span { font-size: 14.5px; line-height: 1.35; color: var(--text-2); }
 .show-field b { display: block; font: 400 19px/1.15 var(--font-display); color: #fff; }
@@ -108,3 +108,4 @@
 :root[data-layout='pc'] .shows__past { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 :root[data-layout='pc'] .show { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
 :root[data-layout='pc'] .show > .show-back { grid-column: 1 / -1; }
+@media (max-width: 380px) { .show-art { translate: -6px 0; } }

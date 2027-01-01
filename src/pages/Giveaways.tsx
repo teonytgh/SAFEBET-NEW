@@ -169,15 +169,15 @@ function GiveawayList() {
 function PlayerRow({ p, kind, prize, mine }: { p: GiveawayPlayer; kind: GiveawayKind; prize: Brainrot | null; mine?: boolean }) {
   return (
     <li>
-      <button type="button" className={cx('rank-row', p.place <= 3 && `is-${p.place}`, mine && 'is-me')} onClick={() => p.playerId && openPlayer(p.playerId)} disabled={!p.playerId}>
-        <span className="rank-row__place">{p.place}</span>
+      <button type="button" className={cx('rrow', p.place <= 3 && `is-${p.place}`, mine && 'is-me')} onClick={() => p.playerId && openPlayer(p.playerId)} disabled={!p.playerId}>
+        <span className="rrow__place">{p.place}</span>
         <Avatar user={{ photoUrl: p.photo, name: p.name }} size={40} />
-        <span className="rank-row__who">
+        <span className="rrow__who">
           <b>{p.name}</b>
           {kind !== 'draw' && <small>{scoreLabel(kind, p.score)}</small>}
         </span>
         {prize && (
-          <span className="rank-row__prize" title={prize.name}>
+          <span className="rrow__prize" title={prize.name}>
             <BrainrotThumb brainrot={prize} size={46} />
           </span>
         )}

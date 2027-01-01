@@ -117,10 +117,10 @@ export function Leaders() {
             <ol className="rank-list" start={4}>
               {d.top.slice(3).map((l) => (
                 <li key={l.place}>
-                  <button type="button" className={cx('rank-row', l.place === d.me.place && 'is-me')} disabled={!l.publicId} onClick={() => l.publicId && openPlayer(l.publicId)}>
-                    <span className="rank-row__place">{l.place}</span>
+                  <button type="button" className={cx('rrow', l.place === d.me.place && 'is-me')} disabled={!l.publicId} onClick={() => l.publicId && openPlayer(l.publicId)}>
+                    <span className="rrow__place">{l.place}</span>
                     <Face l={l} size={40} />
-                    <span className="rank-row__who">
+                    <span className="rrow__who">
                       <b>{l.name}</b>
                     </span>
                     <span className="g-price">
