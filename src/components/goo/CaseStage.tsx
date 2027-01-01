@@ -32,7 +32,7 @@ function Curtain() {
 /** The booth drawn for the case: back wall with a sunburst and two spotlights, curtains, plank floor, a round podium, a striped awning. */
 function Booth() {
   return (
-    <svg className="cstage__booth" viewBox="0 0 400 226" aria-hidden="true">
+    <svg className="cstage__booth" viewBox="0 -24 400 250" aria-hidden="true">
       <defs>
         <clipPath id="cstage-wall"><rect x="12" y="30" width="376" height="196" /></clipPath>
         <pattern id="cstage-dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="3.500" cy="3.500" r="2.600" fill="#fff" /></pattern>

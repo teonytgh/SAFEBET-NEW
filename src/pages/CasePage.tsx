@@ -6,7 +6,7 @@ import { round2 } from '../../shared/money';
 import { FREE_CASE_COOLDOWN_MS, type Brainrot, type CaseDef } from '../../shared/types';
 import { ApiError, api, errorMessage } from '../api/client';
 import { act, catalogQuery, queryClient, refreshCatalog, setMe, useCatalog, useMe, type Me } from '../api/queries';
-import { CaseMachine, useCaseShow, type OpenMode } from '../components/CaseOpening';
+import { CaseMachine, isGain, useCaseShow, type OpenMode } from '../components/CaseOpening';
 import { Coin } from '../components/Coin';
 import { DemoTag } from '../components/DemoTag';
 import { EmptyState } from '../components/EmptyState';
@@ -439,7 +439,7 @@ function CaseScreen({ id }: { id: string }) {
 
   const gift = !spinning && keys > 0 && (
     <button key="gift" type="button" className="btn btn--lg cdock__main cdock__gift" data-tone="pink" onClick={() => void open(true)} disabled={busy || frozen}>
-      <Glyph name={winterCase ? 'key' : 'bonus'} size={28} />
+      <Glyph name={winterCase ? 'key' : 'bonus'} size={24} />
       <span>{referral ? 'За друзей' : winterCase ? 'Открыть ключом' : 'Подарок'}</span> ×{keys}
       {(me.demoKeys?.[kase.id] ?? 0) > 0 && <DemoTag className="cdock__demo" />}
     </button>
@@ -475,8 +475,7 @@ function CaseScreen({ id }: { id: string }) {
     </div>
   );
 
-  const top = won.reduce((m, w) => Math.max(m, w.won.price), 0);
-  const mood: KrashMood = spinning ? 'idle' : done ? (top > kase.price ? 'win' : 'idle') : cooling || soldOut || blackClosed ? 'sleep' : 'idle';
+  const mood: KrashMood = spinning ? 'idle' : done ? (isGain(won, kase) ? 'win' : 'idle') : cooling || soldOut || blackClosed ? 'sleep' : 'idle';
 
   const note: ReactNode = frozen
     ? 'Аккаунт заморожен — открывать кейсы нельзя'
@@ -485,14 +484,16 @@ function CaseScreen({ id }: { id: string }) {
       : nick
         ? 'Кейс за ник — раз в 12 часов'
         : winterCase
-          ? 'Ключи — в Зимней лавке, в календаре и за серию входов'
+          ? 'Ключи — в Зимней лавке и календаре'
           : referral
-            ? 'Один раз на аккаунт: за друга по твоей ссылке или за вход по ссылке друга'
+            ? 'Раз на аккаунт: за друга по ссылке'
             : ticketPrice
               ? 'Открывается за тикеты из заданий'
               : n > 1
                 ? 'У каждого кейса свой дроп'
-                : 'Листай призы пальцем';
+                : pc
+                  ? 'Один из этих призов — твой'
+                  : 'Листай призы пальцем';
 
   const scene = caseScene(kase, catalog.sections.find((x) => x.id === kase.sectionId)?.title);
   const tag = ticketPrice ? (
@@ -526,13 +527,13 @@ function CaseScreen({ id }: { id: string }) {
             <Glyph name="limit" size={40} />
             <span className="climit__text">
               {soldOut ? (
-                <b>Разобрали</b>
+                <span>Разобрали все</span>
               ) : (
                 <>
-                  <span>Осталось</span> <b>{formatCoins(limit.left)}</b>
+                  <span>Осталось</span> <b>{formatCoins(limit.left)}</b> <span>из</span>
                 </>
               )}{' '}
-              <span>из</span> {formatCoins(limit.total)}
+              {formatCoins(limit.total)}
             </span>
             <span className="g-bar">
               <i style={{ '--f': Math.max(0, Math.min(1, limit.left / Math.max(1, limit.total))) } as React.CSSProperties} />

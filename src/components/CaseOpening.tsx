@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Brainrot, CaseDef } from '../../shared/types';
 import { round2 } from '../../shared/money';
+import { TICKET_VALUE } from '../../shared/quests';
 import { errorMessage } from '../api/client';
 import { act, setMe, type Me } from '../api/queries';
 import { cx, formatCoins, plural } from '../lib/format';
@@ -47,13 +48,21 @@ const SIZES: Record<number, ReelSize> = {
   3: { w: 84, h: 80, length: 48, winIndex: 40 },
   5: { w: 70, h: 62, length: 48, winIndex: 40 },
 };
-const sizeFor = (n: number) => SIZES[n] ?? (n <= 1 ? SIZES[1]! : n <= 3 ? SIZES[3]! : SIZES[5]!);
+/** Five strips on a short phone: thinner, so «Продать всё» under the window stays above the dock. */
+const SHORT_FIVE: ReelSize = { ...SIZES[5]!, w: 64, h: 50 };
+const sizeFor = (n: number) => (n > 3 && window.innerHeight < 780 && window.innerWidth < 900 ? SHORT_FIVE : sizeOf(n));
+const sizeOf = (n: number) => SIZES[n] ?? (n <= 1 ? SIZES[1]! : n <= 3 ? SIZES[3]! : SIZES[5]!);
 
-/** A drop worth a party: the top rarities or at least three times the price of the case. */
-const isBig = (b: Brainrot, kase: CaseDef) => {
-  const tier = tierOf(b.price);
-  return tier === 'secret' || tier === 'legendary' || b.price >= kase.price * 3;
-};
+/** What this opening cost: coins, or the tickets at what they are worth. A free case costs nothing. */
+const costOf = (kase: CaseDef, n: number) => n * (kase.price || (kase.ticketPrice ?? 0) * TICKET_VALUE);
+
+/** The opening brought more than it cost. Anything less is shown calmly: a loss is never dressed up as a win. */
+export const isGain = (wins: CaseWin[], kase: CaseDef) => wins.reduce((t, w) => t + w.won.price, 0) > costOf(kase, wins.length);
+
+/** A gain worth a party: a top rarity among the drops, or at least three times the cost. */
+const isBig = (wins: CaseWin[], kase: CaseDef) =>
+  isGain(wins, kase) &&
+  (wins.some((w) => ['secret', 'legendary'].includes(tierOf(w.won.price))) || (costOf(kase, 1) > 0 && wins.some((w) => w.won.price >= costOf(kase, 1) * 3)));
 
 const stillWanted = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -100,13 +109,14 @@ export function useCaseShow(kase: CaseDef | undefined) {
       setLanded(byReel);
       setPhase('result');
       const best = o.wins.reduce((a, b) => (b.won.price > a.won.price ? b : a)).won;
-      const big = !!kase && o.wins.some((w) => isBig(w.won, kase));
+      const big = !!kase && isBig(o.wins, kase);
+      const gain = !!kase && isGain(o.wins, kase);
       const later = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
       later(byReel ? 90 : 0, () => {
         sfx.reveal(tierOf(best.price));
         haptic(big ? 'success' : 'tap');
       });
-      later(byReel ? 420 : 160, () => (big ? sfx.bigWin() : sfx.win()));
+      if (gain) later(byReel ? 420 : 160, () => (big ? sfx.bigWin() : sfx.win()));
       if (big) later(900, () => sfx.sparkle());
     },
     [kase],
@@ -203,7 +213,7 @@ export function CaseMachine({ kase, pool, prizes, show, count, idle }: MachinePr
   const size = sizeFor(n);
   const wins = opening?.wins ?? [];
   const best = wins.length ? wins.reduce((a, b) => (b.won.price > a.won.price ? b : a)) : null;
-  const big = phase === 'result' && wins.some((w) => isBig(w.won, kase));
+  const big = phase === 'result' && isBig(wins, kase);
   const lanes = useMemo(() => Array.from({ length: n }, (_, i) => i), [n]);
 
   return (
@@ -286,14 +296,15 @@ function Drop({ win, demo, sold, late }: { win: CaseWin; demo: boolean; sold: bo
 /** Several drops: each lies in the middle of its own lane, the name on the left, «Продать» on the right. */
 function Drops({ show, size, best, late }: { show: CaseShow; size: ReelSize; best: CaseWin; late: boolean }) {
   const opening = show.opening!;
+  const only = opening.wins.filter((w) => w.won.price === best.won.price).length === 1;
   return (
     <ul className={cx('cdrops', late && 'is-late')} aria-label="Дропы" style={{ '--pw': `${size.w}px`, '--ph': `${size.h}px` } as CSSProperties}>
       {opening.wins.map((w, i) => {
         const sold = w.itemId != null && show.sold.has(w.itemId);
         return (
-          <li key={i} className={cx('cdrops__row', `tier-${tierOf(w.won.price)}`, w === best && 'is-best', sold && 'is-sold')} style={{ '--i': i } as CSSProperties}>
+          <li key={i} className={cx('cdrops__row', `tier-${tierOf(w.won.price)}`, only && w === best && 'is-best', sold && 'is-sold')} style={{ '--i': i } as CSSProperties}>
             <span className="cdrops__name">
-              {w === best && <Glyph name="crown" size={18} />}
+              {only && w === best && <Glyph name="crown" size={18} />}
               <b>{w.won.name}</b>
             </span>
             <span className="cdrops__plate">
