@@ -6,15 +6,7 @@ import { haptic } from './telegram';
 interface Options {
   viewport: RefObject<HTMLElement | null>;
   track: RefObject<HTMLElement | null>;
-  /** Gets `--tease`: the tier colour of the card under the marker, so the light shifts as the reel slows. */
-  stage?: RefObject<HTMLElement | null>;
   marker?: RefObject<HTMLElement | null>;
-  /**
-   * «Сталь»: a magnified copy of the track inside a lens in the middle of the window. It gets the same x every frame,
-   * scaled about the window's centre — one more transform per frame, nothing else repaints.
-   */
-  lens?: RefObject<HTMLElement | null>;
-  lensScale?: number;
   winIndex: number;
   /** Card width plus the gap. */
   step: number;
@@ -24,6 +16,8 @@ interface Options {
   instant?: boolean;
   /** Only one of several simultaneous reels should click. */
   ticks?: boolean;
+  /** How the marker answers a card that passes it (WAAPI keyframes; the last one is its rest position). */
+  kick?: Keyframe[];
   onLanded: () => void;
 }
 
@@ -41,13 +35,15 @@ function reelX(t: number, end: number) {
  * the reel's glow and a card's shadow a dozen times a second for nothing anyone can see. */
 const TEASE_BELOW = 0.45;
 
+const NUDGE: Keyframe[] = [{ transform: 'translateX(-50%) scaleY(1.12)' }, { transform: 'translateX(-50%) scaleY(1)' }];
+
 /**
  * Drives a case reel frame by frame (not a CSS transition, so it knows its speed): lands card `winIndex`
  * somewhere under the marker, clicks once per card with a pitch that follows the speed, lights up the
  * card under the marker and gives a haptic tick per card near the end. Only `transform` moves per frame (no
  * blur or other filters), so it stays smooth on weak phones.
  */
-export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 1.2, winIndex, step, durationMs, running, instant, ticks = true, onLanded }: Options) {
+export function useReelSpin({ viewport, track, marker, winIndex, step, durationMs, running, instant, ticks = true, kick = NUDGE, onLanded }: Options) {
   const landed = useRef(onLanded);
   landed.current = onLanded;
   // Where in the card the reel stops: a little off-centre, but inside the v3 frame (it was up to ±36 px).
@@ -65,26 +61,18 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     let frame = 0;
     let finished = false;
 
-    const lensTrack = lens?.current ?? null;
-    const lensWidth = lensTrack?.parentElement?.clientWidth ?? 0;
-    const lensAt = (x: number) => `translate3d(${lensWidth / 2 + (x - width / 2) * lensScale}px, 0, 0) scale(${lensScale})`;
     let anims: Animation[] = [];
     let safety = 0;
     const place = (x: number, speed: number, sound: boolean, move = true) => {
-      if (move) {
-        el.style.transform = `translate3d(${x}px, 0, 0)`;
-        if (lensTrack) lensTrack.style.transform = lensAt(x);
-      }
+      if (move) el.style.transform = `translate3d(${x}px, 0, 0)`;
       const index = Math.floor((-x + width / 2) / step);
       if (index !== center && cards[index]) {
         cards[center]?.classList.remove('is-center');
         const slow = !sound || speed < TEASE_BELOW;
         if (slow) cards[index].classList.add('is-center');
-        const tier = cards[index].dataset.tier;
-        if (tier && slow) stage?.current?.style.setProperty('--tease', `var(--tier-${tier})`);
         if (sound && center !== -1) {
           if (ticks) sfx.reelTick(speed);
-          marker?.current?.animate([{ transform: 'translateX(-50%) scaleY(1.12)' }, { transform: 'translateX(-50%) scaleY(1)' }], { duration: 140 });
+          marker?.current?.animate(kick, { duration: 150 });
           if (ticks && speed < 0.45) haptic('tick');
         }
         center = index;
@@ -116,12 +104,11 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
     const started = performance.now();
     let lastX = 0;
     let lastT = started;
-    // The flight itself runs on the compositor (2026-11-05: «фпс везде максимум»): the track and the lens copy are
+    // The flight itself runs on the compositor (2026-11-05: «фпс везде максимум»): the track is
     // moved by the Web Animations API with easeOutQuart; the loop below only follows the card under the marker for
     // the highlight, the ticks and the haptics — it doesn't move anything.
     const opts: KeyframeAnimationOptions = { duration: durationMs, easing: 'linear', fill: 'forwards' };
     anims = [el.animate(CASE_CURVE.frames(0, end, (v) => `translate3d(${v}px, 0, 0)`), opts)];
-    if (lensTrack) anims.push(lensTrack.animate(CASE_CURVE.frames(0, end, lensAt), opts));
     // The clock is the animation's own (2026-11-16, the owner: «кейсы в конце падает в тайминге»): a busy first frame
     // (64 cards' pictures decoding) starts the compositor's flight late, and a wall-clock timer then declared the
     // landing while the reel was still a few cards away — the result jumped in. Now the loop reads the animation's
@@ -149,5 +136,5 @@ export function useReelSpin({ viewport, track, stage, marker, lens, lensScale = 
       cancelAnimationFrame(frame);
       anims.forEach((a) => a.cancel());
     };
-  }, [running, instant, viewport, track, stage, marker, lens, lensScale, winIndex, step, durationMs, ticks]);
+  }, [running, instant, viewport, track, marker, winIndex, step, durationMs, ticks, kick]);
 }

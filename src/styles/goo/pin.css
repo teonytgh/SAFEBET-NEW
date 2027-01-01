@@ -36,3 +36,4 @@
 .vset__ip code { flex: 1; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .vault__dots .on { animation: none; } }
 @media (max-height: 780px) { .vault { margin-top: 72px; gap: 8px; } .vault__key { height: 52px; } .vault__guard { width: 92px; margin-left: -46px; } }
+:root[data-layout='pc'] .vset { max-width: 560px; margin-left: 216px; }

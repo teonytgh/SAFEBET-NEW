@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { catalogQuery } from '../api/queries';
 import { Icon } from './Icon';
 import { sfx } from '../lib/sound';
+import '../styles/goo/gates.css';
 
 /** Up to two leading letters of the name, for the photo-less avatar. */
 const initials = (name: string) =>
@@ -48,17 +49,17 @@ export function AnnouncementBanner() {
   const a = data?.announcement ?? null;
   if (!a || seen >= a.at) return null;
   return (
-    <div className="announce" role="status">
-      <div className="announce__who">
-        {a.authorPhoto ? <img src={a.authorPhoto} alt="" className="announce__ava" /> : <span className="announce__ava announce__ava--text">{initials(a.authorName)}</span>}
+    <div className="word" role="status">
+      <div className="word__who">
+        {a.authorPhoto ? <img src={a.authorPhoto} alt="" className="word__ava" /> : <span className="word__ava word__ava--text">{initials(a.authorName)}</span>}
       </div>
-      <div className="announce__body">
-        <p className="announce__name">{a.authorName}</p>
-        <p className="announce__text">{a.text}</p>
+      <div className="word__body">
+        <p className="word__name">{a.authorName}</p>
+        <p className="word__text">{a.text}</p>
       </div>
       <button
         type="button"
-        className="announce__close"
+        className="word__close"
         aria-label="Скрыть сообщение"
         onClick={() => {
           sfx.tap();

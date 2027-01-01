@@ -19,6 +19,7 @@ import { ensureSchema } from './autoMigrate';
 import { payPlayedMilestones, settleRevShare } from './referrals';
 import { q } from './db';
 import { rotateFloatingPrices } from './floatingPrice';
+import { tellLimits } from './limits';
 import { skyTick } from './sky';
 import { settleSquid } from './squid';
 import { checkCryptoOrders } from './crypto';
@@ -66,6 +67,8 @@ export async function runTick() {
     }
     return done.map((h) => `${h.id} ${h.before}%→${h.after}%`);
   });
+  // Limited cases: numbers the per-case throttle held back reach the open apps.
+  await job('limits', () => tellLimits());
   const expiredTrades = await job('trades', () => expireOverdue());
   const withdrawals = await job('withdrawals', () => advanceWithdrawals());
   const soloBattles = await job('battles', () => resolveStaleBattles());

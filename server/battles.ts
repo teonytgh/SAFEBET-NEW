@@ -113,6 +113,7 @@ export async function createBattle(v: Viewer, body: Body) {
     if (table.losing) throw rebalancing();
     if (table.kind === 'free' || table.price <= 0) throw bad('free_case', 'Бесплатный кейс нельзя поставить в батл');
     if (table.floating) throw bad('floating_price', 'Кейс с плавающей ценой нельзя поставить в батл: цена может смениться, пока ждёшь соперника');
+    if (table.limit) throw bad('limited_case', 'Лимитированный кейс нельзя поставить в батл — открой его сам, пока не разобрали');
     const { rows: open } = await c.query<{ n: string }>(`SELECT count(*) AS n FROM battles WHERE creator_id = $1 AND status = 'waiting'`, [v.id]);
     if (num(open[0]?.n) >= MAX_WAITING_PER_USER) throw bad('too_many', `Можно ждать не больше ${MAX_WAITING_PER_USER} батлов одновременно`);
     // Own coins only: a demo stake against another player's real one would turn gifts into real brainrots.
@@ -164,11 +165,11 @@ export async function joinBattle(v: Viewer, idParam: string) {
     if (Date.now() - ms(b.created_at)! > BATTLE_WAIT_MS) throw bad('expired', 'Время ожидания батла вышло');
     const table = await caseDropTable(c, b.case_id);
     if (table?.losing) throw rebalancing();
-    // Gone, or re-priced since the battle was made (its chances follow the new price): the creator gets the
+    // Gone, limited since, or re-priced since the battle was made (its chances follow the new price): the creator gets the
     // stake back. Returned, not thrown, so the refund is committed.
-    if (!table || !table.items.length || table.price !== num(b.price)) {
+    if (!table || !table.items.length || table.limit || table.price !== num(b.price)) {
       await refund(c, b);
-      return { refunded: true as const, reason: table && table.items.length ? 'price' : 'gone' };
+      return { refunded: true as const, reason: table && table.items.length && !table.limit ? 'price' : 'gone' };
     }
     const price = num(b.price);
     await spendRealCoins(c, v.id, price);
@@ -244,9 +245,9 @@ export async function playBot(v: Viewer, idParam: string) {
     if (b.status !== 'waiting') throw bad('taken', 'В этот батл уже зашли');
     const table = await caseDropTable(c, b.case_id);
     if (table?.losing) throw rebalancing();
-    if (!table || !table.items.length || table.price !== num(b.price)) {
+    if (!table || !table.items.length || table.limit || table.price !== num(b.price)) {
       await refund(c, b);
-      return { refunded: true as const, reason: table && table.items.length ? 'price' : 'gone' };
+      return { refunded: true as const, reason: table && table.items.length && !table.limit ? 'price' : 'gone' };
     }
     const price = num(b.price);
     const last: Round = { creator: pickWeighted(table.items).brainrotId, opponent: pickWeighted(table.items).brainrotId };
@@ -311,7 +312,7 @@ export async function resolveStaleBattles(onlyId?: number) {
       const table = await caseDropTable(c, b.case_id);
       // Re-priced into a loss: wait for the healer; if the catalog can't fix it in 15 minutes, refund.
       if (table?.losing) return Date.now() - ms(b.created_at)! > LOSING_REFUND_MS ? { b: await refund(c, b), item: null } : null;
-      if (!table || !table.items.length || table.price !== num(b.price)) return { b: await refund(c, b), item: null };
+      if (!table || !table.items.length || table.limit || table.price !== num(b.price)) return { b: await refund(c, b), item: null };
       const item = pickWeighted(table.items).brainrotId;
       const creatorId = num(b.creator_id);
       await deliverDrop(c, creatorId, item, `battle:${b.id}`);
