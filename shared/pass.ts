@@ -90,13 +90,15 @@ export interface PassCaseOption {
   status: string;
   bonus: string | null;
   priceCycle: readonly number[] | null;
+  /** A limited run is never given away (the server's list leaves it out too). */
+  limit?: unknown;
 }
 
 /** The case of a `case` reward: the dearest one not above the value; the rest comes as coins (all of it when none fits). */
 export function passCaseFor<T extends PassCaseOption>(value: number, cases: readonly T[]): { case: T | null; coins: number } {
   let best: T | null = null;
   for (const c of cases) {
-    if (c.kind !== 'paid' || c.status !== 'active' || c.bonus || c.priceCycle?.length || !(c.price > 0)) continue;
+    if (c.kind !== 'paid' || c.status !== 'active' || c.bonus || c.priceCycle?.length || c.limit || !(c.price > 0)) continue;
     if (c.price <= value && (!best || c.price > best.price)) best = c;
   }
   return { case: best, coins: Math.max(0, Math.round((value - (best?.price ?? 0)) * 100) / 100) };
