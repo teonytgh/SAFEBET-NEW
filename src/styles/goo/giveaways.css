@@ -78,7 +78,7 @@
 .show-me { margin: 0; padding: 11px 14px 13px; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ink); background: var(--sky); border: var(--ol) solid var(--ink); border-radius: 15px; box-shadow: inset 0 2px 0 var(--sky-hi), 0 3px 0 var(--ink); }
 .show-me.is-win { background: var(--lime); box-shadow: inset 0 2px 0 var(--lime-hi), 0 3px 0 var(--ink); }
 .show-none { margin: 0; padding: 22px 14px; text-align: center; font-weight: 600; color: var(--text-2); background: var(--well); border: var(--ol) dashed var(--surface-3); border-radius: 17px; }
-.rank-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.rank-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: 0; padding: 0; list-style: none; }
 .rank-row { --r: var(--surface-1); display: flex; align-items: center; gap: 10px; width: 100%; min-height: 62px; padding: 6px 12px 8px 8px; text-align: left; color: #fff; background: var(--r); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), 0 3px 0 var(--ink); cursor: pointer; }
 .rank-row:disabled { cursor: default; }
 .rank-row:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
