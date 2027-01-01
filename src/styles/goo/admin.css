@@ -60,9 +60,18 @@ html[data-route='admin'] .snowfall, html[data-route='media'] .snowfall { display
 .adm .atextarea { min-height: 84px; padding: 11px 13px; font: 500 16px/1.4 var(--font-body); color: #fff; }
 .adm input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--lime); }
 
+.adm textarea.ainput { display: block; width: 100%; padding: 11px 13px; font: 500 16px/1.4 var(--font-body); color: #fff; }
+.adm .ainput__text { display: flex; align-items: center; gap: 9px; font-size: 14px; line-height: 1.15; color: #fff; }
+.adm .acheck { grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 44px; margin: 0; font-size: 14px; line-height: 1.35; cursor: pointer; }
+.adm .acheck input { width: 24px; height: 24px; margin: 0; }
+
 /* numbers side by side start on one line even when their labels wrap */
-.adm .atwo { align-items: end; }
-.adm .atwo > *, .adm .aform--row > * { min-width: 0; }
+.adm :is(.atwo, .agrid2) { align-items: end; }
+/* a run of short numbers (the ritual, the winter season) pairs up instead of one per line */
+.adm .acard:has(> .afield > .ainput--short ~ .afield__hint, > .afield + .afield > .ainput--short) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.adm .acard:has(> .afield + .afield > .ainput--short) > :not(.afield:has(> .ainput--short)) { grid-column: 1 / -1; }
+.adm .acard > .afield:has(> .ainput--short) { align-content: end; }
+.adm :is(.atwo, .agrid2) > *, .adm .aform--row > * { min-width: 0; }
 .adm .achips { gap: 8px 7px; }
 .adm .achips .chip { min-height: 40px; min-width: 42px; }
 .adm .segmented--admin { max-width: 100%; }
@@ -75,10 +84,10 @@ html[data-route='admin'] .snowfall, html[data-route='media'] .snowfall { display
 .adm .btn--sm.icon, .adm .icon-btn { flex: none; }
 .is-armed { animation: none; outline: 3px solid var(--sun); outline-offset: 2px; }
 
-/* The save button never leaves the screen while its form is on it: above the bottom bar on a page, at the edge in a sheet. */
-.adm .aform > .btn--primary.btn--block, .adm .aform > .btn--danger.btn--block[type='submit'] { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); z-index: 4; }
-.adm .sheet .aform > .btn--primary.btn--block { bottom: 8px; }
-:root[data-layout='pc'] .adm .admin__body .aform > .btn--primary.btn--block { bottom: 14px; }
+/* A save button that can be pressed never leaves the screen while its form is on it (a grey one stays in its place, off the fields): above the bottom bar on a page, at the edge in a sheet. */
+.adm .aform > .btn--primary.btn--block:not(:disabled), .adm .aform > .btn--danger.btn--block[type='submit']:not(:disabled) { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); z-index: 4; }
+.adm .sheet .aform > .btn--primary.btn--block:not(:disabled) { bottom: 8px; }
+:root[data-layout='pc'] .adm .admin__body .aform > .btn--primary.btn--block:not(:disabled) { bottom: 14px; }
 
 /* ---- lists */
 .adm .alist { gap: 7px; }
@@ -103,8 +112,9 @@ html[data-route='admin'] .snowfall, html[data-route='media'] .snowfall { display
 .adm .agive-demo, .adm .adl__demo { background: var(--panel-deep); border: 2px solid var(--ink); border-radius: 14px; }
 .adm .aimage__preview { background: var(--well); border: var(--ol) solid var(--ink); border-radius: 14px; }
 .adm .asections__name { min-width: 0; }
+.adm .atiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
 .adm .atile { padding: 10px; background: var(--panel-deep); border: 2px solid var(--ink); border-radius: 14px; min-width: 0; }
-.adm .atile__value { font: 800 clamp(14px, 4.3vw, 20px)/1.15 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; overflow-wrap: anywhere; color: #fff; }
+.adm .atile__value { font: 800 clamp(13px, 3.6vw, 20px)/1.15 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; overflow-wrap: anywhere; color: #fff; }
 .adm .atile__label { font-size: 12.5px; color: var(--text-2); }
 .adm .atile.is-alert { background: var(--sun); }
 .adm .atile.is-alert :is(.atile__value, .atile__label) { color: var(--ink); }
@@ -150,8 +160,13 @@ html[data-route='admin'] .snowfall, html[data-route='media'] .snowfall { display
 :root[data-layout='pc'] .adm .acard { padding: 18px; }
 :root[data-layout='pc'] .adm-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 :root[data-layout='pc'] .adm-stats dd { font-size: 20px; }
-:root[data-layout='pc'] .adm-home { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+:root[data-layout='pc'] .adm-stats div:last-child { grid-column: span 2; }
+:root[data-layout='pc'] .adm-home { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 :root[data-layout='pc'] .adm .aform > .btn--block { max-width: 420px; }
 :root[data-layout='pc'] .adm .sheet .aform > .btn--block { max-width: none; }
 :root[data-layout='pc'] .adm .abuttons .btn { flex: 0 1 auto; }
 @media (prefers-reduced-motion: reduce) { .adm-bar, .adm-link { transition: none; } }
+/* a field that gets the focus lands clear of the section bar and of the sticky save button */
+.adm :is(input, textarea, select) { scroll-margin-block: 96px 120px; }
+.adm .sheet__title { font-family: 'Dela Gothic One', var(--font-body); }
+.adm .aform > .btn--primary.btn--block:not(:disabled) { box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -5px 0 var(--t-lo), var(--drop), 0 6px 0 9px var(--surface-1); }

@@ -1,3 +1,5 @@
+import '../styles/goo/pin.css';
+import { Icon } from './Icon';
 import { useEffect, useState } from 'react';
 import { api, ApiError, errorMessage, pinStore, usePin } from '../api/client';
 import { BrandMark } from './Logo';
@@ -334,7 +336,9 @@ function PinSettingsCard() {
   return (
     <section className="pin-card">
       <button type="button" className="pin-card__head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        🔒 Настройки PIN-кода <span aria-hidden>{open ? '▴' : '▾'}</span>
+        <img src="/goo/i/lock.svg" alt="" width={24} height={24} />
+        <span>Настройки PIN-кода</span>
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} size={18} />
       </button>
       {open && (
         <div className="pin-card__body">
