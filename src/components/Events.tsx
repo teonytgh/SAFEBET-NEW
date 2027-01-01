@@ -316,7 +316,7 @@ export function SnapOverlay() {
       {stage === 'card' && (
         <div className="snapc">
           <span className="snapc__burst" aria-hidden="true" />
-          <p className="snapc__kicker">⚡ Щелчок!</p>
+          <p className="snapc__kicker">Щелчок!</p>
           <h2 className="snapc__title">Ивенты включены</h2>
           <p className="snapc__time">
             ещё <b>{timeLeft(left)}</b>

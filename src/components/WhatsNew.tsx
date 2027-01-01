@@ -19,7 +19,7 @@ const NEWS: { icon: GooIcon; tone: Tone; title: string; text: string }[] = [
   { icon: 'claw', tone: 'orange', title: 'Автоматы', text: 'Тянешь капсулу и видишь, какие ещё остались внутри.' },
   { icon: 'limit', tone: 'grape', title: 'Лимитные кейсы', text: 'Открытий на всех ограничено — остаток виден на карточке.' },
   { icon: 'flame', tone: 'sun', title: 'Огонёк дней и рамки', text: 'Играй каждый день, расти огонёк и открывай рамки для аватара.' },
-  { icon: 'phone', tone: 'sky', title: 'Кнопка под пальцем', text: 'Главное действие теперь прямо над нижней панелью.' },
+  { icon: 'button', tone: 'sky', title: 'Кнопка под пальцем', text: 'Главное действие теперь прямо над нижней панелью.' },
 ];
 
 const seen = () => {
@@ -52,7 +52,11 @@ export function WhatsNew() {
   return (
     <Sheet open={open} onClose={close} title="Что нового" className="fresh">
       <div className="fresh__hero" aria-hidden="true">
-        <span className="fresh__word">Слайм-парк открыт!</span>
+        <span className="fresh__word">
+          Слайм-парк
+          <br />
+          открыт!
+        </span>
         <Krash pose="peek" mood="win" hat={hat} />
       </div>
       <ul className="fresh__list">

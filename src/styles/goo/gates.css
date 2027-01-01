@@ -24,10 +24,13 @@
 .lobby__word { margin-top: 10px; font: 400 27px/1.1 var(--font-display); text-shadow: var(--contour); }
 .lobby__word b { font-weight: 400; color: var(--lime); }
 .lobby--splash p { margin: 6px 0 0; font: 600 15px/1.3 var(--font-body); color: var(--text-2); }
-.lobby--consent { gap: 13px; }
-.lobby--consent .lobby__scene > .krash { width: min(164px, 44vw); }
-.lobby--consent .lobby__scene::before { width: 172px; height: 172px; margin-left: -86px; }
-.lobby--consent .lobby__sign { left: calc(50% - 148px); top: 0; }
+.lobby--consent { gap: 11px; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.lobby--consent .lobby__board { padding: 13px 14px 15px; }
+.lobby--consent .lobby__board h1 { font-size: 21px; }
+.lobby--consent .lobby__board p { font-size: 14.5px; }
+.lobby--consent .lobby__scene > .krash { width: min(138px, 40vw); }
+.lobby--consent .lobby__scene::before { width: 148px; height: 148px; margin-left: -74px; }
+.lobby--consent .lobby__sign { left: calc(50% - 138px); top: 0; width: 82px; height: 82px; font-size: 24px; }
 .oath { display: grid; gap: 9px; margin-top: 13px; }
 .oath__row { position: relative; display: flex; align-items: center; gap: 11px; min-height: 56px; padding: 7px 12px 10px 9px; font: 600 14.5px/1.3 var(--font-body); text-align: left; background: var(--surface-2); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), 0 3px 0 var(--ink); cursor: pointer; }
 .oath__row > input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -44,9 +47,9 @@
 .legal__updated { color: var(--text-2); }
 
 /* ---- «Что нового» */
-.fresh__hero { position: relative; height: 148px; margin: 0 0 12px; overflow: hidden; background: repeating-conic-gradient(from 4deg at 50% 100%, rgb(255 255 255 / 0.2) 0 10deg, transparent 10deg 20deg), var(--grape); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 var(--grape-hi); }
-.fresh__hero .krash { position: absolute; left: 50%; bottom: -14px; width: 142px; margin-left: -71px; height: auto; }
-.fresh__word { position: absolute; left: 0; right: 0; top: 11px; font: 400 21px/1.1 var(--font-display); text-align: center; text-shadow: var(--contour); }
+.fresh__hero { position: relative; height: 128px; margin: 0 0 12px; overflow: hidden; background: repeating-conic-gradient(from 4deg at 78% 100%, rgb(255 255 255 / 0.2) 0 10deg, transparent 10deg 20deg), var(--grape); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 var(--grape-hi); }
+.fresh__hero .krash { position: absolute; right: 8px; bottom: -6px; width: 124px; height: auto; }
+.fresh__word { position: absolute; left: 15px; top: 50%; transform: translateY(-50%) rotate(-3deg); font: 400 22px/1.15 var(--font-display); text-shadow: var(--contour); }
 .fresh__list { display: grid; gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }
 .fresh__list li { display: flex; align-items: center; gap: 11px; font: 500 14px/1.3 var(--font-body); color: var(--text-2); }
 .fresh__list b { display: block; font: 800 15.5px/1.25 var(--font-body); color: #fff; }
@@ -144,3 +147,6 @@
 
 /* 360 px phones: a five-digit balance pushed the header's menu button 11 px past the edge (belongs to shell.css) */
 @media (max-width: 380px) { .topbar__inner { gap: 6px; padding-left: 8px; padding-right: 8px; } .glogo { gap: 4px; } .glogo .krash { width: 38px; } .glogo__word { font-size: 12.5px; } .glogo__word b { font-size: 16.5px; } }
+.lobby__nw { white-space: nowrap; }
+:root[data-layout='pc'] .lobby { justify-content: center; gap: 20px; }
+:root[data-layout='pc'] :is(.lobby__scene, .lobby__act) { margin-top: 0; }
