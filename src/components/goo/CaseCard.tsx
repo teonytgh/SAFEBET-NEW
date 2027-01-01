@@ -85,7 +85,7 @@ function CaseMeta({ kase, byId }: { kase: CaseDef; byId: Map<string, { name: str
           до {formatCoins(top.price)}
         </span>
       ) : (
-        <span className="ccard__top">Что внутри — сюрприз</span>
+        <span className="ccard__top">Внутри — сюрприз</span>
       )}
       {!kase.mystery && <span className="ccard__count">{kase.items.length} шт.</span>}
     </span>
