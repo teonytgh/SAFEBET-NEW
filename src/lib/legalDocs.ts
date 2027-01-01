@@ -203,5 +203,6 @@ export const RULES: LegalDoc = {
         `6.5. Оспорить решение можно через ${SUPPORT}.`,
       ],
     },
+    { h: 'Иконки', p: ['Иконки: Streamline “Plump”, CC BY 4.0 — streamlinehq.com'] },
   ],
 };

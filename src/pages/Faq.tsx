@@ -1,8 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { Icon, type IconName } from '../components/Icon';
+import { Glyph, type GooIcon } from '../components/Glyph';
+import { Icon } from '../components/Icon';
+import { EmptyState } from '../components/EmptyState';
+import { Scene } from '../components/goo/Scene';
+import { SUPPORT_URL } from '../../shared/links';
 import { routeHref } from '../lib/router';
-import { BOT_LINK } from '../lib/telegram';
+import { BOT_LINK, openTelegramLink } from '../lib/telegram';
 import { openSheet } from '../store/ui';
+import '../styles/goo/text.css';
 
 interface Item {
   q: string;
@@ -11,14 +16,16 @@ interface Item {
 
 interface Group {
   title: string;
-  icon: IconName;
+  icon: GooIcon;
+  tone: string;
   items: Item[];
 }
 
 const GROUPS: Group[] = [
   {
     title: 'Основное',
-    icon: 'help',
+    icon: 'info',
+    tone: 'sky',
     items: [
       {
         q: 'Что такое BrainrotCrash?',
@@ -40,7 +47,8 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Пополнение',
-    icon: 'plus',
+    icon: 'sell',
+    tone: 'sun',
     items: [
       {
         q: 'Как пополнить звёздами Telegram?',
@@ -66,7 +74,8 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Кейсы и игры',
-    icon: 'box',
+    icon: 'cases',
+    tone: 'orange',
     items: [
       { q: 'Как часто можно открывать бесплатный кейс?', a: 'Раз в 12 часов. Таймер виден на главной и на странице кейса, а когда кейс перезарядится — бот пришлёт напоминание.' },
       {
@@ -100,7 +109,8 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Батлы',
-    icon: 'shield',
+    icon: 'battle',
+    tone: 'red',
     items: [
       {
         q: 'Как устроен батл?',
@@ -112,7 +122,8 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Бонусы и друзья',
-    icon: 'gift',
+    icon: 'bonus',
+    tone: 'pink',
     items: [
       {
         q: 'Как работает реферальная программа?',
@@ -130,7 +141,8 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Ранги и задания',
-    icon: 'star',
+    icon: 'quests',
+    tone: 'mint',
     items: [
       {
         q: 'Что такое брейнрот-ранги?',
@@ -168,7 +180,8 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Вывод и аккаунт',
-    icon: 'arrowDown',
+    icon: 'wallet',
+    tone: 'grape',
     items: [
       {
         q: 'Как вывести брейнрота в Roblox?',
@@ -202,42 +215,60 @@ export function Faq() {
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !q || i.q.toLowerCase().includes(q)) })).filter((g) => g.items.length);
 
   return (
-    <section className="faq" aria-labelledby="faq-title">
-      <h1 id="faq-title" className="page-title">
-        FAQ
-      </h1>
-      <p className="faq__lead">Ответы на частые вопросы. Не нашёл свой — пиши в бот.</p>
-      <label className="search">
-        <Icon name="sparkle" size={18} />
+    <section className="ask" aria-labelledby="faq-title">
+      <Scene art="help" krash={{ x: 778, y: 58, w: 114, pose: 'peek', mood: groups.length ? 'idle' : 'sad' }}>
+        <h1 id="faq-title">Вопросы</h1>
+        <p>Не нашёл свой — пиши в бот</p>
+      </Scene>
+      <label className="search ask__search">
+        <Glyph name="search" size={26} />
         <input type="search" placeholder="Поиск по вопросам" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Поиск по вопросам" />
       </label>
+      {!q && (
+        <nav className="ask__topics" aria-label="Темы">
+          {GROUPS.map((g, i) => (
+            <button key={g.title} type="button" data-tone={g.tone} onClick={() => document.getElementById(`ask-${i}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>
+              <Glyph name={g.icon} size={34} />
+              <span>{g.title}</span>
+            </button>
+          ))}
+        </nav>
+      )}
       {groups.map((g) => (
-        <div key={g.title} className="faq__group">
-          <h2 className="faq__title">
-            <Icon name={g.icon} size={18} /> {g.title}
+        <section key={g.title} className="ask__group" id={`ask-${GROUPS.findIndex((x) => x.title === g.title)}`} data-tone={g.tone}>
+          <h2>
+            <Glyph name={g.icon} size={30} /> {g.title}
           </h2>
           {g.items.map((i) => (
-            <details key={i.q} className="faq__item">
+            <details key={i.q}>
               <summary>
-                {i.q}
-                <Icon name="chevronDown" size={18} className="faq__chev" />
+                <span>{i.q}</span>
+                <Icon name="chevronDown" size={18} />
               </summary>
-              <div className="faq__answer">{i.a}</div>
+              <div>{i.a}</div>
             </details>
           ))}
-        </div>
+        </section>
       ))}
-      {!groups.length && <p className="hint">Ничего не нашли — попробуй другое слово.</p>}
-      <div className="faq__actions">
-        <button type="button" className="btn btn--primary" onClick={() => openSheet('deposit')}>
-          Пополнить баланс
-        </button>
-        <a className="btn btn--ghost" href={routeHref('battle')}>
-          К батлам
-        </a>
-        <a className="btn btn--ghost" href={BOT_LINK} target="_blank" rel="noreferrer">
-          Открыть бота
-        </a>
+      {!groups.length && <EmptyState icon="help" title="Ничего не нашли" text="Попробуй другое слово." />}
+      <div className="ask__help">
+        <b>Остался вопрос?</b>
+        <div>
+          {SUPPORT_URL && (
+            <button type="button" className="btn btn--primary" onClick={() => openTelegramLink(SUPPORT_URL)}>
+              <Glyph name="support" size={26} /> Поддержка
+            </button>
+          )}
+          <a className="btn" href={BOT_LINK} target="_blank" rel="noreferrer">
+            Открыть бота
+          </a>
+          <button type="button" className="btn" onClick={() => openSheet('deposit')}>
+            Пополнить баланс
+          </button>
+          <a className="btn" href={routeHref('battle')}>
+            К батлам
+          </a>
+        </div>
       </div>
     </section>
   );
