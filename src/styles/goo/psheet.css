@@ -23,7 +23,7 @@
 }
 
 .pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; }
-.pane__scroll { flex: 1 1 auto; display: grid; align-content: start; gap: 15px; min-height: 0; padding: 4px 16px 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; grid-template-columns: minmax(0, 1fr); }
+.pane__scroll { flex: 1 1 auto; display: grid; grid-auto-rows: max-content; align-content: start; gap: 15px; min-height: 0; padding: 4px 16px 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; grid-template-columns: minmax(0, 1fr); }
 .pane__scroll::-webkit-scrollbar { display: none; }
 .pane__foot { flex: none; display: grid; gap: 8px; padding: 11px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--panel-deep); border-top: var(--ol) solid var(--ink); box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.07); }
 [data-kb] .pane__foot { padding-bottom: 10px; }

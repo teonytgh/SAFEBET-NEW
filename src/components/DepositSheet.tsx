@@ -1,24 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { BrainrotDeposit } from './BrainrotDeposit';
 import { Coin } from './Coin';
-import { Icon } from './Icon';
+import { Glyph } from './Glyph';
 import { Sheet } from './Sheet';
-import { Tabs } from './Tabs';
+import { PromoField, usePromoCheck } from './goo/PromoField';
+import { SheetPane } from './goo/SheetPane';
 import { api, errorMessage } from '../api/client';
 import { queryClient, useMe } from '../api/queries';
-import type { DepositSection } from '../../shared/deposit';
 import { STARS_MAX, STARS_MIN, depositBonus, starsToCoins } from '../../shared/stars';
 import { rubToCoins } from '../../shared/crypto';
-import { cx, formatCoins } from '../lib/format';
+import { cx, formatCoins, plural } from '../lib/format';
 import { sfx } from '../lib/sound';
 import { haptic, openInvoice, openTelegramLink } from '../lib/telegram';
-import { useDebounced } from '../lib/useDebounced';
 import { toast } from '../store/toast';
 import { closeSheet, useUi } from '../store/ui';
-import { DepositWagerNote, FirstDepositBanner } from './Wager';
+import { DepositGifts as Gifts, DepositWagerNote, useDepositExtras } from './Wager';
+import { Scene } from './WithdrawSheet';
+import '../styles/goo/money.css';
 
-type Tab = 'stars' | 'crypto' | DepositSection;
+/** «Крипта» is hidden (2026-11-04, the owner); the form and the server stay ready: true brings the third way back. */
+const CRYPTO_TAB: boolean = false;
+
+type Tab = 'stars' | 'crypto' | 'trade';
 
 interface Invoice {
   orderId: number;
@@ -61,68 +65,168 @@ export function DepositSheet() {
     void queryClient
       .fetchQuery({ queryKey: ['itemDeposit'], queryFn: () => api<{ status: string } | null>('/api/item-deposits/current'), staleTime: 0 })
       .then((d) => {
-        if (d && ['searching', 'trading'].includes(d.status)) setTab((t) => (t === 'stars' ? 'brainrots' : t));
+        if (d && ['searching', 'trading'].includes(d.status)) setTab('trade');
       })
       .catch(() => {});
   }, [open]);
 
+  const top = <Ways tab={tab} onChange={setTab} />;
+
   return (
-    <Sheet open={open} onClose={closeSheet} title="Пополнение баланса">
+    <Sheet open={open} onClose={closeSheet} title="Пополнение баланса" className={cx('psheet', (phase.kind === 'done' || phase.kind === 'cryptoDone') && 'psheet--win')}>
       {phase.kind === 'confirming' && <Confirming orderId={phase.orderId} external={phase.external} onPaid={(order) => setPhase({ kind: 'done', order })} onLate={() => setPhase({ kind: 'late' })} />}
-      {phase.kind === 'done' && <Success order={phase.order} />}
+      {phase.kind === 'done' && (
+        <Paid sum={phase.order.coins + phase.order.bonus}>
+          {formatCoins(phase.order.stars)} ⭐{phase.order.bonus ? ` · бонус +${phase.order.percent}% (${formatCoins(phase.order.bonus)} B)` : ''}
+        </Paid>
+      )}
       {phase.kind === 'crypto' && <CryptoWaiting orderId={phase.orderId} url={phase.url} onPaid={(order) => setPhase({ kind: 'cryptoDone', order })} onBack={() => setPhase({ kind: 'form' })} />}
-      {phase.kind === 'cryptoDone' && <CryptoSuccess order={phase.order} />}
+      {phase.kind === 'cryptoDone' && <Paid sum={phase.order.coins}>{rub(phase.order.rub)} криптой</Paid>}
       {phase.kind === 'late' && (
-        <div className="deposit-state">
-          <span className="deposit-state__icon deposit-state__icon--wait">
-            <Icon name="clock" size={34} />
-          </span>
-          <p className="deposit-state__title">Оплата обрабатывается</p>
-          <p className="deposit-state__text">Монеты придут автоматически — бот пришлёт сообщение, как только Telegram подтвердит платёж.</p>
-          <button type="button" className="btn btn--primary btn--lg btn--block" onClick={closeSheet}>
-            Понятно
-          </button>
-        </div>
+        <State
+          tone="sky"
+          mood="idle"
+          title="Оплата обрабатывается"
+          foot={
+            <button type="button" className="btn btn--primary btn--lg btn--block" onClick={closeSheet}>
+              Понятно
+            </button>
+          }
+        >
+          Монеты придут автоматически — бот пришлёт сообщение, как только Telegram подтвердит платёж.
+        </State>
       )}
-      {phase.kind === 'form' && (
-        <>
-          <FirstDepositBanner />
-          <Tabs
-            label="Способ пополнения"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'stars', label: 'Звёзды' },
-              // «Крипта» is hidden (2026-11-04, the owner); CryptoForm and the server stay for later.
-              { value: 'brainrots', label: 'Брейнроты' },
-              { value: 'gears', label: 'Гирсы' },
-            ]}
-          />
-          {tab === 'stars' ? (
-            <StarsForm onInvoice={(orderId, external) => setPhase({ kind: 'confirming', orderId, external })} />
-          ) : tab === 'crypto' ? (
-            <CryptoForm onInvoice={(orderId, url) => setPhase({ kind: 'crypto', orderId, url })} />
-          ) : (
-            <BrainrotDeposit key={tab} section={tab} onClose={closeSheet} />
-          )}
-        </>
-      )}
+      {phase.kind === 'form' &&
+        (tab === 'stars' ? (
+          <StarsForm top={top} onInvoice={(orderId, external) => setPhase({ kind: 'confirming', orderId, external })} />
+        ) : tab === 'crypto' ? (
+          <CryptoForm top={top} onInvoice={(orderId, url) => setPhase({ kind: 'crypto', orderId, url })} />
+        ) : (
+          <BrainrotDeposit top={top} onClose={closeSheet} />
+        ))}
     </Sheet>
   );
 }
 
-const STAR_PRESETS = [50, 100, 250, 500, 1000];
+const WAYS: { id: Tab; label: string; note: string; art: string; tone: string }[] = [
+  { id: 'stars', label: 'Звёзды', note: 'сразу', art: 'way-stars', tone: 'sun' },
+  ...(CRYPTO_TAB ? [{ id: 'crypto' as const, label: 'Крипта', note: 'CryptoBot', art: 'way-crypto', tone: 'sky' }] : []),
+  { id: 'trade', label: 'Брейнроты', note: 'трейд в Roblox', art: 'way-trade', tone: 'pink' },
+];
 
-interface PromoCheck {
-  kind: 'auto' | 'partner' | 'code';
-  code: string;
-  percent: number;
-  partnerName: string | null;
+/** The ways to pay: illustrated ticket-window tabs. */
+function Ways({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  return (
+    <div className="ways" role="tablist" aria-label="Способ пополнения">
+      {WAYS.map((w) => (
+        <button key={w.id} type="button" role="tab" aria-selected={tab === w.id} className={cx('way', tab === w.id && 'is-on')} data-tone={w.tone} onClick={() => onChange(w.id)}>
+          <img src={`/goo/prof/${w.art}.svg`} width={66} height={58} alt="" />
+          <span>
+            <b>{w.label}</b>
+            <small>{w.note}</small>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
-function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boolean) => void }) {
+/** A state that fills the sheet: Крашик's scene, the words, the buttons in the foot. */
+function State({ tone, mood, title, children, foot }: { tone: string; mood: 'idle' | 'win' | 'sad' | 'wow' | 'sleep'; title: string; children: ReactNode; foot?: ReactNode }) {
+  return (
+    <SheetPane foot={foot}>
+      <div className="pstate" role="status">
+        <Scene tone={tone} mood={mood} />
+        <p className="pstate__title">{title}</p>
+        <p className="pstate__text">{children}</p>
+      </div>
+    </SheetPane>
+  );
+}
+
+function Paid({ sum, children }: { sum: number; children: ReactNode }) {
+  useEffect(() => {
+    sfx.bigWin();
+    haptic('success');
+  }, []);
+  return (
+    <SheetPane
+      foot={
+        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={closeSheet} autoFocus>
+          Отлично
+        </button>
+      }
+    >
+      <div className="pstate">
+        <Scene tone="lime" mood="win" />
+        <p className="pstate__title">Баланс успешно пополнен</p>
+        <p className="pstate__sum">
+          +{formatCoins(sum)} <Coin size={32} />
+        </p>
+        <p className="pstate__text">{children}</p>
+      </div>
+    </SheetPane>
+  );
+}
+
+const STAR_PACKS = [50, 100, 250, 500, 1000, 2500];
+
+interface PackView {
+  key: string;
+  coins: number;
+  extra: number;
+  price: ReactNode;
+  on: boolean;
+  pick: () => void;
+}
+
+/** The stall: bags of coins under an awning, the price tag below each. */
+function Stall({ packs, label }: { packs: PackView[]; label: string }) {
+  return (
+    <div className="stall" role="group" aria-label={label}>
+      <i className="stall__awning" aria-hidden="true" />
+      <div className="stall__grid">
+        {packs.map((p, i) => (
+          <button key={p.key} type="button" className={cx('pack', p.on && 'is-on')} aria-pressed={p.on} onClick={p.pick}>
+            <img src={`/goo/prof/bag-${Math.min(6, i + 1)}.svg`} width={82} height={71} alt="" />
+            <b className="pack__coins">
+              {formatCoins(p.coins)} <Coin size={15} />
+            </b>
+            {p.extra > 0 && <em className="pack__extra">+{formatCoins(p.extra)}</em>}
+            <span className="pack__price">{p.price}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** What is paid and what comes, exactly as the server counts it. */
+function Receipt({ pay, coins, extras }: { pay: ReactNode; coins: number; extras: [string, number][] }) {
+  const list = extras.filter(([, n]) => n > 0);
+  const all = Math.round((coins + list.reduce((s, [, n]) => s + n, 0)) * 100) / 100;
+  return (
+    <div className="rcpt" aria-live="polite">
+      <span>
+        {pay}
+        {list.length > 0 && (
+          <small>
+            {formatCoins(coins)}
+            {list.map(([label, n]) => ` + ${formatCoins(n)} ${label}`).join('')}
+          </small>
+        )}
+      </span>
+      <b>
+        {formatCoins(all)} <Coin size={22} />
+      </b>
+    </div>
+  );
+}
+
+function StarsForm({ top, onInvoice }: { top: ReactNode; onInvoice: (orderId: number, external: boolean) => void }) {
   const me = useMe();
-  const [stars, setStars] = useState('');
+  const { firstBonus } = useDepositExtras();
+  const [stars, setStars] = useState('100');
   const [promo, setPromo] = useState(() => (me.promo.bonus?.status === 'active' ? me.promo.code : ''));
   const [error, setError] = useState<{ field: 'stars' | 'promo' | 'form'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -130,22 +234,8 @@ function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boole
   const n = Number(stars);
   const valid = stars !== '' && Number.isInteger(n) && n >= STARS_MIN && n <= STARS_MAX;
   const coins = valid ? starsToCoins(n, me.starRate) : 0;
-  const typed = promo.trim().replace(/\s+/g, ' ').toLowerCase();
-  const matches = typed !== '' && typed === me.promo.code.toLowerCase();
-  const promoUsed = matches && me.promo.bonus?.status === 'used';
-  // Anything else may be a partner's code: the server says (+15 % on Stars, see PARTNER_DEPOSIT_PERCENT).
-  const asked = useDebounced(typed, 400);
-  const partner = useQuery({
-    queryKey: ['deposit-promo', asked],
-    queryFn: () => api<PromoCheck>(`/api/deposit-promo?via=stars&code=${encodeURIComponent(asked)}`),
-    enabled: asked.length >= 2 && !matches,
-    staleTime: 60_000,
-    retry: false,
-  });
-  const partnerOk = !matches && asked === typed && (partner.data?.kind === 'partner' || partner.data?.kind === 'code') ? partner.data : null;
-  const partnerError = !matches && asked === typed && partner.isError ? errorMessage(partner.error) : null;
-  const percent = matches && !promoUsed ? me.promo.percent : (partnerOk?.percent ?? 0);
-  const bonus = depositBonus(coins, percent);
+  const check = usePromoCheck('stars', promo);
+  const bonus = depositBonus(coins, check.percent);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -156,7 +246,7 @@ function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boole
     setBusy(true);
     setError(null);
     try {
-      const inv = await api<Invoice>('/api/stars/invoice', { body: { stars: n, promo: typed ? promo : undefined } });
+      const inv = await api<Invoice>('/api/stars/invoice', { body: { stars: n, promo: check.typed ? promo : undefined } });
       haptic('tap');
       const status = await openInvoice(inv.link);
       if (status === 'paid') {
@@ -179,117 +269,96 @@ function StarsForm({ onInvoice }: { onInvoice: (orderId: number, external: boole
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
-      <div className="stars-hero">
-        <span className="stars-hero__badge" aria-hidden="true">
-          <Icon name="star" size={26} />
-        </span>
-        <span>
-          <span className="stars-hero__title">Telegram Stars</span>
-          <span className="stars-hero__text">Монеты зачисляются сразу после оплаты</span>
-        </span>
-      </div>
-
-      <div className="presets" role="group" aria-label="Быстрый выбор">
-        {STAR_PRESETS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            className={cx('chip', String(p) === stars && 'is-active')}
-            onClick={() => {
+    <SheetPane
+      onSubmit={submit}
+      foot={
+        <>
+          {error?.field === 'form' && (
+            <p className="pane__err" role="alert">
+              {error.text}
+            </p>
+          )}
+          {valid && (
+            <Receipt
+              pay={`${formatCoins(n)} ${plural(n, 'звезда', 'звезды', 'звёзд')}`}
+              coins={coins}
+              extras={[
+                ['код', bonus],
+                ['первое', firstBonus(coins)],
+              ]}
+            />
+          )}
+          <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen}>
+            {me.user.frozen ? 'Аккаунт заморожен' : busy ? 'Создаём счёт…' : valid ? (
+              <>
+                Оплатить {formatCoins(n)} <Glyph name="star" size={24} />
+              </>
+            ) : (
+              'Выбери мешок монет'
+            )}
+          </button>
+        </>
+      }
+    >
+      {top}
+      <Stall
+        label="Быстрый выбор"
+        packs={STAR_PACKS.map((p) => {
+          const c = starsToCoins(p, me.starRate);
+          return {
+            key: String(p),
+            coins: c,
+            extra: Math.round((depositBonus(c, check.percent) + firstBonus(c)) * 100) / 100,
+            price: (
+              <>
+                {formatCoins(p)} <Glyph name="star" size={18} />
+              </>
+            ),
+            on: String(p) === stars,
+            pick: () => {
               setStars(String(p));
               setError(null);
-            }}
-          >
-            <Icon name="star" size={13} className="chip__star" /> {formatCoins(p)}
-          </button>
-        ))}
-      </div>
-
-      <label className="field">
-        <span className="field__label">Количество звёзд</span>
-        <span className="stars-calc">
-          <span className={cx('field__control', error?.field === 'stars' && 'has-error')}>
-            <Icon name="star" size={20} className="field__star" />
-            <input
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="Например: 100"
-              value={stars}
-              aria-invalid={error?.field === 'stars'}
-              aria-describedby="stars-hint"
-              onChange={(e) => {
-                setStars(e.target.value.replace(/\D/g, '').slice(0, 5));
-                setError(null);
-              }}
-            />
-          </span>
-          <span className={cx('stars-calc__result', !valid && 'is-empty')} aria-live="polite">
-            = {valid ? formatCoins(coins) : '0'} <Coin size={20} />
-          </span>
-        </span>
-        {error?.field === 'stars' ? (
-          <span className="field__error">{error.text}</span>
-        ) : (
-          <span id="stars-hint" className="field__hint">
-            1 ⭐ = {String(me.starRate).replace('.', ',')} B · от {STARS_MIN} до {formatCoins(STARS_MAX)} звёзд
-          </span>
-        )}
-      </label>
-
-      <label className="field">
-        <span className="field__label">
-          Промокод или код партнёра <span className="field__optional">(необязательно)</span>
-        </span>
-        <span className={cx('field__control', error?.field === 'promo' && 'has-error')}>
-          <Icon name="tag" size={18} />
+            },
+          };
+        })}
+      />
+      <Gifts />
+      <label className="pf">
+        <span className="pf__label">Своё количество звёзд</span>
+        <span className={cx('pf__box', error?.field === 'stars' && 'is-bad')}>
+          <Glyph name="star" size={26} />
           <input
+            inputMode="numeric"
             autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder="PROMO"
-            value={promo}
-            maxLength={64}
+            placeholder="Например: 100"
+            value={stars}
+            aria-invalid={error?.field === 'stars'}
+            aria-describedby="stars-hint"
             onChange={(e) => {
-              setPromo(e.target.value);
+              setStars(e.target.value.replace(/\D/g, '').slice(0, 5));
               setError(null);
             }}
           />
-        </span>
-        {error?.field === 'promo' ? (
-          <span className="field__error">{error.text}</span>
-        ) : partnerError ? (
-          <span className="field__error">{partnerError}</span>
-        ) : (
-          !typed && <span className="field__hint">Код партнёра даёт +15% к пополнению звёздами</span>
-        )}
-      </label>
-
-      {percent > 0 && (
-        <div className="promo-note promo-note--on" role="status">
-          <Icon name="check" size={18} />
-          <span>
-            {partnerOk ? (partnerOk.kind === 'code' ? `Промокод ${partnerOk.code} принят — +${percent}%` : `Код партнёра принят${partnerOk.partnerName ? ` (${partnerOk.partnerName})` : ''} — +${percent}%`) : `+${percent}% бонус`} — зачислится{' '}
-            <b>{valid ? formatCoins(coins + bonus) : '…'}</b> <Coin size={15} />
+          <span className={cx('pf__side', valid && 'is-on')}>
+            = {formatCoins(coins)} <Coin size={18} />
           </span>
-        </div>
-      )}
-      {promoUsed && <p className="form__note">Бонус этого промокода ты уже получил — счёт будет без бонуса, очисти поле.</p>}
-
-      {error?.field === 'form' && (
-        <p className="field__error field__error--block" role="alert">
-          {error.text}
-        </p>
-      )}
-
+        </span>
+        <span id="stars-hint" className={cx('pf__hint', error?.field === 'stars' && 'is-bad')}>
+          {error?.field === 'stars' ? error.text : `1 ⭐ = ${String(me.starRate).replace('.', ',')} B · от ${STARS_MIN} до ${formatCoins(STARS_MAX)} звёзд`}
+        </span>
+      </label>
+      <PromoField
+        via="stars"
+        value={promo}
+        check={check}
+        error={error?.field === 'promo' ? error.text : null}
+        onChange={(v) => {
+          setPromo(v);
+          setError(null);
+        }}
+      />
       <DepositWagerNote rules={me.withdrawRules} />
-      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen}>
-        <Icon name="star" size={18} /> {busy ? 'Создаём счёт…' : 'Создать счёт в звёздах'}
-      </button>
-      <p className="form__note form__note--center">
-        {me.user.frozen ? 'Аккаунт заморожен — пополнение недоступно.' : valid ? `Telegram попросит подтвердить оплату ${formatCoins(n)} ⭐` : 'Введи количество звёзд выше.'}
-      </p>
-    </form>
+    </SheetPane>
   );
 }
 
@@ -319,41 +388,11 @@ function Confirming({ orderId, external, onPaid, onLate }: { orderId: number; ex
   }, [external]);
 
   return (
-    <div className="deposit-state" role="status">
-      <span className="deposit-state__icon deposit-state__icon--spin" aria-hidden="true">
-        <Icon name="star" size={32} />
-      </span>
-      <p className="deposit-state__title">{external ? 'Ждём оплату' : 'Подтверждаем оплату…'}</p>
-      <p className="deposit-state__text">{external ? 'Оплати счёт в чате с ботом — баланс обновится сам.' : 'Обычно это занимает пару секунд.'}</p>
-    </div>
+    <State tone="sun" mood="wow" title={external ? 'Ждём оплату' : 'Подтверждаем оплату…'}>
+      {external ? 'Оплати счёт в чате с ботом — баланс обновится сам.' : 'Обычно это занимает пару секунд.'}
+    </State>
   );
 }
-
-function Success({ order }: { order: OrderStatus }) {
-  useEffect(() => {
-    sfx.bigWin();
-    haptic('success');
-  }, []);
-  return (
-    <div className="deposit-state deposit-state--done">
-      <span className="deposit-state__icon deposit-state__icon--done" aria-hidden="true">
-        <Icon name="check" size={38} />
-      </span>
-      <p className="deposit-state__title">Баланс успешно пополнен</p>
-      <p className="deposit-state__amount">
-        +{formatCoins(order.coins + order.bonus)} <Coin size={26} />
-      </p>
-      <p className="deposit-state__text">
-        {formatCoins(order.stars)} ⭐{order.bonus ? ` · бонус +${order.percent}% (${formatCoins(order.bonus)} B)` : ''}
-      </p>
-      <button type="button" className="btn btn--primary btn--lg btn--block" onClick={closeSheet} autoFocus>
-        Отлично
-      </button>
-    </div>
-  );
-}
-
-
 
 // ---------- Crypto (iteration 38): roubles → coins, paid in USDT / TON / BTC… through @CryptoBot ----------
 
@@ -381,23 +420,24 @@ function openPay(url: string) {
   else window.open(url, '_blank', 'noopener');
 }
 
-function CryptoForm({ onInvoice }: { onInvoice: (orderId: number, url: string) => void }) {
+function CryptoForm({ top, onInvoice }: { top: ReactNode; onInvoice: (orderId: number, url: string) => void }) {
   const me = useMe();
+  const { firstBonus } = useDepositExtras();
   const info = useQuery({ queryKey: ['crypto'], queryFn: () => api<CryptoInfo>('/api/crypto'), staleTime: 60_000 });
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const d = info.data;
-  if (!d) return <div className="page-loading" aria-busy="true" />;
-  if (!d.enabled) {
+  if (!d?.enabled) {
     return (
-      <div className="deposit-state">
-        <span className="deposit-state__icon deposit-state__icon--wait">
-          <Icon name="crypto" size={32} />
-        </span>
-        <p className="deposit-state__title">Крипта скоро</p>
-        <p className="deposit-state__text">Оплату криптой ещё подключают — пока пополняй звёздами или брейнротами.</p>
-      </div>
+      <SheetPane>
+        {top}
+        <div className="pstate">
+          <img src="/goo/prof/closed.svg" width={130} height={104} alt="" />
+          <p className="pstate__title">{d ? 'Крипта скоро' : 'Загружаем…'}</p>
+          {d && <p className="pstate__text">Оплату криптой ещё подключают — пока пополняй звёздами или брейнротами.</p>}
+        </div>
+      </SheetPane>
     );
   }
   const n = Number(amount);
@@ -426,84 +466,56 @@ function CryptoForm({ onInvoice }: { onInvoice: (orderId: number, url: string) =
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
-      <div className="crypto-hero">
-        <span className="crypto-hero__badge" aria-hidden="true">
-          <Icon name="crypto" size={26} />
-        </span>
-        <span>
-          <span className="crypto-hero__title">Криптовалюта</span>
-          <span className="crypto-hero__text">Оплата через @CryptoBot · монеты придут сами</span>
-        </span>
-      </div>
-      <ul className="crypto-assets" aria-label="Чем можно оплатить">
-        {d.assets.map((a) => (
-          <li key={a} className={`crypto-asset crypto-asset--${a.toLowerCase()}`}>
-            {a}
-          </li>
-        ))}
-      </ul>
-
-      <div className="crypto-packs" role="group" aria-label="Сумма пополнения">
-        {d.packs.map((p) => (
-          <button
-            key={p.rub}
-            type="button"
-            className={cx('crypto-pack', String(p.rub) === amount && 'is-active')}
-            aria-pressed={String(p.rub) === amount}
-            onClick={() => {
-              setAmount(String(p.rub));
+    <SheetPane
+      onSubmit={submit}
+      foot={
+        <>
+          {valid && <Receipt pay={rub(n)} coins={coins} extras={[['первое', firstBonus(coins)]]} />}
+          <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen}>
+            {me.user.frozen ? 'Аккаунт заморожен' : busy ? 'Создаём счёт…' : valid ? `Оплатить ${rub(n)} криптой` : 'Оплатить криптой'}
+          </button>
+        </>
+      }
+    >
+      {top}
+      <Stall
+        label="Сумма пополнения"
+        packs={d.packs.map((p) => ({
+          key: String(p.rub),
+          coins: p.coins,
+          extra: firstBonus(p.coins),
+          price: rub(p.rub),
+          on: String(p.rub) === amount,
+          pick: () => {
+            setAmount(String(p.rub));
+            setError(null);
+          },
+        }))}
+      />
+      <Gifts />
+      <label className="pf">
+        <span className="pf__label">Своя сумма, ₽</span>
+        <span className={cx('pf__box', error && 'is-bad')}>
+          <input
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="Например: 300"
+            value={amount}
+            aria-invalid={!!error}
+            onChange={(e) => {
+              setAmount(e.target.value.replace(/\D/g, '').slice(0, 6));
               setError(null);
             }}
-          >
-            <span className="crypto-pack__coins">
-              {formatCoins(p.coins)} <Coin size={16} />
-            </span>
-            <span className="crypto-pack__rub">{rub(p.rub)}</span>
-          </button>
-        ))}
-      </div>
-
-      <label className="field">
-        <span className="field__label">Своя сумма, ₽</span>
-        <span className="stars-calc">
-          <span className={cx('field__control', error && 'has-error')}>
-            <span className="crypto-rub" aria-hidden="true">
-              ₽
-            </span>
-            <input
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="Например: 300"
-              value={amount}
-              aria-invalid={!!error}
-              onChange={(e) => {
-                setAmount(e.target.value.replace(/\D/g, '').slice(0, 6));
-                setError(null);
-              }}
-            />
-          </span>
-          <span className={cx('stars-calc__result', !valid && 'is-empty')} aria-live="polite">
-            = {valid ? formatCoins(coins) : '0'} <Coin size={20} />
+          />
+          <span className={cx('pf__side', valid && 'is-on')}>
+            = {formatCoins(coins)} <Coin size={18} />
           </span>
         </span>
-        {error ? (
-          <span className="field__error">{error}</span>
-        ) : (
-          <span className="field__hint">
-            1 ₽ = {String(d.rate).replace('.', ',')} B · от {rub(d.min)} до {rub(d.max)} · курс монеты — по CryptoBot
-          </span>
-        )}
+        <span className={cx('pf__hint', error && 'is-bad')}>{error ?? `1 ₽ = ${String(d.rate).replace('.', ',')} B · от ${rub(d.min)} до ${rub(d.max)} · курс монеты — по CryptoBot`}</span>
       </label>
-
+      <p className="pf__hint">Чем можно оплатить: {d.assets.join(', ')}. Откроется @CryptoBot — баланс пополнится сам.</p>
       <DepositWagerNote rules={me.withdrawRules} />
-      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !!me.user.frozen}>
-        <Icon name="crypto" size={18} /> {busy ? 'Создаём счёт…' : valid ? `Оплатить ${rub(n)} криптой` : 'Оплатить криптой'}
-      </button>
-      <p className="form__note form__note--center">
-        {me.user.frozen ? 'Аккаунт заморожен — пополнение недоступно.' : 'Откроется @CryptoBot: выбери монету и оплати — баланс пополнится сам.'}
-      </p>
-    </form>
+    </SheetPane>
   );
 }
 
@@ -524,48 +536,28 @@ function CryptoWaiting({ orderId, url, onPaid, onBack }: { orderId: number; url:
   }, [order.data]);
   const expired = order.data?.status === 'expired';
   return (
-    <div className="deposit-state" role="status">
-      <span className={cx('deposit-state__icon', expired ? 'deposit-state__icon--wait' : 'deposit-state__icon--spin')} aria-hidden="true">
-        <Icon name="crypto" size={32} />
-      </span>
-      <p className="deposit-state__title">{expired ? 'Счёт истёк' : 'Ждём оплату в CryptoBot'}</p>
-      <p className="deposit-state__text">
-        {expired
-          ? 'Счёт действовал час. Создай новый — это быстро.'
-          : order.data
-            ? `${rub(order.data.rub)} → ${formatCoins(order.data.coins)} B. Оплати счёт в @CryptoBot — баланс обновится сам, а бот пришлёт сообщение.`
-            : 'Оплати счёт в @CryptoBot — баланс обновится сам.'}
-      </p>
-      {!expired && (
-        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openPay(url)}>
-          <Icon name="crypto" size={18} /> Открыть счёт ещё раз
-        </button>
-      )}
-      <button type="button" className="btn btn--ghost btn--block" onClick={expired ? onBack : closeSheet}>
-        {expired ? 'Новый счёт' : 'Закрыть — оплачу позже'}
-      </button>
-    </div>
-  );
-}
-
-function CryptoSuccess({ order }: { order: CryptoOrder }) {
-  useEffect(() => {
-    sfx.bigWin();
-    haptic('success');
-  }, []);
-  return (
-    <div className="deposit-state deposit-state--done">
-      <span className="deposit-state__icon deposit-state__icon--done" aria-hidden="true">
-        <Icon name="check" size={38} />
-      </span>
-      <p className="deposit-state__title">Баланс успешно пополнен</p>
-      <p className="deposit-state__amount">
-        +{formatCoins(order.coins)} <Coin size={26} />
-      </p>
-      <p className="deposit-state__text">{rub(order.rub)} криптой</p>
-      <button type="button" className="btn btn--primary btn--lg btn--block" onClick={closeSheet} autoFocus>
-        Отлично
-      </button>
-    </div>
+    <State
+      tone={expired ? 'orange' : 'sky'}
+      mood={expired ? 'sad' : 'wow'}
+      title={expired ? 'Счёт истёк' : 'Ждём оплату в CryptoBot'}
+      foot={
+        <>
+          {!expired && (
+            <button type="button" className="btn btn--primary btn--lg btn--block" onClick={() => openPay(url)}>
+              Открыть счёт ещё раз
+            </button>
+          )}
+          <button type="button" className="btn btn--ghost btn--block" onClick={expired ? onBack : closeSheet}>
+            {expired ? 'Новый счёт' : 'Закрыть — оплачу позже'}
+          </button>
+        </>
+      }
+    >
+      {expired
+        ? 'Счёт действовал час. Создай новый — это быстро.'
+        : order.data
+          ? `${rub(order.data.rub)} → ${formatCoins(order.data.coins)} B. Оплати счёт в @CryptoBot — баланс обновится сам, а бот пришлёт сообщение.`
+          : 'Оплати счёт в @CryptoBot — баланс обновится сам.'}
+    </State>
   );
 }

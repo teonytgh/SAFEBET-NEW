@@ -1,0 +1,103 @@
+/* The profile: the park pass on its lanyard, the wallet, the locker, stickers, links, the till receipt. */
+.prf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 4px; }
+.prf__col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; min-width: 0; }
+.prf-frozen { display: flex; align-items: center; gap: 11px; }
+.prf-frozen p { display: grid; gap: 3px; margin: 0; font-size: 14px; }
+.prf__peek { position: absolute; right: 18px; top: -7px; z-index: 0; width: 82px; height: auto; }
+.ppass .ppass__card { z-index: 1; }
+.prf__gear { display: grid; place-items: center; width: 44px; height: 40px; padding: 0; background: none; border: 0; cursor: pointer; }
+.prf__gear:active { transform: rotate(40deg); }
+/* the rank ribbon goes across the pass and wraps its edges */
+.prf-rank { position: relative; z-index: 2; display: grid; gap: 9px; margin: -9px -6px 0; color: #fff; text-decoration: none; }
+.prf-rank__ribbon { position: relative; display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 3px 11px 7px 62px; color: var(--ink); background: var(--t); border: var(--ol) solid var(--ink); border-radius: 9px; box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -5px 0 var(--t-lo), var(--drop); }
+.prf-rank__ribbon .rkb { position: absolute; left: -3px; top: -6px; }
+.prf-rank__name { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.prf-rank__name small { font: 700 12px/1 var(--font-body); }
+.prf-rank__name b { font: 400 18px/1.12 var(--font-display); }
+.prf-rank__perk { flex: none; font: 600 12.5px/1.2 var(--font-body); }
+.prf-rank__perk b { font-weight: 800; font-size: 15px; }
+.prf-rank__next { display: grid; gap: 5px; padding: 0 12px; }
+.prf-rank__next small { font: 600 12.5px/1.35 var(--font-body); text-align: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.prf-rank:active .prf-rank__ribbon { transform: translateY(3px); box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -3px 0 var(--t-lo); }
+/* the wallet: leather, a stitched seam, notes sticking out, a clasp */
+.prf-wallet { position: relative; margin-top: 34px; }
+.prf-wallet__cash { position: absolute; right: 20px; top: -47px; width: 146px; height: 94px; }
+.prf-wallet__in { position: relative; display: grid; gap: 11px; padding: 19px 20px 21px; background: var(--grape-lo); border: var(--ol) solid var(--ink); border-radius: 19px 19px 30px 30px; box-shadow: inset 0 3px 0 var(--grape), inset 0 -7px 0 #5c2ba8, var(--drop); }
+.prf-wallet__in::before { content: ''; position: absolute; inset: 8px 8px 14px; border: 2px dashed rgb(255 255 255 / 0.38); border-radius: 12px 12px 22px 22px; pointer-events: none; }
+.prf-wallet__label { font: 700 13.5px/1 var(--font-body); color: #fff; margin-bottom: -7px; }
+.prf-wallet__sum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 400 clamp(27px, 9vw, 37px)/1.1 var(--font-display); font-variant-numeric: tabular-nums; color: #fff; text-shadow: var(--contour); overflow-wrap: anywhere; }
+.prf-wallet__acts { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; gap: 9px; }
+.prf-wallet__acts .btn { padding-inline: 8px; }
+.prf-wallet .helpl__q { color: #fff; }
+.prf-wallet .wgr, .prf-wallet .helpl { position: relative; }
+/* locker tools */
+.prf-filters { flex: 1; display: flex; gap: 6px; min-width: 0; padding: 0 0 4px; overflow-x: auto; scrollbar-width: none; }
+.prf-filters::-webkit-scrollbar { display: none; }
+.prf-sort { margin: 0 0 4px auto; }
+.prf-hint { flex: 1; margin: 0 0 4px 5px; font: 700 13.5px/1.25 var(--font-body); color: #fff; }
+.prf-confirm { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; }
+.prf-confirm p { grid-column: 1 / -1; margin: 0; font: 700 14.5px/1.35 var(--font-body); color: #fff; }
+.prf-empty { position: relative; display: grid; justify-items: center; gap: 10px; padding: 30px 16px 20px; text-align: center; }
+.prf-empty__web { position: absolute; left: 0; top: 0; }
+.prf-empty__krash { width: 128px; }
+.prf-empty p { display: grid; gap: 4px; margin: 0; font-size: 14px; color: var(--text-2); }
+.prf-empty b { font: 400 19px/1.2 var(--font-display); color: #fff; }
+.prf-dock__x { flex: none; align-self: center; }
+.prf-dock__two { display: grid; justify-items: center; gap: 2px; }
+.prf-dock__two small { display: inline-flex; align-items: center; gap: 3px; font: 700 13px/1 var(--font-body); }
+/* stickers */
+.prf-brag { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 14px; align-items: center; margin-top: 8px; }
+.prf-out { display: flex; align-items: center; gap: 9px; margin: 0; padding: 7px 13px 9px 9px; font: 700 14px/1.2 var(--font-body); color: var(--ink); background: var(--mint); border: var(--ol) solid var(--ink); border-radius: 15px; box-shadow: inset 0 -4px 0 var(--mint-lo); }
+.prf-out b { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font: 400 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+/* links */
+.prf-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px 6px; }
+.prf-link { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 0; font: 700 12.5px/1.15 var(--font-body); text-align: center; color: #fff; text-decoration: none; background: none; border: 0; cursor: pointer; }
+.prf-link__ico { display: grid; place-items: center; width: 60px; height: 57px; background: var(--t); border: var(--ol) solid var(--ink); border-radius: 20px; box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -5px 0 var(--t-lo), var(--drop); transition: transform 0.16s var(--squish); }
+.prf-link:active .prf-link__ico { transform: translateY(4px); box-shadow: inset 0 3px 0 var(--t-hi), inset 0 -3px 0 var(--t-lo); transition-duration: 0s; }
+.prf-link__note { position: absolute; left: 52%; top: -7px; padding: 4px 6px; font: 800 12px/1 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 9px; }
+.prf-links__staff { grid-column: span 2; }
+/* the code */
+.prf-coupon { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px 11px; align-items: center; padding: 13px 15px 16px; color: var(--ink); background: var(--sun); border: var(--ol) dashed var(--ink); border-radius: 18px; }
+.prf-coupon h2 { font-size: 17px; line-height: 1.15; color: var(--ink); }
+.prf-coupon p { margin: 3px 0 0; font: 600 13px/1.3 var(--font-body); }
+.prf-coupon form { grid-column: 1 / -1; }
+.prf-coupon .pf__hint.is-bad { padding: 7px 10px; color: var(--ink); background: var(--red); border: 2px solid var(--ink); border-radius: 11px; }
+/* find a player */
+.prf-find { display: grid; gap: 9px; }
+.prf-find .pf__box input::-webkit-search-cancel-button { display: none; }
+.prf-find__x { display: grid; place-items: center; width: 40px; height: 44px; margin-right: -9px; color: var(--text-2); background: none; border: 0; cursor: pointer; }
+.prf-find__list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.prf-find__list button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 58px; padding: 6px 12px 8px 8px; text-align: left; color: #fff; background: var(--surface-1); border: var(--ol) solid var(--ink); border-radius: 17px; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+.prf-find__list button:active { transform: translateY(3px); box-shadow: none; }
+.prf-find__list span:not(.avatar) { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.prf-find__list b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.prf-find__list small { font-size: 13px; color: var(--text-2); }
+/* the receipt */
+.prf-log { display: grid; gap: 10px; }
+.prf-log__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.prf-log__tabs .chip { min-height: 46px; }
+.prf-paper { position: relative; margin: 2px 6px 14px; padding: 7px 13px 9px; color: var(--ink); background: var(--stone-hi); border: solid var(--ink); border-width: var(--ol) var(--ol) 0; border-radius: 9px 9px 0 0; }
+.prf-paper::after { content: ''; position: absolute; left: -2.5px; right: -2.5px; top: 100%; height: 14px; background: url('/goo/prof/torn.svg') 0 0 / 24px 14px round; }
+.prf-paper__msg { margin: 0; padding: 15px 0; text-align: center; font-weight: 600; }
+.prf-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 7px 0; text-align: left; font: 500 13px/1.3 var(--font-body); color: var(--ink); background: none; border: 0; border-bottom: 2px dashed var(--stone); }
+.prf-row:last-child { border-bottom: 0; }
+button.prf-row { cursor: pointer; }
+.prf-row__mark { display: grid; place-items: center; flex: none; width: 42px; height: 42px; font: 800 22px/1 var(--font-body); font-style: normal; background: var(--stone); border: 2px solid var(--ink); border-radius: 12px; }
+.is-win .prf-row__mark { background: var(--lime); }
+.prf-row__what { flex: 1; display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.prf-row__what b { font-weight: 800; font-size: 14.5px; }
+.prf-row__what small { font-size: 12px; color: #5b4787; }
+.prf-row.is-lose .prf-row__what span { color: #5b4787; }
+.prf-row time { flex: none; font-size: 12px; color: #5b4787; }
+.prf-row__stamp { flex: none; padding: 4px 7px; font: 800 12px/1 var(--font-body); font-style: normal; color: #5b4787; border: 2px solid currentColor; border-radius: 7px; transform: rotate(-4deg); }
+.prf-row__stamp.is-done { color: #2f6b00; }
+.prf-row__stamp.is-rejected, .prf-row__stamp.is-expired { color: #a81d31; }
+@media (max-width: 350px) { .prf-wallet__in { padding-inline: 15px; } .prf-wallet__acts { grid-template-columns: 1fr; } .prf-rank__perk { display: none; } }
+:root[data-layout='pc'] .prf { grid-template-columns: minmax(330px, 390px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 30px; align-items: start; }
+:root[data-layout='pc'] .prf__col--id { grid-area: 1 / 1; }
+:root[data-layout='pc'] .prf__col--main { grid-area: 1 / 2 / 3 / 3; }
+:root[data-layout='pc'] .prf__col--side { grid-area: 2 / 1 / 4 / 2; }
+:root[data-layout='pc'] .prf__col--log { grid-area: 3 / 2; }
+:root[data-layout='pc'] .prf-brag { grid-template-columns: 260px minmax(0, 1fr); }
+:root[data-layout='pc'] .sticks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.prf-filters[hidden] { display: none; }

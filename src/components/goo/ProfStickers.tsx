@@ -16,12 +16,14 @@ type Shape = keyof typeof SHAPES;
 export function StatSticker({ shape, tone, icon, label, value, tilt = 0 }: { shape: Shape; tone: string; icon: string; label: string; value: number; tilt?: number }) {
   return (
     <div className="stick" data-tone={tone} style={{ '--tilt': `${tilt}deg` } as React.CSSProperties}>
+      <div className="stick__cut">
       <svg viewBox="-4 -4 108 108" aria-hidden="true">
         <path d={SHAPES[shape]} fill="#fff" stroke="#fff" strokeWidth="11" strokeLinejoin="round" />
         <path d={SHAPES[shape]} fill="var(--t)" stroke="#1c0d31" strokeWidth="4" strokeLinejoin="round" />
       </svg>
       <img src={`/goo/i/${icon}.svg`} width={30} height={30} alt="" decoding="async" />
       <b title={formatCoins(value)}>{formatCompactCoins(value)}</b>
+      </div>
       <span>{label}</span>
     </div>
   );

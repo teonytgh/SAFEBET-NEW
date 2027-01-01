@@ -85,7 +85,7 @@ export function Profile() {
       </h1>
       <FrameSheet open={frames} onClose={() => setFrames(false)} />
 
-      <div className="prf__col">
+      <div className="prf__col prf__col--id">
         {user.frozen && (
           <div className="g-card prf-frozen" data-tone="sky" role="status">
             <Glyph name="lock" size={40} />
@@ -123,7 +123,7 @@ export function Profile() {
         <Wallet openWd={openWd} frozen={frozen} />
       </div>
 
-      <div className="prf__col">
+      <div className="prf__col prf__col--main">
         <MyLocker openWd={openWd} frozen={frozen} />
 
         <div className="prf-brag">
@@ -154,7 +154,7 @@ export function Profile() {
         <PlayerSearch />
       </div>
 
-      <div className="prf__col">
+      <div className="prf__col prf__col--log">
         <Journal />
       </div>
     </section>
@@ -332,7 +332,8 @@ function MyLocker({ openWd, frozen }: { openWd: Withdrawal | null; frozen: boole
         tools={
           items.length > 1 && (
             <>
-              <div className="prf-filters" role="radiogroup" aria-label="Какие брейнроты показать">
+              {filters.length < 2 && <p className="prf-hint">Нажми — продать или вывести</p>}
+              <div className="prf-filters" role="radiogroup" aria-label="Какие брейнроты показать" hidden={filters.length < 2}>
                 {filters.length > 1 &&
                   filters.map((f) => (
                     <button key={f.id} type="button" role="radio" aria-checked={shownFilter === f.id} className={cx('chip chip--sm', shownFilter === f.id && 'is-active')} onClick={() => setFilter(f.id)}>
@@ -418,7 +419,6 @@ function MyLocker({ openWd, frozen }: { openWd: Withdrawal | null; frozen: boole
           />
         )}
       </Locker>
-      {items.length > 0 && !chosen.length && !frozen && <p className="prf-hint">Нажми на брейнрота — продать или вывести</p>}
 
       {chosen.length > 0 && (
         <Dock className="prf-dock">
@@ -604,7 +604,7 @@ function Journal() {
             withdrawals.data?.map((w) => {
               const b = w.items[0] ? catalog.byId.get(w.items[0].brainrotId) : undefined;
               const pieces = w.items.reduce((s, i) => s + i.count, 0);
-              const open = isOpenWithdrawal(w);
+              const open: boolean = isOpenWithdrawal(w);
               const body = (
                 <>
                   {b && <BrainrotThumb brainrot={b} size={42} />}

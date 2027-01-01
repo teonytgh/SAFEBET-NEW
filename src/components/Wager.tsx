@@ -1,8 +1,6 @@
 import { useCatalog, useMe } from '../api/queries';
 import { FIRST_DEPOSIT_MAX, FIRST_DEPOSIT_MIN, FIRST_DEPOSIT_PERCENT, firstDepositBonus } from '../../shared/firstDeposit';
-import { bfDepositBonus } from '../../shared/winter';
 import { useBlackFriday } from '../lib/winter';
-import { Coin } from './Coin';
 import { Glyph } from './Glyph';
 import { HelpLine } from './goo/SheetPane';
 import { formatCoins } from '../lib/format';
@@ -91,12 +89,11 @@ export function useDepositExtras() {
     /** The percent of today's Black Friday (once per Friday, on its first deposit), or null. */
     friday: bf && !staff && catalog.winter ? catalog.winter.bf : null,
     firstBonus: (paid: number) => (first ? firstDepositBonus(paid) : 0),
-    fridayBonus: (paid: number) => (bf && !staff && catalog.winter ? bfDepositBonus(paid, catalog.winter.bf) : 0),
   };
 }
 
 /** Before an account's first deposit: +20 % on it (shared/firstDeposit.ts), said plainly with its wagering. */
-export function FirstDepositBanner() {
+function FirstDepositBanner() {
   const me = useMe();
   const { first } = useDepositExtras();
   if (!first) return null;
@@ -116,7 +113,7 @@ export function FirstDepositBanner() {
 }
 
 /** Black Friday is on: the percent comes on the first deposit of the Friday. */
-export function FridayBanner() {
+function FridayBanner() {
   const { friday } = useDepositExtras();
   if (!friday || friday.depositPercent <= 0) return null;
   return (
@@ -127,9 +124,17 @@ export function FridayBanner() {
       <span className="fdep__text">
         <b>Чёрная пятница</b>
         <small>
-          к первому пополнению за пятницу, до +{friday.depositCap} <Coin size={13} />
+          к первому пополнению за пятницу, до +{friday.depositCap} B
         </small>
       </span>
     </div>
   );
 }
+
+/** What a deposit gets on top today; nothing when there is nothing. */
+export const DepositGifts = () => (
+  <>
+    <FirstDepositBanner />
+    <FridayBanner />
+  </>
+);
