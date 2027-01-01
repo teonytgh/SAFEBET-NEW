@@ -239,7 +239,7 @@ function Hall({ machines }: { machines: MachineView[] }) {
       await sleep(skip.current ? 0 : 260);
       queryClient.setQueryData(machinesQuery.queryKey, (d) => d && { machines: d.machines.map((o) => (o.id === result.machineId ? { ...result.machine, past: o.past } : o)) });
       setWins(result.drops.map((d, i) => ({ ...d, cap: caps[i] ?? 0 })));
-      setMood('win');
+      setMood(result.drops.reduce((n, d) => n + d.value, 0) > result.machine.price * k ? 'win' : 'idle');
       setMe(next);
       pendingMe.current = null;
     } catch (e) {
@@ -368,6 +368,7 @@ function Hall({ machines }: { machines: MachineView[] }) {
         <MachineWin
           key={wins[0]!.position}
           drops={wins}
+          cost={live.price * wins.length}
           byId={catalog.byId}
           busy={selling}
           onSell={(d) => void sell(d)}

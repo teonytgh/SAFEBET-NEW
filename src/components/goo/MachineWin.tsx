@@ -27,8 +27,10 @@ const Half = ({ cap, top }: { cap: number; top?: boolean }) => (
 );
 
 /** What the capsules held: one prize on its rays, or a shelf of three / five. Nothing here decides anything — the server already has. */
-export function MachineWin({ drops, byId, busy, again, onSell, onClose }: {
+export function MachineWin({ drops, cost, byId, busy, again, onSell, onClose }: {
   drops: WinDrop[];
+  /** What these capsules cost: Крашик and the win sound celebrate only a real plus. */
+  cost: number;
   byId: Map<string, Brainrot>;
   busy: boolean;
   again: { label: string; onClick: () => void; coins?: number } | null;
@@ -39,12 +41,14 @@ export function MachineWin({ drops, byId, busy, again, onSell, onClose }: {
   const ref = useRef<HTMLDialogElement>(null);
   const [first] = useState(() => [...drops].sort((a, b) => b.value - a.value)[0]!);
   const one = drops.length === 1;
+  const plus = drops.reduce((n, d) => n + d.value, 0) > cost;
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
     sfx.burstOpen();
-    const t = setTimeout(() => sfx.reveal(tierOf(first.value)), 260);
+    const t = setTimeout(() => plus && sfx.reveal(tierOf(first.value)), 260);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per dialog
   }, [first]);
   const open = drops.filter((d) => d.itemId !== null && !d.sold);
   const sum = round2(open.reduce((s, d) => s + d.value, 0));
@@ -60,7 +64,7 @@ export function MachineWin({ drops, byId, busy, again, onSell, onClose }: {
             <Half cap={first.cap} top />
             <div className="mach-win__art">{art(first)}</div>
             <Half cap={first.cap} />
-            <Krash pose="peek" mood="win" hat={hat} className="mach-win__krash" />
+            <Krash pose="peek" mood={plus ? 'win' : 'idle'} hat={hat} className="mach-win__krash" />
           </div>
         ) : (
           <div className={cx('mach-win__many', drops.length === 3 && 'is-three')}>
@@ -79,7 +83,7 @@ export function MachineWin({ drops, byId, busy, again, onSell, onClose }: {
                 )}
               </div>
             ))}
-            <Krash pose="peek" mood="win" hat={hat} className="mach-win__krash" />
+            <Krash pose="peek" mood={plus ? 'win' : 'idle'} hat={hat} className="mach-win__krash" />
           </div>
         )}
         <div className="mach-win__text" aria-live="polite">
