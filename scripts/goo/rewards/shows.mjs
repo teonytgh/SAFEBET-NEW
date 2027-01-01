@@ -10,9 +10,9 @@ const rail = (fn, x1, x2, { posts = 0, floor = 240, sleepers = 22, top = '#ffd23
   for (let x = x1 + sleepers / 2; x < x2; x += sleepers) o += L(`M${r1(x)} ${r1(fn(x) - 2 * k)}v${13 * k}`, INK, 8 * k) + L(`M${r1(x)} ${r1(fn(x) - 1 * k)}v${11 * k}`, '#c9813f', 3.5 * k);
   return o + L(pts(-2 * k), INK, 13 * k) + L(pts(-2 * k), top, 7 * k) + L(pts(-3.6 * k), hi, 2 * k);
 };
-const hill = (x) => 128 - 52 * Math.exp(-(((x - 850) / 92) ** 2)) - 60 * Math.exp(-(((x - 420) / 90) ** 2)) + 34 * Math.exp(-(((x - 640) / 80) ** 2)) - 40 * Math.exp(-(((x - 90) / 110) ** 2));
+const hill = (x) => 128 - 10 * Math.exp(-(((x - 850) / 92) ** 2)) - 60 * Math.exp(-(((x - 420) / 90) ** 2)) + 34 * Math.exp(-(((x - 640) / 80) ** 2)) - 40 * Math.exp(-(((x - 90) / 110) ** 2));
 save('hero-pass', 1000, 240, [
-  sky('#a8336f', '#d24d6c', '#f4795a'), moon(930, 44, 24),
+  sky('#a8336f', '#d24d6c', '#f4795a'), moon(950, 40, 22),
   stars([[590, 30, 8], [720, 24, 6], [980, 92, 5], [250, 40, 7], [60, 26, 6], [520, 60, 6]], '#ffe9c9'),
   S('M0 214q60 -90 130 -70q50 -60 130 0q60 -40 120 70zM560 214q50 -86 110 -60q50 -50 110 0q60 -50 120 0q60 -10 100 60z', '#b93f63'),
   ground(206, '#8bd92a', '#5fae15'), tent(250, 208, 100, 84, 'grape', '#fff', 'lime'),
