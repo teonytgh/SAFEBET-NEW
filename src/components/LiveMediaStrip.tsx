@@ -1,27 +1,27 @@
 import { useCatalog } from '../api/queries';
 import { openLink } from '../lib/telegram';
 import { CHANNEL_PLATFORM_NAME } from '../../shared/mediaChannels';
+import { Glyph } from './Glyph';
+import { Poster } from './goo/Poster';
 
-/** «🔴 В эфире»: our media streaming right now (their linked YouTube/Twitch, checked by the server every few minutes). */
+/** «В эфире»: our media streaming right now (their linked YouTube/Twitch, checked by the server every few minutes). */
 export function LiveMediaStrip() {
   const live = useCatalog().liveMedia ?? [];
-  if (!live.length) return null;
   return (
-    <section className="live-media" aria-label="Сейчас стримят">
+    <>
       {live.map((m) => (
-        <button key={m.url} type="button" className="live-media__item" onClick={() => openLink(m.url)}>
-          <span className="live-media__dot" aria-hidden="true" />
-          {m.avatar ? <img src={m.avatar} alt="" /> : null}
-          <span className="live-media__text">
-            <b>{m.channel} в эфире</b>
-            <small>
-              {CHANNEL_PLATFORM_NAME[m.platform]}
-              {m.title ? ` · ${m.title}` : ''}
-            </small>
-          </span>
-          <span className="live-media__go">Смотреть</span>
-        </button>
+        <Poster
+          key={m.url}
+          kind="live"
+          tone="red"
+          kicker={`В эфире · ${CHANNEL_PLATFORM_NAME[m.platform]}`}
+          title={m.channel}
+          text={m.title || 'Стримит прямо сейчас — заходи'}
+          go="Смотреть"
+          onClick={() => openLink(m.url)}
+          art={m.avatar ? <img className="poster__face" src={m.avatar} alt="" width={76} height={76} decoding="async" /> : <Glyph name="media" size={74} />}
+        />
       ))}
-    </section>
+    </>
   );
 }
