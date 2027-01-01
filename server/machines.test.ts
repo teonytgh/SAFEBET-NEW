@@ -268,7 +268,7 @@ describe('the machines', () => {
     const m = await machine('penny');
     // As if every cheap capsule had gone: only the dear prizes are left.
     const lefts = m.prizes.map((_, i) => (i < 3 ? 1 : 0));
-    const taken = m.total - lefts.reduce((a, b) => a + b, 0);
+    const taken = m.total - lefts.reduce<number>((a, b) => a + b, 0);
     await pool.query('UPDATE machine_pools SET lefts = $2, taken = $3, paid_out = $4 WHERE id = $1', [m.poolId, lefts, taken, 300]);
     await machinesTick();
     expect((await machine('penny')).poolId).toBe(m.poolId);
