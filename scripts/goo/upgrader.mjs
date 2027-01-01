@@ -25,7 +25,7 @@ const line = (d, c, w, extra = '') => `<path d="${d}" fill="none" stroke="${c}" 
   b += line(arc(c, c, 141, -70, 62), C.grapeHi, 5) + line(arc(c, c, 140.5, 104, 256), C.grapeLo, 7);
   // segments of the rim
   for (let i = 0; i < 12; i++) { const a = i * 30 + 15; const [x1, y1] = at(c, c, 144, a); const [x2, y2] = at(c, c, 130, a); b += `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${INK}" stroke-width="3"/>`; }
-  for (let i = 0; i < 24; i++) { const [x, y] = at(c, c, 137, i * 15 + 7.5); b += `<circle cx="${x}" cy="${y}" r="5.400" fill="${i % 2 ? C.sun : '#fff'}" stroke="${INK}" stroke-width="2.400"/>`; }
+  for (let i = 0; i < 24; i++) { const [x, y] = at(c, c, 137, i * 15 + 7.5); b += `<circle cx="${x}" cy="${y}" r="6.200" fill="${i % 2 ? C.sun : '#fff'}" stroke="${INK}" stroke-width="2.400"/>`; }
   b += `<circle cx="${c}" cy="${c}" r="130" fill="${INK}"/><circle cx="${c}" cy="${c}" r="126.500" fill="#2c1857"/>`;
   // the tube's depth: darker above, a lighter floor
   b += line(arc(c, c, 120, -150, 150), '#1f0f40', 13) + line(arc(c, c, 96, 120, 240), '#1f0f40', 7) + line(arc(c, c, 97, -60, 60), '#3c2472', 8);
@@ -118,3 +118,5 @@ save('arrow', 104, 62, `<path d="M6 16 Q6 12 10 12 H62 V5 Q62 1.500 65.500 3.500
   b += pts.map(([a, r], i) => { const [x, y] = at(c, c, r - 2, a - 2.5); return i % 2 ? '' : `<circle cx="${x}" cy="${y}" r="4.500" fill="${C.limeHi}"/>`; }).join('');
   save('splash', 400, 400, b);
 }
+/* ---------- the counter's valance: pink and white scallops, tiled by 72 */
+save('valance', 72, 27, [0, 1, 2].map((i) => { const x = i * 36 - (i === 2 ? 0 : 0); return i === 2 ? '' : `<path d="M${x} -4 V8 Q${x} 25 ${x + 18} 25 Q${x + 36} 25 ${x + 36} 8 V-4 Z" fill="${i ? '#fff' : C.pink}" ${ol(3)}/><path d="M${x + 7} 15 Q${x + 11} 20 ${x + 18} 20" fill="none" stroke="${i ? '#d9ccf2' : C.pinkLo}" stroke-width="3" stroke-linecap="round"/>`; }).join('') + `<path d="M0 1.500 H72" stroke="${INK}" stroke-width="3"/>`);

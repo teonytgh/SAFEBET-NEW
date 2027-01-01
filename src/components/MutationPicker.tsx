@@ -1,9 +1,12 @@
+import '../styles/goo/pickers.css';
 import { Coin } from './Coin';
+import { MutIcon } from './MutMark';
 import { BrainrotThumb } from './BrainrotCard';
 import { Sheet } from './Sheet';
 import type { Brainrot } from '../../shared/types';
 import { mutationLabel } from '../../shared/mutations';
 import { cx, formatChance, formatCoins } from '../lib/format';
+import { tierOf } from '../lib/tier';
 
 /**
  * «Мутация» (2026-11-05, the owner's reference): a regular brainrot and its mutated copies, cheapest first, each with
@@ -28,33 +31,39 @@ interface Props {
 
 export function MutationPicker({ base, options, selectedId, onPick, onClose }: Props) {
   return (
-    <Sheet open={!!base} onClose={onClose} title="Мутация" className="mut-sheet">
+    <Sheet open={!!base} onClose={onClose} title="Мутация" className="pk-sheet">
       {base && (
         <>
-          <p className="mut-sheet__base">{base.name}</p>
-          <ul className="mut-list">
+          <div className={cx('mt-base', `tier-${tierOf(base.price)}`)}>
+            <span className="mt-base__art">
+              <img src={base.image} alt="" decoding="async" />
+            </span>
+            <p style={{ margin: 0 }}>
+              <b>{base.name}</b>
+              <small>Мутация дороже — шанс ниже. Он считается от цены, как у любой цели.</small>
+            </p>
+          </div>
+          <ul className="mt-list">
             {options.map(({ b, chance, blocked }) => (
               <li key={b.id}>
-                <button
-                  type="button"
-                  className={cx('mut-row', selectedId === b.id && 'is-on')}
-                  aria-pressed={selectedId === b.id}
-                  disabled={!!blocked}
-                  onClick={() => onPick(b)}
-                >
-                  <BrainrotThumb brainrot={b} size={48} />
-                  <span className="mut-row__text">
-                    <span className="mut-row__name">{b.mutation ? mutationLabel(b.mutation) : 'Без мутации'}</span>
-                    <span className="mut-row__price">
-                      {formatCoins(b.price)} <Coin size={13} />
+                <button type="button" className={cx('mt-card', selectedId === b.id && 'is-on', blocked && 'is-blocked')} aria-pressed={selectedId === b.id} disabled={!!blocked} onClick={() => onPick(b)}>
+                  <BrainrotThumb brainrot={b} size={52} />
+                  {b.mutation && (
+                    <span className="mt-card__ico">
+                      <MutIcon id={b.mutation} size={24} />
                     </span>
+                  )}
+                  <span className="mt-card__t">
+                    <b>{b.mutation ? mutationLabel(b.mutation) : 'Без мутации'}</b>
+                    <span className="mt-card__p">
+                      <Coin size={13} /> {formatCoins(b.price)}
+                    </span>
+                    <span className="mt-card__s">{blocked ?? (chance !== null ? `шанс ${formatChance(chance)}` : 'выбрать')}</span>
                   </span>
-                  <span className={cx('mut-row__side', blocked && 'is-blocked')}>{blocked ?? (chance !== null ? formatChance(chance) : 'выбрать')}</span>
                 </button>
               </li>
             ))}
           </ul>
-          <p className="mut-sheet__note">Мутация дороже — шанс ниже. Шанс считается от цены, как у любой цели.</p>
         </>
       )}
     </Sheet>

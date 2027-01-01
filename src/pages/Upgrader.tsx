@@ -200,14 +200,18 @@ export function Upgrader() {
   const { text, setText, q } = useQueryText();
   const shownTargets = useMemo(() => {
     const list = targets.filter((b) => (tab !== 'wish' || wish.includes(b.id)) && nameMatches(b, q));
-    return order === 'expensive' ? list.reverse() : list;
-  }, [targets, tab, wish, q, order]);
+    if (order === 'expensive') list.reverse();
+    // Brainrots only reachable through a mutation go after the ones this stake can aim at directly.
+    return hasStake ? [...list.filter((b) => !blockReason(b)), ...list.filter((b) => blockReason(b))] : list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targets, tab, wish, q, order, hasStake, stakeValue]);
   const portion = usePortions(shownTargets.length, `${tab}|${order}|${q}`);
   const [mutBase, setMutBase] = useState<Brainrot | null>(null);
   const mutOptions = mutBase
     ? [mutBase, ...(catalog.mutantsOf.get(mutBase.id) ?? [])]
         .sort((a, b) => a.price - b.price)
         .map((b) => ({ b, blocked: blockReason(b), chance: stake && b.price > stakeValue ? upgradeChance(stakeValue, b.price) : null }))
+        .sort((a, b) => Number(!!a.blocked) - Number(!!b.blocked))
     : [];
 
   /**
@@ -504,8 +508,8 @@ export function Upgrader() {
               <small>{won && !stake ? 'Твоё!' : 'Цель'}</small>
               <b>{shownTarget ? shownTarget.name : stake ? 'выбери приз' : 'после ставки'}</b>
             </p>
-            {wishId && !busy && (
-              <button type="button" className={cx('upg-wish', starred && 'is-on')} aria-pressed={starred} aria-label={starred ? 'Убрать из желаемых' : 'В желаемые'} title={starred ? 'Убрать из желаемых' : 'В желаемые'} onClick={() => toggleWish(wishId)}>
+            {wishId && (
+              <button type="button" className={cx('upg-wish', starred && 'is-on')} disabled={busy} aria-pressed={starred} aria-label={starred ? 'Убрать из желаемых' : 'В желаемые'} title={starred ? 'Убрать из желаемых' : 'В желаемые'} onClick={() => toggleWish(wishId)}>
                 <Glyph name="star" size={28} />
               </button>
             )}
@@ -741,11 +745,11 @@ function Action({ state: s, fast, onFast, pc }: { state: ActionState; fast: bool
 /* ------------------------------------------------------------------------------------------------ the two stands */
 /** Where up to five pictures stand in the crate: [x from its middle, lift, size, tilt] in scene units. */
 const HEAP: Record<number, [number, number, number, number][]> = {
-  1: [[0, 0, 86, 0]],
-  2: [[-24, 0, 70, -7], [24, 2, 70, 7]],
-  3: [[0, 16, 66, 0], [-31, 0, 62, -9], [31, 0, 62, 9]],
-  4: [[-17, 22, 58, -5], [19, 20, 58, 6], [-34, 0, 56, -8], [33, 0, 56, 8]],
-  5: [[-26, 24, 54, -8], [26, 24, 54, 8], [0, 30, 56, 0], [-35, 0, 54, -7], [35, 0, 54, 7]],
+  1: [[0, -2, 98, 0]],
+  2: [[-25, 0, 82, -7], [25, 0, 82, 7]],
+  3: [[0, 30, 72, 0], [-28, -4, 76, -9], [28, -4, 76, 9]],
+  4: [[-22, 34, 66, -7], [22, 34, 66, 7], [-29, -3, 70, -6], [29, -3, 70, 6]],
+  5: [[-27, 36, 62, -9], [27, 36, 62, 9], [0, 22, 64, 0], [-32, -4, 66, -7], [32, -4, 66, 7]],
 };
 
 /** The stake: a wooden crate the brainrots stick out of (the dearest stands in front). */
