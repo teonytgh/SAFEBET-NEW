@@ -1,6 +1,9 @@
+import '../styles/goo/pickers.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Coin } from './Coin';
 import { Sheet } from './Sheet';
+import { Krash } from './goo/Krash';
+import { useHat } from './goo/hat';
 import { errorMessage } from '../api/client';
 import { act, queryClient, setMe, useCatalog, type Me } from '../api/queries';
 import { CONSOLATION_PRIZES } from '../../shared/bonuses';
@@ -47,7 +50,7 @@ function Reel({ cards, onLanded }: { cards: Card[]; onLanded: () => void }) {
     if (!x) return;
     let last = -1;
     const width = viewport.current?.clientWidth ?? 0;
-    const track = viewport.current?.querySelector<HTMLElement>('.reel__track');
+    const track = viewport.current?.querySelector<HTMLElement>('.cs__track');
     let frame = requestAnimationFrame(function loop() {
       if (track) {
         const pos = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
@@ -71,17 +74,17 @@ function Reel({ cards, onLanded }: { cards: Card[]; onLanded: () => void }) {
 
   const style: CSSProperties = { transform: `translateX(${x}px)`, transition: x ? `transform ${SPIN_MS}ms cubic-bezier(0.08, 0.7, 0.12, 1)` : 'none' };
   return (
-    <div className="reel" ref={viewport}>
-      <span className="reel__marker" aria-hidden="true" />
-      <div className="reel__track" style={style}>
+    <div className="cs__reel" ref={viewport}>
+      <span className="cs__mark" aria-hidden="true" />
+      <div className="cs__track" style={style}>
         {cards.map((c, i) =>
           c.kind === 'brainrot' ? (
-            <div key={i} className={cx('reel__card', `tier-${tierOf(c.b.price)}`)} aria-hidden="true">
+            <div key={i} className={cx('cs__card cs__card--decor', `tier-${tierOf(c.b.price)}`)} aria-hidden="true">
               <img src={c.b.image} alt="" />
               <span>{c.b.name}</span>
             </div>
           ) : (
-            <div key={i} className={cx('reel__card reel__card--coins', landed && i === WIN_INDEX && 'is-won')} aria-hidden={i !== WIN_INDEX}>
+            <div key={i} className={cx('cs__card cs__card--coins', landed && i === WIN_INDEX && 'is-won')} aria-hidden={i !== WIN_INDEX}>
               <Coin size={44} />
               <span>{formatCoins(c.coins)} B</span>
             </div>
@@ -98,6 +101,7 @@ function Reel({ cards, onLanded }: { cards: Card[]; onLanded: () => void }) {
  */
 export function ConsolationSheet({ id, onClose }: { id: number | null; onClose: () => void }) {
   const catalog = useCatalog();
+  const hat = useHat();
   const [won, setWon] = useState<number | null>(null);
   const [landed, setLanded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -140,19 +144,22 @@ export function ConsolationSheet({ id, onClose }: { id: number | null; onClose: 
 
   return (
     <Sheet open={id !== null} onClose={landed || won === null ? onClose : () => {}} title="Утешительный кейс">
-      <div className="consolation">
-        <p className="consolation__text">
+      <div className="cs">
+        <p className="cs__text">
           Не повезло в апгрейде — держи утешение. <b>Приз: от 1 до 30 B</b>, крутится бесплатно.
         </p>
         {cards ? (
           <Reel cards={cards} onLanded={land} />
         ) : (
-          <div className="consolation__chest" aria-hidden="true">
-            <img src="/cases/consolation.svg" alt="" />
+          <div className="cs__stage" aria-hidden="true">
+            <Krash pose="stand" mood="sad" hat={hat} className="cs__krash" />
+            <span className="cs__box">
+              <img src="/goo/upg/crate.svg" alt="" />
+            </span>
           </div>
         )}
         {landed && won !== null && (
-          <p className="consolation__won" role="status">
+          <p className="cs__won" role="status">
             +{formatCoins(won)} <Coin size={26} />
           </p>
         )}

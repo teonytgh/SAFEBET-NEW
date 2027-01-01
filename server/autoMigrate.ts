@@ -56,6 +56,7 @@ import goBrainrots from '../netlify/database/migrations/20261218100000_go_brainr
 import mutationFlat from '../netlify/database/migrations/20261220100000_mutation_flat.sql';
 import battleBot from '../netlify/database/migrations/20261219100000_battle_bot.sql';
 import limitsStreak from '../netlify/database/migrations/20270101200000_limits_streak.sql';
+import machinesMig from '../netlify/database/migrations/20270101100000_machines.sql';
 import { q, tx } from './db';
 
 /**
@@ -125,6 +126,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261220100000_mutation_flat.sql', sql: mutationFlat },
   { name: '20261219100000_battle_bot.sql', sql: battleBot },
   { name: '20270101200000_limits_streak.sql', sql: limitsStreak },
+  { name: '20270101100000_machines.sql', sql: machinesMig },
 ];
 
 /** Once per isolate (a flag, not a shared promise: a Worker can't await another request's I/O). */

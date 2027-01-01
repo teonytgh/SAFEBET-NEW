@@ -36,7 +36,7 @@ export async function finishOnboarding(v: Viewer) {
 // ---------- «Поделиться выигрышем» ----------
 
 const SHARE_LIMIT = 5; // per 10 minutes
-const SHARE_GAMES = ['case', 'battle', 'upgrade', 'mines', 'road', 'fuse'];
+const SHARE_GAMES = ['case', 'battle', 'upgrade', 'mines', 'road', 'fuse', 'machine'];
 
 /**
  * A prepared Telegram message about the player's latest win (within 15 minutes): the brainrot's card, its price and a

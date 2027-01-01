@@ -18,6 +18,7 @@ const TOPIC_KEYS: Record<string, readonly unknown[]> = {
   bonuses: ['bonuses'],
   catalog: ['catalog'],
   giveaways: ['giveaways'],
+  machines: ['machines'],
 };
 
 const PING_MS = 25_000;
@@ -109,6 +110,9 @@ export function useLiveUpdates(enabled: boolean) {
               const delay = Math.random() * CATALOG_SPREAD_MS;
               if (t === 'catalog') setTimeout(() => void queryClient.invalidateQueries({ queryKey: key }), delay);
               setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['giveaways'] }), delay);
+            } else if (t === 'machines') {
+              // Only apps with the page open have this query; a busy machine pushes often, so their reads are spread too.
+              setTimeout(() => void queryClient.invalidateQueries({ queryKey: key }, { cancelRefetch: false }), 300 + Math.random() * 1500);
             } else void queryClient.invalidateQueries({ queryKey: key });
           }
         } catch {

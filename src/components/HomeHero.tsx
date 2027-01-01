@@ -121,7 +121,7 @@ export function QuickStrip() {
         <Glyph name="bonus" size={40} />
         <span>
           <b>Бонусы</b>
-          <small>Кэшбэк, коды</small>
+          <small>Кэшбэк</small>
         </span>
       </a>
       <StreakChip />
