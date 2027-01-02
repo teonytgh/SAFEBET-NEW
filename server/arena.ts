@@ -13,13 +13,19 @@ import { isTestStage } from './stage';
 
 export interface ArenaSettings { open: boolean; hosts: Record<ArenaRole, number | null> }
 
+/** Hosts until the admin names others (worker/test.ts sets them; production starts with none). */
+let firstHosts: ArenaSettings['hosts'] = { owner: null, mouse: null };
+export function useArenaHosts(h: ArenaSettings['hosts']) {
+  firstHosts = h;
+}
+
 export async function arenaSettings(db?: Queryable): Promise<ArenaSettings> {
   const sql = `SELECT value FROM settings WHERE key = 'arena'`;
   const row = db ? (await db.query<{ value: unknown }>(sql)).rows[0] : await one<{ value: unknown }>(sql);
   const v = (row?.value ?? {}) as { open?: unknown; hosts?: Partial<Record<ArenaRole, unknown>> };
   const id = (x: unknown) => (Number.isSafeInteger(Number(x)) && Number(x) > 0 ? Number(x) : null);
   // The test server starts with the island open; production opens it by the admin's switch.
-  return { open: typeof v.open === 'boolean' ? v.open : isTestStage(), hosts: { owner: id(v.hosts?.owner), mouse: id(v.hosts?.mouse) } };
+  return { open: typeof v.open === 'boolean' ? v.open : isTestStage(), hosts: v.hosts ? { owner: id(v.hosts.owner), mouse: id(v.hosts.mouse) } : { ...firstHosts } };
 }
 export const roleOf = (s: ArenaSettings, userId: number): ArenaRole | undefined =>
   s.hosts.owner === userId ? 'owner' : s.hosts.mouse === userId ? 'mouse' : undefined;

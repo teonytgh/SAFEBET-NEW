@@ -1,5 +1,6 @@
 // Тест-сервер (wrangler.test.jsonc → `safebet-test`): the production Worker plus every migration file, so its own
 // fresh database is built by the first request (server/stage.ts says what differs on the test server).
+import { useArenaHosts } from '../server/arena';
 import { useBootstrapMigrations } from '../server/autoMigrate';
 import { OWNER_IDS } from '../server/env';
 import prodSettings from '../server/prodSettings.json';
@@ -14,6 +15,9 @@ useBootstrapMigrations(TEST_MIGRATIONS);
 
 // 2027-01-01 («прогони полностью прод туда как копия»): production's catalog, cases and game settings, once.
 useProdCopy({ stamp: '2027-01-01', settings: prodSettings });
+
+// The island's hosts on the test server (2027-01-02, the owner): GLITCH = @Glitch_blox, ТЕОНИТ = @teonyt.
+useArenaHosts({ owner: 8837300727, mouse: 7263901569 });
 
 import prod from './index';
 
