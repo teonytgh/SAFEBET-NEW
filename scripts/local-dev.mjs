@@ -8,6 +8,7 @@ import { NetlifyDB } from '@netlify/database-dev';
 import pg from 'pg';
 import { createServer } from 'vite';
 import { WebSocketServer } from 'ws';
+import { buildArena } from './arena/build.mjs';
 
 process.env.BOT_TOKEN ??= 'local:DEV-TOKEN';
 
@@ -54,11 +55,12 @@ async function loadApi(server) {
   // Multiplayer rooms («Небо Meowl», «Игра Кальмара») in this process: the same room logic the Worker's GameRoom wraps.
   const { SkyRoom } = await server.ssrLoadModule('/server/rooms/sky.ts');
   const { SquidRoom } = await server.ssrLoadModule('/server/rooms/squid.ts');
+  const { ArenaRoom } = await server.ssrLoadModule('/server/rooms/arena.ts');
   const bridge = await server.ssrLoadModule('/server/rooms/bridge.ts');
   const room = (name) => {
     let r = rooms.get(name);
     if (!r) {
-      r = name.startsWith('squid:') ? new SquidRoom() : new SkyRoom();
+      r = name.startsWith('arena:') ? new ArenaRoom() : name.startsWith('squid:') ? new SquidRoom() : new SkyRoom();
       rooms.set(name, r);
       setInterval(() => r.tick(), r.tickMs).unref();
     }
@@ -113,6 +115,7 @@ const localApi = {
   },
 };
 
+await buildArena();
 const server = await createServer({ plugins: [localApi], server: { port: Number(process.env.PORT ?? 5173), strictPort: true, host: true } });
 await server.listen();
 server.printUrls();
@@ -128,8 +131,8 @@ server.httpServer.on('upgrade', async (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => {
     const r = roomOf(pass.room);
     const sock = { send: (d) => ws.send(d), close: (code, reason) => ws.close(code, reason) };
-    if (!r.join(pass.userId, pass.name, sock, { god: pass.god })) return;
-    ws.on('message', (data) => r.message(pass.userId, sock, String(data)));
+    if (!r.join(pass.userId, pass.name, sock, { god: pass.god, arena: pass.arena })) return;
+    ws.on('message', (data, binary) => (binary ? r.audio?.(pass.userId, sock, new Uint8Array(data).buffer) : r.message(pass.userId, sock, String(data))));
     ws.on('close', () => r.leave(pass.userId, sock));
   });
 });

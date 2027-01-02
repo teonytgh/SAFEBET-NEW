@@ -14,6 +14,8 @@ import { toast } from '../../store/toast';
 import type * as WithdrawApi from '../../../server/withdrawals';
 import type * as SkyApi from '../../../server/sky';
 import type * as SquidApi from '../../../server/squid';
+import type * as ArenaApi from '../../../server/arena';
+import { ARENA_HOSTS, ARENA_ITEMS, type ArenaRole } from '../../../shared/arena';
 import type * as CryptoApi from '../../../server/crypto';
 import { CRYPTO_RATE_MAX, CRYPTO_RATE_MIN, rubToCoins } from '../../../shared/crypto';
 import { SKY_EGG_VALUE, SKY_MAX_CAP, SKY_MAX_MINUTES, SKY_MAX_POOL, SKY_MAX_REPEAT_HOURS } from '../../../shared/sky';
@@ -194,6 +196,7 @@ export function Luck() {
       <ShoutCard />
       <TopDropCard />
       <ImmortalCard />
+      <ArenaCard />
       <SquidCard />
       <SkyCard />
       <SnapCard />
@@ -468,6 +471,67 @@ const squidPhase = (phase: string) =>
  * «Игра Кальмара» (iteration 35): prizes for the first places (a brainrot or coins each), who may play, and the start —
  * every open app gets the invite at once, the bot tells everyone; 2 minutes to get in, then the four stages.
  */
+type ArenaData = Awaited<ReturnType<typeof ArenaApi.adminArena>>;
+const ARENA_KIND: Record<string, string> = { gift: 'подарок', win: 'победа', mute: 'мут', kick: 'выгнан', ban: 'бан', unban: 'бан снят' };
+
+/** «Admin Abuse» island: the door, the two hosts, the bans and what was given. The show itself is run from the island. */
+function ArenaCard() {
+  const data = useAdminQuery<ArenaData>(['arena'], '/arena');
+  const open = useAdminAction((v: boolean) => adminApi<{ open: boolean }>('/arena/open', 'POST', { open: v }), { success: (r) => (r.open ? 'Остров открыт для всех' : 'Остров закрыт'), catalog: true });
+  const host = useAdminAction((body: { role: ArenaRole; user: string }) => adminApi<unknown>('/arena/host', 'POST', body), { success: 'Ведущий сохранён' });
+  const unban = useAdminAction((id: number) => adminApi<unknown>(`/arena/unban/${id}`, 'POST'), { success: 'Бан снят' });
+  const d = data.data;
+  if (!d) return null;
+  return (
+    <Card title="Остров Admin Abuse">
+      <p className="hint">{d.open ? `Открыт · сейчас на острове ${d.online}.` : 'Закрыт: войти могут только ведущие и админы.'} Шоу, испытания и модерация — в пульте на самом острове, он есть только у двух ведущих.</p>
+      <button type="button" className={d.open ? 'btn btn--danger btn--block' : 'btn btn--primary btn--block'} disabled={open.isPending} onClick={() => (d.open && d.online > 0 && !confirm('Закрыть остров? Все, кто на нём, вернутся на сайт.') ? undefined : open.mutate(!d.open))}>
+        {d.open ? 'Закрыть остров' : 'Открыть для всех'}
+      </button>
+      {(Object.keys(ARENA_HOSTS) as ArenaRole[]).map((role) => (
+        <ArenaHost key={`${role}:${d.hosts[role]?.id ?? 0}`} role={role} now={d.hosts[role]?.name ?? null} locked={!d.canSetHosts || host.isPending} onSave={(user) => host.mutate({ role, user })} />
+      ))}
+      {!d.canSetHosts && <p className="hint">Ведущих назначает владелец.</p>}
+      {d.bans.length > 0 && (
+        <ul className="arena-adm">
+          {d.bans.map((b) => (
+            <li key={b.id}>
+              <span>{b.name} · бан на острове</span>
+              <button type="button" className="btn btn--sm" disabled={unban.isPending} onClick={() => unban.mutate(b.id)}>Снять</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {d.journal.length > 0 && (
+        <details>
+          <summary>Журнал острова</summary>
+          <ul className="arena-adm">
+            {d.journal.map((j) => (
+              <li key={j.key}>
+                <span>{j.who} · {ARENA_KIND[j.kind] ?? j.kind}{j.item !== null && ARENA_ITEMS[j.item] ? ` ${ARENA_ITEMS[j.item]!.icon} ${ARENA_ITEMS[j.item]!.name}` : ''}{j.by ? ` · от ${j.by}` : ''}</span>
+                <small>{new Date(j.at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </Card>
+  );
+}
+
+function ArenaHost({ role, now, locked, onSave }: { role: ArenaRole; now: string | null; locked: boolean; onSave: (user: string) => void }) {
+  const [user, setUser] = useState(now ?? '');
+  return (
+    <form className="arena-host" onSubmit={(e) => { e.preventDefault(); onSave(user); }}>
+      <label className="field">
+        <span>{ARENA_HOSTS[role]} {now ? '' : '— не назначен'}</span>
+        <input className="input" value={user} disabled={locked} placeholder="@username или Telegram ID" onChange={(e) => setUser(e.target.value)} />
+      </label>
+      <button type="submit" className="btn btn--sm" disabled={locked || user.trim() === (now ?? '')}>{user.trim() ? 'Назначить' : 'Убрать'}</button>
+    </form>
+  );
+}
+
 function SquidCard() {
   const data = useAdminQuery<SquidData>(['squid'], '/squid');
   const catalog = useCatalog();

@@ -26,3 +26,15 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /luck-clover.webp
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+# «Admin Abuse» island: its page is always checked, the rest carries a version or never changes under its name.
+/arena/
+  Cache-Control: no-cache
+/arena/game.*
+  Cache-Control: public, max-age=31536000, immutable
+/arena/*.mp3
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/arena/*.glb
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/arena/*.woff2
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000

@@ -20,6 +20,7 @@ import { promoKey } from './games';
 import { touch } from './live';
 import { codeTaken } from './referrals';
 import { notStaff } from './staff';
+import { leaveArena } from './arena';
 import { getSettings, luckMultiplier, setSetting } from './settings';
 import { EVENT_IDS, MAX_EVENT_MINUTES, MAX_SNAP_MINUTES, SNAP_DEFAULT_EVENTS, type EventId } from '../shared/events';
 import { tacosActive } from '../shared/tacos';
@@ -398,6 +399,7 @@ export async function punish(admin: Viewer, body: Body) {
     return rows[0]!;
   });
   const untilMs = until?.getTime() ?? null;
+  await leaveArena(uid);
   const why = reason ? `\nПричина: ${escapeHtml(reason)}` : '';
   const text =
     kind === 'ban'

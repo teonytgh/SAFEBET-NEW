@@ -137,6 +137,18 @@ export function Home() {
             art={<img src="/squid/watcher-red.webp" alt="" decoding="async" />}
           />
         )}
+        {(catalog.arena?.open || (me.user.isAdmin && catalog.arena)) && (
+          <Poster
+            kind="arena"
+            tone="sun"
+            kicker={catalog.arena.open ? 'Остров открыт' : 'Вход закрыт — видят админы'}
+            title="Остров Admin Abuse"
+            text="3D-остров с ведущими: испытания, чат и автоматы"
+            go="На остров"
+            href={routeHref('arena')}
+            art={<img src="/arena/poster.webp" alt="" decoding="async" />}
+          />
+        )}
         {catalog.sky && catalog.sky.endsAt > now && (
           <Poster
             kind="sky"

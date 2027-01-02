@@ -1,6 +1,6 @@
 /** A WebSocket as a room sees it (the Durable Object's, the local dev server's or a test's). */
 export interface RoomSocket {
-  send(data: string): void;
+  send(data: string | ArrayBuffer): void;
   close(code?: number, reason?: string): void;
 }
 
@@ -8,6 +8,8 @@ export interface RoomSocket {
 export interface JoinOpts {
   /** An admin's immortality for trailers (iteration 37). */
   god?: boolean;
+  /** The Admin Abuse island: a host's role, the photo and the collection. */
+  arena?: { role?: 'owner' | 'mouse'; photo?: string; bag?: number[] };
 }
 
 /**
@@ -24,4 +26,10 @@ export interface RoomLogic {
   tick(): void;
   broadcast(msg: unknown, except?: number): void;
   call(op: string, arg: unknown): unknown;
+  /** Binary messages (the host's voice on the island). */
+  audio?(id: number, sock: RoomSocket, data: ArrayBuffer): void;
+  /** Rooms that outlive a restart of their machine. */
+  dirty?: boolean;
+  dump?(): unknown;
+  restore?(saved: unknown): void;
 }

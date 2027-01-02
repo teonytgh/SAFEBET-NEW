@@ -5,3 +5,6 @@ dist
 *.tsbuildinfo
 .netlify
 backup/
+public/arena/index.html
+public/arena/game.js
+public/arena/game.css

@@ -97,7 +97,7 @@ function MenuContent() {
   const { user, mail } = useMe();
   const walletShown = user.walletMode === 'demo' ? user.demoBalance : Math.max(0, Math.round((user.balance - user.demoBalance) * 100) / 100);
   const route = useRoute();
-  const { sky, squid } = useCatalog();
+  const { sky, squid, arena } = useCatalog();
   const games = useGames();
   const mailCount = Math.max(mail?.unread ?? 0, mail?.gifts ?? 0);
   const here = (r: RouteName) => (route.name === r ? 'page' : undefined);
@@ -140,9 +140,10 @@ function MenuContent() {
         </button>
       </div>
 
-      {((sky && sky.endsAt > Date.now()) || squid) && (
+      {((sky && sky.endsAt > Date.now()) || squid || arena?.open) && (
         <div className="g-card gmenu__rows">
           {sky && sky.endsAt > Date.now() && go('sky', 'world', 'Небо Meowl', 'Ивент идёт — лови монеты', 'live')}
+          {arena?.open && go('arena', 'world', 'Остров Admin Abuse', '3D-шоу с ведущими', 'live')}
           {squid && go('squid', 'mask', 'Игра Кальмара', 'Ивент идёт — заходи', 'live')}
         </div>
       )}

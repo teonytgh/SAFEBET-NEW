@@ -59,6 +59,8 @@ import * as machines from './machines';
 import type { Body } from './validate';
 import * as sky from './sky';
 import * as squid from './squid';
+import * as arena from './arena';
+import type { ArenaView } from '../shared/arena';
 import * as mc from './mediaChannels';
 import * as mcoins from './mediaCoins';
 import * as mpromo from './mediaPromo';
@@ -105,7 +107,7 @@ const routes: Route[] = [
     handler: () =>
       cachedCatalog(async () => {
         // In parallel: every await here is a round trip to the database.
-        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, mailAll, prod, gamesLive, winterView, bgMusic, bgMusicOff, snowIsOn, machineList] = await Promise.all([
+        const [settings, brainrots, cases, sections, ownTop, liveNow, ritual, mailAll, prod, gamesLive, winterView, bgMusic, bgMusicOff, snowIsOn, machineList, arenaDoor] = await Promise.all([
           getSettings(), allBrainrots(), allCases(false), caseSections(), topDrop24h(), mc.liveMedia(), ritualView(db), mail.latestLetterToAll(),
           stage.isTestStage() ? stage.prodLive() : Promise.resolve(null),
           stage.liveGames(),
@@ -114,6 +116,7 @@ const routes: Route[] = [
           music.musicOff(),
           snow.snowOn(),
           machines.machineCards(),
+          arena.arenaSettings().then((s): ArenaView => ({ open: s.open })),
         ]);
         const topDrop = (prod?.topDrop as typeof ownTop | undefined) ?? ownTop;
         // Mutated copies go in short form (~1 800 rows → a few KB); the app expands them (shared/mutations.ts).
@@ -139,6 +142,8 @@ const routes: Route[] = [
           sky: settings.sky.run,
           // «Игра Кальмара» from its start until it is settled (the invite in every open app).
           squid: settings.squid,
+          // «Admin Abuse»: the 3D island's door.
+          arena: arenaDoor,
           // «Анонс в игре»: every open app shows a fresh one on top.
           shout: settings.shout,
           // Media streaming right now (their linked YouTube/Twitch, checked by the tick).
@@ -217,6 +222,7 @@ const routes: Route[] = [
   { method: 'GET', path: '/api/crash/round', access: 'user', handler: ({ v, url }) => (url.searchParams.get('wait') ? waitCrashRound(v.id) : crashRoundView(v.id)) },
   { method: 'GET', path: '/api/tacos', access: 'user', handler: ({ v }) => tacos.tacosState(v) },
   { method: 'POST', path: '/api/tacos/catch', access: 'user', withMe: true, handler: ({ v }) => tacos.catchTaco(v) },
+  { method: 'POST', path: '/api/arena/ticket', access: 'user', handler: ({ v }) => arena.arenaTicket(v) },
   { method: 'GET', path: '/api/squid', access: 'user', handler: ({ v }) => squid.squidState(v) },
   { method: 'GET', path: '/api/squid/mine', access: 'user', handler: ({ v }) => squid.squidMine(v) },
   { method: 'POST', path: '/api/squid/settle', access: 'user', handler: () => squid.settleSquid() },
@@ -384,6 +390,10 @@ const routes: Route[] = [
   { method: 'DELETE', path: '/api/admin/media/:id', access: 'admin', handler: ({ v, params }) => admin.removeMedia(v, params.id!) },
   { method: 'GET', path: '/api/admin/settings', access: 'admin', handler: () => admin.readSettings() },
   { method: 'GET', path: '/api/admin/sky', access: 'admin', handler: () => sky.adminSky() },
+  { method: 'GET', path: '/api/admin/arena', access: 'admin', handler: ({ v }) => arena.adminArena(v) },
+  { method: 'POST', path: '/api/admin/arena/open', access: 'admin', handler: ({ v, body }) => arena.adminArenaOpen(v, body) },
+  { method: 'POST', path: '/api/admin/arena/host', access: 'admin', handler: ({ v, body }) => arena.adminArenaHost(v, body) },
+  { method: 'POST', path: '/api/admin/arena/unban/:id', access: 'admin', handler: ({ v, params }) => arena.adminArenaUnban(v, params.id!) },
   { method: 'GET', path: '/api/admin/squid', access: 'admin', handler: () => squid.adminSquid() },
   { method: 'POST', path: '/api/admin/squid/start', access: 'admin', handler: ({ v, body }) => squid.adminSquidStart(v, body) },
   { method: 'POST', path: '/api/admin/squid/cancel', access: 'admin', handler: ({ v }) => squid.adminSquidCancel(v) },

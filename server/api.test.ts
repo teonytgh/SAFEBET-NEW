@@ -37,6 +37,8 @@ import { skyTick } from './sky';
 import { SkyRoom } from './rooms/sky';
 import { SquidRoom } from './rooms/squid';
 import { roomTicket, useRooms, verifyRoomTicket } from './rooms/bridge';
+import { ArenaRoom } from './rooms/arena';
+import { settleArena } from './arena';
 import { SKY_CHUNK, chunkCoins, type SkyCoin } from '../shared/sky';
 import { fuseMessage, fuseTable, pickFuse } from '../shared/fuse';
 import { ROAD_LEVELS, ROAD_RTP, laneMultiplier, nextLaneProblem, roadLanes } from '../shared/road';
@@ -4916,4 +4918,104 @@ describe('Новогодний сезон', () => {
     // Black Friday off for the rest of the suite.
     await ok(OWNER, 'POST', '/api/admin/winter', { action: 'bf_toggle', enabled: false });
   }, 60_000);
+});
+
+describe('Admin Abuse island', () => {
+  const GLITCH = 810_001, TEONIT = 810_002, GUEST = 810_003;
+  let room: ArenaRoom;
+  const join = async (id: number) => {
+    const r = await call(id, 'POST', '/api/arena/ticket', {});
+    if (r.status !== 200) return { status: r.status, code: r.data.error as string };
+    const pass = verifyRoomTicket(r.data.ticket)!;
+    const errors: string[] = [];
+    let closed: number | null = null;
+    const sock = { send: (d: string | ArrayBuffer) => { const m = JSON.parse(String(d)); if (m.error) errors.push(m.error); }, close: (c?: number) => { closed = c ?? 1000; } };
+    room.join(pass.userId, pass.name, sock, { arena: pass.arena });
+    return { status: 200, pass, errors, get closed() { return closed; }, send: (m: object) => room.message(id, sock, JSON.stringify(m)) };
+  };
+  type Seat = Exclude<Awaited<ReturnType<typeof join>>, { code: string }>;
+  const seat = async (id: number) => (await join(id)) as Seat;
+
+  beforeAll(async () => {
+    room = new ArenaRoom();
+    useRooms({ send: async (_n, m) => room.broadcast(m), call: async (_n, op, arg) => room.call(op, arg) });
+    for (const id of [GLITCH, TEONIT, GUEST]) await ok(id, 'GET', '/api/me');
+  });
+  afterAll(() => useRooms(null));
+
+  it('closed until an admin opens it; only an owner names the hosts', async () => {
+    expect(await join(GUEST)).toMatchObject({ status: 403, code: 'arena_closed' });
+    expect((await call(GUEST, 'POST', '/api/admin/arena/open', { open: true })).status).toBe(403);
+    await ok(OWNER, 'POST', '/api/admin/arena/host', { role: 'owner', user: String(GLITCH) });
+    await ok(OWNER, 'POST', '/api/admin/arena/host', { role: 'mouse', user: String(TEONIT) });
+    expect((await call(OWNER, 'POST', '/api/admin/arena/host', { role: 'mouse', user: String(GLITCH) })).data.error).toBe('same_host');
+    // A host comes before the doors open, to get ready.
+    expect((await seat(GLITCH)).pass.arena).toMatchObject({ role: 'owner' });
+    await ok(OWNER, 'POST', '/api/admin/arena/open', { open: true });
+    expect((await ok(GUEST, 'GET', '/api/catalog')).arena).toEqual({ open: true });
+    expect((await seat(GUEST)).pass.arena?.role).toBeUndefined();
+  });
+
+  it('a pass can not be forged or reused for long, and carries no more than the public name', async () => {
+    const { ticket } = await ok(GUEST, 'POST', '/api/arena/ticket', {});
+    const [body, sig] = ticket.split('.') as [string, string];
+    const p = JSON.parse(Buffer.from(body, 'base64url').toString());
+    expect(JSON.stringify(p)).not.toContain('username');
+    const forged = Buffer.from(JSON.stringify({ ...p, a: { role: 'owner' } })).toString('base64url');
+    expect(verifyRoomTicket(`${forged}.${sig}`)).toBeNull();
+    expect(verifyRoomTicket(ticket, Date.now() + 61_000)).toBeNull();
+  });
+
+  it('a gift reaches the database once, with its title, and comes back in the next pass', async () => {
+    const g = await seat(GLITCH);
+    await seat(GUEST);
+    const coins = async () => (await ok(GUEST, 'GET', '/api/me')).user.balance;
+    const before = await coins();
+    g.send({ type: 'give', key: 2, target: String(GUEST) });
+    g.send({ type: 'give', key: 3, target: String(GUEST) });
+    g.send({ type: 'give', key: 3, target: String(GUEST) });
+    const journal = room.call('journal') as unknown[];
+    expect(journal).toHaveLength(2);
+    // The answer to the room is lost: the same lines come again and change nothing.
+    useRooms({ send: async () => {}, call: async (_n, op) => (op === 'journal' ? journal : null) });
+    expect(await settleArena()).toBe(2);
+    expect(await settleArena()).toBe(2);
+    useRooms({ send: async (_n, m) => room.broadcast(m), call: async (_n, op, arg) => room.call(op, arg) });
+    expect(await settleArena()).toBe(2);
+    expect(room.call('journal')).toEqual([]);
+    const rows = async (sql: string) => Number((await pool.query(sql, [GUEST])).rows[0].n);
+    expect(await rows('SELECT count(*) n FROM arena_items WHERE user_id = $1')).toBe(2);
+    expect(await rows(`SELECT count(*) n FROM arena_journal WHERE user_id = $1 AND kind = 'gift'`)).toBe(2);
+    expect(await rows(`SELECT count(*) n FROM user_titles ut JOIN titles t ON t.id = ut.title_id WHERE ut.user_id = $1 AND t.name = 'Легенда острова'`)).toBe(1);
+    expect((await seat(GUEST)).pass.arena?.bag).toEqual([2, 3]);
+    expect(await coins()).toBe(before);
+  });
+
+  it('a ban on the island holds until an admin lifts it; a site ban takes the player off at once', async () => {
+    const g = await seat(GLITCH);
+    const v = await seat(GUEST);
+    g.send({ type: 'player', key: 'ban', target: String(GUEST) });
+    expect(v.closed).toBe(4004);
+    expect(await join(GUEST)).toMatchObject({ status: 403, code: 'arena_banned' });
+    const adm = await ok(OWNER, 'GET', '/api/admin/arena');
+    expect(adm.bans.map((b: { id: number }) => b.id)).toEqual([GUEST]);
+    await ok(OWNER, 'POST', `/api/admin/arena/unban/${GUEST}`, {});
+    const again = await seat(GUEST);
+    expect(again.closed).toBeNull();
+    const p = await ok(OWNER, 'POST', '/api/admin/punish', { kind: 'freeze', unit: 'day', amount: 1, user: String(GUEST) });
+    expect(again.closed).toBe(4001);
+    expect((await call(GUEST, 'POST', '/api/arena/ticket', {})).data.error).toBe('frozen');
+    await pool.query('UPDATE punishments SET revoked_at = now() WHERE id = $1', [p.id]);
+  });
+
+  it('a host who lost the role is asked to come in anew, as a viewer', async () => {
+    const t = await seat(TEONIT);
+    await ok(OWNER, 'POST', '/api/admin/arena/host', { role: 'mouse', user: '' });
+    expect(t.closed).toBe(1012);
+    const plain = await seat(TEONIT);
+    plain.send({ type: 'event', key: 'disco' });
+    expect(plain.errors).toEqual(['Нужны права ведущего']);
+    await ok(OWNER, 'POST', '/api/admin/arena/open', { open: false });
+    expect(plain.closed).toBe(4003);
+  });
 });

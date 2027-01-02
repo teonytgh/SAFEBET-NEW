@@ -26,6 +26,8 @@ import { SNOW_EVENT, WINTER_LOOK_UNTIL, snowOnDevice, winterThemeOn } from './li
 import { navigate, useRoute, type RouteState } from './lib/router';
 import { bindBackButton, getInitData, takePendingSheet } from './lib/telegram';
 import { useLayout } from './store/layout';
+import { closeGame, island, useIsland } from './store/island';
+import { ARENA_MODES } from '../shared/arena';
 import { CasePage } from './pages/CasePage';
 import { Dice } from './pages/Dice';
 import { bgMusic } from './lib/bgMusic';
@@ -53,6 +55,8 @@ const LOADERS = {
   trial: () => import('./pages/Trial'),
   sky: () => import('./pages/Sky'),
   squid: () => import('./pages/Squid'),
+  arena: () => import('./pages/Arena'),
+  island: () => import('./components/Island'),
   giveaways: () => import('./pages/Giveaways'),
   fuse: () => import('./pages/Fuse'),
   quests: () => import('./pages/Quests'),
@@ -85,6 +89,8 @@ const Ritual = lazy(() => LOADERS.ritual().then((m) => ({ default: m.Ritual })))
 const Trial = lazy(() => LOADERS.trial().then((m) => ({ default: m.Trial })));
 const Sky = lazy(() => LOADERS.sky().then((m) => ({ default: m.Sky })));
 const Squid = lazy(() => LOADERS.squid().then((m) => ({ default: m.Squid })));
+const Arena = lazy(() => LOADERS.arena().then((m) => ({ default: m.Arena })));
+const Island = lazy(() => LOADERS.island().then((m) => ({ default: m.Island })));
 const Giveaways = lazy(() => LOADERS.giveaways().then((m) => ({ default: m.Giveaways })));
 const Fuse = lazy(() => LOADERS.fuse().then((m) => ({ default: m.Fuse })));
 const Quests = lazy(() => LOADERS.quests().then((m) => ({ default: m.Quests })));
@@ -149,6 +155,8 @@ function Page({ route }: { route: RouteState }) {
       return <Sky />;
     case 'squid':
       return <Squid />;
+    case 'arena':
+      return <Arena />;
     case 'tacos':
       // Raining Tacos has no page any more: it rains over every page while it runs. Old links land home.
       return <Home />;
@@ -196,6 +204,9 @@ function Page({ route }: { route: RouteState }) {
 }
 
 function backTarget(route: RouteState): (() => void) | null {
+  // A game opened from the island: a case leads back to the cases, everything else to the island.
+  const game = island.get().game;
+  if (game) return route.name === 'case' && game === 'cases' ? () => navigate(ARENA_MODES.cases.route) : closeGame;
   if (route.name === 'home') return null;
   if (route.name === 'admin' && route.param) return () => navigate('admin');
   if (route.name === 'battle' && route.param) return () => navigate('battle');
@@ -208,6 +219,8 @@ function Shell() {
   const route = useRoute();
   const { mode } = useLayout();
   const ui = useUi();
+  // «Admin Abuse»: the 3D island under (or instead of) the page.
+  const { inside, game: islandGame } = useIsland();
 
   useEffect(prefetchPages, []);
   // Background music is back (2026-11-08, the owner): the first CC0 playlist, its own switch in Настройки.
@@ -268,9 +281,11 @@ function Shell() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    // On the island itself the button is the island's (components/Island.tsx).
+    if (inside && !islandGame) return;
     const back = backTarget(route);
     return bindBackButton(!!back, back ?? (() => {}));
-  }, [route]);
+  }, [route, inside, islandGame]);
 
   return (
     <>
@@ -286,16 +301,21 @@ function Shell() {
         {mode === 'pc' && <Sidebar />}
         <main className="page">
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
-            <Page key={`${route.name}/${route.param ?? ''}`} route={route} />
+            {inside && !islandGame ? null : <Page key={`${route.name}/${route.param ?? ''}`} route={route} />}
           </Suspense>
         </main>
       </div>
       <MailWatch />
-      <TacosRain />
-      <EventsHud phone={mode === 'phone'} />
+      {inside && (
+        <Suspense fallback={null}>
+          <Island />
+        </Suspense>
+      )}
+      {!inside && <TacosRain />}
+      {!inside && <EventsHud phone={mode === 'phone'} />}
       {mode === 'phone' && <BottomNav />}
       <ShoutOverlay />
-      <RitualFx />
+      {!inside && <RitualFx />}
       <SideMenu />
       <Later when={ui.sheet === 'deposit'}>
         <DepositSheet />
@@ -312,9 +332,9 @@ function Shell() {
       </Later>
       <WithdrawSheet />
       <WithdrawalWatcher />
-      <SnapOverlay />
-      <SquidInvite />
-      <WhatsNew />
+      {!inside && <SnapOverlay />}
+      {!inside && <SquidInvite />}
+      {!inside && <WhatsNew />}
       {/* The Meowl tour was removed (2026-11-03, the owner: «кота-обучальщика удали»). */}
       <Toaster />
     </>

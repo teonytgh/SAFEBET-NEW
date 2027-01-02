@@ -216,7 +216,7 @@ describe('«Игра Кальмара» room', () => {
     const s = setup(1);
     s.advance(1100);
     const msgs: Record<string, unknown>[] = [];
-    s.room.join(9, 'late', { send: (d) => msgs.push(JSON.parse(d)), close: () => {} });
+    s.room.join(9, 'late', { send: (d) => msgs.push(JSON.parse(String(d))), close: () => {} });
     expect(msgs[0]).toMatchObject({ t: 'w', spectator: true });
     expect((s.room.call('stats', null) as { players: number }).players).toBe(1);
   });

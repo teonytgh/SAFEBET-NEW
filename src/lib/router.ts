@@ -17,6 +17,7 @@ export const ROUTES = [
   'fuse',
   'sky',
   'squid',
+  'arena',
   'tacos',
   'quests',
   'mail',

@@ -6,6 +6,7 @@ import type { DepositOpen } from '../../shared/deposit';
 import type { EventsState, Snap } from '../../shared/events';
 import type { SkyRun } from '../../shared/sky';
 import type { SquidGameView } from '../../shared/squid';
+import type { ArenaView } from '../../shared/arena';
 import type { Shout } from '../../shared/shout';
 import type { RitualView } from '../../shared/ritual';
 import { unpackBrainrots, type PackedMutants } from '../../shared/mutations';
@@ -40,6 +41,7 @@ export interface CatalogResponse {
   sky?: SkyRun | null;
   /** «Игра Кальмара» from its start until it is settled (the invite shows while its lobby is open). */
   squid?: SquidGameView | null;
+  arena?: ArenaView;
   /** «Анонс в игре» (iteration 37): the latest admin shout; shown on top while fresh. */
   shout?: Shout | null;
   /** Media streaming right now (2026-11-04, their linked YouTube/Twitch). */

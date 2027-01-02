@@ -22,6 +22,7 @@ import { rotateFloatingPrices } from './floatingPrice';
 import { tellLimits } from './limits';
 import { skyTick } from './sky';
 import { settleSquid } from './squid';
+import { settleArena } from './arena';
 import { checkCryptoOrders } from './crypto';
 import { mediaChannelsTick } from './mediaChannels';
 import { payMediaLossShare } from './mediaCoins';
@@ -92,6 +93,8 @@ export async function runTick() {
   const sky = await job('sky', () => skyTick());
   // «Игра Кальмара»: the results once the room says it is over (players' apps usually get there first).
   const squid = await job('squid', () => settleSquid());
+  // «Admin Abuse»: gifts, badges and bans from the island's room into the database.
+  const arena = await job('arena', () => settleArena());
   // Crypto invoices whose webhook didn't come (or isn't set up): asked about in one call.
   const crypto = await job('crypto', () => checkCryptoOrders());
   const mediaChannels = await job('media_channels', () => mediaChannelsTick());
@@ -128,5 +131,5 @@ export async function runTick() {
   // «Почта»: gift notices of list letters the request itself didn't get to (sent in quiet hours too: the admin sent them).
   const mail = await job('mail', () => sendMailNotices(25, started + NOTIFY_UNTIL_MS));
   const notified = await job('notify', () => runNotifications(new Date(), started + NOTIFY_UNTIL_MS));
-  return { winter, chests, mirror, prodCopy, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, machines, giveaways, milestones, revshare, sky, squid, crypto, mediaChannels, notified };
+  return { winter, chests, mirror, prodCopy, unmutated, mail, floated, healed, expiredTrades, withdrawals, soloBattles, roads, mines, buttons, machines, giveaways, milestones, revshare, sky, squid, arena, crypto, mediaChannels, notified };
 }

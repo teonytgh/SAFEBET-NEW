@@ -19,7 +19,7 @@ interface Tab {
 const GAME_ROUTES = GAMES.map((g) => g.route).filter((r) => r !== 'upgrader');
 const LEFT: Tab[] = [
   { route: 'home', label: 'Кейсы', icon: 'cases', also: ['case'] },
-  { route: 'games', label: 'Игры', icon: 'dice', also: [...GAME_ROUTES, 'ritual', 'trial', 'sky', 'squid'] },
+  { route: 'games', label: 'Игры', icon: 'dice', also: [...GAME_ROUTES, 'ritual', 'trial', 'sky', 'squid', 'arena'] },
 ];
 const RIGHT: Tab[] = [
   { route: 'bonuses', label: 'Бонусы', icon: 'bonus', also: ['quests', 'pass', 'giveaways', 'referrals', 'mail', 'leaders', 'winter'] },

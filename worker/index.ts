@@ -12,8 +12,9 @@ import { dropsByIds, type LiveDrop } from '../server/liveDrops';
 import { handle } from '../server/router';
 import { useRooms, verifyRoomTicket } from '../server/rooms/bridge';
 import { SkyRoom } from '../server/rooms/sky';
+import { ArenaRoom } from '../server/rooms/arena';
 import { SquidRoom } from '../server/rooms/squid';
-import type { RoomLogic, RoomSocket } from '../server/rooms/types';
+import type { JoinOpts, RoomLogic, RoomSocket } from '../server/rooms/types';
 import { useImageStore } from '../server/storage';
 import { useProdService } from '../server/stage';
 import { runTick } from '../server/tick';
@@ -237,10 +238,13 @@ export default {
       const pass = verifyRoomTicket(url.searchParams.get('t') ?? '');
       if (!pass) return new Response('Bad ticket', { status: 401 });
       const forward = new Request(req.url, req);
+      // Only the signed pass says who this is: a hand-made request can't bring these along.
+      for (const h of ['x-room-god', 'x-room-arena']) forward.headers.delete(h);
       forward.headers.set('x-room-user', String(pass.userId));
       forward.headers.set('x-room-name', encodeURIComponent(pass.name));
       forward.headers.set('x-room', pass.room);
       if (pass.god) forward.headers.set('x-room-god', '1');
+      if (pass.arena) forward.headers.set('x-room-arena', encodeURIComponent(JSON.stringify(pass.arena)));
       return room(env, pass.room).fetch(forward);
     }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
@@ -356,22 +360,42 @@ export class GameRoom extends DurableObject<Env> {
   private logic: RoomLogic | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
 
-  private ensure(name: string): RoomLogic {
-    this.logic ??= name.startsWith('squid:') ? new SquidRoom() : new SkyRoom();
+  private savedAt = 0;
+  private loading: Promise<void> | null = null;
+
+  /** The room's logic; a room that keeps its state (the island) gets it back from the object's storage first. */
+  private async ensure(name: string): Promise<RoomLogic> {
+    if (!this.logic) {
+      this.logic = name.startsWith('arena:') ? new ArenaRoom() : name.startsWith('squid:') ? new SquidRoom() : new SkyRoom();
+      const logic = this.logic;
+      if (logic.restore) this.loading = this.ctx.storage.get<string>('room').then((s) => void (s && logic.restore!(JSON.parse(s))), (e) => console.error('room restore failed', e));
+    }
+    await this.loading;
     return this.logic;
   }
 
+  /** At most every 15 s (the free plan counts written rows), and at once when everybody left or the journal was read. */
+  private save(now = false) {
+    const logic = this.logic;
+    if (!logic?.dump || !logic.dirty || (!now && Date.now() - this.savedAt < 15_000)) return;
+    this.savedAt = Date.now();
+    this.ctx.waitUntil(this.ctx.storage.put('room', JSON.stringify(logic.dump())).catch((e) => console.error('room save failed', e)));
+  }
+
   async fetch(req: Request): Promise<Response> {
-    const logic = this.ensure(req.headers.get('x-room') ?? 'sky:0');
+    const logic = await this.ensure(req.headers.get('x-room') ?? 'sky:0');
     const id = Number(req.headers.get('x-room-user'));
     const name = decodeURIComponent(req.headers.get('x-room-name') ?? '') || 'Игрок';
     const pair = new WebSocketPair();
     const server = pair[1];
     server.accept();
+    server.binaryType = 'arraybuffer';
+    const extra = req.headers.get('x-room-arena');
     const sock: RoomSocket = { send: (d) => server.send(d), close: (code, reason) => server.close(code, reason) };
-    if (logic.join(id, name, sock, { god: req.headers.get('x-room-god') === '1' })) {
+    if (logic.join(id, name, sock, { god: req.headers.get('x-room-god') === '1', ...(extra ? { arena: JSON.parse(decodeURIComponent(extra)) as JoinOpts['arena'] } : {}) })) {
       server.addEventListener('message', (ev) => {
         if (typeof ev.data === 'string') logic.message(id, sock, ev.data);
+        else logic.audio?.(id, sock, ev.data as ArrayBuffer);
       });
       const bye = () => {
         logic.leave(id, sock);
@@ -379,7 +403,10 @@ export class GameRoom extends DurableObject<Env> {
       };
       server.addEventListener('close', bye);
       server.addEventListener('error', bye);
-      this.timer ??= setInterval(() => logic.tick(), logic.tickMs);
+      this.timer ??= setInterval(() => {
+        logic.tick();
+        this.save();
+      }, logic.tickMs);
     }
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
@@ -388,15 +415,17 @@ export class GameRoom extends DurableObject<Env> {
     if (this.logic && this.logic.size === 0 && this.timer) {
       clearInterval(this.timer);
       this.timer = null;
+      this.save(true);
     }
   }
 
   async send(name: string, msg: unknown): Promise<void> {
-    this.ensure(name).broadcast(msg);
+    (await this.ensure(name)).broadcast(msg);
   }
 
   async call(name: string, op: string, arg?: unknown): Promise<unknown> {
-    const result = this.ensure(name).call(op, arg);
+    const result = (await this.ensure(name)).call(op, arg);
+    this.save(true);
     this.idle();
     return result;
   }

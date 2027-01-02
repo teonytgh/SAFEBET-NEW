@@ -5,7 +5,7 @@ import type { Tone } from '../SideMenu';
 import '../../styles/goo/home-blocks.css';
 
 /** What a poster advertises: each kind has its own paper, cut and decor (home-blocks.css). */
-export type PosterKind = 'bf' | 'season' | 'luck' | 'squid' | 'sky' | 'giveaway' | 'live' | 'news';
+export type PosterKind = 'bf' | 'season' | 'luck' | 'squid' | 'arena' | 'sky' | 'giveaway' | 'live' | 'news';
 
 /**
  * A poster of something that is on right now — pegged to the park's line on the home page, or standing alone elsewhere.

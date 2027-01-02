@@ -32,6 +32,20 @@ The owner: «выбери мультяшный 5… полностью каст�
 - Day streak + avatar frames (`users.streak_*|frame`, `shared/frames.ts`): cosmetic only — no coins, no odds, no push messages.
 - «В апгрейдер» after a drop: `src/lib/upgradeStake.ts`.
 
+## «Admin Abuse» island (2027-01-02, TEST only until the owner says «на прод»)
+A 3D Three.js island made by the owner (two hosts: GLITCH and ТЕОНИТ), joined to the site. The owner handed over two built HTML files, not the sources; what is here was restored from them.
+- **Client** `arena/src/{game.js,game.css,index.html}` (readable; every change of ours is marked `[site]`) → `scripts/arena/build.mjs` (in `npm run build` and the local server) → `public/arena/` (built files are gitignored; music, GLB,
+  fonts, pictures are in git). When the real sources arrive, replace `arena/src` and carry the `[site]` changes over. No offline mode, no role switch, no bots. Model CC BY 4.0 (credited on `#/arena`, `public/arena/LICENSES.txt`).
+- **Host page** `#/arena` (`src/pages/Arena.tsx`) → `Island.tsx`: a same-origin frame that stays mounted while the player is on the island; `src/store/island.ts` gives it `window.BrainrotCrash = { openGame(mode, { signal }), arenaSocket() }`.
+  `openGame` opens OUR page over the island in the same app (upgrader / cases → home's stalls / mines / slots → machines / dice; `ARENA_MODES`), resolves when it is closed (button, back, Esc, abort), then re-reads `me`. Look: `html[data-island]`
+  (`on` or the mode), `src/styles/goo/island.css`. Portrait phone → «Поверни телефон» or the picture turned by CSS. Exit = the frame's `brainrot:exit` message. `landscape` in telegram.ts = fullscreen, orientation lock, swipes.
+- **Room** `server/rooms/arena-rules.ts` = the game's rules one to one (`arena.test.ts` plays 40 000 random commands against the functions inside `arena/src/game.js`: change both or neither), catalogues in `arena-data.json`; `arena.ts` = the room
+  `arena:main` in `GameRoom`: deltas every 110 ms, a 25 s place for a broken connection, walking speed checked, the quiz answer never sent, chat pace + no links, voice only from hosts (16 kHz PCM, ≤ 48 KB/s), ≤ 60 players, state kept in the object's storage.
+- **API** `server/arena.ts`: `POST /api/arena/ticket` (site gates + island ban; role, photo, collection signed into the pass), admin «Ивенты» → «Остров Admin Abuse» (open/close, the two hosts by @username/ID — owners only, bans, journal), setting `arena`
+  {open, hosts}; default open on the test server, closed on production. Tables `arena_journal|arena_items|arena_bans` (Worker migration `20270102100000_arena`): the room writes lines with a UUID, `settleArena` (ticket, admin page, tick) stores each once.
+- Gifts are keepsakes: no coins, no brainrots. Two bring a site title («Легенда острова», «Участник Admin Abuse»). Real prizes = the owner's decision first.
+- Every move is a WebSocket message into a Durable Object (20 messages = 1 request; free plan 100 000 a day): moves go ~5 a second and only while something changes.
+
 ## Palette & layout
 - **Batch 2026-12-11 (the new owner's client: «апгрейдер — абсолютно другая крутка, шансы не трогать… как на видео: почти остановился и ещё чуть крутит… режим музыки — любую музыку и отключать у всех… падение снега, чтобы отключать»):**
   upgrader spin = `UPGRADE_CURVE` in spinCurve.ts, 9 s / 8 turns (`SPIN.normal`): a small pull back, a fast throw, a long brake,

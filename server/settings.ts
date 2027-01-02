@@ -123,6 +123,7 @@ export type SettingKey =
   | 'snap'
   | 'sky'
   | 'squid'
+  | 'arena'
   | 'shout'
   | 'immortal'
   | 'okup_cut'

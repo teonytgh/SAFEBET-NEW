@@ -10,6 +10,12 @@ interface TelegramWebApp {
   initData?: string;
   platform?: string;
   isFullscreen?: boolean;
+  /** Bot API 8.0. */
+  lockOrientation?(): void;
+  unlockOrientation?(): void;
+  /** Bot API 7.7. */
+  disableVerticalSwipes?(): void;
+  enableVerticalSwipes?(): void;
   requestFullscreen?(): void;
   exitFullscreen?(): void;
   onEvent?(event: string, cb: () => void): void;
@@ -244,3 +250,45 @@ export function bindBackButton(visible: boolean, onBack: () => void): () => void
   tg.BackButton.onClick(onBack);
   return () => tg.BackButton.offClick(onBack);
 }
+
+/**
+ * The 3D island (2027-01-02): the whole screen, sideways, and no swipe that closes the app in the middle of a run.
+ * `enter()` gives back what it took when its result is called; every step may be missing in an older client.
+ */
+export const landscape = {
+  enter(): () => void {
+    const tg = webApp();
+    const own = touchScreen() && !!tg?.requestFullscreen && !tg.isFullscreen && !!supports('8.0');
+    const swipes = supports('7.7');
+    try {
+      swipes?.disableVerticalSwipes?.();
+      if (own) tg!.requestFullscreen!();
+    } catch {
+      // The client refused: the island plays in the window it has.
+    }
+    this.lock();
+    return () => {
+      try {
+        supports('8.0')?.unlockOrientation?.();
+        (screen.orientation as ScreenOrientation | undefined)?.unlock?.();
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+        if (own) tg!.exitFullscreen?.();
+        swipes?.enableVerticalSwipes?.();
+      } catch {
+        // Nothing was locked.
+      }
+    };
+  },
+  /** Holds the phone sideways. Telegram can only lock what it is now, so this is called again once the phone is turned. */
+  lock() {
+    if (!touchScreen()) return;
+    try {
+      if (window.innerWidth > window.innerHeight) supports('8.0')?.lockOrientation?.();
+      const o = screen.orientation as (ScreenOrientation & { lock?(to: string): Promise<void> }) | undefined;
+      void o?.lock?.('landscape').catch(() => {});
+    } catch {
+      // Not allowed here.
+    }
+  },
+};
+const touchScreen = () => navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
