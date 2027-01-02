@@ -115,6 +115,7 @@ import m111 from '../netlify/database/migrations/20261229500000_test_owner_style
 import m112 from '../netlify/database/migrations/20261229600000_test_owner_style_cases2.sql';
 import m113 from '../netlify/database/migrations/20270101100000_machines.sql';
 import m114 from '../netlify/database/migrations/20270101200000_limits_streak.sql';
+import m115 from '../netlify/database/migrations/20270102100000_arena.sql';
 
 export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261017150000_schema.sql', sql: m0 },
@@ -232,4 +233,5 @@ export const TEST_MIGRATIONS: { name: string; sql: string }[] = [
   { name: '20261229600000_test_owner_style_cases2.sql', sql: m112 },
   { name: '20270101100000_machines.sql', sql: m113 },
   { name: '20270101200000_limits_streak.sql', sql: m114 },
+  { name: '20270102100000_arena.sql', sql: m115 },
 ];
